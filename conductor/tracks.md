@@ -75,3 +75,4 @@
 - [x] **Track: Improve arena camera, lighting, and fighter readability** - [20261127-arena-readability-pass](./archive/20261127-arena-readability-pass/index.md) - feature - high
 - [x] **Track: Streamline spar setup with an explicit start action and stable mobile scrolling** - [20261128-spar-setup-flow](./archive/20261128-spar-setup-flow/index.md) - refactor - high
 - [x] **Track: Rework mobile ranch hierarchy and make action state, costs, and disabled reasons explicit** — [20261128-ranch-hierarchy](./archive/20261128-ranch-hierarchy/index.md) — refactor — high
+- [ ] **Track: Make mobile ranch panels mutually exclusive** — [20261128-ranch-overflow-dock](./tracks/20261128-ranch-overflow-dock/index.md) — bug — medium
