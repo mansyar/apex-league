@@ -15,7 +15,7 @@
 - **Touches:** `apps/client/src/hud/panel-accordion.ts`, `apps/client/src/hud/panel-accordion.test.ts`
 - **Verification:** `bun test --check apps/client/src/hud/panel-accordion.test.ts && bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts`
 - **Acceptance:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P1.T1: Pin accordion transitions and viewport reconciliation** — covers: FR-1, FR-2, FR-4, AC-1, AC-2
   - [ ] **P1.T1.1:** Write failing tests for opening each panel from every other panel state.
