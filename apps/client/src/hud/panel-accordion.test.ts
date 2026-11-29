@@ -11,6 +11,7 @@ import {
   type Panel,
   type PanelState,
   type PanelTier,
+  preservesAcrossTierChange,
 } from "./panel-accordion"
 
 const MOBILE_TIERS: PanelTier[] = ["phone", "short-landscape"]
@@ -47,6 +48,23 @@ describe("mobile tier classification", () => {
     expect(isMobileTier("short-landscape")).toBe(true)
     expect(isMobileTier("independent")).toBe(false)
   })
+})
+
+describe("session preservation across tier changes (FR-5/AC-2)", () => {
+  const changes: Array<[string, PanelTier, PanelTier, boolean]> = [
+    ["desktop -> phone", "independent", "phone", true],
+    ["phone -> desktop", "phone", "independent", true],
+    ["phone -> short-landscape", "phone", "short-landscape", true],
+    ["short-landscape -> phone", "short-landscape", "phone", true],
+    ["desktop -> short-landscape", "independent", "short-landscape", true],
+    ["short-landscape -> desktop", "short-landscape", "independent", true],
+    ["independent -> independent", "independent", "independent", false],
+  ]
+  for (const [label, previous, next, preserved] of changes) {
+    test(`${label} ${preserved ? "preserves" : "re-derives"}`, () => {
+      expect(preservesAcrossTierChange(previous, next)).toBe(preserved)
+    })
+  }
 })
 
 describe("opening a panel in a mobile tier (AC-1)", () => {

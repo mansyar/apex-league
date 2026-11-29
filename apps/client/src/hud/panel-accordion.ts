@@ -35,6 +35,17 @@ export function isMobileTier(tier: PanelTier): boolean {
   return tier === "phone" || tier === "short-landscape"
 }
 
+/**
+ * A change that starts or ends in a mobile tier keeps the current panels and
+ * dock session. Only independent → independent may re-derive the width default.
+ */
+export function preservesAcrossTierChange(
+  previous: PanelTier,
+  next: PanelTier,
+): boolean {
+  return isMobileTier(previous) || isMobileTier(next)
+}
+
 /** Highest priority first: Actions wins an initialization or entry conflict. */
 const PRIORITY: readonly Panel[] = ["dock", "creature", "overflow"]
 

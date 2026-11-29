@@ -8,10 +8,14 @@ import { createDockCollapseSession } from "./dock-collapse"
 import {
   assembleOverflow,
   buildOverflow,
-  seatOverflowBelow,
   type OverflowController,
+  seatOverflowBelow,
 } from "./overflow"
-import { createPanelAccordion, type PanelTier } from "./panel-accordion"
+import {
+  createPanelAccordion,
+  type PanelTier,
+  preservesAcrossTierChange,
+} from "./panel-accordion"
 import {
   buildCreaturePlate,
   buildLineagePlate,
@@ -52,6 +56,7 @@ export function createHudShell(
   }
   // One owner for creature, dock and overflow on every tier (FR-1).
   const accordion = createPanelAccordion(view, currentTier())
+  let previousTier = currentTier()
 
   // Shared builders; update() owns their values.
   const scoreBug = buildScoreBug()
@@ -322,16 +327,21 @@ export function createHudShell(
     else transition(() => accordion.close("dock"))
   })
 
-  // Both width tiers and short landscape re-derive the dock default.
+  // Mobile changes hold panels/session; only two independent tiers re-derive.
   function onViewportChange(): void {
+    const nextTier = currentTier()
     dockCollapse.onViewportChange(window.innerWidth)
-    accordion.setTier(currentTier())
-    const sessionOpen = dockCollapse.dockOpen()
-    if (sessionOpen !== view.dockOpen) {
-      if (sessionOpen) accordion.open("dock")
-      else accordion.close("dock")
+    accordion.setTier(nextTier)
+    if (preservesAcrossTierChange(previousTier, nextTier)) {
       dockCollapse.set(view.dockOpen)
+    } else {
+      const sessionOpen = dockCollapse.dockOpen()
+      if (sessionOpen !== view.dockOpen) {
+        if (sessionOpen) accordion.open("dock")
+        else accordion.close("dock")
+      }
     }
+    previousTier = nextTier
     syncDom(false)
     keepFocusVisible()
     if (view.current) shell.render(view.current)

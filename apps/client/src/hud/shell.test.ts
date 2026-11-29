@@ -92,7 +92,9 @@ describe("HUD accordion shell integration (FR-1..FR-5)", () => {
   test("More focus contracts and hidden-focus recovery are preserved", () => {
     // More asks for chip focus via transition's focusPanel flag, which the
     // one syncDom passes to the overflow controller.
-    expect(shell).toContain('transition(() => accordion.open("overflow"), true)')
+    expect(shell).toContain(
+      'transition(() => accordion.open("overflow"), true)',
+    )
     expect(shell).toContain("overflowController.apply(focusPanel)")
     expect(shell).toContain("overflow.toggle.focus()")
     expect(shell).toContain("function keepFocusVisible")
@@ -115,8 +117,21 @@ describe("HUD accordion shell integration (FR-1..FR-5)", () => {
       'phoneQuery.addEventListener("change", onViewportChange)',
     )
     expect(shell).toContain("dockCollapse.onViewportChange(window.innerWidth)")
-    expect(shell).toContain("accordion.setTier(currentTier())")
+    expect(shell).toContain("accordion.setTier(nextTier)")
     expect(shell).not.toContain("=== wasOpen) return")
+  })
+
+  test("tier changes preserve panels/session unless both tiers are independent", () => {
+    expect(shell).toContain("let previousTier = currentTier()")
+    expect(shell).toContain("preservesAcrossTierChange(previousTier, nextTier)")
+    expect(shell).toMatch(
+      /if \(preservesAcrossTierChange\(previousTier, nextTier\)\) \{[\s\S]*?dockCollapse\.set\(view\.dockOpen\)[\s\S]*?\} else \{[\s\S]*?dockCollapse\.dockOpen\(\)/,
+    )
+    expect(shell).toContain("previousTier = nextTier")
+    const viewportStart = shell.indexOf("function onViewportChange")
+    expect(shell.indexOf("accordion.setTier(nextTier)")).toBeLessThan(
+      shell.indexOf("syncDom(false)", viewportStart),
+    )
   })
 
   test("controller-driven dock changes update the session", () => {
