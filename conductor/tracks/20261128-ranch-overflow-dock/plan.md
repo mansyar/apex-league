@@ -47,8 +47,8 @@
 - **Goal:** The full project gate and real browser matrix prove the accordion, focus behavior, and mobile layout bar.
 - **Depends on:** Phase 2
 - **Covers:** AC-3, AC-5, AC-6, NFR-1, NFR-2
-- **Touches:** `conductor/tracks/20261128-ranch-overflow-dock/verification/phase-3.md`, `conductor/tracks/20261128-ranch-overflow-dock/verification/integrated.md`, `conductor/tracks/20261128-ranch-overflow-dock/verification/*.png`
-- **Verification:** `bun run verify && bun run build`; `playwright-cli run-code --filename=.conductor/evidence/20261128-ranch-overflow-dock/panel-matrix.js`
+- **Touches:** `apps/client/src/ranch.css`, `apps/client/src/hud/shell.test.ts`, `conductor/tracks/20261128-ranch-overflow-dock/verification/phase-3.md`, `conductor/tracks/20261128-ranch-overflow-dock/verification/integrated.md`, `conductor/tracks/20261128-ranch-overflow-dock/verification/*.png`
+- **Verification:** `bun test --check --parallel=4 --timeout 120000 apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/dock-collapse.test.ts && bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/overflow.ts apps/client/src/hud/dock-collapse.ts apps/client/src/hud/dock-collapse.test.ts apps/client/src/ranch.css`; `bun run verify && bun run build`; `playwright-cli run-code --filename=.conductor/evidence/20261128-ranch-overflow-dock/panel-matrix.js`
 - **Status:** in_progress
 
 - [ ] **P3.T1: Re-run the full gate and scope audit** — covers: AC-6, NFR-1
