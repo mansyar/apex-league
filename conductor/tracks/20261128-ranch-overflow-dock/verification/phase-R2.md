@@ -39,8 +39,8 @@ Machine report (gitignored scratch): `.conductor/evidence/20261128-ranch-overflo
 | --- | --- | --- |
 | `bun test --check --parallel=4 --timeout 120000 apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/dock-collapse.test.ts` | 0 | `78 pass, 0 fail, 271 expect() calls`, `Ran 78 tests across 3 files [644.00ms]` (final run after the comment trim; an earlier post-fix run was `78 pass / 0 fail / 271 expects [461.00ms]`). |
 | `bun test --check --timeout 120000 apps/client/src/module-size.test.ts` | 0 | `5 pass, 0 fail, 15 expect() calls`, `Ran 5 tests across 1 file [409.00ms]`. First attempt failed (`4 pass / 1 fail`) because the initial explanatory comment pushed `shell.ts` to `12367 B`, `79 B` over the `12288 B` cap; the comment was shortened without changing behavior and the cap is satisfied again. |
-| `bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/overflow.ts apps/client/src/hud/dock-collapse.ts apps/client/src/hud/dock-collapse.test.ts apps/client/src/ranch.css` | denied | The phase agent's exact scoped Biome command was rejected by shell permission policy (`Permission denied: shell`). No substitute was run. The full `bun run verify` Biome gate reported `Checked 1069 files in 1506ms. No fixes applied.` Primary should re-run the exact scoped command for independent acceptance. |
-| `bun run verify && bun run build` | 0 | `4741 pass, 1 skip, 0 fail`, `685696 expect() calls`, `Ran 4742 tests across 448 files [151.22s]`; Biome clean across 1069 files; voxel determinism gate OK for all species/stages and 5 props; build `✓ 444 modules transformed`, `dist/assets/index-BWMmXs3H.js 1,118.76 kB` (gzip `310.84 kB`), `✓ built in 857ms`, only the pre-existing non-fatal `>500 kB` chunk advisory. |
+| `bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/overflow.ts apps/client/src/hud/dock-collapse.ts apps/client/src/hud/dock-collapse.test.ts apps/client/src/ranch.css` | 0 | Primary ran the exact command after the phase agent's shell denial: `Checked 8 files in 54ms. No fixes applied.` The blocker is closed. |
+| `bun run verify && bun run build` | 0 | Primary re-run at `4694415f`: `4741 pass, 1 skip, 0 fail`, `685696 expect() calls`, `Ran 4742 tests across 448 files [138.37s]`; Biome clean across 1069 files; voxel determinism gate OK for all species/stages and 5 props; build `✓ 444 modules transformed`, `dist/assets/index-BWMmXs3H.js 1,118.76 kB` (gzip `310.84 kB`), `✓ built in 818ms`, only the pre-existing non-fatal `>500 kB` chunk advisory. Log: `.conductor/evidence/20261128-ranch-overflow-dock/phase-R2-primary-verify.log` (`verify-exit=0`, `build-exit=0`). |
 | `playwright-cli run-code --filename=.conductor/evidence/20261128-ranch-overflow-dock/panel-matrix.js` | 0 | **47 snapshots, 0 failed**; **38 checks, 0 failed** (36 prior + 2 new F2 focus checks); **0 real-click fallbacks**; **7 screenshots**; **0 console errors/warnings**; **0 offscreen interactives**; **0 horizontal-scroll states**. |
 
 ## Browser proof details
@@ -70,6 +70,11 @@ Machine report (gitignored scratch): `.conductor/evidence/20261128-ranch-overflo
 - The only deviation was the module-size comment trim: the first RED→GREEN
   comment was over the 12 KB client-module cap, so it was shortened without
   altering behavior or test intent.
+- Primary independent checks: scoped HUD `78 pass / 0 fail / 271 expects`;
+  module-size `5 pass / 0 fail / 15 expects`; exact scoped Biome clean over eight
+  files; browser matrix `47/47` snapshots, `38/38` checks, zero pointer failures,
+  seven screenshots, zero console errors/warnings, zero offscreen interactives,
+  and zero horizontal-scroll states.
 
 ## Commits
 

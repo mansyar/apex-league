@@ -6,7 +6,7 @@
   "priority": "medium",
   "depends_on": ["20261128-ranch-hierarchy"],
   "created_at": "2026-11-28T20:24:52.6003423+11:00",
-  "updated_at": "2026-11-29T14:46:00+11:00",
+  "updated_at": "2026-11-29T15:01:59.2614698+11:00",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "fix/20261128-ranch-overflow-dock",
@@ -18,7 +18,7 @@
     "tasks_total": 6,
     "tasks_done": 6
   },
-  "last_checkpoint": "2e5c6eeb2b28f729f7c62a5c8e404b65546ed3c2",
+  "last_checkpoint": "010b2e8ebf278e2430dc82e492d58a0bfb860fab",
   "review_verdict": "BLOCK",
   "review_rounds": 2,
   "doc_sync": "updated",

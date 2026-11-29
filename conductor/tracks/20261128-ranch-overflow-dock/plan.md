@@ -96,9 +96,13 @@
 - **Covers:** F2, FR-3, AC-3
 - **Touches:** apps/client/src/hud/shell.ts, apps/client/src/hud/shell.test.ts, .conductor/evidence/20261128-ranch-overflow-dock/panel-matrix.js, conductor/tracks/20261128-ranch-overflow-dock/verification/phase-R2.md, conductor/tracks/20261128-ranch-overflow-dock/verification/phase-3-*.png
 - **Verification:** Scoped HUD tests and Biome, full `bun run verify && bun run build`, refreshed browser matrix covering visible desktop toggles and hidden phone controls.
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **R2.T1: Gate the visible-control exemption on current layout visibility** — covers: F2, FR-3, AC-3
-  - [ ] **R2.T1.1:** Add regressions for phone programmatic close and desktop-to-phone reconciliation with the creature toggle focused.
-  - [ ] **R2.T1.2:** Require layout rects and non-hidden computed visibility before exempting a registered control.
-  - [ ] **R2.T1.3:** Re-run scoped checks, full gate/build, and browser matrix; record evidence.
+**Result:** verified
+**Checkpoint:** 010b2e8e
+**Evidence:** conductor/tracks/20261128-ranch-overflow-dock/verification/phase-R2.md
+
+- [x] **R2.T1: Gate the visible-control exemption on current layout visibility** — covers: F2, FR-3, AC-3
+  - [x] **R2.T1.1:** Add regressions for phone programmatic close and desktop-to-phone reconciliation with the creature toggle focused.
+  - [x] **R2.T1.2:** Require layout rects and non-hidden computed visibility before exempting a registered control.
+  - [x] **R2.T1.3:** Re-run scoped checks, full gate/build, and browser matrix; record evidence.
