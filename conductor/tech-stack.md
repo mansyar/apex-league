@@ -925,8 +925,10 @@
   `overflow.ts` exposes an apply seam; `dock-collapse.ts` can adopt controller
   state. `ranch.css` explicitly seats the phone `.hud-stack` grid area and
   restores dock pointer ownership so More chips and short-landscape Actions
-  receive their intended hits. Full gate/build plus 47-snapshot/32-check
-  browser matrix green at 393x852, 852x393, and 1440x900.
+  receive their intended hits. Focus recovery keeps a registered surface control
+  focused only while it still has layout and is not CSS-hidden; hidden controls
+  hand focus to the surviving open surface. Full gate/build plus the final
+  47-snapshot/38-check browser matrix are green at 393x852, 852x393, and 1440x900.
 
 ## Quality Gates
 - `bun check` clean, `biome check` clean, `bun test` green — required before
