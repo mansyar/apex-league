@@ -88,3 +88,17 @@
   - [x] **R1.T1.1:** Add regression coverage for desktop creature/Actions close and phone programmatic close.
   - [x] **R1.T1.2:** Fix focus recovery to distinguish visible toggles from hidden descendants.
   - [x] **R1.T1.3:** Re-run scoped checks, full gate/build, and browser matrix; record evidence.
+
+## Phase R2: Review Fixes
+
+- **Goal:** Close F2 by exempting only currently visible panel controls from stranded-focus recovery.
+- **Depends on:** Phase R1
+- **Covers:** F2, FR-3, AC-3
+- **Touches:** apps/client/src/hud/shell.ts, apps/client/src/hud/shell.test.ts, .conductor/evidence/20261128-ranch-overflow-dock/panel-matrix.js, conductor/tracks/20261128-ranch-overflow-dock/verification/phase-R2.md, conductor/tracks/20261128-ranch-overflow-dock/verification/phase-3-*.png
+- **Verification:** Scoped HUD tests and Biome, full `bun run verify && bun run build`, refreshed browser matrix covering visible desktop toggles and hidden phone controls.
+- **Status:** in_progress
+
+- [ ] **R2.T1: Gate the visible-control exemption on current layout visibility** — covers: F2, FR-3, AC-3
+  - [ ] **R2.T1.1:** Add regressions for phone programmatic close and desktop-to-phone reconciliation with the creature toggle focused.
+  - [ ] **R2.T1.2:** Require layout rects and non-hidden computed visibility before exempting a registered control.
+  - [ ] **R2.T1.3:** Re-run scoped checks, full gate/build, and browser matrix; record evidence.
