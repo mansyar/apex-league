@@ -129,6 +129,17 @@ export interface OverflowSeats {
   anchor: HTMLElement
 }
 
+/** Shell-owned callbacks: the toggle and Escape route through the accordion. */
+export interface OverflowActions {
+  onToggle(): void
+  onEscape(): void
+}
+
+/** The DOM seam the shell calls after every controller transition. */
+export interface OverflowController {
+  apply(focusPanel: boolean): void
+}
+
 /**
  * Seat the secondary chips in the panel, mount the pair, and wire the
  * toggle + Escape discipline. The panel floats over the scene when open
@@ -140,7 +151,8 @@ export function assembleOverflow(
   overflow: OverflowRefs,
   view: HudViewState,
   seats: OverflowSeats,
-): void {
+  actions: OverflowActions,
+): OverflowController {
   const apply = (focusPanel: boolean): void => {
     overflow.toggle.setAttribute("aria-expanded", String(view.overflowOpen))
     overflow.panel.classList.toggle("is-hidden", !view.overflowOpen)
@@ -180,16 +192,10 @@ export function assembleOverflow(
     document.fonts.ready.then(reseat).catch(() => {})
   }
   window.addEventListener("resize", reseat)
-  overflow.toggle.addEventListener("click", () => {
-    view.overflowOpen = !view.overflowOpen
-    apply(true)
-  })
+  overflow.toggle.addEventListener("click", () => actions.onToggle())
   overflow.panel.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      view.overflowOpen = false
-      apply(false)
-      overflow.toggle.focus()
-    }
+    if (event.key === "Escape") actions.onEscape()
   })
   apply(false)
+  return { apply }
 }
