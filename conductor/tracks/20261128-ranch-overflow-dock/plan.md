@@ -32,15 +32,15 @@
 - **Touches:** `apps/client/src/hud/panel-accordion.ts`, `apps/client/src/hud/panel-accordion.test.ts`, `apps/client/src/hud/shell.ts`, `apps/client/src/hud/overflow.ts`, `apps/client/src/hud/dock-collapse.ts`, `apps/client/src/hud/dock-collapse.test.ts`, `apps/client/src/hud/shell.test.ts`
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/dock-collapse.test.ts && bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/overflow.ts apps/client/src/hud/dock-collapse.ts apps/client/src/hud/dock-collapse.test.ts`
 - **Acceptance:** `bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P2.T1: Route all panel transitions through the controller** — covers: FR-1, FR-2, FR-3, FR-4, FR-5
-  - [ ] **P2.T1.1:** Expose the overflow apply/close seam without duplicating its DOM state logic.
-  - [ ] **P2.T1.2:** Coordinate creature, More, Actions, picker cleanup, initialization, and viewport changes.
-  - [ ] **P2.T1.3:** Preserve More focus/Escape and prevent focus from remaining in a closed panel.
-- [ ] **P2.T2: Pin shell integration contracts** — covers: FR-1, FR-2, FR-3, FR-4, FR-5, AC-1, AC-2, AC-3, AC-4
-  - [ ] **P2.T2.1:** Add source/integration tests for shared controller use, synchronized classes/ARIA, and picker cleanup.
-  - [ ] **P2.T2.2:** Pin non-mobile independence and re-run the scoped tests plus Biome.
+- [x] **P2.T1: Route all panel transitions through the controller** — covers: FR-1, FR-2, FR-3, FR-4, FR-5
+  - [x] **P2.T1.1:** Expose the overflow apply/close seam without duplicating its DOM state logic.
+  - [x] **P2.T1.2:** Coordinate creature, More, Actions, picker cleanup, initialization, and viewport changes.
+  - [x] **P2.T1.3:** Preserve More focus/Escape and prevent focus from remaining in a closed panel.
+- [x] **P2.T2: Pin shell integration contracts** — covers: FR-1, FR-2, FR-3, FR-4, FR-5, AC-1, AC-2, AC-3, AC-4
+  - [x] **P2.T2.1:** Add source/integration tests for shared controller use, synchronized classes/ARIA, and picker cleanup.
+  - [x] **P2.T2.2:** Pin non-mobile independence and re-run the scoped tests plus Biome.
 
 ## Phase 3: Integrated and visual proof
 

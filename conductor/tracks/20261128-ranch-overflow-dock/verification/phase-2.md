@@ -34,7 +34,14 @@ Branch: `fix/20261128-ranch-overflow-dock`
   → **74 pass, 0 fail, 263 expect() calls, exit 0.**
 - `bun test --check --timeout 120000 apps/client/src/module-size.test.ts`
   → **5 pass, 0 fail, 15 expect() calls, exit 0** (12 KB cap still satisfied after the rework).
-- Biome half of the exact brief command: **still blocked** by tool permission (see Blockers). The two errors reported by the primary were addressed in source but could not be re-verified locally.
+- Biome half of the exact brief command: **verified clean by the primary** — `Checked 7 files in 23ms. No fixes applied.`, exit 0.
+
+## Primary acceptance
+
+- Exact scoped test + Biome command re-run: **74 pass, 0 fail, 263 expect() calls; Biome clean; exit 0.**
+- `bun run verify && bun run build`: **exit 0 / exit 0** — **4737 pass, 1 skip, 0 fail**, Biome clean across **1069 files**, determinism green, build green with only the existing chunk-size advisory.
+- Full gate log: `.conductor/evidence/20261128-ranch-overflow-dock/phase-2-verify.log` (gitignored scratch evidence).
+- Primary code review confirmed the mobile-boundary preservation fix: `accordion.setTier` reconciles first, any transition touching a mobile tier holds the current dock/session state, and only independent → independent may re-derive the untouched width default.
 
 ## Files changed
 
@@ -52,4 +59,4 @@ Branch: `fix/20261128-ranch-overflow-dock`
 
 ## Blockers
 
-- Exact Biome command: `bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/overflow.ts apps/client/src/hud/dock-collapse.ts apps/client/src/hud/dock-collapse.test.ts` — permission denied by the subagent shell tool, as was the combined `&&` command. Not substituted or retried around, per the brief. Expected: clean after the two mechanical fixes; the primary should confirm.
+- None. The subagent's Biome permission blocker was closed by the primary's clean exact-command run above.
