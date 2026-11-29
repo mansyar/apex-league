@@ -74,4 +74,4 @@ Machine report (gitignored scratch): `.conductor/evidence/20261128-ranch-overflo
 ## Commits
 
 - `010b2e8ebf278e2430dc82e492d58a0bfb860fab` — `fix(hud): gate focus exemption on control visibility` (source + regression tests).
-- `TBD` — `docs(conductor): Record phase R2 verification evidence` (evidence + regenerated screenshots).
+- `94f2310e5f436619002d9334b743bb4a8fcd7fe4` — `docs(conductor): Record phase R2 verification evidence` (evidence + regenerated screenshots).
