@@ -43,6 +43,21 @@ describe("dock hierarchy — grouping with frozen order (FR-5)", () => {
 })
 
 /**
+ * Mobile hit-layer contract (NFR-2 / AC-5). These are source-seam assertions:
+ * layout and click receipt are proven by the real browser matrix, while these
+ * pin the two CSS declarations that make those hits possible.
+ */
+describe("mobile HUD hit layer (NFR-2, AC-5)", () => {
+  test("the phone stack is assigned to the bottom grid row", () => {
+    expect(style).toMatch(/\.hud-stack \{[^}]*grid-area: stack/)
+  })
+
+  test("the base command dock owns its own pointer events", () => {
+    expect(style).toMatch(/\.command-dock \{[^}]*pointer-events: auto/)
+  })
+})
+
+/**
  * Phase 2 integration contract. The shell is a DOM builder with no fake in
  * this repo, so these tests pin the wiring at the source seam: one accordion
  * controller owns all three panels, one sync writes their classes/ARIA, and
