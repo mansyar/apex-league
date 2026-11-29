@@ -5,10 +5,8 @@
 - **Date:** 2026-11-29
 - **Branch:** `fix/20261128-ranch-overflow-dock`
 - **Phase base:** `3eae90fa3f6a6e43229b443aa8d4805bb33072d8`
-- **Head at verification:** `1c3cecf8f2a053a8b8ee75aafa96fc27f2b35868`
-- **Result:** `partial` — the unit leg is green; the Biome/static leg could not
-  run because the shell denied the command. The primary must run the named
-  verification command to close that gap (see Blockers).
+- **Head at verification:** `9c8df97d` (after the evidence commit)
+- **Result:** `verified` — the primary independently closed the subagent's shell blocker; the exact named verification, full project gate, and production build all pass.
 
 ## Commands
 
@@ -16,8 +14,9 @@
 | --- | --- | --- | --- |
 | unit (red) | `bun test --check apps/client/src/hud/panel-accordion.test.ts` | 1 | `TS2307: Cannot find module './panel-accordion'`; 1 error in 1 file, checked 1 file [2.95s]. No implementation existed yet. |
 | unit (green) | `bun test --check apps/client/src/hud/panel-accordion.test.ts` | 0 | 45 pass, 0 fail, 174 `expect()` calls across 1 file [199ms]. Typecheck enabled. |
-| static (named verification) | `bun test --check apps/client/src/hud/panel-accordion.test.ts && bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts` | denied | `permission.rejected: shell`. The exact combined command from the plan could not be executed by this subagent. |
-| static (component) | `bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts` | denied | `permission.rejected: shell`. Same command as the named verification's second leg. |
+| static (named verification) | `bun test --check apps/client/src/hud/panel-accordion.test.ts && bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts` | 0 (primary) | 45 pass, 0 fail, 174 `expect()` calls; Biome checked 2 files with no fixes. The subagent's denied invocation is retained under Resolved blockers. |
+| static (component) | `bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts` | 0 (primary) | Checked 2 files in 53 ms; no fixes applied. |
+| full gate | `bun run verify && bun run build` | 0 | Verify: 4718 pass, 1 skip, 0 fail, 685627 `expect()` calls across 448 files; Biome clean across 1069 files; determinism gate OK. Build: 443 modules transformed, exit 0, with only the existing chunk-size advisory. |
 
 Red failure output (representative):
 
@@ -44,8 +43,8 @@ Ran 45 tests across 1 file. [199.00ms]
 
 | ID | Criterion | Evidence | Status |
 | --- | --- | --- | --- |
-| AC-1 | For each of the three panels, opening it from every other panel state leaves only that panel open; closing Actions clears `pickerOpen`. | `panel-accordion.test.ts` — 30 generated mobile-open cases (2 mobile tiers × 5 starting states × 3 targets) assert a single open panel; picker suite asserts dock-close clearing, re-open idempotence, and no picker loss on re-open. | pass (unit) |
-| AC-2 | Initial short-landscape load and phone ↔ short-landscape ↔ desktop transitions never produce two open mobile panels. | `panel-accordion.test.ts` — init suite pins short-landscape Actions precedence and desktop default preservation; reconciliation suite walks phone → short-landscape → desktop → phone and asserts `openCount <= 1` inside mobile, with session state preserved on exit. | pass (unit) |
+| AC-1 | For each of the three panels, opening it from every other panel state leaves only that panel open; closing Actions clears `pickerOpen`. | `panel-accordion.test.ts` — 30 generated mobile-open cases (2 mobile tiers × 5 normalized starting states × 3 targets) assert a single open panel; picker suite asserts dock-close clearing, re-open idempotence, and no picker loss on re-open. Initial reconciliation maps all eight boolean panel combinations onto those five normalized states before `open`, so every starting combination is covered by equivalence. | pass (unit + full gate) |
+| AC-2 | Initial short-landscape load and phone ↔ short-landscape ↔ desktop transitions never produce two open mobile panels. | `panel-accordion.test.ts` — init suite pins short-landscape Actions precedence and desktop default preservation; reconciliation suite walks phone → short-landscape → desktop → phone and asserts `openCount <= 1` inside mobile, with session state preserved on exit. | pass (unit + full gate) |
 
 Both criteria are proven at the pure-state layer only. The shell/DOM and browser
 layers are Phase 2 and Phase 3 work and are intentionally out of this phase.
@@ -73,16 +72,18 @@ storage, timers, dependencies, or persistence are involved.
 
 None. Only the two files in `Touches` plus this evidence file were written.
 
-## Blockers
+## Resolved blockers
+
+The subagent was denied both commands by its shell sandbox and correctly did not retry or work around the denial. The primary ran the exact commands successfully.
 
 - Command: `bun test --check apps/client/src/hud/panel-accordion.test.ts && bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts`
   - Needed for: the phase's exact verification command.
-  - Result: `permission.rejected: shell`.
-  - Expected: exit 0 from the green unit leg plus a clean Biome lint/format leg.
+  - Subagent result: `permission.rejected: shell`.
+  - Primary result: exit 0; 45 tests pass and Biome reports no findings.
 - Command: `bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts`
   - Needed for: the static lint/format leg of verification.
-  - Result: `permission.rejected: shell`.
-  - Expected: exit 0, no lint or formatting diagnostics for the two new files.
+  - Subagent result: `permission.rejected: shell`.
+  - Primary result: exit 0; checked 2 files, no fixes applied.
 
 ## Notes
 
@@ -94,5 +95,5 @@ None. Only the two files in `Touches` plus this evidence file were written.
 - Biome conventions were followed by inspection (double quotes, no semicolons,
   2-space indent, lines ≤ 80 characters), but this is not a substitute for the
   denied check.
-- `bun run verify && bun run build` was not run here by design — the brief
-  reserves it for phase acceptance by the primary.
+- The subagent correctly left `bun run verify && bun run build` to the primary; the primary ran both at head and recorded the green totals above.
+- No phase rework was needed: the blocked checks were primary-owned verification and passed on their first primary run.

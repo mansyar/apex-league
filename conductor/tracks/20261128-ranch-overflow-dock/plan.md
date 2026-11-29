@@ -15,14 +15,14 @@
 - **Touches:** `apps/client/src/hud/panel-accordion.ts`, `apps/client/src/hud/panel-accordion.test.ts`
 - **Verification:** `bun test --check apps/client/src/hud/panel-accordion.test.ts && bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts`
 - **Acceptance:** `bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P1.T1: Pin accordion transitions and viewport reconciliation** — covers: FR-1, FR-2, FR-4, AC-1, AC-2
-  - [ ] **P1.T1.1:** Write failing tests for opening each panel from every other panel state.
-  - [ ] **P1.T1.2:** Write failing tests for picker cleanup, short-landscape initialization, mobile entry, and non-mobile independence.
-- [ ] **P1.T2: Implement the DOM-free accordion controller** — covers: FR-1, FR-2, FR-4
-  - [ ] **P1.T2.1:** Implement the smallest state transition API with no DOM or persistence.
-  - [ ] **P1.T2.2:** Re-run the phase tests and Biome clean.
+- [x] **P1.T1: Pin accordion transitions and viewport reconciliation** — covers: FR-1, FR-2, FR-4, AC-1, AC-2
+  - [x] **P1.T1.1:** Write failing tests for opening each panel from every other panel state.
+  - [x] **P1.T1.2:** Write failing tests for picker cleanup, short-landscape initialization, mobile entry, and non-mobile independence.
+- [x] **P1.T2: Implement the DOM-free accordion controller** — covers: FR-1, FR-2, FR-4
+  - [x] **P1.T2.1:** Implement the smallest state transition API with no DOM or persistence.
+  - [x] **P1.T2.2:** Re-run the phase tests and Biome clean.
 
 ## Phase 2: HUD shell integration
 
