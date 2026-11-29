@@ -233,7 +233,10 @@ export function createHudShell(
       },
     ]
     const stranded = surfaces.find(
-      (surface) => !surface.open && surface.node.contains(active),
+      (surface) =>
+        !surface.open &&
+        surface.node.contains(active) &&
+        active !== surface.control,
     )
     if (!stranded) return
     const survivor = surfaces.find((surface) => surface.open) ?? stranded

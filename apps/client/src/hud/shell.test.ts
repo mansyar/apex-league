@@ -119,6 +119,18 @@ describe("HUD accordion shell integration (FR-1..FR-5)", () => {
     )
   })
 
+  test("visible panel controls keep focus when their own panel closes (F1)", () => {
+    // A collapse head stays visible at desktop widths; moving focus off it
+    // would strand keyboard users on a control they did not activate.
+    expect(shell).toMatch(
+      /!surface\.open\s*&&\s*surface\.node\.contains\(active\)\s*&&\s*active !== surface\.control/,
+    )
+    expect(shell).toContain("if (!stranded) return")
+    expect(shell).toContain(
+      "const survivor = surfaces.find((surface) => surface.open) ?? stranded",
+    )
+  })
+
   test("viewport sync watches width tiers and short landscape", () => {
     expect(shell).toContain('window.matchMedia("(max-width: 767.98px)")')
     expect(shell).toContain('window.matchMedia("(max-width: 1023.98px)")')
