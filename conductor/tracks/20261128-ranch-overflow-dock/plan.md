@@ -51,6 +51,10 @@
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/dock-collapse.test.ts && bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/overflow.ts apps/client/src/hud/dock-collapse.ts apps/client/src/hud/dock-collapse.test.ts apps/client/src/ranch.css`; `bun run verify && bun run build`; `playwright-cli run-code --filename=.conductor/evidence/20261128-ranch-overflow-dock/panel-matrix.js`
 - **Status:** verified
 
+**Result:** verified
+**Checkpoint:** 8260b230
+**Evidence:** conductor/tracks/20261128-ranch-overflow-dock/verification/phase-3.md
+
 - [x] **P3.T1: Re-run the full gate and scope audit** — covers: AC-6, NFR-1
   - [x] **P3.T1.1:** Run typecheck, full tests, Biome, determinism, build, and module-size checks.
   - [x] **P3.T1.2:** Confirm the diff contains no sim, save, dependency, or generated-artifact change.

@@ -10,7 +10,7 @@ Detailed evidence: `conductor/tracks/20261128-ranch-overflow-dock/verification/p
 
 ## Verdict
 
-The initial evidence-only attempt below failed browser hit acceptance and is preserved for history. Rework attempt 1 repaired both diagnosed CSS defects with two declarations and two source-seam assertions, then re-ran every required gate: the full gate is green (4739 pass / 1 skip / 0 fail) and the strengthened real-browser matrix is fully green (47/47 snapshots, 32/32 checks, zero real-click fallbacks, zero console errors/warnings, zero horizontal-scroll states). Exclusivity, ARIA agreement, focus contracts, viewport reconciliation, and no-occlusion hit receipt are proven at `393×852`, `852×393`, and `1440×900`. With the exact scoped Biome invocation blocked by shell permissions but covered in breadth by the full gate's clean 1069-file check, this phase reports **verified** after rework.
+The initial evidence-only attempt below failed browser hit acceptance and is preserved for history. Rework attempt 1 repaired both diagnosed CSS defects with two declarations and two source-seam assertions, then re-ran every required gate: the full gate is green (4739 pass / 1 skip / 0 fail), the exact scoped Biome check is clean across eight HUD/CSS files, and the strengthened real-browser matrix is fully green (47/47 snapshots, 32/32 checks, zero real-click fallbacks, zero console errors/warnings, zero horizontal-scroll states). Exclusivity, ARIA agreement, focus contracts, viewport reconciliation, and no-occlusion hit receipt are proven at `393×852`, `852×393`, and `1440×900`. This phase reports **verified** after rework.
 
 ## Requirement coverage
 

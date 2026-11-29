@@ -914,6 +914,20 @@
   never predicts budgets or evolutions). Grouping is borders/emphasis
   with frozen DOM order; full gate + 393x852/852x393/1440x900 matrix green.
 
+- `2026-11-29` — **Mobile ranch panel accordion** (`20261128-ranch-overflow-dock`):
+  `hud/panel-accordion.ts` is a pure, DOM-free owner for the creature plate,
+  More overflow, and Actions dock. Phone (`<=767.98px`) and short-landscape
+  (`landscape` and `<=500px` height) tiers keep one panel open with priority
+  Actions > creature > More; desktop/tablet panels remain independent.
+  `hud/shell.ts` routes transitions through one controller -> dock-session ->
+  DOM/ARIA -> focus -> render path, preserves session state across
+  mobile-related viewport changes, and keeps More/picker Escape behavior.
+  `overflow.ts` exposes an apply seam; `dock-collapse.ts` can adopt controller
+  state. `ranch.css` explicitly seats the phone `.hud-stack` grid area and
+  restores dock pointer ownership so More chips and short-landscape Actions
+  receive their intended hits. Full gate/build plus 47-snapshot/32-check
+  browser matrix green at 393x852, 852x393, and 1440x900.
+
 ## Quality Gates
 - `bun check` clean, `biome check` clean, `bun test` green — required before
   any commit lands (see workflow.md).
