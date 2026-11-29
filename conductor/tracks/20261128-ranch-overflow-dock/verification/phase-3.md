@@ -3,7 +3,7 @@
 Track: `20261128-ranch-overflow-dock`
 Branch: `fix/20261128-ranch-overflow-dock`
 Phase base / head: `8b990858a7d47b8b2672dfd5bf5a8e8e5b9b683c` / `8b990858a7d47b8b2672dfd5bf5a8e8e5b9b683c`
-Rework base / head (attempt 1): `321c2f959c884d894e1f14738bb0262cb4e0143a` / `298f87bddf0a40e0ec4de22d5dfc6dadc3920bb2`
+Rework base / head (attempt 1): `321c2f959c884d894e1f14738bb0262cb4e0143a` / `8260b2304d7be6b79eb5fcc35635cec187772335`
 Date: 2026-11-29
 
 > This file preserves the failed evidence-only attempt as the baseline. Rework attempt 1 repaired the two diagnosed CSS defects and re-ran every gate; its final verdict and evidence are in the last section.
@@ -65,7 +65,7 @@ All seven committed PNGs are under `conductor/tracks/20261128-ranch-overflow-doc
 - `phase-3-desktop-independent.png` — `1440×900`, all three panels independently open.
 - `phase-3-portrait-actions.png` — `393×852`, Actions open.
 - `phase-3-portrait-creature.png` — `393×852`, creature plate open.
-- `phase-3-portrait-more.png` — `393×852`, More open (shows the first-chip overlap).
+- `phase-3-portrait-more.png` — `393×852`, More open after the grid-seat repair, with the collapsed creature head and Actions header clear of the sheet.
 - `phase-3-portrait-more-to-actions.png` — `393×852`, after More→Actions, proving the original conflict is closed.
 - `phase-3-short-actions.png` — `852×393`, direct-load Actions only.
 - `phase-3-short-more.png` — `852×393`, More open with Actions closed.
@@ -105,9 +105,9 @@ Two source-seam tests were added to `apps/client/src/hud/shell.test.ts` before t
 | `bun test --check --timeout 120000 apps/client/src/hud/shell.test.ts` (before CSS edit) | 1 | **13 pass, 2 fail**, 57 `expect()` calls, `Ran 15 tests across 1 file`; both new assertions failed as intended. |
 | `bun test --check --timeout 120000 apps/client/src/hud/shell.test.ts` (after CSS edit) | 0 | **15 pass, 0 fail**, 57 `expect()` calls, `Ran 15 tests across 1 file [261.00ms]`. |
 | `bun test --check --parallel=4 --timeout 120000 apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/dock-collapse.test.ts` | 0 | **76 pass, 0 fail**, 265 `expect()` calls, `Ran 76 tests across 3 files [432.00ms]`. |
-| `bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/overflow.ts apps/client/src/hud/dock-collapse.ts apps/client/src/hud/dock-collapse.test.ts apps/client/src/ranch.css` | — | **Blocked:** `Permission denied: shell`. The exact scoped invocation could not be run; the full `bun run verify` Biome pass below covered all 1069 files clean. |
+| `bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/overflow.ts apps/client/src/hud/dock-collapse.ts apps/client/src/hud/dock-collapse.test.ts apps/client/src/ranch.css` | 0 | **Primary re-run:** `Checked 8 files in 49ms. No fixes applied.` The subagent's shell denial is closed by this exact primary invocation. |
 | `bun test --check --timeout 120000 apps/client/src/module-size.test.ts` | 0 | **5 pass, 0 fail**, 15 `expect()` calls, `Ran 5 tests across 1 file [406.00ms]`; 12 KB cap still satisfied. |
-| `bun run verify && bun run build` | 0 | **4739 pass, 1 skip, 0 fail**, 685690 `expect()` calls, `Ran 4740 tests across 448 files [123.96s]`; Biome `Checked 1069 files in 1531ms. No fixes applied.`; voxel determinism gate OK for 21 species/stages plus 5 props, seed 42 digests match; build `✓ 444 modules transformed`, `index-CtZsKuxw.css 73.51 kB` (gzip 14.20 kB), `index-BHwO1pYU.js 1,118.65 kB` (gzip 310.80 kB), `✓ built in 819ms`, only the pre-existing non-fatal `>500 kB` advisory. The two additional passes over the initial 4737 are the new source-seam assertions. |
+| `bun run verify && bun run build` | 0 | **4739 pass, 1 skip, 0 fail**, 685690 `expect()` calls, `Ran 4740 tests across 448 files [139.34s]` on the primary acceptance re-run; Biome `Checked 1069 files in 1651ms. No fixes applied.`; voxel determinism gate OK for 21 species/stages plus 5 props, seed 42 digests match; build `✓ 444 modules transformed`, `index-CtZsKuxw.css 73.51 kB` (gzip 14.20 kB), `index-BHwO1pYU.js 1,118.65 kB` (gzip 310.80 kB), `✓ built in 799ms`, only the pre-existing non-fatal `>500 kB` advisory. The two additional passes over the initial 4737 are the new source-seam assertions. |
 | `playwright-cli run-code --filename=.conductor/evidence/20261128-ranch-overflow-dock/panel-matrix.js` | 0 | **47 snapshots, 0 failed; 32 checks, 32 passed, 0 failed; 0 real-click failures; 7 screenshots; 0 console errors, 0 console warnings; 0 offscreen interactive elements; 0 horizontal-scroll states.** Final machine report: `.conductor/evidence/20261128-ranch-overflow-dock/panel-matrix-results.json` (gitignored scratch). |
 
 ### Strengthened browser proof
@@ -122,4 +122,4 @@ Final hit receipt: portrait More chips 1/2 with and without the callout and the 
 
 ### Rework scope and residual risk
 
-Source repair commit `298f87bddf0a40e0ec4de22d5dfc6dadc3920bb2` touches only `apps/client/src/ranch.css` (two declarations) and `apps/client/src/hud/shell.test.ts` (two assertions). No sim, save-schema, dependency, lockfile, Conductor-state, or generated-file change. The only remaining risks are the pre-existing non-fatal `>500 kB` chunk advisory and the short-landscape `Advance Day` CTA requiring the dock's existing internal scroll surface; R1 and R2 are closed. The exact scoped Biome command remains blocked by shell permissions but is covered in breadth by the full gate. With all required gates and the strengthened browser matrix green, rework attempt 1 changes this phase's verdict to **verified**.
+Source repair commit `298f87bddf0a40e0ec4de22d5dfc6dadc3920bb2` touches only `apps/client/src/ranch.css` (two declarations) and `apps/client/src/hud/shell.test.ts` (two assertions); evidence commit `8260b2304d7be6b79eb5fcc35635cec187772335` refreshes the verification files and screenshots. No sim, save-schema, dependency, lockfile, Conductor-state, or generated-file change. The only remaining risks are the pre-existing non-fatal `>500 kB` chunk advisory and the short-landscape `Advance Day` CTA requiring the dock's existing internal scroll surface; R1 and R2 are closed. The primary independently re-ran the exact scoped Biome command clean, the scoped HUD suite at 76/0, module-size at 5/0, and the full gate/build at 4739/1/0 and exit 0. A primary pixel/DOM spot-check also confirmed the portrait lineage detail ends above the More sheet (`bottom 223 < top 229`) and the Hall of Fame control receives its own hit; the apparent screenshot overlap was not an interactive occlusion. With all required gates and the strengthened browser matrix green, rework attempt 1 changes this phase's verdict to **verified**.

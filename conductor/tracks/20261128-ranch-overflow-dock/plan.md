@@ -49,12 +49,12 @@
 - **Covers:** AC-3, AC-5, AC-6, NFR-1, NFR-2
 - **Touches:** `apps/client/src/ranch.css`, `apps/client/src/hud/shell.test.ts`, `conductor/tracks/20261128-ranch-overflow-dock/verification/phase-3.md`, `conductor/tracks/20261128-ranch-overflow-dock/verification/integrated.md`, `conductor/tracks/20261128-ranch-overflow-dock/verification/*.png`
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/dock-collapse.test.ts && bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/overflow.ts apps/client/src/hud/dock-collapse.ts apps/client/src/hud/dock-collapse.test.ts apps/client/src/ranch.css`; `bun run verify && bun run build`; `playwright-cli run-code --filename=.conductor/evidence/20261128-ranch-overflow-dock/panel-matrix.js`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P3.T1: Re-run the full gate and scope audit** — covers: AC-6, NFR-1
-  - [ ] **P3.T1.1:** Run typecheck, full tests, Biome, determinism, build, and module-size checks.
-  - [ ] **P3.T1.2:** Confirm the diff contains no sim, save, dependency, or generated-artifact change.
-- [ ] **P3.T2: Capture the responsive interaction matrix** — covers: AC-3, AC-5, NFR-2
-  - [ ] **P3.T2.1:** Exercise all panel opening orders at `393×852`, `852×393`, and `1440×900`.
-  - [ ] **P3.T2.2:** Verify focus/Escape, rotation/default reconciliation, hit-test reachability, no h-scroll, and zero console errors.
-  - [ ] **P3.T2.3:** Commit viewport stills and record integrated evidence.
+- [x] **P3.T1: Re-run the full gate and scope audit** — covers: AC-6, NFR-1
+  - [x] **P3.T1.1:** Run typecheck, full tests, Biome, determinism, build, and module-size checks.
+  - [x] **P3.T1.2:** Confirm the diff contains no sim, save, dependency, or generated-artifact change.
+- [x] **P3.T2: Capture the responsive interaction matrix** — covers: AC-3, AC-5, NFR-2
+  - [x] **P3.T2.1:** Exercise all panel opening orders at `393×852`, `852×393`, and `1440×900`.
+  - [x] **P3.T2.2:** Verify focus/Escape, rotation/default reconciliation, hit-test reachability, no h-scroll, and zero console errors.
+  - [x] **P3.T2.3:** Commit viewport stills and record integrated evidence.
