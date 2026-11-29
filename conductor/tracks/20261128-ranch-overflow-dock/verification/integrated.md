@@ -4,12 +4,13 @@ Track: `20261128-ranch-overflow-dock`
 Branch: `fix/20261128-ranch-overflow-dock`
 Phase: 3 (integrated and visual proof)
 Date: 2026-11-29
-Base / head: `46e78d86b1680b649b850610bf8f04d3fe4fb77a` (diff audit) / `8b990858a7d47b8b2672dfd5bf5a8e8e5b9b683c` (phase base and HEAD)
+Base / head: `46e78d86b1680b649b850610bf8f04d3fe4fb77a` (diff audit) / `8b990858a7d47b8b2672dfd5bf5a8e8e5b9b683c` (initial phase base and HEAD)
+Rework base / head: `321c2f959c884d894e1f14738bb0262cb4e0143a` / `298f87bddf0a40e0ec4de22d5dfc6dadc3920bb2`
 Detailed evidence: `conductor/tracks/20261128-ranch-overflow-dock/verification/phase-3.md`
 
 ## Verdict
 
-The single accordion controller is integrated and verified by the full gate and by a 45-state real-browser matrix. Exclusivity, ARIA agreement, focus contracts, viewport reconciliation, clean console, and no horizontal page scroll are proven at `393×852`, `852×393`, and `1440×900`. Two hit-layer observations remain (portrait More first chip, short-landscape dock pointer events), so the no-occlusion mobile bar is **not fully met** and this phase reports **failed** for complete browser acceptance. No source fix was attempted because it is outside this evidence-only phase.
+The initial evidence-only attempt below failed browser hit acceptance and is preserved for history. Rework attempt 1 repaired both diagnosed CSS defects with two declarations and two source-seam assertions, then re-ran every required gate: the full gate is green (4739 pass / 1 skip / 0 fail) and the strengthened real-browser matrix is fully green (47/47 snapshots, 32/32 checks, zero real-click fallbacks, zero console errors/warnings, zero horizontal-scroll states). Exclusivity, ARIA agreement, focus contracts, viewport reconciliation, and no-occlusion hit receipt are proven at `393×852`, `852×393`, and `1440×900`. With the exact scoped Biome invocation blocked by shell permissions but covered in breadth by the full gate's clean 1069-file check, this phase reports **verified** after rework.
 
 ## Requirement coverage
 
@@ -21,13 +22,13 @@ The single accordion controller is integrated and verified by the full gate and 
 | FR-4 | Met | Source diff audit: one `createPanelAccordion` controller in `shell.ts`; `overflow.ts` routes toggle/Escape through injected actions; `dock-collapse.ts` exposes the explicit session seam. Unit tests cover the seams (74 pass / 263 expects). |
 | FR-5 | Met | Desktop `1440×900` initial defaults unchanged and all three panels independently toggle; leaving mobile preserves session state (Actions open returns with the pair, independence restored at desktop). |
 | NFR-1 | Met | Full gate green; module-size check 5 pass / 15 expects; diff audit found no sim, save-schema, dependency, lockfile, or generated-artifact change. |
-| NFR-2 | **Partial** | No horizontal scroll, no offscreen interactive in captured states, zero console errors/warnings. However the first More chip is intercepted by the creature head at `393×852`, and the short-landscape dock inherits `pointer-events:none` and is intercepted by the canvas. |
+| NFR-2 | Met (after rework) | Initial attempt was partial: first More chip intercepted at `393×852`, short-landscape dock inherited `pointer-events:none`. Rework added `grid-area: stack` to the phone stack and `pointer-events: auto` to the base dock; final matrix sweeps every visible More chip with/without the callout, hit-tests the short-landscape header and Feed control, and proves real `.dock-head` clicks. No h-scroll, no offscreen interactive, zero console errors/warnings in all 47 states. |
 | AC-1 | Met | Every opening direction and closing Actions with the picker open verified in the browser matrix. |
 | AC-2 | Met | Direct short-landscape init and all rotation/reload states verified, including Actions preserved when entering mobile and no multi-open mobile state. |
 | AC-3 | Met | Focus and Escape checks listed under FR-3; hit-test controls and console checks recorded. |
 | AC-4 | Met | Desktop independent-panel screenshot and snapshots. |
-| AC-5 | **Partial** | All panels exercised alone and in every opening order at both mobile viewports; no h-scroll and clean console. The "no occluded interactive" clause fails for the two hit-layer findings above. |
-| AC-6 | Met | `bun run verify && bun run build` exit 0 and module-size check exit 0 with no out-of-scope diff. |
+| AC-5 | Met (after rework) | All panels exercised alone and in every opening order at both mobile viewports; no h-scroll, clean console, and every probed interactive receives its intended click after the two CSS repairs. |
+| AC-6 | Met | `bun run verify && bun run build` exit 0 and module-size check exit 0 with no out-of-scope diff. The exact scoped Biome invocation was denied by shell permissions; full `verify` checked all 1069 files clean. |
 
 ## Full gate
 
@@ -56,3 +57,11 @@ The single accordion controller is integrated and verified by the full gate and 
 4. Build's >500 kB chunk advisory is pre-existing and non-fatal.
 
 No source or CSS repair was made: fixing R1/R2 would require a scoped source change outside this evidence-only phase and is handed back to the primary for a decision.
+
+## Rework attempt 1 (final)
+
+The primary authorized a scoped repair of the two diagnosed CSS defects. Rework base was `321c2f959c884d894e1f14738bb0262cb4e0143a`; repair commit is `298f87bddf0a40e0ec4de22d5dfc6dadc3920bb2`. Changes: `grid-area: stack;` on the phone `.hud-stack` rule and `pointer-events: auto;` on the base `.command-dock` rule in `apps/client/src/ranch.css`, plus two source-seam assertions in `apps/client/src/hud/shell.test.ts` added first and proven red (`13 pass / 2 fail`) before the CSS edit and green (`15 pass / 0 fail`) after it.
+
+Re-verification: scoped HUD regression `76 pass / 0 fail / 265 expects`; module-size `5 pass / 0 fail / 15 expects`; full gate `bun run verify && bun run build` exit 0 with `4739 pass / 1 skip / 0 fail`, Biome `1069 files` clean, determinism gate OK, build green with only the pre-existing chunk advisory. The exact scoped `bunx biome check …` command returned `Permission denied: shell`; it could not be run by this subagent and is reported as a blocker rather than claimed.
+
+Browser rework proof: `playwright-cli run-code --filename=.conductor/evidence/20261128-ranch-overflow-dock/panel-matrix.js` exit 0 — **47/47 snapshots, 32/32 checks, 0 real-click failures, 7 screenshots, 0 console messages, 0 offscreen interactives, 0 horizontal-scroll states**. The matrix now sweeps all visible enabled More chips with the day-1 callout present and dismissed, checks More-panel rects no longer intersect collapsed plates, hit-tests the short-landscape dock header and Feed control, and performs real close/reopen clicks on `.dock-head` with a check that forbids fallback clicks. All seven committed PNGs were recaptured. Full details and residual risks are in `phase-3.md`.

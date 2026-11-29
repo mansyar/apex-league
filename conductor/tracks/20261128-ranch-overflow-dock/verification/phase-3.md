@@ -3,9 +3,12 @@
 Track: `20261128-ranch-overflow-dock`
 Branch: `fix/20261128-ranch-overflow-dock`
 Phase base / head: `8b990858a7d47b8b2672dfd5bf5a8e8e5b9b683c` / `8b990858a7d47b8b2672dfd5bf5a8e8e5b9b683c`
+Rework base / head (attempt 1): `321c2f959c884d894e1f14738bb0262cb4e0143a` / `298f87bddf0a40e0ec4de22d5dfc6dadc3920bb2`
 Date: 2026-11-29
 
-## Result
+> This file preserves the failed evidence-only attempt as the baseline. Rework attempt 1 repaired the two diagnosed CSS defects and re-ran every gate; its final verdict and evidence are in the last section.
+
+## Result (initial attempt, preserved)
 
 Evidence-first phase executed with **no source, test, CSS, dependency, save-fixture, or Conductor-state edits**. The full acceptance gate is green and the browser matrix produced 45/45 passing state snapshots across all three required viewports, with zero console errors/warnings and zero horizontal-scroll states. Four explicit browser hit-layer checks failed and three real `.dock-head` clicks were intercepted at `852×393`; these are disclosed as residual source-level findings below. No unscoped repair was attempted.
 
@@ -80,3 +83,43 @@ All seven committed PNGs are under `conductor/tracks/20261128-ranch-overflow-doc
 - **R4 (pre-existing):** build emits the non-fatal `>500 kB` chunk advisory.
 
 Because R1/R2 violate the no-occlusion mobile bar despite green state exclusivity, this phase reports **failed** for full browser acceptance and hands the diagnostics back for a scoped source decision. No unscoped source edit was made.
+
+## Rework attempt 1 (CSS hit-layer repair) — final result
+
+### Diagnosis and smallest repair
+
+Both initial hit-layer findings were real CSS defects and were repaired under the rework brief; neither is waived as a pre-existing residual.
+
+- **R1 — phone More chips occluded (393×852):** the phone `.hud-ranch` grid declares `grid-template-areas: "motion" "lineage" "callout" "stack"`, but the static flex `.hud-stack` had no `grid-area`, so it auto-placed under More and the collapsed creature head covered the More sheet. Repair: add `grid-area: stack;` to the phone `.hud-stack` rule in `apps/client/src/ranch.css`.
+- **R2 — short-landscape dock unclickable (852×393):** `.hud-ranch` and `.hud-motion` are `pointer-events:none`, and `.command-dock` never re-enabled hits (unlike `.creature-plate`), so the canvas intercepted `.dock-head` and the Feed control. Repair: add `pointer-events: auto;` to the base `.command-dock` rule in `apps/client/src/ranch.css`.
+
+### TDD source assertions (red → green)
+
+Two source-seam tests were added to `apps/client/src/hud/shell.test.ts` before the CSS edit:
+
+- `expect(style).toMatch(/\.hud-stack \{[^}]*grid-area: stack/)`
+- `expect(style).toMatch(/\.command-dock \{[^}]*pointer-events: auto/)`
+
+| Command | Exit | Result |
+| --- | --- | --- |
+| `bun test --check --timeout 120000 apps/client/src/hud/shell.test.ts` (before CSS edit) | 1 | **13 pass, 2 fail**, 57 `expect()` calls, `Ran 15 tests across 1 file`; both new assertions failed as intended. |
+| `bun test --check --timeout 120000 apps/client/src/hud/shell.test.ts` (after CSS edit) | 0 | **15 pass, 0 fail**, 57 `expect()` calls, `Ran 15 tests across 1 file [261.00ms]`. |
+| `bun test --check --parallel=4 --timeout 120000 apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/dock-collapse.test.ts` | 0 | **76 pass, 0 fail**, 265 `expect()` calls, `Ran 76 tests across 3 files [432.00ms]`. |
+| `bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/overflow.ts apps/client/src/hud/dock-collapse.ts apps/client/src/hud/dock-collapse.test.ts apps/client/src/ranch.css` | — | **Blocked:** `Permission denied: shell`. The exact scoped invocation could not be run; the full `bun run verify` Biome pass below covered all 1069 files clean. |
+| `bun test --check --timeout 120000 apps/client/src/module-size.test.ts` | 0 | **5 pass, 0 fail**, 15 `expect()` calls, `Ran 5 tests across 1 file [406.00ms]`; 12 KB cap still satisfied. |
+| `bun run verify && bun run build` | 0 | **4739 pass, 1 skip, 0 fail**, 685690 `expect()` calls, `Ran 4740 tests across 448 files [123.96s]`; Biome `Checked 1069 files in 1531ms. No fixes applied.`; voxel determinism gate OK for 21 species/stages plus 5 props, seed 42 digests match; build `✓ 444 modules transformed`, `index-CtZsKuxw.css 73.51 kB` (gzip 14.20 kB), `index-BHwO1pYU.js 1,118.65 kB` (gzip 310.80 kB), `✓ built in 819ms`, only the pre-existing non-fatal `>500 kB` advisory. The two additional passes over the initial 4737 are the new source-seam assertions. |
+| `playwright-cli run-code --filename=.conductor/evidence/20261128-ranch-overflow-dock/panel-matrix.js` | 0 | **47 snapshots, 0 failed; 32 checks, 32 passed, 0 failed; 0 real-click failures; 7 screenshots; 0 console errors, 0 console warnings; 0 offscreen interactive elements; 0 horizontal-scroll states.** Final machine report: `.conductor/evidence/20261128-ranch-overflow-dock/panel-matrix-results.json` (gitignored scratch). |
+
+### Strengthened browser proof
+
+The gitignored scratch script was strengthened before the final run, without changing source:
+
+- `hit()` calls `scrollIntoViewIfNeeded()` and settles before sampling, so the short-landscape scroll surface is measured where Playwright would actually click.
+- More-panel proof sweeps **every visible enabled chip** (`.hud-overflow button:not([disabled]):visible`) with the day-1 callout present and after dismissing it, and checks the More panel's rects no longer intersect the collapsed creature head or dock head (`phone-more-panel-clears-collapsed-plates`).
+- Short-landscape proof checks `.command-dock` pointer-events, hit-tests `.dock-head` and the Feed control, then performs **real** `.dock-head` clicks to close and reopen Actions (`short-actions-real-click-closed`, `short-actions-real-click-reopened`, `short-landscape-dock-head-real-click`). `no-real-click-fallbacks` fails the matrix if any click needed a programmatic fallback.
+
+Final hit receipt: portrait More chips 1/2 with and without the callout and the `Stable` chip all resolved to their intended `.kit-chip` elements with `trial:"pass"`; short-landscape `.dock-head` at center `[657,124]` resolved to `dock-head`, and Feed at `[573,173]` resolved to `kit-button`, both with `trial:"pass"`. All 47 snapshots kept matching ARIA, `scrollWidth == innerWidth`, `offscreen: []`, and a clean console. The seven committed PNGs were recaptured from the repaired build; paths are unchanged from the inventory above.
+
+### Rework scope and residual risk
+
+Source repair commit `298f87bddf0a40e0ec4de22d5dfc6dadc3920bb2` touches only `apps/client/src/ranch.css` (two declarations) and `apps/client/src/hud/shell.test.ts` (two assertions). No sim, save-schema, dependency, lockfile, Conductor-state, or generated-file change. The only remaining risks are the pre-existing non-fatal `>500 kB` chunk advisory and the short-landscape `Advance Day` CTA requiring the dock's existing internal scroll surface; R1 and R2 are closed. The exact scoped Biome command remains blocked by shell permissions but is covered in breadth by the full gate. With all required gates and the strengthened browser matrix green, rework attempt 1 changes this phase's verdict to **verified**.
