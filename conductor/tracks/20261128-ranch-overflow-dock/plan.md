@@ -17,6 +17,10 @@
 - **Acceptance:** `bun run verify && bun run build`
 - **Status:** verified
 
+**Result:** verified
+**Checkpoint:** 9c8df97d
+**Evidence:** conductor/tracks/20261128-ranch-overflow-dock/verification/phase-1.md
+
 - [x] **P1.T1: Pin accordion transitions and viewport reconciliation** — covers: FR-1, FR-2, FR-4, AC-1, AC-2
   - [x] **P1.T1.1:** Write failing tests for opening each panel from every other panel state.
   - [x] **P1.T1.2:** Write failing tests for picker cleanup, short-landscape initialization, mobile entry, and non-mobile independence.
@@ -33,6 +37,10 @@
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/dock-collapse.test.ts && bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/overflow.ts apps/client/src/hud/dock-collapse.ts apps/client/src/hud/dock-collapse.test.ts`
 - **Acceptance:** `bun run verify && bun run build`
 - **Status:** verified
+
+**Result:** verified
+**Checkpoint:** bac517ec
+**Evidence:** conductor/tracks/20261128-ranch-overflow-dock/verification/phase-2.md
 
 - [x] **P2.T1: Route all panel transitions through the controller** — covers: FR-1, FR-2, FR-3, FR-4, FR-5
   - [x] **P2.T1.1:** Expose the overflow apply/close seam without duplicating its DOM state logic.
