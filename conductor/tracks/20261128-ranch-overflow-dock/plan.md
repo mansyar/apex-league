@@ -70,3 +70,17 @@
   - [x] **P3.T2.1:** Exercise all panel opening orders at `393×852`, `852×393`, and `1440×900`.
   - [x] **P3.T2.2:** Verify focus/Escape, rotation/default reconciliation, hit-test reachability, no h-scroll, and zero console errors.
   - [x] **P3.T2.3:** Commit viewport stills and record integrated evidence.
+
+## Phase R1: Review Fixes
+
+- **Goal:** Resolve review finding F1 without changing panel behavior.
+- **Depends on:** Phase 3
+- **Covers:** F1
+- **Touches:** apps/client/src/hud/shell.ts, apps/client/src/hud/shell.test.ts, .conductor/evidence/20261128-ranch-overflow-dock/panel-matrix.js, conductor/tracks/20261128-ranch-overflow-dock/verification/phase-R1.md
+- **Verification:** Scoped HUD tests and Biome, full `bun run verify && bun run build`, refreshed browser matrix with desktop toggle-focus retention and phone hidden-content focus recovery.
+- **Status:** pending
+
+- [ ] **R1.T1: Preserve visible toggle focus while recovering hidden panel content** — covers: F1, FR-3, AC-3
+  - [ ] **R1.T1.1:** Add regression coverage for desktop creature/Actions close and phone programmatic close.
+  - [ ] **R1.T1.2:** Fix focus recovery to distinguish visible toggles from hidden descendants.
+  - [ ] **R1.T1.3:** Re-run scoped checks, full gate/build, and browser matrix; record evidence.
