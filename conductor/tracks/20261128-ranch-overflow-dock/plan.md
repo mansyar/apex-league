@@ -32,7 +32,7 @@
 - **Touches:** `apps/client/src/hud/panel-accordion.ts`, `apps/client/src/hud/panel-accordion.test.ts`, `apps/client/src/hud/shell.ts`, `apps/client/src/hud/overflow.ts`, `apps/client/src/hud/dock-collapse.ts`, `apps/client/src/hud/dock-collapse.test.ts`, `apps/client/src/hud/shell.test.ts`
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/dock-collapse.test.ts && bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/overflow.ts apps/client/src/hud/dock-collapse.ts apps/client/src/hud/dock-collapse.test.ts`
 - **Acceptance:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P2.T1: Route all panel transitions through the controller** — covers: FR-1, FR-2, FR-3, FR-4, FR-5
   - [ ] **P2.T1.1:** Expose the overflow apply/close seam without duplicating its DOM state logic.
