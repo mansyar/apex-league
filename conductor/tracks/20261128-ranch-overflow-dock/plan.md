@@ -78,7 +78,7 @@
 - **Covers:** F1
 - **Touches:** apps/client/src/hud/shell.ts, apps/client/src/hud/shell.test.ts, .conductor/evidence/20261128-ranch-overflow-dock/panel-matrix.js, conductor/tracks/20261128-ranch-overflow-dock/verification/phase-R1.md
 - **Verification:** Scoped HUD tests and Biome, full `bun run verify && bun run build`, refreshed browser matrix with desktop toggle-focus retention and phone hidden-content focus recovery.
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **R1.T1: Preserve visible toggle focus while recovering hidden panel content** — covers: F1, FR-3, AC-3
   - [ ] **R1.T1.1:** Add regression coverage for desktop creature/Actions close and phone programmatic close.
