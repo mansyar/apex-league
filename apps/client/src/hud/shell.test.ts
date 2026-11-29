@@ -122,12 +122,30 @@ describe("HUD accordion shell integration (FR-1..FR-5)", () => {
   test("visible panel controls keep focus when their own panel closes (F1)", () => {
     // A collapse head stays visible at desktop widths; moving focus off it
     // would strand keyboard users on a control they did not activate.
-    expect(shell).toMatch(
-      /!surface\.open\s*&&\s*surface\.node\.contains\(active\)\s*&&\s*active !== surface\.control/,
+    expect(shell).toContain(
+      "active === surface.control && visibleControl(surface.control)",
     )
     expect(shell).toContain("if (!stranded) return")
     expect(shell).toContain(
       "const survivor = surfaces.find((surface) => surface.open) ?? stranded",
+    )
+  })
+
+  test("hidden panel controls are not exempt from focus recovery (F2)", () => {
+    // The F1 identity exemption is valid only while the control still has
+    // layout and is not CSS-hidden after reconciliation. A collapse control
+    // inside a display:none creature plate must stay stranded so the survivor
+    // fallback moves focus out of the hidden subtree (FR-3/AC-3).
+    const focusFn = shell.slice(
+      shell.indexOf("function keepFocusVisible"),
+      shell.indexOf("function transition"),
+    )
+    expect(focusFn).toContain("getClientRects().length")
+    expect(focusFn).toContain(
+      'getComputedStyle(control).visibility !== "hidden"',
+    )
+    expect(focusFn).toContain(
+      "!(active === surface.control && visibleControl(surface.control))",
     )
   })
 

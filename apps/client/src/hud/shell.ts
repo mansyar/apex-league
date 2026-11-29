@@ -223,6 +223,11 @@ export function createHudShell(
   function keepFocusVisible(): void {
     const active = document.activeElement
     if (!active || active === document.body) return
+    // Exempt the control only while it is laid out and visible; a
+    // phone-hidden plate's toggle stays stranded (F1/F2).
+    const visibleControl = (control: Element): boolean =>
+      control.getClientRects().length > 0 &&
+      getComputedStyle(control).visibility !== "hidden"
     const surfaces = [
       { node: cluster, open: view.dockOpen, control: dockHead },
       { node: lowerThird, open: view.creatureOpen, control: collapseButton },
@@ -236,7 +241,7 @@ export function createHudShell(
       (surface) =>
         !surface.open &&
         surface.node.contains(active) &&
-        active !== surface.control,
+        !(active === surface.control && visibleControl(surface.control)),
     )
     if (!stranded) return
     const survivor = surfaces.find((surface) => surface.open) ?? stranded
