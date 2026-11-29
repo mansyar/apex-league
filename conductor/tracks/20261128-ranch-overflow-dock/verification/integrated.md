@@ -6,11 +6,12 @@ Phase: 3 (integrated and visual proof)
 Date: 2026-11-29
 Base / head: `46e78d86b1680b649b850610bf8f04d3fe4fb77a` (diff audit) / `8b990858a7d47b8b2672dfd5bf5a8e8e5b9b683c` (initial phase base and HEAD)
 Rework base / head: `321c2f959c884d894e1f14738bb0262cb4e0143a` / `8260b2304d7be6b79eb5fcc35635cec187772335`
-Detailed evidence: `conductor/tracks/20261128-ranch-overflow-dock/verification/phase-3.md`
+Review-fix base / code head: `11ba962070553e91f580851f8e76bbb9ccf1c2bc` / `2e5c6eeb2b28f729f7c62a5c8e404b65546ed3c2`
+Detailed evidence: `conductor/tracks/20261128-ranch-overflow-dock/verification/{phase-3.md,phase-R1.md}`
 
 ## Verdict
 
-The initial evidence-only attempt below failed browser hit acceptance and is preserved for history. Rework attempt 1 repaired both diagnosed CSS defects with two declarations and two source-seam assertions, then re-ran every required gate: the full gate is green (4739 pass / 1 skip / 0 fail), the exact scoped Biome check is clean across eight HUD/CSS files, and the strengthened real-browser matrix is fully green (47/47 snapshots, 32/32 checks, zero real-click fallbacks, zero console errors/warnings, zero horizontal-scroll states). Exclusivity, ARIA agreement, focus contracts, viewport reconciliation, and no-occlusion hit receipt are proven at `393×852`, `852×393`, and `1440×900`. This phase reports **verified** after rework.
+The initial evidence-only attempt below failed browser hit acceptance and is preserved for history. Rework attempt 1 repaired both diagnosed CSS defects with two declarations and two source-seam assertions. Review fix R1 then closed the remaining Medium focus regression by retaining focus on a visible collapse control while still recovering focus from hidden descendants. Final primary gates are green: 4740 pass / 1 skip / 0 fail, exact scoped Biome clean across eight HUD/CSS files, and the real-browser matrix fully green (47/47 snapshots, 36/36 checks, zero real-click fallbacks, zero console errors/warnings, zero horizontal-scroll states). Exclusivity, ARIA agreement, focus contracts, viewport reconciliation, and no-occlusion hit receipt are proven at `393×852`, `852×393`, and `1440×900`. The integrated result is **verified** after both reworks.
 
 ## Requirement coverage
 
@@ -18,7 +19,7 @@ The initial evidence-only attempt below failed browser hit acceptance and is pre
 | --- | --- | --- |
 | FR-1 | Met | 45/45 browser snapshots: in both mobile tiers each of creature / More / Actions opens alone; all six directed pair orders and a three-panel order leave exactly one panel open with matching `aria-expanded`. |
 | FR-2 | Met | Direct short-landscape load reconciles to Actions only; phone↔short↔desktop transitions never leave two mobile panels open; closing Actions clears the picker (`display:none`, `data-picking="false"`). |
-| FR-3 | Met | More focuses its first chip on open; Escape closes More and returns focus to `.overflow-toggle`; picker Escape keeps its behavior and train-button focus; programmatic closes leave focus on a surviving control, never in a hidden subtree. |
+| FR-3 | Met (after R1) | More focuses its first chip on open; Escape closes More and returns focus to `.overflow-toggle`; picker Escape keeps its behavior and train-button focus; desktop creature/Actions closes retain focus on their still-visible `.collapse-toggle`/`.dock-head`; programmatic closes of CSS-hidden content move focus to a surviving control, never a hidden subtree. |
 | FR-4 | Met | Source diff audit: one `createPanelAccordion` controller in `shell.ts`; `overflow.ts` routes toggle/Escape through injected actions; `dock-collapse.ts` exposes the explicit session seam. Unit tests cover the seams (74 pass / 263 expects). |
 | FR-5 | Met | Desktop `1440×900` initial defaults unchanged and all three panels independently toggle; leaving mobile preserves session state (Actions open returns with the pair, independence restored at desktop). |
 | NFR-1 | Met | Full gate green; module-size check 5 pass / 15 expects; diff audit found no sim, save-schema, dependency, lockfile, or generated-artifact change. |
@@ -32,7 +33,7 @@ The initial evidence-only attempt below failed browser hit acceptance and is pre
 
 ## Full gate
 
-`bun run verify && bun run build` → exit 0 on the primary acceptance re-run at `8260b2304d7be6b79eb5fcc35635cec187772335`: 4739 pass, 1 skip, 0 fail, 685690 `expect()` calls across 448 files [139.34s]; Biome clean across 1069 files; voxel determinism gate OK for 21 species/stages and 5 props (seed 42); client build transformed 444 modules in 799 ms with only the pre-existing >500 kB chunk advisory. Regression re-runs: HUD scoped tests 76 pass / 265 expects; module-size test 5 pass / 15 expects; exact scoped Biome check clean across eight HUD/CSS files.
+`bun run verify && bun run build` → exit 0 on the primary final-code re-run at `2e5c6eeb2b28f729f7c62a5c8e404b65546ed3c2`: 4740 pass, 1 skip, 0 fail, 685693 `expect()` calls across 448 files [132.57s]; Biome clean across 1069 files; voxel determinism gate OK for 21 species/stages and 5 props (seed 42); client build transformed 444 modules in 916 ms with only the pre-existing >500 kB chunk advisory. Regression re-runs: HUD scoped tests 77 pass / 268 expects; module-size test 5 pass / 15 expects; exact scoped Biome check clean across eight HUD/CSS files. Log: `.conductor/evidence/20261128-ranch-overflow-dock/phase-R1-primary-verify.log` (`verify-exit=0`, `build-exit=0`).
 
 ## Scope audit
 
@@ -42,8 +43,8 @@ The initial evidence-only attempt below failed browser hit acceptance and is pre
 
 - **393×852:** creature, More, and Actions each open alone; More→Actions (the original conflict) leaves Actions open with More hidden; every directed pair order plus a three-panel order measured. Feed and creature controls hit-tested with the intended element receiving the click; More's `Stable` chip also hit-tested successfully. More first-chip focus and Escape/focus return measured. Picker Escape and picker clearing measured.
 - **852×393:** direct load reconciles to Actions only; all three panels alone and all conflict orders measured; phone↔short preserves open Actions or open More as applicable; short-landscape More chip hit-tested successfully. The dock is an internal scroll surface; after scrolling, captured states have no offscreen interactive.
-- **1440×900:** all three panels independently open by default and via toggles; no h-scroll, clean console.
-- Initial 45 captured states: `documentElement.scrollWidth == body.scrollWidth == innerWidth`, zero console errors/warnings, `offscreen: []`; `aria-expanded` agrees with visible state in every single-open state. The final rework matrix expands this to 47 snapshots/32 checks, detailed below.
+- **1440×900:** all three panels independently open by default and via toggles; real click and keyboard closes retain focus on `.collapse-toggle`/`.dock-head`; no h-scroll, clean console.
+- Initial 45 captured states: `documentElement.scrollWidth == body.scrollWidth == innerWidth`, zero console errors/warnings, `offscreen: []`; `aria-expanded` agrees with visible state in every single-open state. The final rework matrix expands this to 47 snapshots/32 checks; R1 adds four focus regressions, bringing the final matrix to 36/36 checks.
 
 ## Screenshots
 
@@ -65,3 +66,9 @@ The primary authorized a scoped repair of the two diagnosed CSS defects. Rework 
 Re-verification: scoped HUD regression `76 pass / 0 fail / 265 expects`; module-size `5 pass / 0 fail / 15 expects`; primary `bun run verify && bun run build` exit 0 with `4739 pass / 1 skip / 0 fail` and 685690 expectations, Biome `1069 files` clean, determinism gate OK, build green with only the pre-existing chunk advisory. The primary re-ran the exact scoped `bunx biome check …` command over the eight HUD/CSS files: `Checked 8 files in 49ms. No fixes applied.` The subagent's shell-permission blocker is therefore closed.
 
 Browser rework proof: `playwright-cli run-code --filename=.conductor/evidence/20261128-ranch-overflow-dock/panel-matrix.js` exit 0 — **47/47 snapshots, 32/32 checks, 0 real-click failures, 7 screenshots, 0 console messages, 0 offscreen interactives, 0 horizontal-scroll states**. The matrix now sweeps all visible enabled More chips with the day-1 callout present and dismissed, checks More-panel rects no longer intersect collapsed plates, hit-tests the short-landscape dock header and Feed control, and performs real close/reopen clicks on `.dock-head` with a check that forbids fallback clicks. All seven committed PNGs were recaptured. A primary DOM/pixel spot-check confirmed the portrait lineage detail ends at `y=223` while More begins at `y=229`, and both the lineage Hall of Fame control and More chips receive their intended hits after the callout is dismissed; the apparent PNG overlap was not an interactive occlusion. Full details and residual risks are in `phase-3.md`.
+
+## Review fix R1 (final)
+
+Review F1 found that `keepFocusVisible()` moved focus away from still-visible desktop `.collapse-toggle` and `.dock-head` controls because they are descendants of the panel they close. Fix commit `2e5c6eeb2b28f729f7c62a5c8e404b65546ed3c2` adds `active !== surface.control` to the stranded predicate. The hidden-descendant survivor fallback remains unchanged. Evidence commit `d9d3a9e1b931c8668975d2aee1d3a26ea42a6cd0` records the red/green proof.
+
+The new source-seam test and browser checks failed first (76/1/266; three desktop focus failures), then passed (77/0/268; 47/47 snapshots and 36/36 checks). The phone guard proves a programmatic Actions open moves focus out of a CSS-hidden `.rename-button` subtree. Primary full gate/build passed at 4740/1/0; exact eight-file Biome passed; all seven PNGs were recaptured. No CSS, sim, save, copy, dependency, or unrelated source change was introduced. Full details: `phase-R1.md`.

@@ -76,11 +76,15 @@
 - **Goal:** Resolve review finding F1 without changing panel behavior.
 - **Depends on:** Phase 3
 - **Covers:** F1
-- **Touches:** apps/client/src/hud/shell.ts, apps/client/src/hud/shell.test.ts, .conductor/evidence/20261128-ranch-overflow-dock/panel-matrix.js, conductor/tracks/20261128-ranch-overflow-dock/verification/phase-R1.md
+- **Touches:** apps/client/src/hud/shell.ts, apps/client/src/hud/shell.test.ts, .conductor/evidence/20261128-ranch-overflow-dock/panel-matrix.js, conductor/tracks/20261128-ranch-overflow-dock/verification/phase-R1.md, conductor/tracks/20261128-ranch-overflow-dock/verification/phase-3-*.png
 - **Verification:** Scoped HUD tests and Biome, full `bun run verify && bun run build`, refreshed browser matrix with desktop toggle-focus retention and phone hidden-content focus recovery.
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **R1.T1: Preserve visible toggle focus while recovering hidden panel content** — covers: F1, FR-3, AC-3
-  - [ ] **R1.T1.1:** Add regression coverage for desktop creature/Actions close and phone programmatic close.
-  - [ ] **R1.T1.2:** Fix focus recovery to distinguish visible toggles from hidden descendants.
-  - [ ] **R1.T1.3:** Re-run scoped checks, full gate/build, and browser matrix; record evidence.
+**Result:** verified
+**Checkpoint:** 2e5c6eeb
+**Evidence:** conductor/tracks/20261128-ranch-overflow-dock/verification/phase-R1.md
+
+- [x] **R1.T1: Preserve visible toggle focus while recovering hidden panel content** — covers: F1, FR-3, AC-3
+  - [x] **R1.T1.1:** Add regression coverage for desktop creature/Actions close and phone programmatic close.
+  - [x] **R1.T1.2:** Fix focus recovery to distinguish visible toggles from hidden descendants.
+  - [x] **R1.T1.3:** Re-run scoped checks, full gate/build, and browser matrix; record evidence.

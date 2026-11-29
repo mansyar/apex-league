@@ -34,8 +34,8 @@ unchanged because the survivor fallback still runs for those elements.
 | --- | --- | --- |
 | `bun test --check --parallel=4 --timeout 120000 apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/dock-collapse.test.ts` | 0 | `77 pass, 0 fail, 268 expect() calls`, `Ran 77 tests across 3 files [457.00ms]` (baseline 76/265 plus the new test's 1 pass / 3 expects). |
 | `bun test --check --timeout 120000 apps/client/src/module-size.test.ts` | 0 | `5 pass, 0 fail, 15 expect() calls`, `Ran 5 tests across 1 file [412.00ms]`; 12 KB client-module cap still satisfied. |
-| `bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/overflow.ts apps/client/src/hud/dock-collapse.ts apps/client/src/hud/dock-collapse.test.ts apps/client/src/ranch.css` | **permission denied** | The exact scoped command was rejected by the phase agent's shell permission policy; not run and not rephrased. Repo-wide Biome inside `bun run verify` reported `Checked 1069 files in 1477ms. No fixes applied.` See Blocker below. |
-| `bun run verify && bun run build` | 0 | `4740 pass, 1 skip, 0 fail`, `685693 expect() calls`, `Ran 4741 tests across 448 files [142.95s]`; Biome clean across 1069 files; voxel determinism gate OK for all species/stages and props; build `✓ 444 modules transformed`, `dist/assets/index-DcAHq4xy.js 1,118.66 kB` (gzip `310.80 kB`), `✓ built in 817ms`, only the pre-existing non-fatal `>500 kB` chunk advisory. |
+| `bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/overflow.ts apps/client/src/hud/dock-collapse.ts apps/client/src/hud/dock-collapse.test.ts apps/client/src/ranch.css` | 0 | Primary ran the exact command after the phase agent's shell denial: `Checked 8 files in 52ms. No fixes applied.` |
+| `bun run verify && bun run build` | 0 | Primary re-run at `2e5c6eeb`: `4740 pass, 1 skip, 0 fail`, `685693 expect() calls`, `Ran 4741 tests across 448 files [132.57s]`; Biome clean across 1069 files; voxel determinism gate OK for all species/stages and props; build `✓ 444 modules transformed`, `dist/assets/index-DcAHq4xy.js 1,118.66 kB` (gzip `310.80 kB`), `✓ built in 916ms`, only the pre-existing non-fatal `>500 kB` chunk advisory. Log: `.conductor/evidence/20261128-ranch-overflow-dock/phase-R1-primary-verify.log` (`verify-exit=0`, `build-exit=0`). |
 | `playwright-cli run-code --filename=.conductor/evidence/20261128-ranch-overflow-dock/panel-matrix.js` | 0 | **47 snapshots, 0 failed**; **36 checks, 0 failed** (32 prior + 3 new desktop focus checks + 1 new phone hidden-descendant guard); **0 real-click fallbacks**; **7 screenshots**; **0 console errors/warnings**; **0 offscreen interactives**; **0 horizontal-scroll states**. Machine report: `.conductor/evidence/20261128-ranch-overflow-dock/panel-matrix-results.json` (gitignored scratch). |
 
 ## Browser proof details
@@ -47,18 +47,14 @@ unchanged because the survivor fallback still runs for those elements.
 
 ## Scope audit and deviations
 
-- Tracked edits: `apps/client/src/hud/shell.ts` (one predicate), `apps/client/src/hud/shell.test.ts` (one source-seam test), this evidence file. Gitignored scratch: `.conductor/evidence/20261128-ranch-overflow-dock/panel-matrix.js` and `panel-matrix-results.json`.
-- The required matrix run rewrote the 7 tracked `phase-3-*.png` screenshots in the verification directory. They are generated artifacts and outside this phase's `Touches`, so they were deliberately **not staged or committed**; they remain modified in the working tree for the primary agent to accept or restore.
-- No Conductor state, CSS, or out-of-scope source file was edited. No push, merge, reset, branch switch, or force push was performed.
-
-## Blocker
-
-- Exact command: `bunx biome check apps/client/src/hud/panel-accordion.ts apps/client/src/hud/panel-accordion.test.ts apps/client/src/hud/shell.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/overflow.ts apps/client/src/hud/dock-collapse.ts apps/client/src/hud/dock-collapse.test.ts apps/client/src/ranch.css`
-- Why: the brief requires this exact scoped Biome check on the touched HUD surfaces before acceptance; the shell tool returned `Permission denied: shell`.
-- Expected: a clean Biome report for those 8 files. Indirect coverage exists via `bun run verify` (1069 files clean, no fixes applied), but that does not substitute for the exact scoped command.
-- Phase status is therefore `blocked` pending the primary agent running the exact command or granting permission.
+- Tracked edits: `apps/client/src/hud/shell.ts` (one predicate), `apps/client/src/hud/shell.test.ts` (one source-seam test), this evidence file, and the 7 refreshed `phase-3-*.png` browser artifacts. Gitignored scratch: `.conductor/evidence/20261128-ranch-overflow-dock/panel-matrix.js` and `panel-matrix-results.json`.
+- The phase agent's exact scoped Biome command was denied by its shell policy. The primary ran the identical command successfully: `Checked 8 files in 52ms. No fixes applied.` The blocker is closed.
+- The primary independently reproduced the scoped HUD result (`77 pass / 0 fail / 268 expects`) and module-size result (`5 pass / 0 fail / 15 expects`).
+- The primary independently reran the browser matrix: `47/47` snapshots, `36/36` checks, `0` pointer failures, `7` screenshots, `0` console errors/warnings, `0` offscreen interactives, and `0` horizontal-scroll states.
+- The regenerated screenshots are accepted as the final R1 visual evidence and committed with the acceptance state.
+- No CSS or out-of-scope source file was edited. No push, merge, reset, branch switch, or force push was performed.
 
 ## Commits
 
 - `2e5c6eeb2b28f729f7c62a5c8e404b65546ed3c2` — `fix(hud): keep focus on visible collapse controls` (source + regression test).
-- The evidence commit is created separately after this file is written; its SHA is reported in the phase handoff.
+- `d9d3a9e1b931c8668975d2aee1d3a26ea42a6cd0` — `docs(conductor): Record phase R1 verification evidence`.
