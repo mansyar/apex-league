@@ -49,7 +49,7 @@
 - **Covers:** AC-3, AC-5, AC-6, NFR-1, NFR-2
 - **Touches:** `conductor/tracks/20261128-ranch-overflow-dock/verification/phase-3.md`, `conductor/tracks/20261128-ranch-overflow-dock/verification/integrated.md`, `conductor/tracks/20261128-ranch-overflow-dock/verification/*.png`
 - **Verification:** `bun run verify && bun run build`; `playwright-cli run-code --filename=.conductor/evidence/20261128-ranch-overflow-dock/panel-matrix.js`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P3.T1: Re-run the full gate and scope audit** — covers: AC-6, NFR-1
   - [ ] **P3.T1.1:** Run typecheck, full tests, Biome, determinism, build, and module-size checks.
