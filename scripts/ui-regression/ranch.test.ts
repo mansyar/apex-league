@@ -84,15 +84,18 @@ function close(
 function modal(overrides: Partial<ModalObservation> = {}): ModalObservation {
   return {
     open: true,
-    label: "Stable",
+    label: "Sparring",
     ariaModal: true,
     focusInModal: true,
     focusHidden: false,
-    focusLabel: "Bring to the ranch",
-    backgroundInert: true,
+    focusLabel: "Choose a tactic",
+    backgroundCount: 3,
+    inertCount: 3,
+    ariaHiddenCount: 3,
+    restoredCount: 3,
     scrimHit: true,
-    invokerLabel: "Stable",
-    returnFocusLabel: "Stable",
+    invokerLabel: "Spar",
+    returnFocusLabel: "Spar",
     ...overrides,
   }
 }
@@ -100,12 +103,20 @@ function modal(overrides: Partial<ModalObservation> = {}): ModalObservation {
 function ranch(overrides: Partial<RanchObservation> = {}): RanchObservation {
   return {
     starterOverlay: false,
-    day: 6,
+    day: 7,
+    cupCycles: 1,
+    cupEntered: true,
+    giftPending: true,
+    stableBefore: 1,
+    stableAfter: 2,
+    hatchClicked: true,
+    giftCleared: true,
     stage: "Juvenile",
     generation: 0,
     lineageVisible: true,
     hudNodes: 40,
     graduateVisible: false,
+    blocker: null,
     ...overrides,
   }
 }
@@ -271,8 +282,9 @@ describe("panel close violations", () => {
 })
 
 describe("modal focus violations", () => {
-  test("accepts a focused, aria-modal dialog behind an intercepting scrim", () => {
+  test("accepts a focused dialog whose real background is inert and restored", () => {
     expect(modalOpenViolations(modal())).toEqual([])
+    expect(modalCloseViolations(modal({ open: false }), "Spar")).toEqual([])
   })
 
   test("names focus entry, scrim, aria-modal and hidden focus failures", () => {
@@ -282,7 +294,6 @@ describe("modal focus violations", () => {
         focusHidden: true,
         scrimHit: false,
         ariaModal: false,
-        backgroundInert: false,
       }),
     )
     expect(found.some((line) => line.includes("focus did not enter"))).toBe(true)
@@ -293,25 +304,46 @@ describe("modal focus violations", () => {
     expect(found.some((line) => line.includes("CSS-hidden"))).toBe(true)
   })
 
-  test("requires focus to return to the invoker after Escape and scrim close", () => {
-    expect(modalCloseViolations(modal({ open: false }), "Stable")).toEqual([])
+  test("rejects background siblings that are not really inert", () => {
+    const found = modalOpenViolations(
+      modal({ inertCount: 1, ariaHiddenCount: 2 }),
+    )
+    expect(found).toContain("background siblings are not inert behind the modal")
+    expect(found).toContain(
+      "background siblings are not aria-hidden behind the modal",
+    )
+    expect(modalOpenViolations(modal({ backgroundCount: 0 }))).toContain(
+      "no isolated background siblings behind the modal",
+    )
+  })
+
+  test("rejects a background that stays inert after close", () => {
+    expect(
+      modalCloseViolations(
+        modal({ open: false, restoredCount: 1 }),
+        "Spar",
+      ),
+    ).toContain("the modal background was not restored after close")
+  })
+
+  test("requires focus to return to the Spar invoker after Escape and scrim close", () => {
     expect(
       modalCloseViolations(
         modal({ open: false, returnFocusLabel: "settings" }),
-        "Stable",
+        "Spar",
       ),
-    ).toContain("focus did not return to the Stable invoker")
+    ).toContain("focus did not return to the Spar invoker")
     expect(
       modalCloseViolations(
         modal({ open: false, focusHidden: true }),
-        "Stable",
+        "Spar",
       ),
     ).toContain("focus remained on a CSS-hidden control after close")
   })
 })
 
 describe("mature ranch violations", () => {
-  test("accepts a day-advanced, hatched ranch with grown content", () => {
+  test("accepts a cup-day ranch whose real gift was hatched into the stable", () => {
     expect(matureViolations(ranch())).toEqual([])
   })
 
@@ -327,11 +359,44 @@ describe("mature ranch violations", () => {
       }),
     )
     expect(found.some((line) => line.includes("starter overlay"))).toBe(true)
-    expect(found.some((line) => line.includes("did not advance"))).toBe(true)
+    expect(found.some((line) => line.includes("cup day 7"))).toBe(true)
     expect(found.some((line) => line.includes("no creature stage"))).toBe(true)
     expect(found.some((line) => line.includes("lineage plate"))).toBe(true)
     expect(found.some((line) => line.includes("content did not grow"))).toBe(
       true,
+    )
+  })
+
+  test("requires a real cup bracket, gift hatch and a grown stable", () => {
+    const found = matureViolations(
+      ranch({
+        day: 7,
+        cupEntered: false,
+        cupCycles: 0,
+        giftPending: false,
+        hatchClicked: false,
+        stableAfter: 1,
+        giftCleared: false,
+      }),
+    )
+    expect(found).toContain("the day-7 cup could not be entered through the cup chip")
+    expect(found).toContain("no real cup bracket was played")
+    expect(found).toContain("no pending league gift after 0 real cup cycles")
+    expect(found).toContain("the real Hatch the egg control was not clicked")
+    expect(found).toContain("hatching did not add a pet to the stable")
+    expect(found).toContain("the gift is still pending after the hatch")
+  })
+
+  test("reports a precise scenario blocker for an unreachable gift", () => {
+    expect(
+      matureViolations(
+        ranch({
+          blocker:
+            "no Silver league gift after 6 real cup cycles; missing stage: Silver tier promotion",
+        }),
+      ),
+    ).toContain(
+      "scenario blocker: no Silver league gift after 6 real cup cycles; missing stage: Silver tier promotion",
     )
   })
 })
@@ -346,7 +411,14 @@ describe("generated action sources", () => {
       "panel-close-creature",
       "panel-close-overflow",
       "panel-close-dock",
-      "open-stable",
+      "enter-cup",
+      "cup-bracket-go",
+      "cup-coach-go",
+      "cup-speed",
+      "cup-back",
+      "open-gift",
+      "hatch-gift",
+      "open-spar",
       "open-picker",
       "click-scrim",
     ]
@@ -357,9 +429,14 @@ describe("generated action sources", () => {
       expect(source).not.toContain("import ")
     }
     expect(actionSource("advance-day")).toContain(".kit-cta")
-    expect(actionSource("panel-open-dock")).toContain(".dock-head")
-    expect(actionSource("panel-open-overflow")).toContain(".overflow-toggle")
-    expect(actionSource("open-stable")).toContain("Stable")
+    expect(actionSource("enter-cup")).toContain(".cup-button")
+    expect(actionSource("cup-bracket-go")).toContain(".cup-screen-bracket")
+    expect(actionSource("cup-coach-go")).toContain(".cup-screen-coach")
+    expect(actionSource("cup-speed")).toContain(".cup-speed")
+    expect(actionSource("cup-back")).toContain(".cup-screen-results")
+    expect(actionSource("open-gift")).toContain(".gift-chip")
+    expect(actionSource("hatch-gift")).toContain("Hatch the egg")
+    expect(actionSource("open-spar")).toContain(".spar-button")
     expect(actionSource("click-scrim")).toContain("mouse.click")
   })
 })

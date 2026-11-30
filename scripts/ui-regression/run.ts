@@ -54,7 +54,7 @@ import { startBuildServer } from "./server"
 const BOOT_TIMEOUT_MS = 60_000
 const DRAFT_TIMEOUT_MS = 30_000
 const POLL_INTERVAL_MS = 250
-const MATURE_DAYS = 4
+const MAX_CUP_CYCLES = 6
 
 const EVIDENCE_DIR = resolve(
   import.meta.dir,
@@ -71,7 +71,14 @@ const ACTION_FILES: Record<ActionName, string> = {
   "panel-close-creature": resolve(EVIDENCE_DIR, "panel-close-creature.js"),
   "panel-close-overflow": resolve(EVIDENCE_DIR, "panel-close-overflow.js"),
   "panel-close-dock": resolve(EVIDENCE_DIR, "panel-close-dock.js"),
-  "open-stable": resolve(EVIDENCE_DIR, "open-stable.js"),
+  "enter-cup": resolve(EVIDENCE_DIR, "enter-cup.js"),
+  "cup-bracket-go": resolve(EVIDENCE_DIR, "cup-bracket-go.js"),
+  "cup-coach-go": resolve(EVIDENCE_DIR, "cup-coach-go.js"),
+  "cup-speed": resolve(EVIDENCE_DIR, "cup-speed.js"),
+  "cup-back": resolve(EVIDENCE_DIR, "cup-back.js"),
+  "open-gift": resolve(EVIDENCE_DIR, "open-gift.js"),
+  "hatch-gift": resolve(EVIDENCE_DIR, "hatch-gift.js"),
+  "open-spar": resolve(EVIDENCE_DIR, "open-spar.js"),
   "open-picker": resolve(EVIDENCE_DIR, "open-picker.js"),
   "click-scrim": resolve(EVIDENCE_DIR, "click-scrim.js"),
 }
@@ -137,8 +144,13 @@ export interface RanchProbe {
     readonly label: string | null
     readonly ariaModal: boolean
     readonly focusInModal: boolean
+    readonly focusHidden: boolean
+    readonly focusLabel: string
     readonly scrimHit: boolean
-    readonly backgroundInert: boolean
+    readonly backgroundCount: number
+    readonly inertCount: number
+    readonly ariaHiddenCount: number
+    readonly restoredCount: number
   }
   readonly ranch: RanchObservation
   readonly layout: {
@@ -328,17 +340,36 @@ function emptyRanchProbe(): RanchProbe {
       label: null,
       ariaModal: false,
       focusInModal: false,
+      focusHidden: false,
+      focusLabel: "",
       scrimHit: false,
-      backgroundInert: false,
+      backgroundCount: 0,
+      inertCount: 0,
+      ariaHiddenCount: 0,
+      restoredCount: 0,
     },
     ranch: {
       starterOverlay: false,
       day: null,
+      cupCycles: 0,
+      cupEntered: false,
+      giftPending: false,
+      stableBefore: 0,
+      stableAfter: 0,
+      hatchClicked: false,
+      giftCleared: false,
       stage: null,
       generation: 0,
       lineageVisible: false,
       hudNodes: 0,
       graduateVisible: false,
+      tier: "",
+      cupOpen: false,
+      cupScreen: null,
+      cupReady: false,
+      rewardText: [],
+      stableCount: 0,
+      blocker: null,
     },
     layout: { clientWidth: 0, scrollWidth: 0, horizontalOverflow: false },
     viewport: { width: 0, height: 0 },
@@ -388,9 +419,12 @@ function modalObservation(state: RanchProbe): ModalObservation {
     label: state.modal.label,
     ariaModal: state.modal.ariaModal,
     focusInModal: state.modal.focusInModal,
-    focusHidden: state.focusHidden,
-    focusLabel: state.focusLabel,
-    backgroundInert: state.modal.backgroundInert,
+    focusHidden: state.modal.focusHidden || state.focusHidden,
+    focusLabel: state.modal.focusLabel || state.focusLabel,
+    backgroundCount: state.modal.backgroundCount,
+    inertCount: state.modal.inertCount,
+    ariaHiddenCount: state.modal.ariaHiddenCount,
+    restoredCount: state.modal.restoredCount,
     scrimHit: state.modal.scrimHit,
     invokerLabel: null,
     returnFocusLabel: null,
@@ -538,26 +572,169 @@ async function driveCell(
     }
 
     if (scenario === "mature-ranch") {
-      for (let day = 0; day < MATURE_DAYS; day += 1) {
+      let cupCycles = 0
+      let cupEntered = false
+      let giftObserved = false
+      let hatchClicked = false
+      let stableBefore = 0
+      let stableAfter = 0
+      let giftCleared = false
+      let blocker: string | null = null
+
+      const advanceOneDay = async (): Promise<void> => {
         const before = ranchProbe().ranch.day
         const advanced = runAction("advance-day")
         if (!advanced.label) {
           throw new Error(
-            "scenario blocker: the visible Advance Day control could not mature the ranch",
+            "scenario blocker: the visible Advance Day control could not reach cup day",
+          )
+        }
+        await waitFor("the ranch to advance a day", DRAFT_TIMEOUT_MS, async () => {
+          const current = ranchProbe().ranch.day
+          return current !== null && before !== null && current > before
+        })
+      }
+
+      const clickCup = async (name: ActionName): Promise<boolean> => {
+        for (let attempt = 0; attempt < 8; attempt += 1) {
+          if (runAction(name).clicked !== false) return true
+          await sleep(POLL_INTERVAL_MS * 2)
+        }
+        return false
+      }
+
+      const giftPendingSoon = async (): Promise<boolean> => {
+        const deadline = Date.now() + 3_000
+        while (Date.now() < deadline) {
+          if (ranchProbe().ranch.giftPending) return true
+          await sleep(POLL_INTERVAL_MS)
+        }
+        return false
+      }
+
+      const playOneCup = async (): Promise<void> => {
+        if (!(await clickCup("enter-cup"))) {
+          throw new Error(
+            "scenario blocker: the cup chip could not be clicked on cup day",
+          )
+        }
+        cupEntered = true
+        await waitFor("the cup bracket to open", DRAFT_TIMEOUT_MS, async () => {
+          const state = ranchProbe().ranch
+          return Boolean(state.cupOpen) && state.cupScreen === "bracket"
+        })
+        let results = false
+        for (let turn = 0; turn < 4 && !results; turn += 1) {
+          if (!(await clickCup("cup-bracket-go"))) {
+            throw new Error(
+              "scenario blocker: the visible bracket CTA could not be clicked",
+            )
+          }
+          await waitFor("the cup coach screen", DRAFT_TIMEOUT_MS, async () => {
+            const state = ranchProbe().ranch
+            return state.cupScreen === "coach" || state.cupScreen === "results"
+          })
+          if (ranchProbe().ranch.cupScreen === "results") {
+            results = true
+            break
+          }
+          if (!(await clickCup("cup-coach-go"))) {
+            throw new Error(
+              "scenario blocker: the coach arena CTA could not be clicked",
+            )
+          }
+          runAction("cup-speed")
+          await waitFor("the cup match to finish", DRAFT_TIMEOUT_MS, async () => {
+            const screen = ranchProbe().ranch.cupScreen
+            return screen === "bracket" || screen === "results"
+          })
+          results = ranchProbe().ranch.cupScreen === "results"
+        }
+        if (!results) {
+          throw new Error(
+            "scenario blocker: the cup bracket did not conclude after four real matches",
+          )
+        }
+        if (!(await clickCup("cup-back"))) {
+          throw new Error(
+            "scenario blocker: the results Back to the ranch CTA could not be clicked",
+          )
+        }
+        await waitFor("the cup overlay to close", DRAFT_TIMEOUT_MS, async () =>
+          !ranchProbe().ranch.cupOpen,
+        )
+        cupCycles += 1
+      }
+
+      let advances = 0
+      while (cupCycles < MAX_CUP_CYCLES && !giftObserved) {
+        for (;;) {
+          const state = ranchProbe().ranch
+          if (state.cupReady && state.day !== null && state.day % 7 === 0) break
+          if (advances >= MAX_CUP_CYCLES * 7 + 7) {
+            throw new Error(
+              "scenario blocker: the cup chip never became ready before the day budget ran out",
+            )
+          }
+          await advanceOneDay()
+          advances += 1
+        }
+        await playOneCup()
+        giftObserved = await giftPendingSoon()
+      }
+
+      if (!giftObserved) {
+        blocker =
+          `no Silver league gift after ${cupCycles} real cup cycles; ` +
+          "missing stage: Silver tier promotion"
+      } else {
+        stableBefore = ranchProbe().ranch.stableCount ?? 0
+        if (!(await clickCup("open-gift"))) {
+          throw new Error(
+            "scenario blocker: the pending gift chip could not be clicked",
+          )
+        }
+        await waitFor("the gift modal to open", DRAFT_TIMEOUT_MS, async () => {
+          const state = ranchProbe()
+          return state.modal.open && (state.modal.label ?? "").includes("Reward")
+        })
+        hatchClicked = runAction("hatch-gift").clicked === true
+        if (!hatchClicked) {
+          throw new Error(
+            "scenario blocker: the visible Hatch the egg control could not be clicked",
           )
         }
         await waitFor(
-          "the ranch to advance a day",
+          "the gift to hatch into the stable",
           DRAFT_TIMEOUT_MS,
           async () => {
-            const current = ranchProbe().ranch.day
-            return current !== null && before !== null && current > before
+            const state = ranchProbe().ranch
+            return (
+              !state.giftPending && (state.stableCount ?? 0) > stableBefore
+            )
           },
         )
+        const hatched = ranchProbe().ranch
+        stableAfter = hatched.stableCount ?? stableBefore
+        giftCleared = !hatched.giftPending
       }
+
       // Re-run the fresh ranch geometry/care checks on the grown ranch.
       await care()
-      scenarioFound.push(...matureViolations(ranchProbe().ranch))
+      const mature = ranchProbe()
+      scenarioFound.push(
+        ...matureViolations({
+          ...mature.ranch,
+          cupCycles,
+          cupEntered,
+          giftPending: giftObserved,
+          stableBefore,
+          stableAfter,
+          hatchClicked,
+          giftCleared,
+          blocker,
+        }),
+      )
     }
 
     if (scenario === "ranch-accordion") {
@@ -669,10 +846,10 @@ async function driveCell(
 
     if (scenario === "modal-focus") {
       const modalFlow = async (): Promise<string> => {
-        const opened = runAction("open-stable")
-        if (!opened.label) {
+        const opened = runAction("open-spar")
+        if (!opened.clicked) {
           throw new Error(
-            "scenario blocker: the Stable chip could not open a real ranch modal",
+            "scenario blocker: the Spar chip could not open the setup modal",
           )
         }
         await waitFor(
@@ -685,7 +862,7 @@ async function driveCell(
         if (!ranchProbe().modal.focusInModal) {
           scenarioFound.push("Tab escaped the modal focus trap")
         }
-        return opened.label
+        return opened.label || "Spar"
       }
 
       const firstInvoker = await modalFlow()

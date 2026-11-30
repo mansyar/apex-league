@@ -78,7 +78,10 @@ export interface ModalObservation {
   readonly focusInModal: boolean
   readonly focusHidden: boolean
   readonly focusLabel: string
-  readonly backgroundInert: boolean
+  readonly backgroundCount: number
+  readonly inertCount: number
+  readonly ariaHiddenCount: number
+  readonly restoredCount: number
   readonly scrimHit: boolean
   readonly invokerLabel: string | null
   readonly returnFocusLabel: string | null
@@ -87,11 +90,25 @@ export interface ModalObservation {
 export interface RanchObservation {
   readonly starterOverlay: boolean
   readonly day: number | null
+  readonly cupCycles: number
+  readonly cupEntered: boolean
+  readonly giftPending: boolean
+  readonly stableBefore: number
+  readonly stableAfter: number
+  readonly hatchClicked: boolean
+  readonly giftCleared: boolean
   readonly stage: string | null
   readonly generation: number
   readonly lineageVisible: boolean
   readonly hudNodes: number
   readonly graduateVisible: boolean
+  readonly blocker: string | null
+  readonly tier?: string
+  readonly cupOpen?: boolean
+  readonly cupScreen?: string | null
+  readonly cupReady?: boolean
+  readonly rewardText?: readonly string[]
+  readonly stableCount?: number
 }
 
 /** Assert one open step of an opening order. */
@@ -177,7 +194,7 @@ export function orderMatrixViolations(rows: readonly OrderRow[]): string[] {
   return found
 }
 
-/** Assert focus entry and effective background inertness of a ranch modal. */
+/** Assert focus entry and real background isolation of the Spar modal. */
 export function modalOpenViolations(state: ModalObservation): string[] {
   const found: string[] = []
   if (!state.open) found.push("the ranch modal did not open")
@@ -188,8 +205,14 @@ export function modalOpenViolations(state: ModalObservation): string[] {
     found.push("focus remained on a CSS-hidden control in the modal")
   }
   if (!state.scrimHit) found.push("the scrim did not intercept background clicks")
-  if (!state.backgroundInert) {
-    found.push("the background was not inert behind the modal")
+  if (state.backgroundCount < 1) {
+    found.push("no isolated background siblings behind the modal")
+  }
+  if (state.inertCount !== state.backgroundCount) {
+    found.push("background siblings are not inert behind the modal")
+  }
+  if (state.ariaHiddenCount !== state.backgroundCount) {
+    found.push("background siblings are not aria-hidden behind the modal")
   }
   return found
 }
@@ -204,6 +227,9 @@ export function modalCloseViolations(
   if (state.focusHidden) {
     found.push("focus remained on a CSS-hidden control after close")
   }
+  if (state.restoredCount !== state.backgroundCount) {
+    found.push("the modal background was not restored after close")
+  }
   const returned = (state.returnFocusLabel ?? "").toLowerCase()
   const expected = invoker.toLowerCase()
   if (
@@ -216,13 +242,28 @@ export function modalCloseViolations(
   return found
 }
 
-/** Assert the advanced ranch really grew past the starter state. */
+/** Assert a real cup-day gift was hatched and the ranch grew past the starter. */
 export function matureViolations(state: RanchObservation): string[] {
   const found: string[] = []
   if (state.starterOverlay) found.push("the starter overlay is still open")
-  if (state.day === null || state.day < 4) {
-    found.push("the ranch did not advance past the starter day")
+  if (state.day === null || state.day < 7) {
+    found.push("the ranch did not reach cup day 7")
   }
+  if (!state.cupEntered) {
+    found.push("the day-7 cup could not be entered through the cup chip")
+  }
+  if (state.cupCycles < 1) found.push("no real cup bracket was played")
+  if (state.blocker) found.push(`scenario blocker: ${state.blocker}`)
+  if (!state.giftPending) {
+    found.push(`no pending league gift after ${state.cupCycles} real cup cycles`)
+  }
+  if (!state.hatchClicked) {
+    found.push("the real Hatch the egg control was not clicked")
+  }
+  if (state.stableAfter <= state.stableBefore) {
+    found.push("hatching did not add a pet to the stable")
+  }
+  if (!state.giftCleared) found.push("the gift is still pending after the hatch")
   if (!state.stage) found.push("no creature stage label in the mature ranch")
   if (!state.lineageVisible) found.push("the lineage plate is not visible")
   if (state.hudNodes < 20) found.push("the mature ranch content did not grow")
@@ -238,7 +279,14 @@ export type ActionName =
   | "panel-close-creature"
   | "panel-close-overflow"
   | "panel-close-dock"
-  | "open-stable"
+  | "enter-cup"
+  | "cup-bracket-go"
+  | "cup-coach-go"
+  | "cup-speed"
+  | "cup-back"
+  | "open-gift"
+  | "hatch-gift"
+  | "open-spar"
   | "open-picker"
   | "click-scrim"
 
@@ -293,6 +341,40 @@ function panelCloseSource(target: PanelKey): string {
   ].join("\n")
 }
 
+function clickLabelSource(selector: string, label: string): string {
+  return [
+    "async (page) => {",
+    `  const controls = page.locator("${selector}")`,
+    "  const count = await controls.count()",
+    "  for (let index = 0; index < count; index += 1) {",
+    "    const control = controls.nth(index)",
+    "    if (!(await control.isVisible())) continue",
+    "    const text = (await control.innerText()).trim()",
+    `    if (!text.includes("${label}")) continue`,
+    "    const box = await control.boundingBox()",
+    "    if (!box || box.width <= 0 || box.height <= 0) continue",
+    "    await control.click()",
+    "    return { label: text, clicked: true }",
+    "  }",
+    '  return { label: "", clicked: false }',
+    "}",
+    "",
+  ].join("\n")
+}
+
+function revealMoreSource(source: string): string {
+  return source.replace(
+    "  const controls =",
+    [
+      '  const more = page.locator(".overflow-toggle")',
+      '  if (await more.count() > 0 && await more.isVisible() && (await more.getAttribute("aria-expanded")) !== "true") {',
+      "    await more.click()",
+      "  }",
+      "  const controls =",
+    ].join("\n"),
+  )
+}
+
 const SOURCES: Record<ActionName, string> = {
   "advance-day": [
     "async (page) => {",
@@ -318,28 +400,40 @@ const SOURCES: Record<ActionName, string> = {
   "panel-close-creature": panelCloseSource("creature"),
   "panel-close-overflow": panelCloseSource("overflow"),
   "panel-close-dock": panelCloseSource("dock"),
-  "open-stable": [
+  "enter-cup": clickLabelSource(".cup-button", "Enter Cup"),
+  "cup-bracket-go": clickLabelSource(
+    ".cup-screen-bracket:not(.is-hidden) .cup-cta-go",
+    "Step into the arena",
+  ),
+  "cup-coach-go": clickLabelSource(
+    ".cup-screen-coach:not(.is-hidden) .cup-cta-go",
+    "Step into the arena",
+  ),
+  "cup-speed": [
     "async (page) => {",
-    '  const more = page.locator(".overflow-toggle")',
-    '  if (await more.count() > 0 && await more.isVisible() && (await more.getAttribute("aria-expanded")) !== "true") {',
-    "    await more.click()",
+    '  const speed = page.locator(".cup-battle-chips:not(.is-hidden) .cup-speed")',
+    "  if (await speed.count() === 0 || !(await speed.isVisible())) {",
+    '    return { clicked: false, reason: "cup speed control is not visible" }',
     "  }",
-    '  const chips = page.locator(".hud-overflow .kit-chip")',
-    "  const count = await chips.count()",
-    "  for (let index = 0; index < count; index += 1) {",
-    "    const chip = chips.nth(index)",
-    "    if (!(await chip.isVisible())) continue",
-    "    const label = (await chip.innerText()).trim()",
-    '    if (!label.includes("Stable")) continue',
-    "    const box = await chip.boundingBox()",
-    "    if (!box || box.width <= 0 || box.height <= 0) continue",
-    "    await chip.click()",
-    "    return { label }",
-    "  }",
-    '  return { label: "" }',
+    "  await speed.click()",
+    "  return { clicked: true }",
     "}",
     "",
   ].join("\n"),
+  "cup-back": clickLabelSource(
+    ".cup-screen-results:not(.is-hidden) .cup-cta-go",
+    "Back to the ranch",
+  ),
+  "open-gift": revealMoreSource(
+    clickLabelSource(".hud-overflow .gift-chip, .gift-chip", ""),
+  ),
+  "hatch-gift": clickLabelSource(
+    '.gift-box .kit-button, [aria-label="League Reward"] button',
+    "Hatch the egg",
+  ),
+  "open-spar": revealMoreSource(
+    clickLabelSource(".hud-overflow .spar-button, .spar-button", ""),
+  ),
   "open-picker": [
     "async (page) => {",
     '  const train = page.locator(".dock-train .kit-button")',
