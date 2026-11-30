@@ -43,8 +43,13 @@ export interface Report {
   readonly status: "pass" | "fail"
 }
 
-/** Scenario order is data today; later phases append their own scenarios. */
-export const SCENARIO_ORDER: readonly string[] = ["starter-ranch"]
+/** The four scenarios, in the order the report and the runner agree on. */
+export const SCENARIO_ORDER: readonly string[] = [
+  "starter-ranch",
+  "mature-ranch",
+  "ranch-accordion",
+  "modal-focus",
+]
 
 /** The browser matrix Phase 1 proves, in report order. */
 export const VIEWPORT_ORDER: readonly string[] = [
