@@ -131,7 +131,8 @@ export function panelStepViolations(
   if (!target.toggleVisible) {
     found.push(`${state.target} toggle is not visible`)
   }
-  if (!target.toggleHit) found.push(`${state.target} toggle is not hit-testable`)
+  if (!target.toggleHit)
+    found.push(`${state.target} toggle is not hit-testable`)
   const { width } = state.viewport
   if (
     target.rect.left < -1 ||
@@ -143,7 +144,8 @@ export function panelStepViolations(
   if (mobile && (target.rect.width < 40 || target.rect.height < 40)) {
     found.push(`${state.target} panel is too small for touch`)
   }
-  if (state.overflow) found.push(`horizontal overflow while ${state.target} was open`)
+  if (state.overflow)
+    found.push(`horizontal overflow while ${state.target} was open`)
   return found
 }
 
@@ -180,7 +182,9 @@ export function orderMatrixViolations(rows: readonly OrderRow[]): string[] {
     if (!row) return
     const name = order.join(" > ")
     if (row.order.join(">") !== order.join(">")) {
-      found.push(`opening order ${index + 1} was ${row.order.join(" > ")}, expected ${name}`)
+      found.push(
+        `opening order ${index + 1} was ${row.order.join(" > ")}, expected ${name}`,
+      )
     }
     if (row.finalOpen !== order[order.length - 1]) {
       found.push(`opening order ${name} did not converge on one panel`)
@@ -204,7 +208,8 @@ export function modalOpenViolations(state: ModalObservation): string[] {
   if (state.focusHidden) {
     found.push("focus remained on a CSS-hidden control in the modal")
   }
-  if (!state.scrimHit) found.push("the scrim did not intercept background clicks")
+  if (!state.scrimHit)
+    found.push("the scrim did not intercept background clicks")
   if (state.backgroundCount < 1) {
     found.push("no isolated background siblings behind the modal")
   }
@@ -255,7 +260,9 @@ export function matureViolations(state: RanchObservation): string[] {
   if (state.cupCycles < 1) found.push("no real cup bracket was played")
   if (state.blocker) found.push(`scenario blocker: ${state.blocker}`)
   if (!state.giftPending) {
-    found.push(`no pending league gift after ${state.cupCycles} real cup cycles`)
+    found.push(
+      `no pending league gift after ${state.cupCycles} real cup cycles`,
+    )
   }
   if (!state.hatchClicked) {
     found.push("the real Hatch the egg control was not clicked")
@@ -263,7 +270,8 @@ export function matureViolations(state: RanchObservation): string[] {
   if (state.stableAfter <= state.stableBefore) {
     found.push("hatching did not add a pet to the stable")
   }
-  if (!state.giftCleared) found.push("the gift is still pending after the hatch")
+  if (!state.giftCleared)
+    found.push("the gift is still pending after the hatch")
   if (!state.stage) found.push("no creature stage label in the mature ranch")
   if (!state.lineageVisible) found.push("the lineage plate is not visible")
   if (state.hudNodes < 20) found.push("the mature ranch content did not grow")

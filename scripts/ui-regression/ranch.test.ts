@@ -1,14 +1,13 @@
 import { describe, expect, test } from "bun:test"
-import { SCENARIO_ORDER } from "./report"
 import {
   type ActionName,
   actionSource,
+  type ModalObservation,
   matureViolations,
   modalCloseViolations,
   modalOpenViolations,
-  type ModalObservation,
-  openingOrders,
   type OrderRow,
+  openingOrders,
   orderMatrixViolations,
   type PanelKey,
   type PanelObservation,
@@ -17,6 +16,7 @@ import {
   panelStepViolations,
   type RanchObservation,
 } from "./ranch"
+import { SCENARIO_ORDER } from "./report"
 
 const rect = () => ({
   left: 10,
@@ -167,9 +167,9 @@ describe("opening order convergence", () => {
         overflow: false,
       },
     ])
-    expect(found.some((line) => line.includes("5 opening orders missing"))).toBe(
-      true,
-    )
+    expect(
+      found.some((line) => line.includes("5 opening orders missing")),
+    ).toBe(true)
   })
 
   test("names a conflicting final state", () => {
@@ -205,9 +205,9 @@ describe("panel step violations", () => {
       }),
       true,
     )
-    expect(found.some((line) => line.includes("overflow panel stayed open"))).toBe(
-      true,
-    )
+    expect(
+      found.some((line) => line.includes("overflow panel stayed open")),
+    ).toBe(true)
     expect(found.some((line) => line.startsWith("horizontal overflow"))).toBe(
       true,
     )
@@ -296,7 +296,9 @@ describe("modal focus violations", () => {
         ariaModal: false,
       }),
     )
-    expect(found.some((line) => line.includes("focus did not enter"))).toBe(true)
+    expect(found.some((line) => line.includes("focus did not enter"))).toBe(
+      true,
+    )
     expect(found.some((line) => line.includes("scrim did not intercept"))).toBe(
       true,
     )
@@ -308,7 +310,9 @@ describe("modal focus violations", () => {
     const found = modalOpenViolations(
       modal({ inertCount: 1, ariaHiddenCount: 2 }),
     )
-    expect(found).toContain("background siblings are not inert behind the modal")
+    expect(found).toContain(
+      "background siblings are not inert behind the modal",
+    )
     expect(found).toContain(
       "background siblings are not aria-hidden behind the modal",
     )
@@ -319,10 +323,7 @@ describe("modal focus violations", () => {
 
   test("rejects a background that stays inert after close", () => {
     expect(
-      modalCloseViolations(
-        modal({ open: false, restoredCount: 1 }),
-        "Spar",
-      ),
+      modalCloseViolations(modal({ open: false, restoredCount: 1 }), "Spar"),
     ).toContain("the modal background was not restored after close")
   })
 
@@ -334,10 +335,7 @@ describe("modal focus violations", () => {
       ),
     ).toContain("focus did not return to the Spar invoker")
     expect(
-      modalCloseViolations(
-        modal({ open: false, focusHidden: true }),
-        "Spar",
-      ),
+      modalCloseViolations(modal({ open: false, focusHidden: true }), "Spar"),
     ).toContain("focus remained on a CSS-hidden control after close")
   })
 })
@@ -379,7 +377,9 @@ describe("mature ranch violations", () => {
         giftCleared: false,
       }),
     )
-    expect(found).toContain("the day-7 cup could not be entered through the cup chip")
+    expect(found).toContain(
+      "the day-7 cup could not be entered through the cup chip",
+    )
     expect(found).toContain("no real cup bracket was played")
     expect(found).toContain("no pending league gift after 0 real cup cycles")
     expect(found).toContain("the real Hatch the egg control was not clicked")

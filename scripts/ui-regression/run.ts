@@ -25,30 +25,30 @@ import {
   violations,
 } from "../smoke/smoke"
 import {
+  type ActionName,
+  actionSource,
+  type ModalObservation,
+  matureViolations,
+  modalCloseViolations,
+  modalOpenViolations,
+  type OrderRow,
+  openingOrders,
+  orderMatrixViolations,
+  PANEL_KEYS,
+  type PanelKey,
+  type PanelObservation,
+  type PanelView,
+  panelCloseViolations,
+  panelStepViolations,
+  type RanchObservation,
+} from "./ranch"
+import {
   artifactName,
   buildReport,
   exitCode,
   type RunResult,
   SCENARIO_ORDER,
 } from "./report"
-import {
-  type ActionName,
-  actionSource,
-  matureViolations,
-  modalCloseViolations,
-  modalOpenViolations,
-  type ModalObservation,
-  type PanelView,
-  openingOrders,
-  type OrderRow,
-  orderMatrixViolations,
-  PANEL_KEYS,
-  type PanelKey,
-  type PanelObservation,
-  panelCloseViolations,
-  panelStepViolations,
-  type RanchObservation,
-} from "./ranch"
 import { startBuildServer } from "./server"
 
 const BOOT_TIMEOUT_MS = 60_000
@@ -402,7 +402,10 @@ function emptyResult(
   )
 }
 
-function panelObservation(state: RanchProbe, target: PanelKey): PanelObservation {
+function panelObservation(
+  state: RanchProbe,
+  target: PanelKey,
+): PanelObservation {
   return {
     target,
     panels: state.panels,
@@ -480,7 +483,10 @@ async function driveCell(
   let screenshot: string | null = null
   const shoot = (): void => {
     if (!opened) return
-    screenshot = resolve(EVIDENCE_DIR, `${artifactName(scenario, spec.name)}.png`)
+    screenshot = resolve(
+      EVIDENCE_DIR,
+      `${artifactName(scenario, spec.name)}.png`,
+    )
     try {
       call("screenshot", `--filename=${screenshot}`)
     } catch (error) {
@@ -559,7 +565,8 @@ async function driveCell(
         call("run-code", `--filename=${ACTION_FILE}`, "--json"),
       )
       const action = JSON.parse(acted) as { index: number; state: string }
-      if (action.index < 0) throw new Error("no ready care action was clickable")
+      if (action.index < 0)
+        throw new Error("no ready care action was clickable")
       await waitFor(
         "the care action to spend AP",
         DRAFT_TIMEOUT_MS,
@@ -589,10 +596,14 @@ async function driveCell(
             "scenario blocker: the visible Advance Day control could not reach cup day",
           )
         }
-        await waitFor("the ranch to advance a day", DRAFT_TIMEOUT_MS, async () => {
-          const current = ranchProbe().ranch.day
-          return current !== null && before !== null && current > before
-        })
+        await waitFor(
+          "the ranch to advance a day",
+          DRAFT_TIMEOUT_MS,
+          async () => {
+            const current = ranchProbe().ranch.day
+            return current !== null && before !== null && current > before
+          },
+        )
       }
 
       const clickCup = async (name: ActionName): Promise<boolean> => {
@@ -644,10 +655,14 @@ async function driveCell(
             )
           }
           runAction("cup-speed")
-          await waitFor("the cup match to finish", DRAFT_TIMEOUT_MS, async () => {
-            const screen = ranchProbe().ranch.cupScreen
-            return screen === "bracket" || screen === "results"
-          })
+          await waitFor(
+            "the cup match to finish",
+            DRAFT_TIMEOUT_MS,
+            async () => {
+              const screen = ranchProbe().ranch.cupScreen
+              return screen === "bracket" || screen === "results"
+            },
+          )
           results = ranchProbe().ranch.cupScreen === "results"
         }
         if (!results) {
@@ -660,8 +675,10 @@ async function driveCell(
             "scenario blocker: the results Back to the ranch CTA could not be clicked",
           )
         }
-        await waitFor("the cup overlay to close", DRAFT_TIMEOUT_MS, async () =>
-          !ranchProbe().ranch.cupOpen,
+        await waitFor(
+          "the cup overlay to close",
+          DRAFT_TIMEOUT_MS,
+          async () => !ranchProbe().ranch.cupOpen,
         )
         cupCycles += 1
       }
@@ -696,7 +713,9 @@ async function driveCell(
         }
         await waitFor("the gift modal to open", DRAFT_TIMEOUT_MS, async () => {
           const state = ranchProbe()
-          return state.modal.open && (state.modal.label ?? "").includes("Reward")
+          return (
+            state.modal.open && (state.modal.label ?? "").includes("Reward")
+          )
         })
         hatchClicked = runAction("hatch-gift").clicked === true
         if (!hatchClicked) {
@@ -709,9 +728,7 @@ async function driveCell(
           DRAFT_TIMEOUT_MS,
           async () => {
             const state = ranchProbe().ranch
-            return (
-              !state.giftPending && (state.stableCount ?? 0) > stableBefore
-            )
+            return !state.giftPending && (state.stableCount ?? 0) > stableBefore
           },
         )
         const hatched = ranchProbe().ranch
@@ -776,7 +793,9 @@ async function driveCell(
           async () => ranchProbe().viewport.width === 393,
         )
         if (ranchProbe().focusHidden) {
-          scenarioFound.push("the desktop toggle hid focus after a phone resize")
+          scenarioFound.push(
+            "the desktop toggle hid focus after a phone resize",
+          )
         }
         call("resize", String(spec.width), String(spec.height), "--json")
         await waitFor(
@@ -814,8 +833,10 @@ async function driveCell(
             }
           }
           const openState = ranchProbe()
-          const openKeys = PANEL_KEYS.filter((key) => openState.panels[key].open)
-          const finalOpen = openKeys.length === 1 ? openKeys[0] ?? null : null
+          const openKeys = PANEL_KEYS.filter(
+            (key) => openState.panels[key].open,
+          )
+          const finalOpen = openKeys.length === 1 ? (openKeys[0] ?? null) : null
           const lastKey = order[order.length - 1] ?? "dock"
           const closedPanel = runAction(`panel-close-${lastKey}`)
           if (closedPanel.clicked === false) {
@@ -857,7 +878,9 @@ async function driveCell(
           DRAFT_TIMEOUT_MS,
           async () => ranchProbe().modal.open,
         )
-        scenarioFound.push(...modalOpenViolations(modalObservation(ranchProbe())))
+        scenarioFound.push(
+          ...modalOpenViolations(modalObservation(ranchProbe())),
+        )
         call("press", "Tab")
         if (!ranchProbe().modal.focusInModal) {
           scenarioFound.push("Tab escaped the modal focus trap")
@@ -926,7 +949,9 @@ async function driveCell(
         ]
         if (found.length > 0) reason = `${reason} — ${found.join("; ")}`
       } catch (caught) {
-        log(`${scenario}/${spec.name}: could not gather evidence: ${messageOf(caught)}`)
+        log(
+          `${scenario}/${spec.name}: could not gather evidence: ${messageOf(caught)}`,
+        )
       }
     }
   } finally {
@@ -934,7 +959,9 @@ async function driveCell(
       try {
         call("close", "--json")
       } catch (error) {
-        log(`${scenario}/${spec.name}: could not close session: ${messageOf(error)}`)
+        log(
+          `${scenario}/${spec.name}: could not close session: ${messageOf(error)}`,
+        )
       }
     }
   }
@@ -999,7 +1026,11 @@ export async function main(): Promise<number> {
       for (const scenario of SCENARIO_ORDER) {
         for (const spec of VIEWPORTS) {
           results.push(
-            emptyResult(spec, scenario, setupError ?? "the CLI did not resolve"),
+            emptyResult(
+              spec,
+              scenario,
+              setupError ?? "the CLI did not resolve",
+            ),
           )
         }
       }
