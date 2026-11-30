@@ -1,0 +1,101 @@
+# Responsive UI Regression Coverage — Implementation Plan
+
+> **Branch:** `chore/20261130-responsive-ui-regression`
+> **Base:** `main` @ `76a5f23679f3695f7865af740847198ab9944dc2`
+>
+> Phase states are `pending`, `in_progress`, `verified`, `failed`, or `blocked`.
+> Only the primary agent writes this file. Phase subagents report results and
+> the primary records them.
+>
+> Application source, CSS, packages, simulation, save data, and lockfiles are
+> out of scope for every phase.
+
+## Phase 1: Reusable browser command and reporting foundation
+
+- **Goal:** One committed command builds/serves the production client, drives a fresh starter-to-ranch smoke scenario, and writes structured results through shared browser utilities.
+- **Depends on:** none
+- **Covers:** FR-1, FR-2, FR-3, FR-4, FR-9, FR-10, FR-12, FR-13, NFR-1, NFR-2, NFR-3, NFR-7, AC-1, AC-2
+- **Touches:** `scripts/browser/cli.ts`, `scripts/browser/cli.test.ts`, `scripts/smoke/smoke.ts`, `scripts/smoke/smoke.test.ts`, `scripts/ui-regression/run.ts`, `scripts/ui-regression/run.test.ts`, `scripts/ui-regression/report.ts`, `scripts/ui-regression/report.test.ts`, `scripts/ui-regression/probe.js`, `package.json`, `.gitignore`, `conductor/tracks/20261130-responsive-ui-regression/verification/phase-1.md`, `conductor/tracks/20261130-responsive-ui-regression/verification/*.png`
+- **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/browser/cli.test.ts scripts/smoke/smoke.test.ts scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts && bunx biome check scripts/browser/cli.ts scripts/browser/cli.test.ts scripts/smoke/smoke.ts scripts/smoke/smoke.test.ts scripts/ui-regression/run.ts scripts/ui-regression/run.test.ts scripts/ui-regression/report.ts scripts/ui-regression/report.test.ts scripts/ui-regression/probe.js package.json`; `bun run test:ui`
+- **Acceptance:** `bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **P1.T1: Share the existing Playwright CLI seam** — covers: FR-2, NFR-3
+  - [ ] **P1.T1.1:** Add tests for CLI resolution/execution errors before extracting the smallest reusable helper from the smoke flow.
+  - [ ] **P1.T1.2:** Reuse the helper from smoke and UI-regression code without changing deploy smoke behavior.
+- [ ] **P1.T2: Add production-build UI command and report model** — covers: FR-1, FR-3, FR-9, FR-12, FR-13, NFR-1, NFR-2, NFR-3, NFR-7
+  - [ ] **P1.T2.1:** Add failing report tests for scenario/viewport identity, failure ordering, bounded artifact names, and exit status.
+  - [ ] **P1.T2.2:** Implement the local command, ephemeral static server startup, fresh-context isolation, and JSON/screenshot output.
+  - [ ] **P1.T2.3:** Add the root package command and ignore generated UI-regression artifacts.
+- [ ] **P1.T3: Prove the fresh starter/ranch scenario** — covers: FR-4, FR-9, FR-10, FR-12, AC-1, AC-2
+  - [ ] **P1.T3.1:** Drive the real visible draft picker and one valid ranch care action at all three reference viewports.
+  - [ ] **P1.T3.2:** Assert no horizontal overflow, hit-testable key controls, console cleanliness, and failed-request handling.
+  - [ ] **P1.T3.3:** Re-run scoped tests, Biome, `bun run test:ui`, and record phase evidence.
+
+## Phase 2: Mature ranch, accordion, and modal scenarios
+
+- **Goal:** The harness reaches a content-rich ranch through in-game controls and proves mobile panel exclusivity, hit targets, and focus contracts in both phone orientations.
+- **Depends on:** Phase 1
+- **Covers:** FR-3, FR-5, FR-6, FR-7, FR-9, FR-10, FR-11, FR-12, NFR-1, NFR-2, NFR-6, AC-3, AC-4, AC-5, AC-7
+- **Touches:** `scripts/ui-regression/run.ts`, `scripts/ui-regression/report.ts`, `scripts/ui-regression/probe.js`, `scripts/ui-regression/ranch.ts`, `scripts/ui-regression/ranch.test.ts`, `scripts/ui-regression/ranch-probe.js`, `conductor/tracks/20261130-responsive-ui-regression/verification/phase-2.md`, `conductor/tracks/20261130-responsive-ui-regression/verification/*.png`
+- **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts scripts/ui-regression/ranch.test.ts && bunx biome check scripts/ui-regression/run.ts scripts/ui-regression/report.ts scripts/ui-regression/probe.js scripts/ui-regression/ranch.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/ranch-probe.js`; `bun run test:ui`
+- **Acceptance:** `bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **P2.T1: Reach a content-rich ranch through real controls** — covers: FR-5, NFR-1, AC-3
+  - [ ] **P2.T1.1:** Add scenario-order/state tests before implementing the day-advance and gift-hatch path.
+  - [ ] **P2.T1.2:** Advance/hatch without loading a tracked save and fail clearly if the in-game path cannot mature the ranch.
+  - [ ] **P2.T1.3:** Keep assertions species-agnostic and rerun the fresh ranch checks on the mature state.
+- [ ] **P2.T2: Cover ranch panel opening orders and hit geometry** — covers: FR-6, FR-9, FR-10, AC-4, AC-7
+  - [ ] **P2.T2.1:** Add phone touch/coarse-pointer checks for creature, More, and Actions alone and in every opening order.
+  - [ ] **P2.T2.2:** Assert one mobile panel remains open, no key control is occluded, and short-landscape controls receive intended hits.
+  - [ ] **P2.T2.3:** Capture failing-state screenshots and record the opening-order matrix.
+- [ ] **P2.T3: Cover modal and responsive focus contracts** — covers: FR-7, FR-11, NFR-6, AC-5
+  - [ ] **P2.T3.1:** Assert modal focus entry, background inertness, Escape/scrim close, and return focus at all three viewports.
+  - [ ] **P2.T3.2:** Assert visible desktop toggles retain focus while controls hidden by responsive CSS cannot trap focus.
+  - [ ] **P2.T3.3:** Re-run scoped tests, Biome, `bun run test:ui`, and record phase evidence.
+
+## Phase 3: Spar-to-arena and complete interaction matrix
+
+- **Goal:** The committed command runs all core flows at all reference viewports and proves spar setup/start/arena entry plus complete failure-artifact behavior.
+- **Depends on:** Phase 2
+- **Covers:** FR-7, FR-8, FR-9, FR-10, FR-12, FR-13, NFR-1, NFR-2, NFR-4, AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8
+- **Touches:** `scripts/ui-regression/run.ts`, `scripts/ui-regression/report.ts`, `scripts/ui-regression/probe.js`, `scripts/ui-regression/spar.ts`, `scripts/ui-regression/spar.test.ts`, `scripts/ui-regression/spar-probe.js`, `conductor/tracks/20261130-responsive-ui-regression/verification/phase-3.md`, `conductor/tracks/20261130-responsive-ui-regression/verification/integrated.md`, `conductor/tracks/20261130-responsive-ui-regression/verification/*.png`
+- **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/browser/cli.test.ts scripts/smoke/smoke.test.ts scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/spar.test.ts && bunx biome check scripts/browser/cli.ts scripts/browser/cli.test.ts scripts/smoke/smoke.ts scripts/smoke/smoke.test.ts scripts/ui-regression/run.ts scripts/ui-regression/run.test.ts scripts/ui-regression/report.ts scripts/ui-regression/report.test.ts scripts/ui-regression/probe.js scripts/ui-regression/ranch.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/ranch-probe.js scripts/ui-regression/spar.ts scripts/ui-regression/spar.test.ts scripts/ui-regression/spar-probe.js`; `bun run test:ui`
+- **Acceptance:** `bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **P3.T1: Add spar setup through arena entry** — covers: FR-8, FR-9, FR-10, AC-6
+  - [ ] **P3.T1.1:** Add scenario tests for tactic/rule selection, Start, arena arrival, and return-to-ranch sequencing.
+  - [ ] **P3.T1.2:** Drive the real Spar chip, setup footer, and Start action at all three viewports.
+  - [ ] **P3.T1.3:** Assert modal/footer/arena HUD geometry, no horizontal overflow, and clean console.
+- [ ] **P3.T2: Complete the full scenario/viewport matrix** — covers: AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, NFR-4
+  - [ ] **P3.T2.1:** Run starter, mature ranch, accordion, modal focus, and spar-to-arena scenarios at `1440x900`, `393x852`, and `852x393`.
+  - [ ] **P3.T2.2:** Record deterministic ordering, runtime, touch semantics, console/request results, and zero-failure totals.
+  - [ ] **P3.T2.3:** Commit representative evidence stills and integrated verification.
+- [ ] **P3.T3: Prove failure reporting** — covers: FR-13, AC-8
+  - [ ] **P3.T3.1:** Add a controlled failing test fixture or harness test that produces a scenario failure without editing application code.
+  - [ ] **P3.T3.2:** Verify nonzero exit, JSON failure details, and a screenshot named for the failing scenario/viewport.
+  - [ ] **P3.T3.3:** Re-run scoped tests, Biome, `bun run test:ui`, and record phase evidence.
+
+## Phase 4: Separate CI job and workflow contracts
+
+- **Goal:** A distinct UI-regression CI job exercises code changes, stays present/successful for documentation-only PRs, and uploads failure artifacts without changing the existing Verify job.
+- **Depends on:** Phase 3
+- **Covers:** FR-14, FR-15, FR-16, NFR-4, AC-9, AC-10, AC-11, AC-12
+- **Touches:** `.github/workflows/ci.yml`, `scripts/deploy/workflow.test.ts`, `scripts/ui-regression/README.md`, `conductor/tracks/20261130-responsive-ui-regression/verification/phase-4.md`, `conductor/tracks/20261130-responsive-ui-regression/verification/integrated.md`
+- **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/deploy/workflow.test.ts scripts/browser/cli.test.ts scripts/smoke/smoke.test.ts scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/spar.test.ts && bunx biome check scripts/deploy/workflow.test.ts scripts/browser/cli.ts scripts/browser/cli.test.ts scripts/smoke/smoke.ts scripts/smoke/smoke.test.ts scripts/ui-regression/run.ts scripts/ui-regression/run.test.ts scripts/ui-regression/report.ts scripts/ui-regression/report.test.ts scripts/ui-regression/probe.js scripts/ui-regression/ranch.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/ranch-probe.js scripts/ui-regression/spar.ts scripts/ui-regression/spar.test.ts scripts/ui-regression/spar-probe.js`; `bun run test:ui`
+- **Acceptance:** `bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **P4.T1: Pin the separate CI job contract** — covers: FR-14, FR-15, FR-16, AC-9
+  - [ ] **P4.T1.1:** Update workflow tests to inspect jobs independently and add failing assertions for the UI-regression job, scope gating, browser pin, and artifact upload.
+  - [ ] **P4.T1.2:** Preserve the existing Verify job and no-`paths-ignore` regression fences.
+- [ ] **P4.T2: Add the UI-regression CI job** — covers: FR-14, FR-15, FR-16, AC-9
+  - [ ] **P4.T2.1:** Add the separate job with the same Bun baseline and scoped `@playwright/cli@0.1.22` install pattern.
+  - [ ] **P4.T2.2:** Build/serve through `bun run test:ui`, upload reports/screenshots on failure, and skip heavy steps only for documentation-only scope.
+  - [ ] **P4.T2.3:** Document local usage, artifact locations, viewport matrix, and failure interpretation.
+- [ ] **P4.T3: Run the CI-equivalent gate and scope audit** — covers: AC-9, AC-10, AC-11, AC-12
+  - [ ] **P4.T3.1:** Re-run workflow tests, scoped Biome, the complete UI matrix, full verify/build, and diff-scope audit.
+  - [ ] **P4.T3.2:** Record the PR CI job result and prove the diff has no application/package/sim/save/lockfile changes.
+  - [ ] **P4.T3.3:** Complete integrated evidence for review.
