@@ -15,22 +15,25 @@
 - **Goal:** One committed command builds/serves the production client, drives a fresh starter-to-ranch smoke scenario, and writes structured results through shared browser utilities.
 - **Depends on:** none
 - **Covers:** FR-1, FR-2, FR-3, FR-4, FR-9, FR-10, FR-12, FR-13, NFR-1, NFR-2, NFR-3, NFR-7, AC-1, AC-2
-- **Touches:** `scripts/browser/cli.ts`, `scripts/browser/cli.test.ts`, `scripts/smoke/smoke.ts`, `scripts/smoke/smoke.test.ts`, `scripts/ui-regression/run.ts`, `scripts/ui-regression/run.test.ts`, `scripts/ui-regression/report.ts`, `scripts/ui-regression/report.test.ts`, `scripts/ui-regression/probe.js`, `package.json`, `.gitignore`, `conductor/tracks/20261130-responsive-ui-regression/verification/phase-1.md`, `conductor/tracks/20261130-responsive-ui-regression/verification/*.png`
-- **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/browser/cli.test.ts scripts/smoke/smoke.test.ts scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts && bunx biome check scripts/browser/cli.ts scripts/browser/cli.test.ts scripts/smoke/smoke.ts scripts/smoke/smoke.test.ts scripts/ui-regression/run.ts scripts/ui-regression/run.test.ts scripts/ui-regression/report.ts scripts/ui-regression/report.test.ts scripts/ui-regression/probe.js package.json`; `bun run test:ui`
+- **Touches:** `scripts/browser/cli.ts`, `scripts/browser/cli.test.ts`, `scripts/smoke/smoke.ts`, `scripts/smoke/smoke.test.ts`, `scripts/ui-regression/run.ts`, `scripts/ui-regression/run.test.ts`, `scripts/ui-regression/server.ts`, `scripts/ui-regression/report.ts`, `scripts/ui-regression/report.test.ts`, `scripts/ui-regression/probe.js`, `package.json`, `.gitignore`, `conductor/tracks/20261130-responsive-ui-regression/verification/phase-1.md`, `conductor/tracks/20261130-responsive-ui-regression/verification/*.png`
+- **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/browser/cli.test.ts scripts/smoke/smoke.test.ts scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts && bunx biome check scripts/browser/cli.ts scripts/browser/cli.test.ts scripts/smoke/smoke.ts scripts/smoke/smoke.test.ts scripts/ui-regression/run.ts scripts/ui-regression/run.test.ts scripts/ui-regression/server.ts scripts/ui-regression/report.ts scripts/ui-regression/report.test.ts scripts/ui-regression/probe.js package.json`; `bun run test:ui`
 - **Acceptance:** `bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** ca522139
+- **Evidence:** conductor/tracks/20261130-responsive-ui-regression/verification/phase-1.md
 
-- [ ] **P1.T1: Share the existing Playwright CLI seam** — covers: FR-2, NFR-3
-  - [ ] **P1.T1.1:** Add tests for CLI resolution/execution errors before extracting the smallest reusable helper from the smoke flow.
-  - [ ] **P1.T1.2:** Reuse the helper from smoke and UI-regression code without changing deploy smoke behavior.
-- [ ] **P1.T2: Add production-build UI command and report model** — covers: FR-1, FR-3, FR-9, FR-12, FR-13, NFR-1, NFR-2, NFR-3, NFR-7
-  - [ ] **P1.T2.1:** Add failing report tests for scenario/viewport identity, failure ordering, bounded artifact names, and exit status.
-  - [ ] **P1.T2.2:** Implement the local command, ephemeral static server startup, fresh-context isolation, and JSON/screenshot output.
-  - [ ] **P1.T2.3:** Add the root package command and ignore generated UI-regression artifacts.
-- [ ] **P1.T3: Prove the fresh starter/ranch scenario** — covers: FR-4, FR-9, FR-10, FR-12, AC-1, AC-2
-  - [ ] **P1.T3.1:** Drive the real visible draft picker and one valid ranch care action at all three reference viewports.
-  - [ ] **P1.T3.2:** Assert no horizontal overflow, hit-testable key controls, console cleanliness, and failed-request handling.
-  - [ ] **P1.T3.3:** Re-run scoped tests, Biome, `bun run test:ui`, and record phase evidence.
+- [x] **P1.T1: Share the existing Playwright CLI seam** — covers: FR-2, NFR-3
+  - [x] **P1.T1.1:** Add tests for CLI resolution/execution errors before extracting the smallest reusable helper from the smoke flow.
+  - [x] **P1.T1.2:** Reuse the helper from smoke and UI-regression code without changing deploy smoke behavior.
+- [x] **P1.T2: Add production-build UI command and report model** — covers: FR-1, FR-3, FR-9, FR-12, FR-13, NFR-1, NFR-2, NFR-3, NFR-7
+  - [x] **P1.T2.1:** Add failing report tests for scenario/viewport identity, failure ordering, bounded artifact names, and exit status.
+  - [x] **P1.T2.2:** Implement the local command, ephemeral static server startup, fresh-context isolation, and JSON/screenshot output.
+  - [x] **P1.T2.3:** Add the root package command and ignore generated UI-regression artifacts.
+- [x] **P1.T3: Prove the fresh starter/ranch scenario** — covers: FR-4, FR-9, FR-10, FR-12, AC-1, AC-2
+  - [x] **P1.T3.1:** Drive the real visible draft picker and one valid ranch care action at all three reference viewports.
+  - [x] **P1.T3.2:** Assert no horizontal overflow, hit-testable key controls, console cleanliness, and failed-request handling.
+  - [x] **P1.T3.3:** Re-run scoped tests, Biome, `bun run test:ui`, and record phase evidence.
 
 ## Phase 2: Mature ranch, accordion, and modal scenarios
 
