@@ -164,7 +164,7 @@ async (page) => {
         day: /^\d+$/.test(dayText) ? Number(dayText) : null,
         stage: one(".kit-tab.is-stage")?.textContent?.trim() ?? null,
         generation: generationMatch ? Number(generationMatch[1]) : 0,
-        lineageVisible: visible(one(".lineage-meta")),
+        lineageVisible: all(".lineage-meta").some((node) => visible(node)),
         hudNodes,
         graduateVisible: visible(one(".dock-graduate")),
         calloutVisible: visible(one(".hud-callout")),

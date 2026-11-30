@@ -729,28 +729,37 @@ async function driveCell(
           "missing stage: Silver tier promotion"
       } else {
         stableBefore = ranchProbe().ranch.stableCount ?? 0
-        if (!(await clickCup("open-gift"))) {
-          throw new Error(
-            "scenario blocker: the pending gift chip could not be clicked",
+        // A Silver promotion can grant several species eggs at once, so
+        // hatch every pending gift the same way a player would.
+        for (let egg = 0; egg < 6 && ranchProbe().ranch.giftPending; egg += 1) {
+          if (!(await clickCup("open-gift"))) {
+            throw new Error(
+              "scenario blocker: the pending gift chip could not be clicked",
+            )
+          }
+          await waitFor(
+            "the gift modal to open",
+            DRAFT_TIMEOUT_MS,
+            async () => {
+              const state = ranchProbe()
+              return (
+                state.modal.open && (state.modal.label ?? "").includes("Reward")
+              )
+            },
+          )
+          const hatched = runAction("hatch-gift").clicked === true
+          hatchClicked = hatchClicked || hatched
+          if (!hatched) {
+            throw new Error(
+              "scenario blocker: the visible Hatch the egg control could not be clicked",
+            )
+          }
+          await waitFor(
+            "the gift modal to close after hatching",
+            DRAFT_TIMEOUT_MS,
+            async () => !ranchProbe().modal.open,
           )
         }
-        await waitFor("the gift modal to open", DRAFT_TIMEOUT_MS, async () => {
-          const state = ranchProbe()
-          return (
-            state.modal.open && (state.modal.label ?? "").includes("Reward")
-          )
-        })
-        hatchClicked = runAction("hatch-gift").clicked === true
-        if (!hatchClicked) {
-          throw new Error(
-            "scenario blocker: the visible Hatch the egg control could not be clicked",
-          )
-        }
-        await waitFor(
-          "the gift to hatch out of the nursery",
-          DRAFT_TIMEOUT_MS,
-          async () => !ranchProbe().ranch.giftPending,
-        )
         giftCleared = !ranchProbe().ranch.giftPending
         const stableOpened = runAction("open-stable")
         if (stableOpened.clicked !== false) {
@@ -1019,8 +1028,16 @@ export async function main(): Promise<number> {
   try {
     if (setupError === null && binary !== null) {
       const command = binary
-      const cells = SCENARIO_ORDER.flatMap((scenario) =>
-        VIEWPORTS.map((spec) => ({ scenario, spec })),
+      const onlyScenario = process.env.UI_SCENARIO
+      const onlyViewport = process.env.UI_VIEWPORT
+      const scenarios = onlyScenario
+        ? SCENARIO_ORDER.filter((name) => name === onlyScenario)
+        : SCENARIO_ORDER
+      const viewports = onlyViewport
+        ? VIEWPORTS.filter((spec) => spec.name === onlyViewport)
+        : VIEWPORTS
+      const cells = scenarios.flatMap((scenario) =>
+        viewports.map((spec) => ({ scenario, spec })),
       )
       const ordered: RunResult[] = new Array(cells.length)
       let next = 0
