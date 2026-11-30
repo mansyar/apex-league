@@ -167,6 +167,7 @@ async (page) => {
         lineageVisible: visible(one(".lineage-meta")),
         hudNodes,
         graduateVisible: visible(one(".dock-graduate")),
+        calloutVisible: visible(one(".hud-callout")),
         tier: (one(".score-ladder-rank")?.textContent ?? "").trim(),
         cupOpen: Boolean(one(".cup-overlay:not(.is-hidden)")),
         cupScreen,

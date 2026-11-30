@@ -3,8 +3,9 @@
 Branch: `chore/20261130-responsive-ui-regression`
 Original phase base: `ac598d07ef705ee48ecd3a052f00866c2ebc4d2b`
 Rework base: `b6682af2` (review rejected day-4 "mature" flow and the scrim proxy for background inertness)
+Rework 2 base: `bd9eab81` (primary's 600 s browser run passed starter 3/3 but mature stayed on day 1 behind the tutorial callout and the per-step accordion matrix timed out)
 Scope: Phase 2 of `conductor/tracks/20261130-responsive-ui-regression/plan.md`
-Status: rework implementation complete; Biome and the real browser matrix were denied by tool permissions and remain for the primary.
+Status: rework 2 implementation complete; Biome and the real browser matrix were denied by tool permissions and remain for the primary.
 
 ## What changed
 
@@ -50,13 +51,31 @@ $ bun test --check --parallel=4 --timeout 120000 scripts/ui-regression/run.test.
 38 pass, 0 fail, 138 expect() calls (exit 0)
 ```
 
+Rework 2 RED — callout/batch assertions were written before the implementation:
+
+```text
+$ bun test --check --parallel=4 --timeout 120000 scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts scripts/ui-regression/ranch.test.ts
+scripts/ui-regression/ranch.test.ts: TS2305 Module '"./ranch"' has no exported member 'batchedOrderViolations'
+scripts/ui-regression/ranch.test.ts: TS2305 Module '"./ranch"' has no exported member 'calloutViolations'
+scripts/ui-regression/ranch.test.ts: TS2353 'calloutVisible' does not exist in type 'Partial<PanelObservation>'
+scripts/ui-regression/ranch.test.ts: TS2322 '"dismiss-hints"' is not assignable to type 'ActionName'
+... 16 errors in 1 file, exit 1
+```
+
+Rework 2 GREEN — after the real-action batching, callout dismissal and observable waits:
+
+```text
+$ bun test --check --parallel=4 --timeout 120000 scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts scripts/ui-regression/ranch.test.ts
+43 pass, 0 fail, 196 expect() calls (exit 0)
+```
+
 ## Named verification commands
 
 1. Scoped tests + type-check — **passed**:
 
 ```text
 $ bun test --check --parallel=4 --timeout 120000 scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts scripts/ui-regression/ranch.test.ts
-38 pass, 0 fail, 138 expect() calls (exit 0)
+43 pass, 0 fail, 196 expect() calls (exit 0)
 ```
 
 2. Biome — **not executed**, tool permission denied (`Permission denied: shell`) for:
@@ -83,6 +102,9 @@ Because check 3 could not run, no cell totals, console/request counts, opening-o
 - Accordion cells drive all six opening orders with real taps. Conflicting panels are closed through their visible toggles first, since `ranch.css` hides a panel whose peer is open on phone tiers; no state is injected. Closing Actions still asserts the training picker disappears. Panel bounds assert left/top and right edges; a panel taller than short landscape is allowed when its controls remain hit-testable.
 - Modal cells open the **Spar setup modal** through the real `.spar-button` (opening More first on phones) and never click `Start bout`. They assert focus entry, `aria-modal`, Tab trapping, Escape and scrim close, focus return to the Spar chip, **real `inert` + `aria-hidden="true"` on every `#app` sibling** while open, and restoration of both attributes after close. The old scrim-only proxy and Stable modal were removed.
 - Focus-label comparison is normalized (case-insensitive substring) because chips expose either text content or an `aria-label`.
+- Rework 2: the real `.hud-callout button` ("Got it") is tapped before direct gestures and after draft, care, day advances, each cup, the hatch and each modal opening. Every generated action prepends that real dismissal; `calloutViolations` fails any cell where a hint is still visible after a transition.
+- Rework 2: the phone accordion matrix is one `run-code --filename` call with six real-click opening orders and per-step `page.evaluate` observations; `batchedOrderViolations` reuses the unchanged step/close/order assertions, so all six orders, exclusivity, picker cleanup, hit targets, bounds and focus checks remain. No fixed `waitForTimeout` remains; all waits observe `aria-expanded`, picker display, day number, cup screens or overlay state.
+- Rework 2: day advances to cup day are one real-click script that waits on each observable day increment; per-cell and per-scenario elapsed seconds are logged by `main()` so the primary can confirm the 12-cell run stays under ten minutes.
 
 ## Acceptance boundary
 

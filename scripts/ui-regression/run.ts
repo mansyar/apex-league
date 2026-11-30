@@ -27,13 +27,15 @@ import {
 import {
   type ActionName,
   actionSource,
+  batchedOrderViolations,
+  calloutViolations,
+  type HintObservation,
+  type MatrixRun,
   type ModalObservation,
   matureViolations,
   modalCloseViolations,
   modalOpenViolations,
-  type OrderRow,
   openingOrders,
-  orderMatrixViolations,
   PANEL_KEYS,
   type PanelKey,
   type PanelObservation,
@@ -64,6 +66,9 @@ const PROBE_FILE = resolve(import.meta.dir, "probe.js")
 const RANCH_PROBE_FILE = resolve(import.meta.dir, "ranch-probe.js")
 const ACTION_FILE = resolve(EVIDENCE_DIR, "care-action.js")
 const ACTION_FILES: Record<ActionName, string> = {
+  "dismiss-hints": resolve(EVIDENCE_DIR, "dismiss-hints.js"),
+  "advance-to-cup": resolve(EVIDENCE_DIR, "advance-to-cup.js"),
+  "accordion-orders": resolve(EVIDENCE_DIR, "accordion-orders.js"),
   "advance-day": resolve(EVIDENCE_DIR, "advance-day.js"),
   "panel-open-creature": resolve(EVIDENCE_DIR, "panel-open-creature.js"),
   "panel-open-overflow": resolve(EVIDENCE_DIR, "panel-open-overflow.js"),
@@ -173,6 +178,11 @@ interface ActionOutcome {
   readonly label?: string
   readonly index?: number
   readonly reason?: string
+  readonly failed?: string | null
+  readonly day?: number | null
+  readonly advances?: number
+  readonly rows?: MatrixRun["rows"]
+  readonly dismissed?: boolean
 }
 
 export interface ViewportSpec {
@@ -476,6 +486,20 @@ async function driveCell(
     requests: parseRequests(call("requests", "--static", "--json")),
   })
 
+  // The onboarding callout is a real overlay that intercepts taps. All
+  // generated actions tap its Got it button first; direct CLI gestures need
+  // the same treatment after each screen transition.
+  const hints: HintObservation[] = []
+  const clearCallouts = async (stage: string): Promise<void> => {
+    runAction("dismiss-hints")
+    await waitFor(
+      `callouts to be dismissed after ${stage}`,
+      DRAFT_TIMEOUT_MS,
+      async () => !ranchProbe().ranch.calloutVisible,
+    )
+    hints.push({ stage, visible: Boolean(ranchProbe().ranch.calloutVisible) })
+  }
+
   let opened = false
   let last: Gathered | null = null
   let reason: string | null = null
@@ -574,8 +598,11 @@ async function driveCell(
       )
     }
 
+    await clearCallouts("draft")
+
     if (scenario === "starter-ranch" || scenario === "mature-ranch") {
       await care()
+      await clearCallouts("care")
     }
 
     if (scenario === "mature-ranch") {
@@ -588,22 +615,21 @@ async function driveCell(
       let giftCleared = false
       let blocker: string | null = null
 
-      const advanceOneDay = async (): Promise<void> => {
-        const before = ranchProbe().ranch.day
-        const advanced = runAction("advance-day")
-        if (!advanced.label) {
+      let advances = 0
+      // One real-click script advances as many days as the visible cup
+      // boundary needs; each day still waits for the observable day number.
+      const advanceToCup = async (): Promise<void> => {
+        const advanced = runAction("advance-to-cup")
+        advances += advanced.advances ?? 0
+        if (advanced.failed) {
+          throw new Error(`scenario blocker: ${advanced.failed}`)
+        }
+        if (advanced.day == null || advanced.day % 7 !== 0) {
           throw new Error(
-            "scenario blocker: the visible Advance Day control could not reach cup day",
+            "scenario blocker: real Advance Day clicks did not reach cup day",
           )
         }
-        await waitFor(
-          "the ranch to advance a day",
-          DRAFT_TIMEOUT_MS,
-          async () => {
-            const current = ranchProbe().ranch.day
-            return current !== null && before !== null && current > before
-          },
-        )
+        await clearCallouts("day advance")
       }
 
       const clickCup = async (name: ActionName): Promise<boolean> => {
@@ -683,21 +709,17 @@ async function driveCell(
         cupCycles += 1
       }
 
-      let advances = 0
       while (cupCycles < MAX_CUP_CYCLES && !giftObserved) {
-        for (;;) {
-          const state = ranchProbe().ranch
-          if (state.cupReady && state.day !== null && state.day % 7 === 0) break
-          if (advances >= MAX_CUP_CYCLES * 7 + 7) {
-            throw new Error(
-              "scenario blocker: the cup chip never became ready before the day budget ran out",
-            )
-          }
-          await advanceOneDay()
-          advances += 1
+        if (advances > MAX_CUP_CYCLES * 7 + 7) {
+          throw new Error(
+            "scenario blocker: the cup chip never became ready before the day budget ran out",
+          )
         }
+        await advanceToCup()
         await playOneCup()
+        await clearCallouts("cup")
         giftObserved = await giftPendingSoon()
+        await clearCallouts("cup rewards")
       }
 
       if (!giftObserved) {
@@ -734,6 +756,7 @@ async function driveCell(
         const hatched = ranchProbe().ranch
         stableAfter = hatched.stableCount ?? stableBefore
         giftCleared = !hatched.giftPending
+        await clearCallouts("hatch")
       }
 
       // Re-run the fresh ranch geometry/care checks on the grown ranch.
@@ -804,69 +827,26 @@ async function driveCell(
           async () => ranchProbe().viewport.width === spec.width,
         )
       } else {
-        const rows: OrderRow[] = []
-        for (const order of openingOrders()) {
-          const steps: string[] = []
-          for (const key of order) {
-            const openedPanel = runAction(`panel-open-${key}`)
-            if (openedPanel.clicked === false) {
-              steps.push(`${key} toggle could not be clicked open`)
-            }
-            await waitFor(
-              `${key} panel to open`,
-              DRAFT_TIMEOUT_MS,
-              async () => ranchProbe().panels[key].open,
-            )
-            steps.push(
-              ...panelStepViolations(panelObservation(ranchProbe(), key), true),
-            )
-            if (key === "dock") {
-              const picker = runAction("open-picker")
-              if (picker.clicked === false) {
-                steps.push("the training picker could not be opened")
-              }
-              await waitFor(
-                "the training picker to open",
-                DRAFT_TIMEOUT_MS,
-                async () => ranchProbe().pickerVisible,
-              )
-            }
-          }
-          const openState = ranchProbe()
-          const openKeys = PANEL_KEYS.filter(
-            (key) => openState.panels[key].open,
+        // One browser call runs all six orders with real locator clicks and
+        // in-page observations; the pure assertions below stay unchanged.
+        const matrix = runAction("accordion-orders")
+        if ((matrix.rows?.length ?? 0) !== openingOrders().length) {
+          scenarioFound.push(
+            "the batched accordion run did not cover all six opening orders",
           )
-          const finalOpen = openKeys.length === 1 ? (openKeys[0] ?? null) : null
-          const lastKey = order[order.length - 1] ?? "dock"
-          const closedPanel = runAction(`panel-close-${lastKey}`)
-          if (closedPanel.clicked === false) {
-            steps.push(`${lastKey} toggle could not be clicked closed`)
-          }
-          await waitFor(
-            `${lastKey} panel to close`,
-            DRAFT_TIMEOUT_MS,
-            async () => !ranchProbe().panels[lastKey].open,
-          )
-          steps.push(
-            ...panelCloseViolations(
-              panelObservation(ranchProbe(), lastKey),
-              true,
-            ),
-          )
-          rows.push({
-            order,
-            finalOpen,
-            steps,
-            pickerVisible: openState.pickerVisible,
-            overflow: openState.layout.horizontalOverflow,
-          })
         }
-        scenarioFound.push(...orderMatrixViolations(rows))
+        scenarioFound.push(
+          ...batchedOrderViolations(
+            { rows: matrix.rows ?? [], failed: matrix.failed ?? null },
+            true,
+          ),
+        )
       }
     }
 
     if (scenario === "modal-focus") {
       const modalFlow = async (): Promise<string> => {
+        await clearCallouts("before Spar")
         const opened = runAction("open-spar")
         if (!opened.clicked) {
           throw new Error(
@@ -878,6 +858,7 @@ async function driveCell(
           DRAFT_TIMEOUT_MS,
           async () => ranchProbe().modal.open,
         )
+        await clearCallouts("Spar setup")
         scenarioFound.push(
           ...modalOpenViolations(modalObservation(ranchProbe())),
         )
@@ -927,9 +908,14 @@ async function driveCell(
 
     last = gather()
     shoot()
+    hints.push({
+      stage: "final",
+      visible: Boolean(last.ranch.ranch.calloutVisible),
+    })
     const found = [
       ...violations(last),
       ...layoutViolations(last.probe, spec),
+      ...calloutViolations(hints),
       ...scenarioFound,
     ]
     if (scenario === "starter-ranch" || scenario === "mature-ranch") {
@@ -1017,10 +1003,20 @@ export async function main(): Promise<number> {
   try {
     if (setupError === null && binary !== null) {
       for (const scenario of SCENARIO_ORDER) {
+        const scenarioStarted = Date.now()
         for (const spec of VIEWPORTS) {
+          const cellStarted = Date.now()
           const session = `ui-${scenario}-${spec.name}-${Date.now().toString(36)}`
-          results.push(await driveCell(binary, url, spec, scenario, session))
+          const result = await driveCell(binary, url, spec, scenario, session)
+          results.push(result)
+          log(
+            `${scenario}/${spec.name}: ${result.pass ? "pass" : "fail"} ` +
+              `${((Date.now() - cellStarted) / 1000).toFixed(1)}s`,
+          )
         }
+        log(
+          `${scenario} total ${((Date.now() - scenarioStarted) / 1000).toFixed(1)}s`,
+        )
       }
     } else {
       for (const scenario of SCENARIO_ORDER) {

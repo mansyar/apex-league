@@ -2,6 +2,10 @@ import { describe, expect, test } from "bun:test"
 import {
   type ActionName,
   actionSource,
+  batchedOrderViolations,
+  calloutViolations,
+  type HintObservation,
+  type MatrixRun,
   type ModalObservation,
   matureViolations,
   modalCloseViolations,
@@ -401,10 +405,110 @@ describe("mature ranch violations", () => {
   })
 })
 
+describe("onboarding callout decisions", () => {
+  test("accepts stages where the real Got it hint was dismissed", () => {
+    const seen: HintObservation[] = [
+      { stage: "draft", visible: false },
+      { stage: "care", visible: false },
+      { stage: "cup", visible: false },
+    ]
+    expect(calloutViolations(seen)).toEqual([])
+  })
+
+  test("names the stage where an intercepting hint stayed visible", () => {
+    expect(
+      calloutViolations([
+        { stage: "draft", visible: false },
+        { stage: "care", visible: true },
+      ]),
+    ).toContain("a tutorial callout was visible after care")
+  })
+})
+
+function matrixRun(): MatrixRun {
+  const orders = openingOrders()
+  return {
+    failed: null,
+    rows: orders.map((order) => {
+      const target = order[order.length - 1] ?? "dock"
+      return {
+        order,
+        opens: order.map((key) => step(key, { calloutVisible: false })),
+        close: close(target, { calloutVisible: false }),
+      }
+    }),
+  }
+}
+
+describe("batched opening orders", () => {
+  test("validates all six batched orders with the same step assertions", () => {
+    expect(batchedOrderViolations(matrixRun(), true)).toEqual([])
+  })
+
+  test("reports a failed real click, a visible callout and a lost picker", () => {
+    const base = matrixRun()
+    const first = base.rows[0]
+    const run: MatrixRun = {
+      failed: "dock toggle is not visible",
+      rows: base.rows.map((row, index) =>
+        index === 0 && first
+          ? {
+              ...row,
+              opens: [step("creature", { calloutVisible: true }), ...row.opens.slice(1)],
+              close: close("dock", { pickerVisible: true }),
+            }
+          : row,
+      ),
+    }
+    const found = batchedOrderViolations(run, true)
+    expect(found).toContain("dock toggle is not visible")
+    expect(
+      found.some((line) =>
+        line.includes("a tutorial callout was visible during an opening order"),
+      ),
+    ).toBe(true)
+    expect(
+      found.some((line) =>
+        line.includes("the training picker stayed open after Actions closed"),
+      ),
+    ).toBe(true)
+  })
+
+  test("rejects a row whose final panel did not converge", () => {
+    const base = matrixRun()
+    const run: MatrixRun = {
+      failed: null,
+      rows: base.rows.map((row, index) =>
+        index === 0
+          ? {
+              ...row,
+              opens: row.opens.map((observation) => ({
+                ...observation,
+                panels: {
+                  creature: panelView({ open: true }),
+                  overflow: panelView(),
+                  dock: panelView(),
+                },
+              })),
+            }
+          : row,
+      ),
+    }
+    expect(
+      batchedOrderViolations(run, true).some((line) =>
+        line.includes("did not converge"),
+      ),
+    ).toBe(true)
+  })
+})
+
 describe("generated action sources", () => {
   test("uses real visible controls and no application imports", () => {
     const names: ActionName[] = [
+      "dismiss-hints",
       "advance-day",
+      "advance-to-cup",
+      "accordion-orders",
       "panel-open-creature",
       "panel-open-overflow",
       "panel-open-dock",
@@ -425,10 +529,14 @@ describe("generated action sources", () => {
     for (const name of names) {
       const source = actionSource(name)
       expect(source.startsWith("async (page) =>")).toBe(true)
-      expect(source.length).toBeLessThan(2500)
+      expect(source.length).toBeLessThan(12_000)
       expect(source).not.toContain("import ")
+      expect(source).toContain(".hud-callout button")
+      expect(source).not.toContain("waitForTimeout")
     }
     expect(actionSource("advance-day")).toContain(".kit-cta")
+    expect(actionSource("accordion-orders")).toContain("aria-expanded")
+    expect(actionSource("advance-to-cup")).toContain(".score-day-num")
     expect(actionSource("enter-cup")).toContain(".cup-button")
     expect(actionSource("cup-bracket-go")).toContain(".cup-screen-bracket")
     expect(actionSource("cup-coach-go")).toContain(".cup-screen-coach")

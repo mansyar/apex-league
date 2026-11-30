@@ -61,6 +61,25 @@ export interface PanelObservation {
   readonly focusHidden: boolean
   readonly overflow: boolean
   readonly viewport: { readonly width: number; readonly height: number }
+  readonly calloutVisible?: boolean
+}
+
+/** A visible onboarding hint at a named transition in a scenario. */
+export interface HintObservation {
+  readonly stage: string
+  readonly visible: boolean
+}
+
+/** Batched observations from one real-click opening-order run. */
+export interface MatrixRow {
+  readonly order: readonly PanelKey[]
+  readonly opens: readonly PanelObservation[]
+  readonly close: PanelObservation
+}
+
+export interface MatrixRun {
+  readonly rows: readonly MatrixRow[]
+  readonly failed: string | null
 }
 
 export interface OrderRow {
@@ -102,6 +121,7 @@ export interface RanchObservation {
   readonly lineageVisible: boolean
   readonly hudNodes: number
   readonly graduateVisible: boolean
+  readonly calloutVisible?: boolean
   readonly blocker: string | null
   readonly tier?: string
   readonly cupOpen?: boolean
@@ -198,6 +218,56 @@ export function orderMatrixViolations(rows: readonly OrderRow[]): string[] {
   return found
 }
 
+/** The tutorial callout covers controls until its real Got it button is tapped. */
+export function calloutViolations(states: readonly HintObservation[]): string[] {
+  return states
+    .filter((state) => state.visible)
+    .map((state) => `a tutorial callout was visible after ${state.stage}`)
+}
+
+/**
+ * Convert one batched real-click matrix into the same row assertions the
+ * per-step runner used, so batching never drops a panel or focus check.
+ */
+export function batchedOrderViolations(
+  run: MatrixRun,
+  mobile: boolean,
+): string[] {
+  const found: string[] = []
+  if (run.failed) found.push(run.failed)
+  const rows: OrderRow[] = []
+  for (const row of run.rows) {
+    const steps: string[] = []
+    for (const observation of row.opens) {
+      steps.push(...panelStepViolations(observation, mobile))
+      if (observation.calloutVisible) {
+        steps.push(
+          "a tutorial callout was visible during an opening order",
+        )
+      }
+    }
+    steps.push(...panelCloseViolations(row.close, mobile))
+    if (row.close.calloutVisible) {
+      steps.push("a tutorial callout was visible during an opening order")
+    }
+    const last = row.opens[row.opens.length - 1]
+    const openKeys = last
+      ? PANEL_KEYS.filter((key) => last.panels[key].open)
+      : []
+    rows.push({
+      order: row.order,
+      finalOpen: openKeys.length === 1 ? (openKeys[0] ?? null) : null,
+      steps,
+      pickerVisible: row.close.pickerVisible,
+      overflow:
+        row.opens.some((observation) => observation.overflow) ||
+        row.close.overflow,
+    })
+  }
+  found.push(...orderMatrixViolations(rows))
+  return found
+}
+
 /** Assert focus entry and real background isolation of the Spar modal. */
 export function modalOpenViolations(state: ModalObservation): string[] {
   const found: string[] = []
@@ -280,6 +350,9 @@ export function matureViolations(state: RanchObservation): string[] {
 
 /** Every generated script name used by the runner. */
 export type ActionName =
+  | "dismiss-hints"
+  | "advance-to-cup"
+  | "accordion-orders"
   | "advance-day"
   | "panel-open-creature"
   | "panel-open-overflow"
@@ -316,7 +389,14 @@ const CLOSE_OTHERS = (target: PanelKey): string =>
     "    if (await toggle.count() === 0 || !(await toggle.isVisible())) continue",
     '    if ((await toggle.getAttribute("aria-expanded")) !== "true") continue',
     "    await toggle.click()",
-    "    await page.waitForTimeout(80)",
+    "    await page.waitForFunction(",
+    "      (selector) => {",
+    "        const node = document.querySelector(selector)",
+    '        return !node || node.getAttribute("aria-expanded") !== "true"',
+    "      },",
+    "      toggles[key],",
+    "      { timeout: 3000 },",
+    "    )",
     "  }",
   ].join("\n")
 
@@ -383,7 +463,206 @@ function revealMoreSource(source: string): string {
   )
 }
 
+/** Prepend a real Got it tap to every generated control gesture. */
+const DISMISS_CALLOUT = [
+  "  const dismissCallout = async () => {",
+  '    const ok = page.locator(".hud-callout button")',
+  "    for (let attempt = 0; attempt < 4; attempt += 1) {",
+  "      if (await ok.count() === 0 || !(await ok.first().isVisible())) return",
+  "      await ok.first().click()",
+  "      await page.waitForFunction(() => {",
+  '        const node = document.querySelector(".hud-callout")',
+  '        return !node || node.style.display === "none" || node.getClientRects().length === 0',
+  "      }, null, { timeout: 3000 })",
+  "    }",
+  "  }",
+  "  await dismissCallout()",
+].join("\n")
+
+const ADVANCE_TO_CUP = `async (page) => {
+  const day = async () => await page.evaluate(() => {
+    const text = (document.querySelector(".score-day-num")?.textContent ?? "").trim()
+    return text && Number.isFinite(Number(text)) ? Number(text) : null
+  })
+  const start = await day()
+  let advances = 0
+  for (; advances < 8; advances += 1) {
+    const current = await day()
+    if (current === null) {
+      return { day: null, advances, failed: "no visible day number in the score bug" }
+    }
+    if (start !== null && current % 7 === 0 && current > start) break
+    const ctas = page.locator(".command-dock .kit-cta")
+    const count = await ctas.count()
+    let clicked = false
+    for (let index = 0; index < count; index += 1) {
+      const cta = ctas.nth(index)
+      if (!(await cta.isVisible())) continue
+      const label = (await cta.innerText()).trim()
+      if (!label.includes("Advance Day")) continue
+      const box = await cta.boundingBox()
+      if (!box || box.width <= 0 || box.height <= 0) continue
+      await cta.click()
+      clicked = true
+      break
+    }
+    if (!clicked) {
+      return { day: current, advances, failed: "the visible Advance Day control could not be clicked" }
+    }
+    await dismissCallout()
+    await page.waitForFunction((before) => {
+      const text = (document.querySelector(".score-day-num")?.textContent ?? "").trim()
+      const value = text && Number.isFinite(Number(text)) ? Number(text) : null
+      return value !== null && value > before
+    }, current, { timeout: 5000 })
+    await dismissCallout()
+  }
+  return { day: await day(), advances, failed: null }
+}
+
+`
+
+const ACCORDION_ORDERS = `async (page) => {
+  const observe = async (target) => await page.evaluate((target) => {
+    const one = (selector) => document.querySelector(selector)
+    const all = (selector) => Array.from(document.querySelectorAll(selector))
+    const rectOf = (node) => {
+      if (!node) return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }
+      const rect = node.getBoundingClientRect()
+      return {
+        left: Math.round(rect.left), top: Math.round(rect.top),
+        right: Math.round(rect.right), bottom: Math.round(rect.bottom),
+        width: Math.round(rect.width), height: Math.round(rect.height),
+      }
+    }
+    const visible = (node) => {
+      if (!node) return false
+      const rect = node.getBoundingClientRect()
+      return rect.width > 0 && rect.height > 0 && getComputedStyle(node).display !== "none"
+    }
+    const hit = (node) => {
+      if (!node || !visible(node)) return false
+      const rect = node.getBoundingClientRect()
+      const top = document.elementFromPoint(
+        rect.left + Math.min(8, rect.width / 2),
+        rect.top + Math.min(8, rect.height / 2),
+      )
+      return Boolean(top && (top === node || node.contains(top)))
+    }
+    const view = (rootSelector, toggleSelector, isOpen) => {
+      const root = one(rootSelector)
+      const toggle = one(toggleSelector)
+      let bodyHit = false
+      if (visible(root)) {
+        for (const button of all(rootSelector + " button")) {
+          if (hit(button)) { bodyHit = true; break }
+        }
+      }
+      const active = document.activeElement
+      return {
+        open: Boolean(root && isOpen(root)),
+        visible: visible(root),
+        hit: bodyHit,
+        rect: rectOf(root),
+        toggleVisible: visible(toggle),
+        toggleHit: hit(toggle),
+        toggleFocused: Boolean(toggle && active === toggle),
+        focusInside: Boolean(root && active && root.contains(active)),
+      }
+    }
+    const doc = document.documentElement
+    const active = document.activeElement
+    return {
+      target,
+      panels: {
+        creature: view(".creature-plate", ".creature-plate .collapse-toggle", (root) => !root.classList.contains("is-collapsed")),
+        overflow: view(".hud-overflow", ".overflow-toggle", (root) => !root.classList.contains("is-hidden")),
+        dock: view(".command-dock", ".dock-head", (root) => !root.classList.contains("is-collapsed")),
+      },
+      pickerVisible: visible(one(".train-picker")),
+      focusHidden: Boolean(active && active !== document.body && active.getClientRects().length === 0),
+      overflow: doc.scrollWidth > doc.clientWidth + 1,
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      calloutVisible: visible(one(".hud-callout")),
+    }
+  }, target)
+  const toggles = {
+    creature: ".creature-plate .collapse-toggle",
+    overflow: ".overflow-toggle",
+    dock: ".dock-head",
+  }
+  const clickToggle = async (key) => {
+    const toggle = page.locator(toggles[key])
+    if (await toggle.count() === 0 || !(await toggle.isVisible())) return false
+    await toggle.click()
+    await page.waitForFunction((selector) =>
+      document.querySelector(selector)?.getAttribute("aria-expanded") === "true",
+      toggles[key], { timeout: 3000 })
+    return true
+  }
+  const closeOthers = async (target) => {
+    for (const key of Object.keys(toggles)) {
+      if (key === target) continue
+      const toggle = page.locator(toggles[key])
+      if (await toggle.count() === 0 || !(await toggle.isVisible())) continue
+      if (await toggle.getAttribute("aria-expanded") !== "true") continue
+      await toggle.click()
+      await page.waitForFunction((selector) => {
+        const node = document.querySelector(selector)
+        return !node || node.getAttribute("aria-expanded") !== "true"
+      }, toggles[key], { timeout: 3000 })
+    }
+  }
+  const orders = [
+    ["creature", "overflow", "dock"],
+    ["creature", "dock", "overflow"],
+    ["overflow", "creature", "dock"],
+    ["overflow", "dock", "creature"],
+    ["dock", "creature", "overflow"],
+    ["dock", "overflow", "creature"],
+  ]
+  const rows = []
+  for (const order of orders) {
+    const opens = []
+    for (const key of order) {
+      await dismissCallout()
+      await closeOthers(key)
+      if (!(await clickToggle(key))) return { rows, failed: key + " toggle is not visible" }
+      opens.push(await observe(key))
+      if (key === "dock") {
+        const train = page.locator(".dock-train .kit-button")
+        if (await train.count() > 0 && await train.isVisible()) {
+          await train.click()
+          await page.waitForFunction(() => {
+            const picker = document.querySelector(".train-picker")
+            return Boolean(picker && picker.style.display !== "none")
+          }, null, { timeout: 3000 })
+        }
+      }
+      await dismissCallout()
+    }
+    const last = order[order.length - 1]
+    if (!(await clickToggle(last))) return { rows, failed: last + " toggle could not be closed" }
+    await page.waitForFunction((selector) =>
+      document.querySelector(selector)?.getAttribute("aria-expanded") !== "true",
+      toggles[last], { timeout: 3000 })
+    await dismissCallout()
+    rows.push({ order, opens, close: await observe(last) })
+  }
+  return { rows, failed: null }
+}
+
+`
+
 const SOURCES: Record<ActionName, string> = {
+  "dismiss-hints": `async (page) => {
+${DISMISS_CALLOUT}
+  return { dismissed: true }
+}
+
+`,
+  "advance-to-cup": ADVANCE_TO_CUP,
+  "accordion-orders": ACCORDION_ORDERS,
   "advance-day": [
     "async (page) => {",
     '  const ctas = page.locator(".command-dock .kit-cta")',
@@ -467,5 +746,10 @@ const SOURCES: Record<ActionName, string> = {
 
 /** The source of one generated action file. */
 export function actionSource(name: ActionName): string {
-  return SOURCES[name]
+  const source = SOURCES[name]
+  if (name === "dismiss-hints") return source
+  return source.replace(
+    "async (page) => {",
+    `async (page) => {\n${DISMISS_CALLOUT}`,
+  )
 }
