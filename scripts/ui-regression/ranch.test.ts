@@ -540,6 +540,8 @@ describe("generated action sources", () => {
       "cup-back",
       "open-gift",
       "hatch-gift",
+      "open-stable",
+      "open-lineage",
       "open-spar",
       "open-picker",
       "click-scrim",
@@ -578,6 +580,8 @@ describe("generated action sources", () => {
     expect(actionSource("cup-back")).toContain(".cup-screen-results")
     expect(actionSource("open-gift")).toContain(".gift-chip")
     expect(actionSource("hatch-gift")).toContain("Hatch the egg")
+    expect(actionSource("open-stable")).toContain(".stable-chip")
+    expect(actionSource("open-lineage")).toContain(".lineage-summary")
     expect(actionSource("open-spar")).toContain(".spar-button")
     expect(actionSource("click-scrim")).toContain("mouse.click")
   })

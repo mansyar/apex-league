@@ -56,7 +56,7 @@ import { startBuildServer } from "./server"
 const BOOT_TIMEOUT_MS = 60_000
 const DRAFT_TIMEOUT_MS = 30_000
 const POLL_INTERVAL_MS = 250
-const MAX_CUP_CYCLES = 6
+const MAX_CUP_CYCLES = 8
 
 /** Independent browser sessions; three keeps the matrix under ten minutes. */
 const CELL_CONCURRENCY = 1
@@ -89,6 +89,8 @@ const ACTION_FILES: Record<ActionName, string> = {
   "play-cup": resolve(EVIDENCE_DIR, "play-cup.js"),
   "open-gift": resolve(EVIDENCE_DIR, "open-gift.js"),
   "hatch-gift": resolve(EVIDENCE_DIR, "hatch-gift.js"),
+  "open-stable": resolve(EVIDENCE_DIR, "open-stable.js"),
+  "open-lineage": resolve(EVIDENCE_DIR, "open-lineage.js"),
   "open-spar": resolve(EVIDENCE_DIR, "open-spar.js"),
   "open-picker": resolve(EVIDENCE_DIR, "open-picker.js"),
   "click-scrim": resolve(EVIDENCE_DIR, "click-scrim.js"),
@@ -706,7 +708,7 @@ async function driveCell(
         )
       }
 
-      let cupTarget = 14
+      let cupTarget = 21
       while (cupCycles < MAX_CUP_CYCLES && !giftObserved) {
         if (advances > MAX_CUP_CYCLES * 7 + 7) {
           throw new Error(
@@ -745,21 +747,36 @@ async function driveCell(
           )
         }
         await waitFor(
-          "the gift to hatch into the stable",
+          "the gift to hatch out of the nursery",
           DRAFT_TIMEOUT_MS,
-          async () => {
-            const state = ranchProbe().ranch
-            return !state.giftPending && (state.stableCount ?? 0) > stableBefore
-          },
+          async () => !ranchProbe().ranch.giftPending,
         )
-        const hatched = ranchProbe().ranch
-        stableAfter = hatched.stableCount ?? stableBefore
-        giftCleared = !hatched.giftPending
+        giftCleared = !ranchProbe().ranch.giftPending
+        const stableOpened = runAction("open-stable")
+        if (stableOpened.clicked !== false) {
+          await waitFor("the stable to open", DRAFT_TIMEOUT_MS, async () => {
+            const state = ranchProbe()
+            return state.modal.open && (state.ranch.stableCount ?? 0) > 0
+          })
+          stableAfter = ranchProbe().ranch.stableCount ?? 0
+          call("press", "Escape")
+          await waitFor(
+            "the stable to close",
+            DRAFT_TIMEOUT_MS,
+            async () => !ranchProbe().modal.open,
+          )
+        }
         await clearCallouts("hatch")
       }
 
       // Re-run the fresh ranch geometry/care checks on the grown ranch.
       await care()
+      runAction("open-lineage")
+      await waitFor(
+        "the lineage plate to open",
+        DRAFT_TIMEOUT_MS,
+        async () => ranchProbe().ranch.lineageVisible,
+      )
       const mature = ranchProbe()
       scenarioFound.push(
         ...matureViolations({

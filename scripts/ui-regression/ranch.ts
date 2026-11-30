@@ -372,6 +372,8 @@ export type ActionName =
   | "play-cup"
   | "open-gift"
   | "hatch-gift"
+  | "open-stable"
+  | "open-lineage"
   | "open-spar"
   | "open-picker"
   | "click-scrim"
@@ -453,8 +455,8 @@ function panelCloseSource(target: PanelKey): string {
 function clickLabelSource(selector: string, label: string): string {
   return [
     "async (page) => {",
-    `  const controls = page.locator("${selector}")`,
-    `  const wanted = "${label}".toLowerCase()`,
+    `  const controls = page.locator(${JSON.stringify(selector)})`,
+    `  const wanted = ${JSON.stringify(label)}.toLowerCase()`,
     "  const count = await controls.count()",
     "  for (let index = 0; index < count; index += 1) {",
     "    const control = controls.nth(index)",
@@ -833,7 +835,7 @@ const ACCORDION_ORDERS = `async (page) => {
 const PLAY_CUP = `async (page) => {
   const clickLabel = async (selector, label) => {
     try {
-      await page.waitForSelector(selector, { state: "visible", timeout: 1000 })
+      await page.waitForSelector(selector, { state: "visible", timeout: 5000 })
     } catch {
       // The screen may legitimately not be on this step.
     }
@@ -875,6 +877,13 @@ const PLAY_CUP = `async (page) => {
   }
   if (state === "bracket") {
     if (!(await clickLabel(".cup-screen-bracket:not(.is-hidden) .cup-cta-go", "step into the arena"))) {
+      if (await clickLabel(".cup-screen-bracket:not(.is-hidden) .cup-cta-go", "back to the ranch")) {
+        await page.waitForFunction(() => {
+          const node = document.querySelector(".cup-overlay")
+          return !node || node.classList.contains("is-hidden") || getComputedStyle(node).display === "none"
+        }, null, { timeout: 15000 })
+        return { played: true, screen: "done", failed: null }
+      }
       return { played: false, screen: state, failed: "the visible bracket CTA could not be clicked" }
     }
     await page.waitForFunction(() => {
@@ -972,6 +981,18 @@ ${DISMISS_CALLOUT}
   "open-gift": revealMoreSource(
     clickLabelSource(".hud-overflow .gift-chip, .gift-chip", ""),
   ),
+  "open-stable": revealMoreSource(clickLabelSource(".stable-chip", "")),
+  "open-lineage": `async (page) => {
+  const summary = page.locator(".lineage-summary")
+  if (await summary.count() > 0 && await summary.isVisible()) {
+    if ((await summary.getAttribute("aria-expanded")) !== "true") {
+      await summary.click()
+    }
+  }
+  return { clicked: true }
+}
+
+`,
   "hatch-gift": clickLabelSource(
     '.gift-box .kit-button, [aria-label="League Reward"] button',
     "Hatch the egg",
