@@ -645,7 +645,7 @@ async function driveCell(
         if (start == null) {
           throw new Error("scenario blocker: no visible day number")
         }
-        for (let step = 0; step < 21; step += 1) {
+        for (let step = 0; step < 60; step += 1) {
           const current = ranchProbe().ranch.day
           if (current != null && current >= targetDay && current % 7 === 0) {
             return
