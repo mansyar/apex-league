@@ -342,6 +342,18 @@ describe("modal focus violations", () => {
       modalCloseViolations(modal({ open: false, focusHidden: true }), "Spar"),
     ).toContain("focus remained on a CSS-hidden control after close")
   })
+
+  test("normalizes the concatenated Spar chip label after focus return", () => {
+    expect(
+      modalCloseViolations(
+        modal({
+          open: false,
+          returnFocusLabel: "SparFree match · no APReady",
+        }),
+        "SPAR\nFREE MATCH · NO AP\nReady",
+      ),
+    ).toEqual([])
+  })
 })
 
 describe("mature ranch violations", () => {
@@ -540,6 +552,10 @@ describe("generated action sources", () => {
     expect(actionSource("advance-day")).toContain(".kit-cta")
     expect(actionSource("accordion-orders")).toContain("aria-expanded")
     expect(actionSource("advance-to-cup")).toContain(".score-day-num")
+    expect(actionSource("advance-to-cup")).toContain(
+      "the Actions dock could not be reached",
+    )
+    expect(actionSource("panel-open-creature")).toContain("aria-expanded")
     expect(actionSource("enter-cup")).toContain(".cup-button")
     expect(actionSource("cup-bracket-go")).toContain(".cup-screen-bracket")
     expect(actionSource("cup-coach-go")).toContain(".cup-screen-coach")

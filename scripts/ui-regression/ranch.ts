@@ -305,14 +305,16 @@ export function modalCloseViolations(
   if (state.restoredCount !== state.backgroundCount) {
     found.push("the modal background was not restored after close")
   }
-  const returned = (state.returnFocusLabel ?? "").toLowerCase()
-  const expected = invoker.toLowerCase()
-  if (
-    returned !== expected &&
-    !returned.includes(expected) &&
-    !expected.includes(returned)
-  ) {
-    found.push(`focus did not return to the ${invoker} invoker`)
+  const canonical = (value: string): string =>
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim()
+  const returned = canonical(state.returnFocusLabel ?? "")
+  const expected = canonical(invoker)
+  const token = expected.split(" ")[0] ?? expected
+  if (!returned || !token || !returned.includes(token)) {
+    found.push(`focus did not return to the ${invoker.split("\n")[0]} invoker`)
   }
   return found
 }
@@ -408,7 +410,15 @@ function panelOpenSource(target: PanelKey): string {
     "  if (await toggle.count() === 0 || !(await toggle.isVisible())) {",
     `    return { clicked: false, reason: "${target} toggle is not visible" }`,
     "  }",
-    "  await toggle.click()",
+    '  if ((await toggle.getAttribute("aria-expanded")) !== "true") {',
+    "    await toggle.click()",
+    "    await page.waitForFunction(",
+    "      (selector) =>",
+    '        document.querySelector(selector)?.getAttribute("aria-expanded") === "true",',
+    `      "${TOGGLES[target]}",`,
+    "      { timeout: 3000 },",
+    "    )",
+    "  }",
     "  return { clicked: true }",
     "}",
     "",
@@ -422,7 +432,15 @@ function panelCloseSource(target: PanelKey): string {
     "  if (await toggle.count() === 0 || !(await toggle.isVisible())) {",
     `    return { clicked: false, reason: "${target} toggle is not visible" }`,
     "  }",
-    "  await toggle.click()",
+    '  if ((await toggle.getAttribute("aria-expanded")) === "true") {',
+    "    await toggle.click()",
+    "    await page.waitForFunction(",
+    "      (selector) =>",
+    '        document.querySelector(selector)?.getAttribute("aria-expanded") !== "true",',
+    `      "${TOGGLES[target]}",`,
+    "      { timeout: 3000 },",
+    "    )",
+    "  }",
     "  return { clicked: true }",
     "}",
     "",
@@ -492,6 +510,33 @@ const ADVANCE_TO_CUP = `async (page) => {
       return { day: null, advances, failed: "no visible day number in the score bug" }
     }
     if (start !== null && current % 7 === 0 && current > start) break
+    const dock = page.locator(".command-dock .dock-head")
+    let dockVisible = await dock.count() > 0 && await dock.isVisible()
+    if (!dockVisible) {
+      const creature = page.locator(".creature-plate .collapse-toggle")
+      if (
+        await creature.count() > 0 &&
+        await creature.isVisible() &&
+        (await creature.getAttribute("aria-expanded")) === "true"
+      ) {
+        await creature.click()
+        await page.waitForFunction(() => {
+          const node = document.querySelector(".creature-plate .collapse-toggle")
+          return node?.getAttribute("aria-expanded") !== "true"
+        }, null, { timeout: 3000 })
+        dockVisible = await dock.isVisible()
+      }
+    }
+    if (!dockVisible) {
+      return { day: current, advances, failed: "the Actions dock could not be reached to advance the day" }
+    }
+    if ((await dock.getAttribute("aria-expanded")) !== "true") {
+      await dock.click()
+      await page.waitForFunction(() => {
+        const node = document.querySelector(".command-dock .dock-head")
+        return node?.getAttribute("aria-expanded") === "true"
+      }, null, { timeout: 3000 })
+    }
     const ctas = page.locator(".command-dock .kit-cta")
     const count = await ctas.count()
     let clicked = false
@@ -591,26 +636,33 @@ const ACCORDION_ORDERS = `async (page) => {
     overflow: ".overflow-toggle",
     dock: ".dock-head",
   }
-  const clickToggle = async (key) => {
+  const openToggle = async (key) => {
     const toggle = page.locator(toggles[key])
     if (await toggle.count() === 0 || !(await toggle.isVisible())) return false
-    await toggle.click()
-    await page.waitForFunction((selector) =>
-      document.querySelector(selector)?.getAttribute("aria-expanded") === "true",
-      toggles[key], { timeout: 3000 })
+    if (await toggle.getAttribute("aria-expanded") !== "true") {
+      await toggle.click()
+      await page.waitForFunction((selector) =>
+        document.querySelector(selector)?.getAttribute("aria-expanded") === "true",
+        toggles[key], { timeout: 3000 })
+    }
     return true
   }
-  const closeOthers = async (target) => {
-    for (const key of Object.keys(toggles)) {
-      if (key === target) continue
-      const toggle = page.locator(toggles[key])
-      if (await toggle.count() === 0 || !(await toggle.isVisible())) continue
-      if (await toggle.getAttribute("aria-expanded") !== "true") continue
+  const closeToggle = async (key) => {
+    const toggle = page.locator(toggles[key])
+    if (await toggle.count() === 0 || !(await toggle.isVisible())) return false
+    if (await toggle.getAttribute("aria-expanded") === "true") {
       await toggle.click()
       await page.waitForFunction((selector) => {
         const node = document.querySelector(selector)
         return !node || node.getAttribute("aria-expanded") !== "true"
       }, toggles[key], { timeout: 3000 })
+    }
+    return true
+  }
+  const closeOthers = async (target) => {
+    for (const key of Object.keys(toggles)) {
+      if (key === target) continue
+      await closeToggle(key)
     }
   }
   const orders = [
@@ -627,7 +679,7 @@ const ACCORDION_ORDERS = `async (page) => {
     for (const key of order) {
       await dismissCallout()
       await closeOthers(key)
-      if (!(await clickToggle(key))) return { rows, failed: key + " toggle is not visible" }
+      if (!(await openToggle(key))) return { rows, failed: key + " toggle is not visible" }
       opens.push(await observe(key))
       if (key === "dock") {
         const train = page.locator(".dock-train .kit-button")
@@ -642,7 +694,7 @@ const ACCORDION_ORDERS = `async (page) => {
       await dismissCallout()
     }
     const last = order[order.length - 1]
-    if (!(await clickToggle(last))) return { rows, failed: last + " toggle could not be closed" }
+    if (!(await closeToggle(last))) return { rows, failed: last + " toggle could not be closed" }
     await page.waitForFunction((selector) =>
       document.querySelector(selector)?.getAttribute("aria-expanded") !== "true",
       toggles[last], { timeout: 3000 })
