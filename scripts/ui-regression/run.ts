@@ -58,6 +58,9 @@ const DRAFT_TIMEOUT_MS = 30_000
 const POLL_INTERVAL_MS = 250
 const MAX_CUP_CYCLES = 6
 
+/** Independent browser sessions; three keeps the matrix under ten minutes. */
+const CELL_CONCURRENCY = 3
+
 const EVIDENCE_DIR = resolve(
   import.meta.dir,
   "../../.conductor/evidence/20261130-responsive-ui-regression",
@@ -1025,22 +1028,34 @@ export async function main(): Promise<number> {
 
   try {
     if (setupError === null && binary !== null) {
-      for (const scenario of SCENARIO_ORDER) {
-        const scenarioStarted = Date.now()
-        for (const spec of VIEWPORTS) {
+      const command = binary
+      const cells = SCENARIO_ORDER.flatMap((scenario) =>
+        VIEWPORTS.map((spec) => ({ scenario, spec })),
+      )
+      const ordered: RunResult[] = new Array(cells.length)
+      let next = 0
+      const worker = async (): Promise<void> => {
+        for (;;) {
+          const index = next
+          next += 1
+          if (index >= cells.length) return
+          const cell = cells[index]
+          if (!cell) return
+          const { scenario, spec } = cell
           const cellStarted = Date.now()
-          const session = `ui-${scenario}-${spec.name}-${Date.now().toString(36)}`
-          const result = await driveCell(binary, url, spec, scenario, session)
-          results.push(result)
+          const session = `ui-${scenario}-${spec.name}-${Date.now().toString(36)}-${index}`
+          const result = await driveCell(command, url, spec, scenario, session)
+          ordered[index] = result
           log(
             `${scenario}/${spec.name}: ${result.pass ? "pass" : "fail"} ` +
               `${((Date.now() - cellStarted) / 1000).toFixed(1)}s`,
           )
         }
-        log(
-          `${scenario} total ${((Date.now() - scenarioStarted) / 1000).toFixed(1)}s`,
-        )
       }
+      await Promise.all(
+        Array.from({ length: CELL_CONCURRENCY }, () => worker()),
+      )
+      results.push(...ordered)
     } else {
       for (const scenario of SCENARIO_ORDER) {
         for (const spec of VIEWPORTS) {
