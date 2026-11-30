@@ -86,6 +86,7 @@ const ACTION_FILES: Record<ActionName, string> = {
   "cup-coach-go": resolve(EVIDENCE_DIR, "cup-coach-go.js"),
   "cup-speed": resolve(EVIDENCE_DIR, "cup-speed.js"),
   "cup-back": resolve(EVIDENCE_DIR, "cup-back.js"),
+  "play-cup": resolve(EVIDENCE_DIR, "play-cup.js"),
   "open-gift": resolve(EVIDENCE_DIR, "open-gift.js"),
   "hatch-gift": resolve(EVIDENCE_DIR, "hatch-gift.js"),
   "open-spar": resolve(EVIDENCE_DIR, "open-spar.js"),
@@ -189,6 +190,9 @@ interface ActionOutcome {
   readonly assigned?: boolean
   readonly program?: string
   readonly cared?: number
+  readonly played?: boolean
+  readonly screen?: string
+  readonly matches?: number
   readonly rows?: MatrixRun["rows"]
   readonly dismissed?: boolean
 }
@@ -679,63 +683,27 @@ async function driveCell(
       }
 
       const playOneCup = async (): Promise<void> => {
-        if (!(await clickCup("enter-cup"))) {
-          throw new Error(
-            "scenario blocker: the cup chip could not be clicked on cup day",
-          )
-        }
-        cupEntered = true
-        await waitFor("the cup bracket to open", DRAFT_TIMEOUT_MS, async () => {
-          const state = ranchProbe().ranch
-          return Boolean(state.cupOpen) && state.cupScreen === "bracket"
-        })
-        let results = false
-        for (let turn = 0; turn < 4 && !results; turn += 1) {
-          if (!(await clickCup("cup-bracket-go"))) {
+        for (let turn = 0; turn < 9; turn += 1) {
+          const cup = runAction("play-cup")
+          if (!cup.played) {
             throw new Error(
-              "scenario blocker: the visible bracket CTA could not be clicked",
+              `scenario blocker: ${cup.failed ?? "the cup could not be played"}`,
             )
           }
-          await waitFor("the cup coach screen", DRAFT_TIMEOUT_MS, async () => {
-            const state = ranchProbe().ranch
-            return state.cupScreen === "coach" || state.cupScreen === "results"
-          })
-          if (ranchProbe().ranch.cupScreen === "results") {
-            results = true
-            break
-          }
-          if (!(await clickCup("cup-coach-go"))) {
-            throw new Error(
-              "scenario blocker: the coach arena CTA could not be clicked",
+          cupEntered = true
+          if (cup.screen === "done") {
+            await waitFor(
+              "the cup overlay to close",
+              DRAFT_TIMEOUT_MS,
+              async () => !ranchProbe().ranch.cupOpen,
             )
+            cupCycles += 1
+            return
           }
-          runAction("cup-speed")
-          await waitFor(
-            "the cup match to finish",
-            DRAFT_TIMEOUT_MS,
-            async () => {
-              const screen = ranchProbe().ranch.cupScreen
-              return screen === "bracket" || screen === "results"
-            },
-          )
-          results = ranchProbe().ranch.cupScreen === "results"
         }
-        if (!results) {
-          throw new Error(
-            "scenario blocker: the cup bracket did not conclude after four real matches",
-          )
-        }
-        if (!(await clickCup("cup-back"))) {
-          throw new Error(
-            "scenario blocker: the results Back to the ranch CTA could not be clicked",
-          )
-        }
-        await waitFor(
-          "the cup overlay to close",
-          DRAFT_TIMEOUT_MS,
-          async () => !ranchProbe().ranch.cupOpen,
+        throw new Error(
+          "scenario blocker: the cup did not reach results within nine steps",
         )
-        cupCycles += 1
       }
 
       let cupTarget = 14

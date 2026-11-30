@@ -525,6 +525,7 @@ describe("generated action sources", () => {
       "advance-to-cup",
       "assign-training",
       "daily-routine",
+      "play-cup",
       "accordion-orders",
       "panel-open-creature",
       "panel-open-overflow",
@@ -569,6 +570,8 @@ describe("generated action sources", () => {
     expect(actionSource("enter-cup")).toContain(
       "text.toLowerCase().includes(wanted)",
     )
+    expect(actionSource("play-cup")).toContain("Back to the ranch")
+    expect(actionSource("play-cup")).toContain(".cup-screen-results")
     expect(actionSource("cup-bracket-go")).toContain(".cup-screen-bracket")
     expect(actionSource("cup-coach-go")).toContain(".cup-screen-coach")
     expect(actionSource("cup-speed")).toContain(".cup-speed")

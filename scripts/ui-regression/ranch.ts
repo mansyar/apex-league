@@ -369,6 +369,7 @@ export type ActionName =
   | "cup-coach-go"
   | "cup-speed"
   | "cup-back"
+  | "play-cup"
   | "open-gift"
   | "hatch-gift"
   | "open-spar"
@@ -829,6 +830,84 @@ const ACCORDION_ORDERS = `async (page) => {
 
 `
 
+const PLAY_CUP = `async (page) => {
+  const clickLabel = async (selector, label) => {
+    try {
+      await page.waitForSelector(selector, { state: "visible", timeout: 1000 })
+    } catch {
+      // The screen may legitimately not be on this step.
+    }
+    const nodes = page.locator(selector)
+    for (let index = 0; index < (await nodes.count()); index += 1) {
+      const node = nodes.nth(index)
+      if (!(await node.isVisible())) continue
+      const text = (await node.innerText()).trim().toLowerCase()
+      if (!text.includes(label.toLowerCase())) continue
+      await node.click()
+      return true
+    }
+    return false
+  }
+  const screen = async () => await page.evaluate(() => {
+    const shown = (selector) => {
+      const node = document.querySelector(selector)
+      return Boolean(node && !node.classList.contains("is-hidden"))
+    }
+    if (shown(".cup-screen-results")) return "results"
+    if (shown(".cup-screen-coach")) return "coach"
+    if (shown(".cup-screen-bracket")) return "bracket"
+    return document.querySelector(".cup-overlay:not(.is-hidden)") ? "overlay" : "ranch"
+  })
+  const overlayOpen = await page
+    .locator(".cup-overlay:not(.is-hidden)")
+    .isVisible()
+  if (!overlayOpen && !(await clickLabel(".cup-button", "enter cup"))) {
+    return { played: false, screen: "ranch", failed: "the cup chip could not be clicked" }
+  }
+  const state = await screen()
+  if (state === "results") {
+    await clickLabel(".cup-screen-results:not(.is-hidden) .cup-cta-go", "back to the ranch")
+    await page.waitForFunction(() => {
+      const node = document.querySelector(".cup-overlay")
+      return !node || node.classList.contains("is-hidden") || getComputedStyle(node).display === "none"
+    }, null, { timeout: 15000 })
+    return { played: true, screen: "done", failed: null }
+  }
+  if (state === "bracket") {
+    if (!(await clickLabel(".cup-screen-bracket:not(.is-hidden) .cup-cta-go", "step into the arena"))) {
+      return { played: false, screen: state, failed: "the visible bracket CTA could not be clicked" }
+    }
+    await page.waitForFunction(() => {
+      const shown = (selector) => {
+        const node = document.querySelector(selector)
+        return Boolean(node && !node.classList.contains("is-hidden"))
+      }
+      return shown(".cup-screen-coach") || shown(".cup-screen-results")
+    }, null, { timeout: 15000 })
+    return { played: true, screen: await screen(), failed: null }
+  }
+  if (state === "coach") {
+    if (!(await clickLabel(".cup-screen-coach:not(.is-hidden) .cup-cta-go", "step into the arena"))) {
+      return { played: false, screen: state, failed: "the visible coach CTA could not be clicked" }
+    }
+    const speed = page.locator(".cup-battle-chips:not(.is-hidden) .cup-speed")
+    if (await speed.count() > 0 && await speed.isVisible()) {
+      for (let tap = 0; tap < 3; tap += 1) await speed.click()
+    }
+    await page.waitForFunction(() => {
+      const shown = (selector) => {
+        const node = document.querySelector(selector)
+        return Boolean(node && !node.classList.contains("is-hidden"))
+      }
+      return shown(".cup-screen-bracket") || shown(".cup-screen-results")
+    }, null, { timeout: 60000 })
+    return { played: true, screen: await screen(), failed: null }
+  }
+  return { played: false, screen: state, failed: "no cup CTA was visible" }
+}
+
+`
+
 const SOURCES: Record<ActionName, string> = {
   "dismiss-hints": `async (page) => {
 ${DISMISS_CALLOUT}
@@ -889,6 +968,7 @@ ${DISMISS_CALLOUT}
     ".cup-screen-results:not(.is-hidden) .cup-cta-go",
     "Back to the ranch",
   ),
+  "play-cup": PLAY_CUP,
   "open-gift": revealMoreSource(
     clickLabelSource(".hud-overflow .gift-chip, .gift-chip", ""),
   ),
