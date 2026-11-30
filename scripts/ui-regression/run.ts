@@ -59,7 +59,7 @@ const POLL_INTERVAL_MS = 250
 const MAX_CUP_CYCLES = 6
 
 /** Independent browser sessions; three keeps the matrix under ten minutes. */
-const CELL_CONCURRENCY = 3
+const CELL_CONCURRENCY = 1
 
 const EVIDENCE_DIR = resolve(
   import.meta.dir,
@@ -632,15 +632,18 @@ async function driveCell(
 
       let advances = 0
       // Care and advance one real day at a time so the pet stays healthy and
-      // reaches the age gate before the cup that can promote it.
-      const dailyToCup = async (): Promise<void> => {
+      // enters the second cup day as a trained juvenile, skipping the day-7
+      // cup that a day-1 starter cannot win.
+      const dailyToCup = async (targetDay: number): Promise<void> => {
         const start = ranchProbe().ranch.day
         if (start == null) {
           throw new Error("scenario blocker: no visible day number")
         }
-        for (let step = 0; step < 8; step += 1) {
+        for (let step = 0; step < 21; step += 1) {
           const current = ranchProbe().ranch.day
-          if (current != null && current % 7 === 0 && current > start) return
+          if (current != null && current >= targetDay && current % 7 === 0) {
+            return
+          }
           const day = runAction("daily-routine")
           if (day.failed) {
             throw new Error(`scenario blocker: ${day.failed}`)
@@ -735,13 +738,15 @@ async function driveCell(
         cupCycles += 1
       }
 
+      let cupTarget = 14
       while (cupCycles < MAX_CUP_CYCLES && !giftObserved) {
         if (advances > MAX_CUP_CYCLES * 7 + 7) {
           throw new Error(
             "scenario blocker: the cup chip never became ready before the day budget ran out",
           )
         }
-        await dailyToCup()
+        await dailyToCup(cupTarget)
+        cupTarget += 7
         await playOneCup()
         await clearCallouts("cup")
         giftObserved = await giftPendingSoon()
