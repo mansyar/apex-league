@@ -354,6 +354,8 @@ export function matureViolations(state: RanchObservation): string[] {
 export type ActionName =
   | "dismiss-hints"
   | "advance-to-cup"
+  | "assign-training"
+  | "daily-routine"
   | "accordion-orders"
   | "advance-day"
   | "panel-open-creature"
@@ -451,12 +453,13 @@ function clickLabelSource(selector: string, label: string): string {
   return [
     "async (page) => {",
     `  const controls = page.locator("${selector}")`,
+    `  const wanted = "${label}".toLowerCase()`,
     "  const count = await controls.count()",
     "  for (let index = 0; index < count; index += 1) {",
     "    const control = controls.nth(index)",
     "    if (!(await control.isVisible())) continue",
     "    const text = (await control.innerText()).trim()",
-    `    if (!text.includes("${label}")) continue`,
+    "    if (wanted && !text.toLowerCase().includes(wanted)) continue",
     "    const box = await control.boundingBox()",
     "    if (!box || box.width <= 0 || box.height <= 0) continue",
     "    await control.click()",
@@ -544,7 +547,7 @@ const ADVANCE_TO_CUP = `async (page) => {
       const cta = ctas.nth(index)
       if (!(await cta.isVisible())) continue
       const label = (await cta.innerText()).trim()
-      if (!label.includes("Advance Day")) continue
+      if (!label.toLowerCase().includes("advance day")) continue
       const box = await cta.boundingBox()
       if (!box || box.width <= 0 || box.height <= 0) continue
       await cta.click()
@@ -563,6 +566,135 @@ const ADVANCE_TO_CUP = `async (page) => {
     await dismissCallout()
   }
   return { day: await day(), advances, failed: null }
+}
+
+`
+
+const ASSIGN_TRAINING = `async (page) => {
+  const train = page.locator(".dock-train button").first()
+  if ((await train.count()) === 0 || !(await train.isVisible())) {
+    return { assigned: false, failed: "the training control is not visible" }
+  }
+  await train.click()
+  await page.waitForFunction(() => {
+    return Array.from(document.querySelectorAll(".train-entry")).some((node) => {
+      const rect = node.getBoundingClientRect()
+      return rect.width > 0 && rect.height > 0 && !node.hasAttribute("disabled")
+    })
+  }, null, { timeout: 5000 })
+  const preferred = page.locator('.train-entry[data-program="ring"]:not([disabled])')
+  const fallback = page.locator(".train-entry:not([disabled])")
+  const target = (await preferred.count()) > 0 ? preferred.first() : fallback.first()
+  if ((await target.count()) === 0) {
+    return { assigned: false, failed: "no pickable training program" }
+  }
+  const program = await target.getAttribute("data-program")
+  await target.click()
+  await page.waitForFunction((program) => {
+    const node = document.querySelector('.train-entry[data-program="' + program + '"]')
+    return node?.getAttribute("aria-checked") === "true"
+  }, program, { timeout: 5000 })
+  await page.waitForFunction(() => {
+    const node = document.querySelector(".train-picker")
+    return !node || node.style.display === "none" || node.getClientRects().length === 0
+  }, null, { timeout: 3000 })
+  return { assigned: true, program }
+}
+
+`
+
+const DAILY_ROUTINE = `async (page) => {
+  const dismissCallout = async () => {
+    const ok = page.locator(".hud-callout button")
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      if (await ok.count() === 0 || !(await ok.first().isVisible())) return
+      await ok.first().click()
+      await page.waitForFunction(() => {
+        const node = document.querySelector(".hud-callout")
+        return !node || node.style.display === "none" || node.getClientRects().length === 0
+      }, null, { timeout: 3000 })
+    }
+  }
+  await dismissCallout()
+  const readDay = async () => await page.evaluate(() => {
+    const text = (document.querySelector(".score-day-num")?.textContent ?? "").trim()
+    return text && Number.isFinite(Number(text)) ? Number(text) : null
+  })
+  const before = await readDay()
+  if (before === null) {
+    return { day: null, cared: 0, failed: "no visible day number in the score bug" }
+  }
+  const dock = page.locator(".command-dock .dock-head")
+  let dockVisible = await dock.count() > 0 && await dock.isVisible()
+  if (!dockVisible) {
+    const creature = page.locator(".creature-plate .collapse-toggle")
+    if (
+      await creature.count() > 0 &&
+      await creature.isVisible() &&
+      (await creature.getAttribute("aria-expanded")) === "true"
+    ) {
+      await creature.click()
+      await page.waitForFunction(() => {
+        const node = document.querySelector(".creature-plate .collapse-toggle")
+        return node?.getAttribute("aria-expanded") !== "true"
+      }, null, { timeout: 3000 })
+      dockVisible = await dock.isVisible()
+    }
+  }
+  if (!dockVisible) {
+    return { day: before, cared: 0, failed: "the Actions dock could not be reached" }
+  }
+  if ((await dock.getAttribute("aria-expanded")) !== "true") {
+    await dock.click()
+    await page.waitForFunction(() => {
+      const node = document.querySelector(".command-dock .dock-head")
+      return node?.getAttribute("aria-expanded") === "true"
+    }, null, { timeout: 3000 })
+  }
+  const labels = ["treat", "feed", "play", "rest"]
+  const buttons = page.locator(".command-dock .dock-row button")
+  const count = await buttons.count()
+  let cared = 0
+  for (const label of labels) {
+    if (cared >= 3) break
+    for (let index = 0; index < count; index += 1) {
+      const button = buttons.nth(index)
+      if (!(await button.isVisible())) continue
+      const name = (await button.locator(".kit-button-name").innerText()).trim().toLowerCase()
+      if (name !== label) continue
+      const state = await button.locator(".kit-button-state").innerText()
+      if (!state.startsWith("Ready")) continue
+      await button.click()
+      cared += 1
+      break
+    }
+  }
+  await dismissCallout()
+  const ctas = page.locator(".command-dock .kit-cta")
+  const ctaCount = await ctas.count()
+  let clicked = false
+  for (let index = 0; index < ctaCount; index += 1) {
+    const cta = ctas.nth(index)
+    if (!(await cta.isVisible())) continue
+    const label = (await cta.innerText()).trim()
+    if (!label.toLowerCase().includes("advance day")) continue
+    const box = await cta.boundingBox()
+    if (!box || box.width <= 0 || box.height <= 0) continue
+    await cta.click()
+    clicked = true
+    break
+  }
+  if (!clicked) {
+    return { day: before, cared, failed: "the visible Advance Day control could not be clicked" }
+  }
+  await dismissCallout()
+  await page.waitForFunction((seen) => {
+    const text = (document.querySelector(".score-day-num")?.textContent ?? "").trim()
+    const value = text && Number.isFinite(Number(text)) ? Number(text) : null
+    return value !== null && value > seen
+  }, before, { timeout: 5000 })
+  await dismissCallout()
+  return { day: await readDay(), cared, failed: null }
 }
 
 `
@@ -714,6 +846,8 @@ ${DISMISS_CALLOUT}
 
 `,
   "advance-to-cup": ADVANCE_TO_CUP,
+  "assign-training": ASSIGN_TRAINING,
+  "daily-routine": DAILY_ROUTINE,
   "accordion-orders": ACCORDION_ORDERS,
   "advance-day": [
     "async (page) => {",
@@ -723,7 +857,7 @@ ${DISMISS_CALLOUT}
     "    const cta = ctas.nth(index)",
     "    if (!(await cta.isVisible())) continue",
     "    const label = (await cta.innerText()).trim()",
-    '    if (!label.includes("Advance Day")) continue',
+    '    if (!label.toLowerCase().includes("advance day")) continue',
     "    const box = await cta.boundingBox()",
     "    if (!box || box.width <= 0 || box.height <= 0) continue",
     "    await cta.click()",

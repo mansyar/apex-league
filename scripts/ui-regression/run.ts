@@ -68,6 +68,8 @@ const ACTION_FILE = resolve(EVIDENCE_DIR, "care-action.js")
 const ACTION_FILES: Record<ActionName, string> = {
   "dismiss-hints": resolve(EVIDENCE_DIR, "dismiss-hints.js"),
   "advance-to-cup": resolve(EVIDENCE_DIR, "advance-to-cup.js"),
+  "assign-training": resolve(EVIDENCE_DIR, "assign-training.js"),
+  "daily-routine": resolve(EVIDENCE_DIR, "daily-routine.js"),
   "accordion-orders": resolve(EVIDENCE_DIR, "accordion-orders.js"),
   "advance-day": resolve(EVIDENCE_DIR, "advance-day.js"),
   "panel-open-creature": resolve(EVIDENCE_DIR, "panel-open-creature.js"),
@@ -181,6 +183,9 @@ interface ActionOutcome {
   readonly failed?: string | null
   readonly day?: number | null
   readonly advances?: number
+  readonly assigned?: boolean
+  readonly program?: string
+  readonly cared?: number
   readonly rows?: MatrixRun["rows"]
   readonly dismissed?: boolean
 }
@@ -606,6 +611,13 @@ async function driveCell(
     }
 
     if (scenario === "mature-ranch") {
+      const training = runAction("assign-training")
+      if (!training.assigned) {
+        throw new Error(
+          `scenario blocker: ${training.failed ?? "no training plan was assigned"}`,
+        )
+      }
+      await clearCallouts("training")
       let cupCycles = 0
       let cupEntered = false
       let giftObserved = false
@@ -616,20 +628,31 @@ async function driveCell(
       let blocker: string | null = null
 
       let advances = 0
-      // One real-click script advances as many days as the visible cup
-      // boundary needs; each day still waits for the observable day number.
-      const advanceToCup = async (): Promise<void> => {
-        const advanced = runAction("advance-to-cup")
-        advances += advanced.advances ?? 0
-        if (advanced.failed) {
-          throw new Error(`scenario blocker: ${advanced.failed}`)
+      // Care and advance one real day at a time so the pet stays healthy and
+      // reaches the age gate before the cup that can promote it.
+      const dailyToCup = async (): Promise<void> => {
+        const start = ranchProbe().ranch.day
+        if (start == null) {
+          throw new Error("scenario blocker: no visible day number")
         }
-        if (advanced.day == null || advanced.day % 7 !== 0) {
-          throw new Error(
-            "scenario blocker: real Advance Day clicks did not reach cup day",
-          )
+        for (let step = 0; step < 8; step += 1) {
+          const current = ranchProbe().ranch.day
+          if (current != null && current % 7 === 0 && current > start) return
+          const day = runAction("daily-routine")
+          if (day.failed) {
+            throw new Error(`scenario blocker: ${day.failed}`)
+          }
+          if (day.day !== (current ?? 0) + 1) {
+            throw new Error(
+              "scenario blocker: the real daily routine did not advance one day",
+            )
+          }
+          advances += 1
+          await clearCallouts("daily routine")
         }
-        await clearCallouts("day advance")
+        throw new Error(
+          "scenario blocker: the daily routine did not reach a cup day",
+        )
       }
 
       const clickCup = async (name: ActionName): Promise<boolean> => {
@@ -715,7 +738,7 @@ async function driveCell(
             "scenario blocker: the cup chip never became ready before the day budget ran out",
           )
         }
-        await advanceToCup()
+        await dailyToCup()
         await playOneCup()
         await clearCallouts("cup")
         giftObserved = await giftPendingSoon()

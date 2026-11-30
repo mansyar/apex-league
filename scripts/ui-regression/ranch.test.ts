@@ -523,6 +523,8 @@ describe("generated action sources", () => {
       "dismiss-hints",
       "advance-day",
       "advance-to-cup",
+      "assign-training",
+      "daily-routine",
       "accordion-orders",
       "panel-open-creature",
       "panel-open-overflow",
@@ -551,12 +553,22 @@ describe("generated action sources", () => {
     }
     expect(actionSource("advance-day")).toContain(".kit-cta")
     expect(actionSource("accordion-orders")).toContain("aria-expanded")
+    expect(actionSource("assign-training")).toContain('data-program="ring"')
+    expect(actionSource("daily-routine")).toContain(
+      'labels = ["treat", "feed", "play", "rest"]',
+    )
     expect(actionSource("advance-to-cup")).toContain(".score-day-num")
     expect(actionSource("advance-to-cup")).toContain(
       "the Actions dock could not be reached",
     )
+    expect(actionSource("advance-to-cup")).toContain(
+      'label.toLowerCase().includes("advance day")',
+    )
     expect(actionSource("panel-open-creature")).toContain("aria-expanded")
     expect(actionSource("enter-cup")).toContain(".cup-button")
+    expect(actionSource("enter-cup")).toContain(
+      "text.toLowerCase().includes(wanted)",
+    )
     expect(actionSource("cup-bracket-go")).toContain(".cup-screen-bracket")
     expect(actionSource("cup-coach-go")).toContain(".cup-screen-coach")
     expect(actionSource("cup-speed")).toContain(".cup-speed")
