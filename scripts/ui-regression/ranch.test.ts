@@ -570,7 +570,7 @@ describe("generated action sources", () => {
     expect(actionSource("enter-cup")).toContain(
       "text.toLowerCase().includes(wanted)",
     )
-    expect(actionSource("play-cup")).toContain("Back to the ranch")
+    expect(actionSource("play-cup")).toContain("back to the ranch")
     expect(actionSource("play-cup")).toContain(".cup-screen-results")
     expect(actionSource("cup-bracket-go")).toContain(".cup-screen-bracket")
     expect(actionSource("cup-coach-go")).toContain(".cup-screen-coach")
