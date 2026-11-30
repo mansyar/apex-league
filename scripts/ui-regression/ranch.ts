@@ -547,7 +547,8 @@ const ADVANCE_TO_CUP = `async (page) => {
       const cta = ctas.nth(index)
       if (!(await cta.isVisible())) continue
       const label = (await cta.innerText()).trim()
-      if (!label.toLowerCase().includes("advance day")) continue
+      const wanted = label.toLowerCase()
+    if (!wanted.includes("advance day") && !wanted.includes("continue past cup")) continue
       const box = await cta.boundingBox()
       if (!box || box.width <= 0 || box.height <= 0) continue
       await cta.click()
@@ -666,7 +667,8 @@ const DAILY_ROUTINE = `async (page) => {
     const cta = ctas.nth(index)
     if (!(await cta.isVisible())) continue
     const label = (await cta.innerText()).trim()
-    if (!label.toLowerCase().includes("advance day")) continue
+    const wanted = label.toLowerCase()
+    if (!wanted.includes("advance day") && !wanted.includes("continue past cup")) continue
     const box = await cta.boundingBox()
     if (!box || box.width <= 0 || box.height <= 0) continue
     await cta.click()
@@ -846,7 +848,8 @@ ${DISMISS_CALLOUT}
     "    const cta = ctas.nth(index)",
     "    if (!(await cta.isVisible())) continue",
     "    const label = (await cta.innerText()).trim()",
-    '    if (!label.toLowerCase().includes("advance day")) continue',
+    "    const wanted = label.toLowerCase()",
+    '    if (!wanted.includes("advance day") && !wanted.includes("continue past cup")) continue',
     "    const box = await cta.boundingBox()",
     "    if (!box || box.width <= 0 || box.height <= 0) continue",
     "    await cta.click()",

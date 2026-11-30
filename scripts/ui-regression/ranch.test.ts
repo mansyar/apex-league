@@ -562,7 +562,7 @@ describe("generated action sources", () => {
       "the Actions dock could not be reached",
     )
     expect(actionSource("advance-to-cup")).toContain(
-      'label.toLowerCase().includes("advance day")',
+      'wanted.includes("continue past cup")',
     )
     expect(actionSource("panel-open-creature")).toContain("aria-expanded")
     expect(actionSource("enter-cup")).toContain(".cup-button")
