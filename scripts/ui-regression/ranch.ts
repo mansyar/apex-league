@@ -604,17 +604,6 @@ const ASSIGN_TRAINING = `async (page) => {
 `
 
 const DAILY_ROUTINE = `async (page) => {
-  const dismissCallout = async () => {
-    const ok = page.locator(".hud-callout button")
-    for (let attempt = 0; attempt < 4; attempt += 1) {
-      if (await ok.count() === 0 || !(await ok.first().isVisible())) return
-      await ok.first().click()
-      await page.waitForFunction(() => {
-        const node = document.querySelector(".hud-callout")
-        return !node || node.style.display === "none" || node.getClientRects().length === 0
-      }, null, { timeout: 3000 })
-    }
-  }
   await dismissCallout()
   const readDay = async () => await page.evaluate(() => {
     const text = (document.querySelector(".score-day-num")?.textContent ?? "").trim()
