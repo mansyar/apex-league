@@ -43,7 +43,7 @@
 - **Touches:** `scripts/ui-regression/run.ts`, `scripts/ui-regression/report.ts`, `scripts/ui-regression/probe.js`, `scripts/ui-regression/ranch.ts`, `scripts/ui-regression/ranch.test.ts`, `scripts/ui-regression/ranch-probe.js`, `conductor/tracks/20261130-responsive-ui-regression/verification/phase-2.md`, `conductor/tracks/20261130-responsive-ui-regression/verification/*.png`
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts scripts/ui-regression/ranch.test.ts && bunx biome check scripts/ui-regression/run.ts scripts/ui-regression/report.ts scripts/ui-regression/probe.js scripts/ui-regression/ranch.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/ranch-probe.js`; `bun run test:ui`
 - **Acceptance:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P2.T1: Reach a content-rich ranch through real controls** — covers: FR-5, NFR-1, AC-3
   - [ ] **P2.T1.1:** Add scenario-order/state tests before implementing the day-advance and gift-hatch path.
