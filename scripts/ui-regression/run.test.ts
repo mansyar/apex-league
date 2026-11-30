@@ -1,0 +1,154 @@
+import { describe, expect, test } from "bun:test"
+import {
+  careViolations,
+  layoutViolations,
+  pickerViolations,
+  VIEWPORTS,
+  type CareControl,
+  type UiProbe,
+  type ViewportSpec,
+} from "./run"
+
+const desktop: ViewportSpec = {
+  name: "desktop",
+  width: 1440,
+  height: 900,
+  touch: false,
+}
+const phone: ViewportSpec = {
+  name: "phone-portrait",
+  width: 393,
+  height: 852,
+  touch: true,
+}
+
+const control = (overrides: Partial<CareControl> = {}): CareControl => ({
+  name: "Feed",
+  state: "Ready · 1 AP",
+  ready: true,
+  disabled: false,
+  visible: true,
+  hitTestable: true,
+  width: 44,
+  height: 44,
+  ...overrides,
+})
+
+function probe(overrides: Partial<UiProbe> = {}): UiProbe {
+  return {
+    title: "Apex League",
+    bootPlate: false,
+    starterOverlay: false,
+    canvas: { width: 1440, height: 900 },
+    hudStack: true,
+    hudNodes: 42,
+    starter: { cards: [control({ name: "Starter" })] },
+    viewport: { width: 1440, height: 900 },
+    layout: { clientWidth: 1440, scrollWidth: 1440, horizontalOverflow: false },
+    media: { coarsePointer: false, noHover: false },
+    creature: { expanded: "true" },
+    dock: {
+      expanded: "true",
+      care: [control()],
+    },
+    ap: { total: 3, filled: 2 },
+    ...overrides,
+  }
+}
+
+describe("browser matrix", () => {
+  test("is exactly the three Phase 1 cells with touch only on phones", () => {
+    expect(VIEWPORTS).toEqual([
+      { name: "desktop", width: 1440, height: 900, touch: false },
+      { name: "phone-portrait", width: 393, height: 852, touch: true },
+      { name: "phone-landscape", width: 852, height: 393, touch: true },
+    ])
+  })
+})
+
+describe("layout violations", () => {
+  test("accepts a matched viewport with no overflow", () => {
+    expect(layoutViolations(probe(), desktop)).toEqual([])
+  })
+
+  test("reports a wrong viewport and horizontal overflow", () => {
+    const found = layoutViolations(
+      probe({
+        viewport: { width: 393, height: 852 },
+        layout: {
+          clientWidth: 393,
+          scrollWidth: 420,
+          horizontalOverflow: true,
+        },
+      }),
+      desktop,
+    )
+    const wrong = found.some((line) =>
+      line.includes("393x852, expected 1440x900"),
+    )
+    expect(wrong).toBe(true)
+    expect(found.some((line) => line.startsWith("horizontal overflow"))).toBe(
+      true,
+    )
+  })
+
+  test("requires pointer/hover emulation on touch runs", () => {
+    expect(layoutViolations(probe(), phone)).toContain(
+      "touch emulation was not active (pointer/hover media)",
+    )
+    const touch = probe({
+      viewport: { width: 393, height: 852 },
+      media: { coarsePointer: true, noHover: true },
+    })
+    expect(layoutViolations(touch, phone)).toEqual([])
+  })
+})
+
+describe("draft picker violations", () => {
+  test("fails when no card is visible", () => {
+    expect(
+      pickerViolations(
+        probe({ starter: { cards: [control({ visible: false })] } }),
+        desktop,
+      ),
+    ).toContain("no visible starter card in the draft picker")
+  })
+
+  test("requires a hit-testable card with a phone touch floor", () => {
+    const small = probe({
+      starter: {
+        cards: [control({ width: 24, height: 24, hitTestable: false })],
+      },
+    })
+    expect(pickerViolations(small, phone)).toContain(
+      "no hit-testable starter card",
+    )
+    const usable = probe({
+      starter: { cards: [control({ width: 40, height: 48 })] },
+    })
+    expect(pickerViolations(usable, phone)).toEqual([])
+  })
+})
+
+describe("care violations", () => {
+  test("accepts an expanded dock with a ready, hit-testable action and spent AP", () => {
+    expect(careViolations(probe(), desktop)).toEqual([])
+  })
+
+  test("names each broken signal independently", () => {
+    const found = careViolations(
+      probe({
+        dock: {
+          expanded: "false",
+          care: [control({ ready: false, hitTestable: false })],
+        },
+        ap: { total: 3, filled: 3 },
+      }),
+      phone,
+    )
+    expect(found).toContain("the action dock did not open")
+    expect(found).toContain("no ready care action after drafting")
+    expect(found).toContain("no hit-testable ready care action")
+    expect(found).toContain("the care action did not spend an AP")
+  })
+})
