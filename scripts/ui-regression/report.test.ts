@@ -32,10 +32,7 @@ function run(overrides: Partial<RunResult> = {}): RunResult {
 describe("report identity", () => {
   test("keeps each run's scenario and viewport in the ordered results", () => {
     const report = buildReport(
-      [
-        run({ viewport: "phone-portrait" }),
-        run({ viewport: "desktop" }),
-      ],
+      [run({ viewport: "phone-portrait" }), run({ viewport: "desktop" })],
       "bun run test:ui",
     )
     expect(report.schema).toBe("ui-regression/v1")

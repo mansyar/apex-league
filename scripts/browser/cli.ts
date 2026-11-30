@@ -104,7 +104,5 @@ export function cli(
     const raw = proc.stderr.trim() || proc.stdout.trim() || "(no output)"
     detail = raw.split("\n")[0] ?? "(no output)"
   }
-  throw new CliError(
-    `playwright-cli ${args[1] ?? args[0]} failed: ${detail}`,
-  )
+  throw new CliError(`playwright-cli ${args[1] ?? args[0]} failed: ${detail}`)
 }

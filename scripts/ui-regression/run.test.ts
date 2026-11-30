@@ -1,13 +1,14 @@
 import { describe, expect, test } from "bun:test"
 import {
+  type CareControl,
   careViolations,
   layoutViolations,
   pickerViolations,
-  VIEWPORTS,
-  type CareControl,
   type UiProbe,
+  VIEWPORTS,
   type ViewportSpec,
 } from "./run"
+import { parseServerUrl } from "./server"
 
 const desktop: ViewportSpec = {
   name: "desktop",
@@ -127,6 +128,20 @@ describe("draft picker violations", () => {
       starter: { cards: [control({ width: 40, height: 48 })] },
     })
     expect(pickerViolations(usable, phone)).toEqual([])
+  })
+})
+
+describe("build server", () => {
+  test("reads the ephemeral URL from the server process banner", () => {
+    expect(
+      parseServerUrl("Serving apps/client/dist at http://localhost:49667/\n"),
+    ).toBe("http://localhost:49667/")
+  })
+
+  test("rejects a banner without a loopback HTTP URL", () => {
+    expect(() => parseServerUrl("server started\n")).toThrow(
+      "could not read the static server URL",
+    )
   })
 })
 

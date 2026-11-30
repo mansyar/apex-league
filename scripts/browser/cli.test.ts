@@ -2,9 +2,9 @@ import { describe, expect, test } from "bun:test"
 import {
   CliError,
   cli,
+  type ProcResult,
   resolveCli,
   resultText,
-  type ProcResult,
   type Spawn,
 } from "./cli"
 

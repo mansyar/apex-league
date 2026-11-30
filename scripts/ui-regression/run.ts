@@ -13,29 +13,23 @@
 import { mkdirSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { cli, resolveCli } from "../browser/cli"
-import { startStaticServer } from "../smoke/serve"
 import {
+  type ConsoleReport,
+  type Probe,
   parseConsoleReport,
   parseRequests,
+  type RequestLine,
   resultText,
   statusOk,
   violations,
-  type ConsoleReport,
-  type Probe,
-  type RequestLine,
 } from "../smoke/smoke"
-import {
-  artifactName,
-  buildReport,
-  exitCode,
-  type RunResult,
-} from "./report"
+import { artifactName, buildReport, exitCode, type RunResult } from "./report"
+import { startBuildServer } from "./server"
 
 const BOOT_TIMEOUT_MS = 60_000
 const DRAFT_TIMEOUT_MS = 30_000
 const POLL_INTERVAL_MS = 250
 
-const BUILD_ROOT = resolve(import.meta.dir, "../../apps/client/dist")
 const EVIDENCE_DIR = resolve(
   import.meta.dir,
   "../../.conductor/evidence/20261130-responsive-ui-regression",
@@ -316,8 +310,10 @@ async function driveCell(
       const state = probe()
       return !state.bootPlate && state.canvas !== null
     })
-    await waitFor("the starter picker to open", BOOT_TIMEOUT_MS, async () =>
-      probe().starterOverlay,
+    await waitFor(
+      "the starter picker to open",
+      BOOT_TIMEOUT_MS,
+      async () => probe().starterOverlay,
     )
 
     const picker = probe()
@@ -348,8 +344,10 @@ async function driveCell(
         )
       }
       call("click", ".dock-head", "--json")
-      await waitFor("the action dock to open", DRAFT_TIMEOUT_MS, async () =>
-        probe().dock.expanded === "true",
+      await waitFor(
+        "the action dock to open",
+        DRAFT_TIMEOUT_MS,
+        async () => probe().dock.expanded === "true",
       )
     }
 
@@ -359,8 +357,10 @@ async function driveCell(
     )
     const action = JSON.parse(acted) as { index: number; state: string }
     if (action.index < 0) throw new Error("no ready care action was clickable")
-    await waitFor("the care action to spend AP", DRAFT_TIMEOUT_MS, async () =>
-      probe().ap.filled === before - 1,
+    await waitFor(
+      "the care action to spend AP",
+      DRAFT_TIMEOUT_MS,
+      async () => probe().ap.filled === before - 1,
     )
 
     last = gather()
@@ -396,33 +396,32 @@ async function driveCell(
     }
   }
 
-  const gathered: Gathered =
-    last ?? {
-      probe: {
-        title: "",
-        bootPlate: true,
-        starterOverlay: false,
-        canvas: null,
-        hudStack: false,
-        hudNodes: 0,
-        starter: { cards: [] },
-        viewport: { width: 0, height: 0 },
-        layout: { clientWidth: 0, scrollWidth: 0, horizontalOverflow: false },
-        media: { coarsePointer: false, noHover: false },
-        creature: { expanded: null },
-        dock: { expanded: null, care: [] },
-        ap: { total: 0, filled: 0 },
-      },
-      console: {
-        total: 0,
-        errors: 0,
-        warnings: 0,
-        appWarnings: 0,
-        noiseWarnings: 0,
-        lines: [],
-      },
-      requests: [],
-    }
+  const gathered: Gathered = last ?? {
+    probe: {
+      title: "",
+      bootPlate: true,
+      starterOverlay: false,
+      canvas: null,
+      hudStack: false,
+      hudNodes: 0,
+      starter: { cards: [] },
+      viewport: { width: 0, height: 0 },
+      layout: { clientWidth: 0, scrollWidth: 0, horizontalOverflow: false },
+      media: { coarsePointer: false, noHover: false },
+      creature: { expanded: null },
+      dock: { expanded: null, care: [] },
+      ap: { total: 0, filled: 0 },
+    },
+    console: {
+      total: 0,
+      errors: 0,
+      warnings: 0,
+      appWarnings: 0,
+      noiseWarnings: 0,
+      lines: [],
+    },
+    requests: [],
+  }
   return toResult(spec, gathered, reason === null ? [] : [reason], screenshot)
 }
 
@@ -430,7 +429,7 @@ export async function main(): Promise<number> {
   mkdirSync(EVIDENCE_DIR, { recursive: true })
   writeFileSync(ACTION_FILE, ACTION_SOURCE)
 
-  const server = startStaticServer(BUILD_ROOT, 0)
+  const server = await startBuildServer()
   const url = server.url.replace(/\/$/, "")
   const results: RunResult[] = []
   let binary: string | null = null
@@ -461,7 +460,7 @@ export async function main(): Promise<number> {
       }
     }
   } finally {
-    server.stop()
+    await server.stop()
   }
 
   const report = buildReport(results)

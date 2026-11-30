@@ -87,10 +87,12 @@ export function orderRuns(runs: readonly RunResult[]): RunResult[] {
   return runs
     .map((item, index) => ({ item, index }))
     .sort((left, right) => {
-      const scenario = rank(SCENARIO_ORDER, left.item.scenario) -
+      const scenario =
+        rank(SCENARIO_ORDER, left.item.scenario) -
         rank(SCENARIO_ORDER, right.item.scenario)
       if (scenario !== 0) return scenario
-      const viewport = rank(VIEWPORT_ORDER, left.item.viewport) -
+      const viewport =
+        rank(VIEWPORT_ORDER, left.item.viewport) -
         rank(VIEWPORT_ORDER, right.item.viewport)
       return viewport !== 0 ? viewport : left.index - right.index
     })
