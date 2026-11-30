@@ -106,6 +106,35 @@ Because check 3 could not run, no cell totals, console/request counts, opening-o
 - Rework 2: the phone accordion matrix is one `run-code --filename` call with six real-click opening orders and per-step `page.evaluate` observations; `batchedOrderViolations` reuses the unchanged step/close/order assertions, so all six orders, exclusivity, picker cleanup, hit targets, bounds and focus checks remain. No fixed `waitForTimeout` remains; all waits observe `aria-expanded`, picker display, day number, cup screens or overlay state.
 - Rework 2: day advances to cup day are one real-click script that waits on each observable day increment; per-cell and per-scenario elapsed seconds are logged by `main()` so the primary can confirm the 12-cell run stays under ten minutes.
 
-## Acceptance boundary
+## Primary verification — FAILED after two rework attempts
 
-This report does not mark Phase 2 accepted. The primary owns the independent Biome/browser reruns, screenshot inspection, and `bun run verify && bun run build`.
+Final tested head: `80aeac06`.
+
+Scoped checks passed:
+
+```text
+bun test --check --parallel=4 --timeout 120000 scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts scripts/ui-regression/ranch.test.ts
+43 pass, 0 fail, 196 expect() calls
+
+bunx biome check scripts/ui-regression/run.ts scripts/ui-regression/report.ts scripts/ui-regression/probe.js scripts/ui-regression/ranch.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/ranch-probe.js
+Checked 6 files. No fixes applied.
+```
+
+The real production-build browser matrix failed:
+
+```text
+bun run test:ui
+ui: RESULT fail 3/12
+ui-exit=1
+```
+
+Only the three `starter-ranch` cells passed. The nine failures were:
+
+- `mature-ranch` at all three viewports: `scenario blocker: the visible Advance Day control could not be clicked`.
+- `ranch-accordion/desktop`: `creature panel to open did not happen within 30s`.
+- `ranch-accordion/phone-portrait` and `phone-landscape`: `playwright-cli run-code failed: {`.
+- `modal-focus` at all three viewports: focus returned to the visible Spar invoker label, but the normalized comparison against the longer `SPAR / FREE MATCH · NO AP / Ready` label failed.
+
+The aggregate report is `.conductor/evidence/20261130-responsive-ui-regression/report.json`; the full log is `.conductor/evidence/20261130-responsive-ui-regression/phase-2-primary-ui-final.log`. Per-cell screenshots were produced for all 12 cells. Console errors/warnings, failed local requests, and horizontal overflow were zero in every reported cell.
+
+The earlier 600-second run timed out before producing an aggregate report. The final run completed within the observation limit but did not meet acceptance. Because both allowed Phase 2 rework attempts are exhausted, Phase 2 is **failed**. The mandatory full `bun run verify && bun run build` acceptance gate was not run, and no review, PR, archive, completion, or merge is claimed.
