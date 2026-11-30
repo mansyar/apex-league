@@ -877,7 +877,7 @@ const PLAY_CUP = `async (page) => {
   }
   if (state === "bracket") {
     if (!(await clickLabel(".cup-screen-bracket:not(.is-hidden) .cup-cta-go", "step into the arena"))) {
-      if (await clickLabel(".cup-screen-bracket:not(.is-hidden) .cup-cta-go", "back to the ranch")) {
+      if (await clickLabel(".cup-cta-go", "back to the ranch")) {
         await page.waitForFunction(() => {
           const node = document.querySelector(".cup-overlay")
           return !node || node.classList.contains("is-hidden") || getComputedStyle(node).display === "none"

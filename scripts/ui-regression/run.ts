@@ -56,7 +56,7 @@ import { startBuildServer } from "./server"
 const BOOT_TIMEOUT_MS = 60_000
 const DRAFT_TIMEOUT_MS = 30_000
 const POLL_INTERVAL_MS = 250
-const MAX_CUP_CYCLES = 8
+const MAX_CUP_CYCLES = 10
 
 /** Independent browser sessions; three keeps the matrix under ten minutes. */
 const CELL_CONCURRENCY = 1
@@ -708,7 +708,7 @@ async function driveCell(
         )
       }
 
-      let cupTarget = 21
+      let cupTarget = 28
       while (cupCycles < MAX_CUP_CYCLES && !giftObserved) {
         if (advances > MAX_CUP_CYCLES * 7 + 7) {
           throw new Error(
