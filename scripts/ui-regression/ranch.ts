@@ -219,7 +219,9 @@ export function orderMatrixViolations(rows: readonly OrderRow[]): string[] {
 }
 
 /** The tutorial callout covers controls until its real Got it button is tapped. */
-export function calloutViolations(states: readonly HintObservation[]): string[] {
+export function calloutViolations(
+  states: readonly HintObservation[],
+): string[] {
   return states
     .filter((state) => state.visible)
     .map((state) => `a tutorial callout was visible after ${state.stage}`)
@@ -241,9 +243,7 @@ export function batchedOrderViolations(
     for (const observation of row.opens) {
       steps.push(...panelStepViolations(observation, mobile))
       if (observation.calloutVisible) {
-        steps.push(
-          "a tutorial callout was visible during an opening order",
-        )
+        steps.push("a tutorial callout was visible during an opening order")
       }
     }
     steps.push(...panelCloseViolations(row.close, mobile))

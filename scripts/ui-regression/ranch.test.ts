@@ -454,7 +454,10 @@ describe("batched opening orders", () => {
         index === 0 && first
           ? {
               ...row,
-              opens: [step("creature", { calloutVisible: true }), ...row.opens.slice(1)],
+              opens: [
+                step("creature", { calloutVisible: true }),
+                ...row.opens.slice(1),
+              ],
               close: close("dock", { pickerVisible: true }),
             }
           : row,
