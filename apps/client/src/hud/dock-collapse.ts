@@ -39,6 +39,8 @@ export interface DockCollapseSession {
    * default applies.
    */
   onViewportChange(viewportWidth: number): void
+  /** Adopt a state chosen by the accordion controller (and hold it). */
+  set(open: boolean): void
 }
 
 export function createDockCollapseSession(
@@ -56,6 +58,9 @@ export function createDockCollapseSession(
     },
     onViewportChange(next) {
       widthClass = viewportWidthClass(next)
+    },
+    set(open) {
+      override = open
     },
   }
 }

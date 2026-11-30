@@ -1026,6 +1026,7 @@
   gap: 8px;
   padding: 12px;
   clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%, 0 14px);
+  pointer-events: auto;
   animation: settle-up 0.5s var(--kit-settle) 0.16s both;
   user-select: none;
 }
@@ -1446,6 +1447,7 @@
   .hud-stack {
     position: static;
     inset: auto;
+    grid-area: stack;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;

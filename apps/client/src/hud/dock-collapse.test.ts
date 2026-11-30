@@ -60,4 +60,25 @@ describe("the dock's session collapse state", () => {
     held.toggle()
     expect(createDockCollapseSession(393).dockOpen()).toBe(false)
   })
+
+  test("set adopts a controller-driven dock state and holds it across widths", () => {
+    const session = createDockCollapseSession(393)
+    session.set(true)
+    expect(session.dockOpen()).toBe(true)
+    session.onViewportChange(1440)
+    expect(session.dockOpen()).toBe(true)
+    session.onViewportChange(393)
+    expect(session.dockOpen()).toBe(true)
+    session.set(false)
+    expect(session.dockOpen()).toBe(false)
+    session.onViewportChange(1440)
+    expect(session.dockOpen()).toBe(false)
+  })
+
+  test("set leaves the explicit toggle contract intact", () => {
+    const session = createDockCollapseSession(1440)
+    session.set(false)
+    expect(session.toggle()).toBe(true)
+    expect(session.dockOpen()).toBe(true)
+  })
 })

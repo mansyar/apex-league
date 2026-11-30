@@ -1,0 +1,31 @@
+{
+  "id": "20261128-ranch-overflow-dock",
+  "title": "Make mobile ranch panels mutually exclusive",
+  "type": "bug",
+  "status": "complete",
+  "priority": "medium",
+  "depends_on": ["20261128-ranch-hierarchy"],
+  "created_at": "2026-11-28T20:24:52.6003423+11:00",
+  "updated_at": "2026-11-29T15:07:37.1679262+11:00",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "fix/20261128-ranch-overflow-dock",
+  "base_branch": "main",
+  "base_sha": "46e78d86b1680b649b850610bf8f04d3fe4fb77a",
+  "progress": {
+    "phases_total": 3,
+    "phases_verified": 3,
+    "tasks_total": 6,
+    "tasks_done": 6
+  },
+  "last_checkpoint": "0b9c816575832a4104f734a63e0b2d17d741cf0a",
+  "review_verdict": "PASS",
+  "review_rounds": 3,
+  "doc_sync": "complete",
+  "pr_url": "https://github.com/mansyar/apex-league/pull/105",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-11-29T15:07:37.1679262+11:00",
+  "archive_path": "conductor/archive/20261128-ranch-overflow-dock"
+}
