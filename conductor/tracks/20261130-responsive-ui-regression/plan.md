@@ -18,7 +18,7 @@
 - **Touches:** `scripts/browser/cli.ts`, `scripts/browser/cli.test.ts`, `scripts/smoke/smoke.ts`, `scripts/smoke/smoke.test.ts`, `scripts/ui-regression/run.ts`, `scripts/ui-regression/run.test.ts`, `scripts/ui-regression/report.ts`, `scripts/ui-regression/report.test.ts`, `scripts/ui-regression/probe.js`, `package.json`, `.gitignore`, `conductor/tracks/20261130-responsive-ui-regression/verification/phase-1.md`, `conductor/tracks/20261130-responsive-ui-regression/verification/*.png`
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/browser/cli.test.ts scripts/smoke/smoke.test.ts scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts && bunx biome check scripts/browser/cli.ts scripts/browser/cli.test.ts scripts/smoke/smoke.ts scripts/smoke/smoke.test.ts scripts/ui-regression/run.ts scripts/ui-regression/run.test.ts scripts/ui-regression/report.ts scripts/ui-regression/report.test.ts scripts/ui-regression/probe.js package.json`; `bun run test:ui`
 - **Acceptance:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P1.T1: Share the existing Playwright CLI seam** — covers: FR-2, NFR-3
   - [ ] **P1.T1.1:** Add tests for CLI resolution/execution errors before extracting the smallest reusable helper from the smoke flow.
