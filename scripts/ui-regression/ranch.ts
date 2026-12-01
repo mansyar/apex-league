@@ -644,6 +644,32 @@ const DAILY_ROUTINE = `async (page) => {
       return node?.getAttribute("aria-expanded") === "true"
     }, null, { timeout: 3000 })
   }
+  const train = page.locator(".command-dock .dock-train .kit-button").first()
+  if (
+    await train.count() > 0 &&
+    await train.isVisible() &&
+    (await train.getAttribute("aria-disabled")) !== "true" &&
+    !(await train.isDisabled())
+  ) {
+    await train.click()
+    await page.waitForFunction(() => {
+      return Array.from(document.querySelectorAll(".train-entry")).some((node) => {
+        return node.getClientRects().length > 0 && node.getAttribute("aria-disabled") !== "true"
+      })
+    }, null, { timeout: 3000 })
+    const rows = page.locator(".train-entry")
+    const ring = page.locator('.train-entry[data-program="ring"]')
+    const target = (await ring.count()) > 0 && await ring.first().isVisible()
+      ? ring.first()
+      : rows.first()
+    if (await target.count() > 0 && await target.isVisible()) {
+      await target.click()
+      await page.waitForFunction(() => {
+        const node = document.querySelector('.train-entry[data-program="ring"]')
+        return !node || node.getAttribute("aria-checked") === "true" || node.getClientRects().length === 0
+      }, null, { timeout: 3000 })
+    }
+  }
   const labels = ["treat", "feed", "play", "rest"]
   const buttons = page.locator(".command-dock .dock-row button")
   const count = await buttons.count()

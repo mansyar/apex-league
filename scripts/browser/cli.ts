@@ -94,11 +94,25 @@ export function cli(
 
   let detail = ""
   const envelope = parseJson(proc.stdout) as {
-    result?: { error?: unknown }
+    result?: { error?: unknown; isError?: boolean }
+    error?: unknown
+    isError?: boolean
   } | null
-  const reported = envelope?.result?.error
+  const rawReported = envelope?.result?.error ?? envelope?.error
+  const reported =
+    rawReported &&
+    typeof rawReported === "object" &&
+    "error" in rawReported &&
+    typeof (rawReported as { error?: unknown }).error === "string"
+      ? (rawReported as { error: string }).error
+      : rawReported
   if (typeof reported === "string" && reported.trim()) {
-    detail = reported.split("\n")[0] ?? ""
+    const lines = reported
+      .replaceAll("\\n", "\n")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line && line !== "{" && line !== "}")
+    detail = lines.slice(0, 4).join(" ").slice(0, 600)
   }
   if (!detail) {
     const raw = proc.stderr.trim() || proc.stdout.trim() || "(no output)"
