@@ -319,3 +319,62 @@ Full gate on the same head: `4859 pass / 1 skip / 0 fail / 686244 expect()`
 across 4860 tests in 453 files, Biome `Checked 1084 files ... No fixes applied.`,
 `verify-exit=0`, `build-exit=0`
 (`.conductor/evidence/20261130-responsive-ui-regression/phase-R3-verify-round6.log`).
+
+## Second real CI run — 11/15 and three slow-runner races
+
+CI run `46721387764` at `4ebd3edf`: `Verify` passed, `UI regression (browser
+matrix)` returned `ui: RESULT fail 11/15`.
+
+| cell | time | outcome |
+| --- | --- | --- |
+| starter-ranch | 47.7 / 54.2 / 54.6 s | pass |
+| mature-ranch | 654.6 / 1355.0 / 1241.8 s | fail, all three |
+| ranch-accordion | 68.9 / 197.2 / 190.5 s | fail, portrait only |
+| modal-focus | 67.0 / 91.5 / 91.6 s | pass |
+| spar-arena | 91.8 / 145.4 / 141.6 s | pass |
+
+Failure messages, verbatim:
+
+- `mature-ranch/desktop`: `playwright-cli run-code failed: TimeoutError: locator.getAttribute: Timeout 30000ms exceeded. Call log: - waiting for locator('.cup-battle-chips:not(.is-hidden) .cup-speed')`
+- `mature-ranch/phone-portrait`: `scenario blocker: the enter cup control was occluded by div.cup-slot`
+- `mature-ranch/phone-landscape`: `the enter cup control was occluded by div.cup-col`
+- `ranch-accordion/phone-portrait`: `creature panel is offscreen` (six times)
+
+All four are harness timing races on a contended runner, not product defects —
+the two-core runner is roughly six times slower per interaction than this
+machine, so a control that re-renders or a panel that slides is observed
+mid-transition:
+
+1. The round-6 speed read used Playwright's default 30 s `getAttribute`, so a
+   pill that re-renders away became a 30 s timeout instead of a `null` read.
+2. `clickLabel` treated the previous cup screen, still dismissing, as a HUD
+   occluder and failed immediately.
+3. The batched accordion order observed the panel the instant
+   `aria-expanded` flipped, which is the *start* of the CSS slide.
+
+Fixes in `f6172e3c fix(ui): survive a slow runner's transitions and re-renders`:
+
+- `pressed()` bounds the read (2 s, `count()` guard) and returns `null` for a
+  vanished pill, so the toggle convergence loop cannot hang.
+- The occlusion probe now reports whether the covering node sits inside
+  `.cup-overlay`; when it does, the pass waits (bounded 5 s) for the point to
+  stop resolving inside the overlay and retries. A genuine HUD occlusion still
+  produces `the <label> control was occluded by <tag.class>`.
+- `ACCORDION_ORDERS.openToggle` waits (bounded 4 s) for the opened panel's rect
+  to be inside the viewport before observing, so a panel that truly never
+  arrives still fails with the precise `offscreen` violation.
+
+No assertion was weakened and `force: true` remains banned.
+
+Local re-proof of the four previously failing cells on `f6172e3c`, each
+`RESULT pass 1/1` with `exit=0`:
+
+```
+mature-ranch/desktop          r6-mature-desktop.log
+mature-ranch/phone-portrait   r6-mature-phone-portrait.log
+mature-ranch/phone-landscape  r6-mature-phone-landscape.log
+ranch-accordion/phone-portrait r6-accordion-portrait.log
+```
+
+Scoped suites: `137 pass / 0 fail / 558 expect()` across the six harness files,
+Biome clean.
