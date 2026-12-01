@@ -513,6 +513,21 @@ export function resolveSelection(
   return { scenarios, viewports }
 }
 
+/** A phone panel swap must not keep focus inside the panel it just hid. */
+export function focusSwapViolations(state: {
+  readonly overflowOpen: boolean
+  readonly focusHidden: boolean
+}): string[] {
+  const found: string[] = []
+  if (state.overflowOpen) found.push("More stayed open when Actions opened")
+  if (state.focusHidden) {
+    found.push(
+      "focus remained on a CSS-hidden control after Actions replaced More",
+    )
+  }
+  return found
+}
+
 /** The one violation a forced cell adds, so the evidence is unmistakable. */
 export const FORCED_VIOLATION = "forced failure for evidence"
 
@@ -1038,14 +1053,12 @@ async function driveCell(
           async () => ranchProbe().panels.dock.open,
         )
         const afterSwap = ranchProbe()
-        if (afterSwap.panels.overflow.open) {
-          scenarioFound.push("More stayed open when Actions opened")
-        }
-        if (afterSwap.focusHidden) {
-          scenarioFound.push(
-            "focus remained on a CSS-hidden control after Actions replaced More",
-          )
-        }
+        scenarioFound.push(
+          ...focusSwapViolations({
+            overflowOpen: afterSwap.panels.overflow.open,
+            focusHidden: afterSwap.focusHidden,
+          }),
+        )
       }
     }
 

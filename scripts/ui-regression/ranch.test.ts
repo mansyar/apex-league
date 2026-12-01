@@ -629,3 +629,9 @@ test("the cup click reports what occludes the control", () => {
   expect(source).toContain("was occluded by")
   expect(source).not.toContain("force: true")
 })
+
+test("fails a hatch that did not grow a non-zero stable", () => {
+  expect(
+    matureViolations(ranch({ stableBefore: 1, stableAfter: 1 })),
+  ).toContain("hatching did not add a pet to the stable")
+})

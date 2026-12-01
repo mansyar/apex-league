@@ -5,6 +5,7 @@ import {
   type CareControl,
   careViolations,
   FORCED_VIOLATION,
+  focusSwapViolations,
   layoutViolations,
   parseForceFail,
   pickerViolations,
@@ -293,5 +294,24 @@ describe("resolveSelection", () => {
       viewport: "phone-portrait",
     })
     expect(selection.scenarios).toEqual(["spar-arena"])
+  })
+})
+
+describe("focusSwapViolations", () => {
+  test("accepts a swap that closes More and moves focus out", () => {
+    expect(
+      focusSwapViolations({ overflowOpen: false, focusHidden: false }),
+    ).toEqual([])
+  })
+
+  test("fails when the hidden panel keeps focus", () => {
+    const found = focusSwapViolations({
+      overflowOpen: true,
+      focusHidden: true,
+    })
+    expect(found).toContain("More stayed open when Actions opened")
+    expect(found).toContain(
+      "focus remained on a CSS-hidden control after Actions replaced More",
+    )
   })
 })
