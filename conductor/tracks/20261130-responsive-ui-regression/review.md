@@ -2,9 +2,12 @@
 
 ## Verdict
 
-**BLOCK** - Round 1. One High finding (empty-selection run reports pass 0/0),
-two Medium (forced cup click bypasses the occlusion contract; the FR-11 resize
-check cannot fail) and two Low. Fix round 1/2 opens below as Phase R1.
+**BLOCK** - Round 2. Round-1 F1, F2, F4 and F5 are closed, but F3 is not: the
+replacement phone focus-swap check is decided by the harness's own More-toggle
+click and reads focus after a click on the visible dock head, so it cannot
+fail, and the desktop resize round trip that was the only live tier change was
+deleted. Two new Lows (dead zero-cell guard; SVG occluder naming). Strict mode
+is on, so the Medium blocks. Fix round 2/2 opens below as Phase R2.
 
 ## Summary
 
@@ -18,9 +21,10 @@ drain-the-pipe scope decision, Bun `1.4.4`, scoped `@playwright/cli@0.1.22`, and
 failure-only artifact upload, `Verify` untouched, no `paths-ignore`, no
 `needs:`).
 
-The blocking issue is in the harness's own exit contract, not in the product:
-a filter value that matches no cell produces an empty report and exit 0, which
-contradicts the README and would make the AC-8 fixture silently green.
+Round 1 blocked the exit contract (an unknown filter reported `pass 0/0`, exit
+0). Round 2 confirms that contract and the forced-click removal, and blocks on
+the one remaining blind spot: the responsive hidden-focus clause still cannot
+fail, so FR-11 and AC-5 would be recorded as covered without evidence.
 
 ## Verification recorded (primary, on the final tree)
 
@@ -48,7 +52,7 @@ contradicts the README and would make the AC-8 fixture silently green.
 | FR-8 | covered | spar-arena x3 |
 | FR-9 | covered | `VIEWPORTS` pin, coarse-pointer/no-hover |
 | FR-10 | covered (F2) | geometry/hit probes |
-| FR-11 | partial (F3) | toggle focus; resize clause unfalsifiable |
+| FR-11 | partial (Round 2 F1) | toggle focus; hidden-focus clause still unfalsifiable until R2 lands |
 | FR-12 | covered | console/request gates |
 | FR-13 | covered | report + screenshots + fixture |
 | FR-14 | covered (real run pending) | `ci.yml`, workflow tests |
@@ -70,13 +74,23 @@ contradicts the README and would make the AC-8 fixture silently green.
 
 ## Findings
 
+### Round 2
+
 | ID | Severity | Where | Issue |
 | --- | --- | --- | --- |
-| F1 | High | `scripts/ui-regression/run.ts` ~1225-1233 | A non-empty `UI_SCENARIO`/`UI_VIEWPORT` that matches nothing filters the matrix to zero cells, and `buildReport([])` returns `pass`, `RESULT pass 0/0`, exit 0. A mistyped `UI_FORCE_FAIL` target is likewise a silent no-op, so the AC-8 evidence path can be green while proving nothing. `README.md` promises the opposite. |
-| F2 | Medium | `scripts/ui-regression/ranch.ts` ~920-926 | `PLAY_CUP` falls back to `node.click({ force: true })`. Forced clicks skip the hit test and would still be routed to whatever covers the chip, so a real occlusion becomes a bypass and the harness loses the evidence it exists to produce. It is the harness's only `force: true`; `spar.test.ts` forbids it for spar sources and `ranch.test.ts` does not. |
-| F3 | Medium | `scripts/ui-regression/run.ts` ~934-946 | The FR-11 hidden-control resize check cannot fail: the preceding close step leaves focus on `.dock-head`, which is visible at phone width too, so the "hidden control traps focus" clause is never exercised. |
-| F4 | Low | `scripts/ui-regression/run.ts` ~830 | `stableBefore` is read before the stable modal has ever been painted, so it is structurally 0 and "hatching did not add a pet" degenerates to `stableAfter > 0`. |
-| F5 | Low | `scripts/ui-regression/run.ts` 5-9, 73-74 | Header claims a per-cell probe log that does not exist; `CELL_CONCURRENCY` is 1 while its comment claims three keeps the suite under ten minutes. |
+| F1 | Medium | `scripts/ui-regression/run.ts` (phone swap block), `ranch.ts` (`panelOpenSource`) | `panel-open-dock` runs `CLOSE_OTHERS` first, so More is closed by the harness before Actions is opened and nothing asserts focus was inside More; the last focus change is the visible `.dock-head` click, so `focusHidden` reads false for every application behaviour. The desktop `393 -> back` resize round trip was also removed, leaving no cell that exercises `onViewportChange`. |
+| F2 | Low | `scripts/ui-regression/run.ts` `resolveSelection` | The `scenarios.length * viewports.length === 0` guard is unreachable after the two throws, while `buildReport([])` still returned `pass`, so the "never 0/0" invariant lived only in `main()`. |
+| F3 | Low | `scripts/ui-regression/ranch.ts` occlusion message | `String(node.className)` is `"[object SVGAnimatedString]"` on an SVG occluder, so the message can read `occluded by svg.[object`. |
+
+### Round 1
+
+| ID | Severity | Where | Issue | Round 2 status |
+| --- | --- | --- | --- | --- |
+| F1 | High | `scripts/ui-regression/run.ts` selection | A non-empty `UI_SCENARIO`/`UI_VIEWPORT` that matched nothing filtered the matrix to zero cells and `buildReport([])` returned `pass`, exit 0; a mistyped `UI_FORCE_FAIL` target was a silent no-op. | closed |
+| F2 | Medium | `scripts/ui-regression/ranch.ts` `PLAY_CUP` | `click({ force: true })` bypassed the harness's own hit test. | closed |
+| F3 | Medium | `scripts/ui-regression/run.ts` resize clause | The FR-11 hidden-control check could never fail. | **not closed** (Round 2 F1) |
+| F4 | Low | `scripts/ui-regression/run.ts` mature flow | `stableBefore` was read before the stable ever painted, so the hatch delta was structurally zero. | closed |
+| F5 | Low | `scripts/ui-regression/run.ts` header comments | Header claimed a per-cell probe log; `CELL_CONCURRENCY` comment contradicted the code. | closed |
 
 ## Plan compliance
 
@@ -97,6 +111,7 @@ tables); no application source changed at any point.
 | Round | Verdict | Findings |
 | --- | --- | --- |
 | 1 | BLOCK | F1 High, F2/F3 Medium, F4/F5 Low |
+| 2 | BLOCK (strict) | F1 Medium (Round-1 F3 not closed), F2/F3 Low; Round-1 F1/F2/F4/F5 closed |
 
 ## Doc sync
 

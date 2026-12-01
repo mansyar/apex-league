@@ -25,7 +25,7 @@
   },
   "last_checkpoint": "bddc9320",
   "review_verdict": "BLOCK",
-  "review_rounds": 1,
+  "review_rounds": 2,
   "doc_sync": "updated",
   "pr_url": null,
   "reverted_at": null,

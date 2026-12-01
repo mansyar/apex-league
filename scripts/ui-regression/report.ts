@@ -109,6 +109,9 @@ export function buildReport(
   runs: readonly RunResult[],
   command = "bun run test:ui",
 ): Report {
+  if (runs.length === 0) {
+    throw new Error("no cells to report: a regression run is never empty")
+  }
   const results = orderRuns(runs)
   const failures = results.filter((item) => !item.pass)
   const passed = results.length - failures.length

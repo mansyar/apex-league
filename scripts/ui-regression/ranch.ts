@@ -379,6 +379,7 @@ export type ActionName =
   | "open-spar"
   | "open-picker"
   | "click-scrim"
+  | "focus-swap"
 
 const CLOSE_OTHERS = (target: PanelKey): string =>
   [
@@ -475,6 +476,67 @@ function clickLabelSource(selector: string, label: string): string {
     "",
   ].join("\n")
 }
+
+/**
+ * Open More, prove focus landed inside it, then click only the dock head. The
+ * accordion - not the harness - has to close More and rescue focus, and the
+ * return value carries the precondition so the runner can require it.
+ */
+const FOCUS_SWAP = [
+  "async (page) => {",
+  '  const more = page.locator(".overflow-toggle")',
+  '  const dock = page.locator(".dock-head")',
+  "  if (await more.count() === 0 || !(await more.isVisible())) {",
+  '    return { clicked: false, reason: "the More toggle is not visible" }',
+  "  }",
+  '  if ((await more.getAttribute("aria-expanded")) !== "true") {',
+  "    await more.click()",
+  "  }",
+  "  await page.waitForFunction(",
+  '    () => document.querySelector(".overflow-toggle")?.getAttribute("aria-expanded") === "true",',
+  "    null,",
+  "    { timeout: 5000 },",
+  "  )",
+  "  const before = await page.evaluate(() => {",
+  '    const panel = document.querySelector(".hud-overflow")',
+  "    const active = document.activeElement",
+  "    return {",
+  "      inside: Boolean(panel && active && panel.contains(active)),",
+  '      label: active ? (active.textContent ?? "").trim().slice(0, 40) : "",',
+  "    }",
+  "  })",
+  "  if (await dock.count() === 0 || !(await dock.isVisible())) {",
+  '    return { clicked: false, focusInsideBefore: before.inside, reason: "the Actions head is not visible" }',
+  "  }",
+  "  await dock.click()",
+  "  await page.waitForFunction(",
+  '    () => document.querySelector(".overflow-toggle")?.getAttribute("aria-expanded") !== "true",',
+  "    null,",
+  "    { timeout: 5000 },",
+  "  ).catch(() => undefined)",
+  "  const after = await page.evaluate(() => {",
+  '    const panel = document.querySelector(".hud-overflow")',
+  "    const active = document.activeElement",
+  "    return {",
+  '      overflowOpen: document.querySelector(".overflow-toggle")?.getAttribute("aria-expanded") === "true",',
+  '      dockOpen: document.querySelector(".dock-head")?.getAttribute("aria-expanded") === "true",',
+  "      focusHidden: !active || active.getClientRects().length === 0,",
+  "      survivorVisible: Boolean(",
+  "        active &&",
+  "          active.getClientRects().length > 0 &&",
+  "          !(panel && panel.contains(active)),",
+  "      ),",
+  "    }",
+  "  })",
+  "  return {",
+  "    clicked: true,",
+  "    focusInsideBefore: before.inside,",
+  "    focusLabel: before.label,",
+  "    ...after,",
+  "  }",
+  "}",
+  "",
+].join("\n")
 
 function revealMoreSource(source: string): string {
   return source.replace(
@@ -931,7 +993,7 @@ const PLAY_CUP = `async (page) => {
         const hit = await page.evaluate((point) => {
           const node = document.elementFromPoint(point.x, point.y)
           if (!node) return "nothing"
-          const name = String(node.className || "").split(" ")[0]
+          const name = String(node.getAttribute("class") ?? "").split(" ")[0]
           return \`\${node.tagName.toLowerCase()}\${name ? "." + name : ""}\`
         }, { x: box.x + box.width / 2, y: box.y + box.height / 2 })
         occlusion = \`the \${label} control was occluded by \${hit}\`
@@ -1101,6 +1163,7 @@ ${DISMISS_CALLOUT}
   "panel-close-creature": panelCloseSource("creature"),
   "panel-close-overflow": panelCloseSource("overflow"),
   "panel-close-dock": panelCloseSource("dock"),
+  "focus-swap": FOCUS_SWAP,
   "enter-cup": clickLabelSource(".cup-button", "Enter Cup"),
   "cup-bracket-go": clickLabelSource(
     ".cup-screen-bracket:not(.is-hidden) .cup-cta-go",

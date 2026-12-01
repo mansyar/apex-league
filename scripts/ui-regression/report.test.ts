@@ -49,6 +49,12 @@ describe("report identity", () => {
       "phone-landscape",
     ])
   })
+
+  test("refuses to report an empty run as a pass", () => {
+    expect(() => buildReport([])).toThrow(
+      "no cells to report: a regression run is never empty",
+    )
+  })
 })
 
 describe("failure ordering", () => {

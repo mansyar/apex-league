@@ -106,6 +106,7 @@ const ACTION_FILES: Record<ActionName, string> = {
   "panel-close-creature": resolve(EVIDENCE_DIR, "panel-close-creature.js"),
   "panel-close-overflow": resolve(EVIDENCE_DIR, "panel-close-overflow.js"),
   "panel-close-dock": resolve(EVIDENCE_DIR, "panel-close-dock.js"),
+  "focus-swap": resolve(EVIDENCE_DIR, "focus-swap.js"),
   "enter-cup": resolve(EVIDENCE_DIR, "enter-cup.js"),
   "cup-bracket-go": resolve(EVIDENCE_DIR, "cup-bracket-go.js"),
   "cup-coach-go": resolve(EVIDENCE_DIR, "cup-coach-go.js"),
@@ -214,7 +215,7 @@ interface Gathered {
   readonly requests: RequestLine[]
 }
 
-interface ActionOutcome {
+export interface ActionOutcome {
   readonly clicked?: boolean
   readonly label?: string
   readonly index?: number
@@ -230,6 +231,11 @@ interface ActionOutcome {
   readonly matches?: number
   readonly rows?: MatrixRun["rows"]
   readonly dismissed?: boolean
+  readonly focusInsideBefore?: boolean
+  readonly focusHidden?: boolean
+  readonly survivorVisible?: boolean
+  readonly overflowOpen?: boolean
+  readonly focusLabel?: string
 }
 
 export interface ViewportSpec {
@@ -507,25 +513,62 @@ export function resolveSelection(
       `UI_FORCE_FAIL "${forceFail.scenario}/${forceFail.viewport}" is not part of this run`,
     )
   }
-  if (scenarios.length * viewports.length === 0) {
-    throw new Error("no cells matched the selection")
-  }
   return { scenarios, viewports }
 }
 
 /** A phone panel swap must not keep focus inside the panel it just hid. */
 export function focusSwapViolations(state: {
+  readonly focusInsideBefore: boolean
   readonly overflowOpen: boolean
   readonly focusHidden: boolean
+  readonly survivorVisible: boolean
 }): string[] {
   const found: string[] = []
+  if (!state.focusInsideBefore) {
+    found.push("focus was not inside More before Actions opened")
+  }
   if (state.overflowOpen) found.push("More stayed open when Actions opened")
   if (state.focusHidden) {
     found.push(
       "focus remained on a CSS-hidden control after Actions replaced More",
     )
   }
+  if (!state.survivorVisible) {
+    found.push("focus did not survive on a visible control after the swap")
+  }
   return found
+}
+
+/** A viewport round trip must land on the requested width with focus intact. */
+export function tierRoundTripViolations(state: {
+  readonly width: number
+  readonly expectedWidth: number
+  readonly focusHidden: boolean
+}): string[] {
+  const found: string[] = []
+  if (state.width !== state.expectedWidth) {
+    found.push(
+      `the viewport stayed at ${state.width}px instead of ${state.expectedWidth}px after the tier round trip`,
+    )
+  }
+  if (state.focusHidden) {
+    found.push("focus stayed on a CSS-hidden control after the tier round trip")
+  }
+  return found
+}
+
+/** Turn a focus-swap outcome into violations, naming a failed action once. */
+export function swapViolations(outcome: ActionOutcome): string[] {
+  if (outcome.failed) return [`focus swap could not run: ${outcome.failed}`]
+  if (outcome.clicked === false) {
+    return [`focus swap could not run: ${outcome.reason ?? "unknown reason"}`]
+  }
+  return focusSwapViolations({
+    focusInsideBefore: outcome.focusInsideBefore ?? false,
+    overflowOpen: outcome.overflowOpen ?? true,
+    focusHidden: outcome.focusHidden ?? true,
+    survivorVisible: outcome.survivorVisible ?? false,
+  })
 }
 
 /** The one violation a forced cell adds, so the evidence is unmistakable. */
@@ -1019,9 +1062,30 @@ async function driveCell(
             ...panelCloseViolations(panelObservation(ranchProbe(), key), false),
           )
         }
-        // Desktop toggles stay focusable and keep focus on close; the
-        // hidden-control clause is exercised on the phone tiers below, where
-        // opening one surface really does hide another.
+        // The only live tier change in the matrix: shrink to the phone tier,
+        // run the same focus swap, then grow back, so onViewportChange,
+        // setTier and keepFocusVisible all run under the console gate.
+        call("resize", "393", "852", "--json")
+        await waitFor(
+          "the phone tier to apply",
+          DRAFT_TIMEOUT_MS,
+          async () => ranchProbe().viewport.width === 393,
+        )
+        scenarioFound.push(...swapViolations(runAction("focus-swap")))
+        call("resize", String(spec.width), String(spec.height), "--json")
+        await waitFor(
+          "the desktop tier to return",
+          DRAFT_TIMEOUT_MS,
+          async () => ranchProbe().viewport.width === spec.width,
+        )
+        const restored = ranchProbe()
+        scenarioFound.push(
+          ...tierRoundTripViolations({
+            width: restored.viewport.width,
+            expectedWidth: spec.width,
+            focusHidden: restored.focusHidden,
+          }),
+        )
       } else {
         // One browser call runs all six orders with real locator clicks and
         // in-page observations; the pure assertions below stay unchanged.
@@ -1037,28 +1101,10 @@ async function driveCell(
             true,
           ),
         )
-        // Phones keep one surface open. With focus inside More, letting the
-        // dock take the surface must move focus out of the now-hidden panel -
-        // the clause that a desktop resize could never exercise.
-        runAction("panel-open-overflow")
-        await waitFor(
-          "More to open for the focus swap",
-          DRAFT_TIMEOUT_MS,
-          async () => ranchProbe().panels.overflow.open,
-        )
-        runAction("panel-open-dock")
-        await waitFor(
-          "Actions to open for the focus swap",
-          DRAFT_TIMEOUT_MS,
-          async () => ranchProbe().panels.dock.open,
-        )
-        const afterSwap = ranchProbe()
-        scenarioFound.push(
-          ...focusSwapViolations({
-            overflowOpen: afterSwap.panels.overflow.open,
-            focusHidden: afterSwap.focusHidden,
-          }),
-        )
+        // Phone tiers keep one surface open. The swap action opens More, proves
+        // focus landed inside it, then clicks only the dock head, so the
+        // accordion - not the harness - closes More and rescues focus.
+        scenarioFound.push(...swapViolations(runAction("focus-swap")))
       }
     }
 

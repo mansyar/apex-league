@@ -10,6 +10,8 @@ import {
   parseForceFail,
   pickerViolations,
   resolveSelection,
+  swapViolations,
+  tierRoundTripViolations,
   type UiProbe,
   VIEWPORTS,
   type ViewportSpec,
@@ -298,20 +300,91 @@ describe("resolveSelection", () => {
 })
 
 describe("focusSwapViolations", () => {
+  const clean = {
+    focusInsideBefore: true,
+    overflowOpen: false,
+    focusHidden: false,
+    survivorVisible: true,
+  } as const
+
   test("accepts a swap that closes More and moves focus out", () => {
-    expect(
-      focusSwapViolations({ overflowOpen: false, focusHidden: false }),
-    ).toEqual([])
+    expect(focusSwapViolations(clean)).toEqual([])
   })
 
   test("fails when the hidden panel keeps focus", () => {
     const found = focusSwapViolations({
+      ...clean,
       overflowOpen: true,
       focusHidden: true,
+      survivorVisible: false,
     })
     expect(found).toContain("More stayed open when Actions opened")
     expect(found).toContain(
       "focus remained on a CSS-hidden control after Actions replaced More",
     )
+    expect(found).toContain(
+      "focus did not survive on a visible control after the swap",
+    )
+  })
+
+  test("fails when focus was never inside More to begin with", () => {
+    expect(focusSwapViolations({ ...clean, focusInsideBefore: false })).toEqual(
+      ["focus was not inside More before Actions opened"],
+    )
+  })
+})
+
+describe("tierRoundTripViolations", () => {
+  test("accepts a round trip that lands back on the requested width", () => {
+    expect(
+      tierRoundTripViolations({
+        width: 1440,
+        expectedWidth: 1440,
+        focusHidden: false,
+      }),
+    ).toEqual([])
+  })
+
+  test("fails a stale viewport and stranded focus", () => {
+    const found = tierRoundTripViolations({
+      width: 393,
+      expectedWidth: 1440,
+      focusHidden: true,
+    })
+    expect(found).toContain(
+      "the viewport stayed at 393px instead of 1440px after the tier round trip",
+    )
+    expect(found).toContain(
+      "focus stayed on a CSS-hidden control after the tier round trip",
+    )
+  })
+})
+
+describe("swapViolations", () => {
+  test("names a failed swap instead of inventing state", () => {
+    expect(
+      swapViolations({ failed: "the Actions head is not visible" }),
+    ).toEqual(["focus swap could not run: the Actions head is not visible"])
+  })
+
+  test("fails a clicked swap that returns no precondition", () => {
+    expect(swapViolations({ clicked: true })).toEqual([
+      "focus was not inside More before Actions opened",
+      "More stayed open when Actions opened",
+      "focus remained on a CSS-hidden control after Actions replaced More",
+      "focus did not survive on a visible control after the swap",
+    ])
+  })
+
+  test("passes a swap that reports the whole contract", () => {
+    expect(
+      swapViolations({
+        clicked: true,
+        focusInsideBefore: true,
+        overflowOpen: false,
+        focusHidden: false,
+        survivorVisible: true,
+      }),
+    ).toEqual([])
   })
 })

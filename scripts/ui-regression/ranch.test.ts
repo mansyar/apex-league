@@ -607,6 +607,7 @@ describe("generated action sources", () => {
     expect(actionSource("open-lineage")).toContain(".lineage-summary")
     expect(actionSource("open-spar")).toContain(".spar-button")
     expect(actionSource("click-scrim")).toContain("mouse.click")
+    expect(actionSource("focus-swap")).toContain(".dock-head")
   })
 
   test("the probe reads gift pending from the chip class, not layout", () => {
@@ -627,6 +628,20 @@ test("the cup click reports what occludes the control", () => {
   const source = actionSource("play-full-cup")
   expect(source).toContain("elementFromPoint")
   expect(source).toContain("was occluded by")
+  // SVG occluders expose an SVGAnimatedString, so the name must come from the
+  // class attribute rather than the className property.
+  expect(source).toContain('getAttribute("class")')
+  expect(source).not.toContain("force: true")
+})
+
+test("the focus swap clicks only the dock head and returns its precondition", () => {
+  const source = actionSource("focus-swap")
+  expect(source).toContain(".overflow-toggle")
+  expect(source).toContain(".dock-head")
+  expect(source).toContain("focusInsideBefore")
+  expect(source).toContain("survivorVisible")
+  // Closing More the way panel-open-dock does would decide the swap itself.
+  expect(source).not.toContain("Object.keys(panels)")
   expect(source).not.toContain("force: true")
 })
 
