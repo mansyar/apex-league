@@ -301,3 +301,21 @@ the `aria-pressed` convergence, `speedMissed`, `timeout: 5000` and
 
 Scoped: `137 pass / 0 fail / 556 expect()` across the six harness suites.
 Biome clean on the four changed files.
+
+The repair was re-proved end to end at `379d6614`:
+
+| Scenario | desktop | phone-portrait | phone-landscape |
+| --- | --- | --- | --- |
+| starter-ranch | 28.0 s | 31.2 s | 32.6 s |
+| mature-ranch | 560.1 s | 541.0 s | 552.3 s |
+| ranch-accordion | 48.1 s | 28.3 s | 24.8 s |
+| modal-focus | 50.5 s | 52.7 s | 52.5 s |
+| spar-arena | 52.8 s | 57.0 s | 56.2 s |
+
+`ui: RESULT pass 15/15`, `ui-exit=0`, cell time 2168.1 s (36.1 min), every cell
+with zero console errors, zero failed requests and no horizontal overflow.
+
+Full gate on the same head: `4859 pass / 1 skip / 0 fail / 686244 expect()`
+across 4860 tests in 453 files, Biome `Checked 1084 files ... No fixes applied.`,
+`verify-exit=0`, `build-exit=0`
+(`.conductor/evidence/20261130-responsive-ui-regression/phase-R3-verify-round6.log`).

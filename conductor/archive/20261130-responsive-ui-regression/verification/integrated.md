@@ -192,3 +192,15 @@ addresses; it is recorded in `phase-R3.md` rather than discarded.
    when the weekly cups go badly) against a ten-minute target; recorded as a
    deviation in `phase-2.md`/`phase-3.md`/`phase-4.md` and in the README: not
    met, and not weakened.
+3. **CI-scale findings after the PR existed.** The first real run of the new job
+   (46703156298) proved the job works and lost five cells to runner scale, not
+   to a product defect: a batched `run-code` exceeded the 120 s CLI budget
+   (reported as `(no output)`), and the cosmetic `.cup-speed` tap used
+   Playwright's default 30 s timeout. The repair was itself reviewed (round 6):
+   the tap is now idempotent (`.cup-speed` is a two-way toggle, so it converges
+   on `aria-pressed === "true"` instead of counting taps), the wait that governs
+   that path is the named `CUP_RESULT_TIMEOUT_MS = 120_000`, a killed CLI is
+   reported as `timed out after 300000 ms` rather than `(no output)`, and the
+   pins moved to the live `play-full-cup` source. At `379d6614` the full matrix
+   is 15/15 again (2168.1 s) and the gate is `4859 pass / 1 skip / 0 fail`, so
+   the runner-scale gap is closed without relaxing any assertion.
