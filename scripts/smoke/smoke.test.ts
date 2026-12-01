@@ -9,6 +9,7 @@ import {
   type RunResult,
   statusOk,
   targetUrl,
+  transportViolations,
   violations,
 } from "./smoke"
 
@@ -59,6 +60,35 @@ const withResult = (patch: Partial<RunResult>): RunResult => ({
  */
 const DRIVER_NOISE =
   "[.WebGL-0x234007a2a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels @ https://apex-league.pages.dev/:0"
+
+describe("the console and request rules survive a cup screen", () => {
+  test("a console error is still named when the ranch rules are dropped", () => {
+    const found = transportViolations(
+      withResult({
+        console: { ...HEALTHY.console, errors: 2 },
+      }),
+    )
+    expect(found).toContain("2 console error(s)")
+  })
+
+  test("a failed request is still named", () => {
+    const found = transportViolations(
+      withResult({
+        requests: [
+          ...HEALTHY.requests,
+          { url: "https://apex-league.pages.dev/pets/ray.glb", status: "404" },
+        ],
+      }),
+    )
+    expect(found).toContain(
+      "asset request failed: 404 https://apex-league.pages.dev/pets/ray.glb",
+    )
+  })
+
+  test("a clean run has nothing to report", () => {
+    expect(transportViolations(HEALTHY)).toEqual([])
+  })
+})
 
 describe("the run is clean only when everything resolved", () => {
   test("a rendered ranch with no failures passes", () => {

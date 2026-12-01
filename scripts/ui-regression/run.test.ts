@@ -6,6 +6,7 @@ import {
   careViolations,
   FORCED_VIOLATION,
   focusSwapViolations,
+  foldViolations,
   layoutViolations,
   parseForceFail,
   pickerViolations,
@@ -355,6 +356,25 @@ describe("focusSwapViolations", () => {
     expect(focusSwapViolations({ ...clean, focusInsideBefore: false })).toEqual(
       ["focus was not inside More before Actions opened"],
     )
+  })
+})
+
+describe("foldViolations", () => {
+  const message =
+    "the phone tier kept the focused creature plate laid out, so the hidden-focus case was not exercised"
+
+  test("accepts a plate the phone tier stops laying out", () => {
+    expect(foldViolations({ open: false, visible: false })).toEqual([])
+  })
+
+  test("fails a folded plate that still has a painted box", () => {
+    // A collapsed plate keeps its head row laid out, so the class alone is not
+    // proof that the focused rename button was hidden.
+    expect(foldViolations({ open: false, visible: true })).toEqual([message])
+  })
+
+  test("fails a plate the phone tier left open", () => {
+    expect(foldViolations({ open: true, visible: true })).toEqual([message])
   })
 })
 

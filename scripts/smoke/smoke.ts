@@ -184,7 +184,7 @@ export function statusOk(status: string): boolean {
 /** Every rule this run has to satisfy. Empty means the build is sound. */
 export function violations(result: RunResult): string[] {
   const found: string[] = []
-  const { probe, console: report, requests } = result
+  const { probe } = result
 
   if (probe.bootPlate) found.push("the boot plate never went away")
   if (probe.starterOverlay) {
@@ -201,6 +201,18 @@ export function violations(result: RunResult): string[] {
   if (!probe.hudStack || probe.hudNodes === 0) {
     found.push("no HUD element rendered inside .hud-stack")
   }
+  found.push(...transportViolations(result))
+  return found
+}
+
+/**
+ * The console and request half of `violations`. These rules still describe a
+ * cell that died while another screen owned the app (a running cup hides the
+ * ranch HUD on purpose), so they are kept when the ranch rules are dropped.
+ */
+export function transportViolations(result: RunResult): string[] {
+  const found: string[] = []
+  const { console: report, requests } = result
   if (report.errors > 0) found.push(`${report.errors} console error(s)`)
   if (report.appWarnings > 0) {
     found.push(`${report.appWarnings} console warning(s)`)

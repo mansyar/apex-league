@@ -23,6 +23,7 @@ import {
   type RequestLine,
   resultText,
   statusOk,
+  transportViolations,
   violations,
 } from "../smoke/smoke"
 import {
@@ -592,6 +593,23 @@ export function tierRoundTripViolations(state: {
   return found
 }
 
+/**
+ * The focused control is only hidden once the phone tier stops laying its plate
+ * out. A folded class alone is not proof: the plate's head row stays laid out
+ * when collapsed, so the guard reads the painted box too.
+ */
+export function foldViolations(panel: {
+  readonly open: boolean
+  readonly visible: boolean
+}): string[] {
+  if (panel.open || panel.visible) {
+    return [
+      "the phone tier kept the focused creature plate laid out, so the hidden-focus case was not exercised",
+    ]
+  }
+  return []
+}
+
 /** Turn a focus-swap outcome into violations, naming a failed action once. */
 export function swapViolations(outcome: ActionOutcome): string[] {
   if (outcome.failed) return [`focus swap could not run: ${outcome.failed}`]
@@ -1117,11 +1135,7 @@ async function driveCell(
           async () => ranchProbe().viewport.width === 393,
         )
         const shrunk = ranchProbe()
-        if (shrunk.panels.creature.open) {
-          scenarioFound.push(
-            "the phone tier kept the focused creature plate open, so the hidden-focus case was not exercised",
-          )
-        }
+        scenarioFound.push(...foldViolations(shrunk.panels.creature))
         scenarioFound.push(
           ...tierRoundTripViolations({
             width: shrunk.viewport.width,
@@ -1343,9 +1357,14 @@ async function driveCell(
       try {
         last = gather()
         // A cup owns the screen while it runs and hides the ranch HUD on
-        // purpose, so the ranch-soundness rules do not describe this state.
+        // purpose, so the ranch rules do not describe this state; the console
+        // and request rules still do.
         const found = last.ranch.ranch.cupOpen
-          ? [...layoutViolations(last.probe, spec), ...scenarioFound]
+          ? [
+              ...transportViolations(last),
+              ...layoutViolations(last.probe, spec),
+              ...scenarioFound,
+            ]
           : [
               ...violations(last),
               ...layoutViolations(last.probe, spec),
