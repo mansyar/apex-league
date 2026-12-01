@@ -658,16 +658,27 @@ const DAILY_ROUTINE = `async (page) => {
       })
     }, null, { timeout: 3000 })
     const rows = page.locator(".train-entry")
-    const ring = page.locator('.train-entry[data-program="ring"]')
-    const target = (await ring.count()) > 0 && await ring.first().isVisible()
-      ? ring.first()
-      : rows.first()
-    if (await target.count() > 0 && await target.isVisible()) {
+    let target = null
+    for (let index = 0; index < (await rows.count()); index += 1) {
+      const row = rows.nth(index)
+      if (!(await row.isVisible())) continue
+      if (await row.isDisabled()) continue
+      if ((await row.getAttribute("aria-disabled")) === "true") continue
+      const program = await row.getAttribute("data-program")
+      if (!target || program === "ring") target = row
+      if (program === "ring") break
+    }
+    if (target) {
       await target.click()
       await page.waitForFunction(() => {
-        const node = document.querySelector('.train-entry[data-program="ring"]')
-        return !node || node.getAttribute("aria-checked") === "true" || node.getClientRects().length === 0
+        const open = Array.from(document.querySelectorAll(".train-entry")).some(
+          (node) => node.getClientRects().length > 0,
+        )
+        const picked = document.querySelector('.train-entry[aria-checked="true"]')
+        return !open || Boolean(picked)
       }, null, { timeout: 3000 })
+    } else {
+      await page.keyboard.press("Escape")
     }
   }
   const labels = ["treat", "feed", "play", "rest"]
