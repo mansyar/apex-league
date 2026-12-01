@@ -621,6 +621,23 @@ async function driveCell(
       screenshot = null
     }
   }
+  /**
+   * A mid-flow still, so the evidence shows the screen under test rather than
+   * only where the cell ended. Failure here is logged and never fails the cell.
+   */
+  const shot = (label: string): void => {
+    if (!opened) return
+    try {
+      call(
+        "screenshot",
+        `--filename=${resolve(EVIDENCE_DIR, `${label}__${spec.name}.png`)}`,
+      )
+    } catch (error) {
+      log(
+        `${scenario}/${spec.name}: ${label} still failed: ${messageOf(error)}`,
+      )
+    }
+  }
 
   try {
     if (spec.touch) {
@@ -1056,6 +1073,7 @@ async function driveCell(
             rule.label ?? "",
           ),
         )
+        shot("spar-setup")
         const started = runSparAction("spar-start")
         if (!started.clicked) {
           throw new Error(
@@ -1067,6 +1085,7 @@ async function driveCell(
           return state.arena && state.hudVisible
         })
         scenarioFound.push(...arenaViolations(sparProbe()))
+        shot("spar-bout")
         // The exit only exists after the verdict; the real fast-forward pill
         // shortens the paced playback without skipping an event.
         runSparAction("spar-speed")
