@@ -327,9 +327,7 @@ describe("the Verify job keeps its shape", () => {
   const steps = stepsOf(verify)
 
   test("runs the gate exactly once", () => {
-    const gates = steps.filter((step) =>
-      /^\s+run: bun run verify$/m.test(step),
-    )
+    const gates = steps.filter((step) => /^\s+run: bun run verify$/m.test(step))
     expect(gates.length).toBe(1)
   })
 
