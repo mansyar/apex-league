@@ -85,8 +85,42 @@ Two harness fixes follow, both keeping the failure honest:
 | Retry a re-rendered handle | After that wait, the locator is re-queried across three animation frames before reporting `lost its box before the click` |
 | Precise failure context | The evidence gather no longer appends ranch-soundness rules while a cup owns the screen, where the ranch HUD is hidden by design |
 
-Re-run in progress; the table below is filled from the pass at that head.
+Re-run at `5fe9f403`: **15/15**, `ui-exit=0`.
+
+| Scenario | desktop | phone-portrait | phone-landscape |
+| --- | --- | --- | --- |
+| `starter-ranch` | 44.1 s | 39.6 s | 51.6 s |
+| `mature-ranch` | 918.8 s | 709.5 s | 828.8 s |
+| `ranch-accordion` | 76.1 s | 33.7 s | 45.3 s |
+| `modal-focus` | 86.7 s | 114.5 s | 117.3 s |
+| `spar-arena` | 106.0 s | 79.1 s | 71.4 s |
+
+Total cell time 3322.5 s (~55.4 min) plus a ~25 s production build. That
+remains the recorded NFR-4 deviation (a "should" target of ten minutes); the
+mature scenario alone walks roughly 60 real in-game days, each with real care,
+advance, cup and hatch gestures, and batching already removed every avoidable
+browser round trip. The deviation is debt, not a weakened assertion.
+
+Every cell reported `console.errors=0`, `console.warnings=0`,
+`requests.failed=0`, `layout.overflow=false`, and `touch=true` on both phone
+viewports. The log is
+`.conductor/evidence/20261130-responsive-ui-regression/phase-R3-full-matrix2.log`.
 
 ## Acceptance gate
 
-Pending.
+```
+ 4851 pass
+ 1 skip
+ 0 fail
+ 686230 expect() calls
+Ran 4852 tests across 453 files. [126.99s]
+Checked 1084 files in 1669ms. No fixes applied.
+verify-exit=0
+build-exit=0
+```
+
+Log: `.conductor/evidence/20261130-responsive-ui-regression/phase-R3-verify.log`.
+
+Acceptance head: `5fe9f403` (matrix and gate; HEAD is the evidence commit
+`1ecb0775`). The harness changes in this phase are `330daa3a`, `6e010316` and
+`5fe9f403`.

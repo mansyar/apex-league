@@ -107,7 +107,48 @@ ui: RESULT pass 15/15          ui-exit=0    (cell time 2472.8s ≈ 41.2 min)
 
 Evidence: `phase-R2.md`, `phase-R2-full-matrix.log`.
 
-## Open — only a real GitHub run remains
+## Round 3 - owner-authorised third fix round
+
+Round 3 of review blocked on one Medium finding: the phone focus-swap clauses
+could not fail, because the swap's own `click()` on the focusable `.dock-head`
+moved focus before the app's rescue ran, and the desktop tier round trip
+resized while focus sat on a control both tiers keep visible. The owner asked
+for a third fix round, which is Phase R3.
+
+What changed at `330daa3a`:
+
+- `focus-swap` dispatches a bubbled `MouseEvent` instead of clicking, so the
+  harness never decides the observed focus; the app's `keepFocusVisible` is the
+  only thing that can satisfy the assertions;
+- `focusSwapViolations` also fails focus on `document.body` and a non-focusable
+  survivor, and now consumes `dockOpen` (round-3 F2);
+- a new `focus-hidden-control` action focuses the plate's rename button, and the
+  desktop cell proves the phone tier folded that plate before judging focus, so
+  AC-5's hidden-control case is exercised rather than assumed;
+- `ranch-probe.js` reports `focusOnBody`, `focusVisible` and `focusFocusable`.
+
+The full matrix then exposed a harness readiness gap, not a product bug:
+`mature-ranch/desktop` stopped at `the step into the arena control has no box`
+because the bracket screen paints before its CTA is laid out. `6e010316` and
+`5fe9f403` wait up to 10 s for a labelled node with a real box, retry a
+re-rendered handle, and stop appending ranch-soundness rules while a cup owns
+the screen.
+
+Post-fix proof at `5fe9f403`:
+
+```text
+$ bun run test:ui
+ui: RESULT pass 15/15          ui-exit=0    (cell time 3322.5s ~ 55.4 min)
+
+$ bun run verify && bun run build
+ 4851 pass / 1 skip / 0 fail / 686230 expect() / 4852 tests / 453 files
+ Checked 1084 files ... No fixes applied.       verify-exit=0  build-exit=0
+```
+
+Evidence: `phase-R3.md`, `phase-R3-full-matrix2.log`, `phase-R3-verify.log`,
+`r3-accordion-*.log`, `r3-mature-desktop2.log`.
+
+## Open - only a real GitHub run remains
 
 1. **Real CI run.** No GitHub run of the new job has been observed from this
    branch yet. The track's own pull request exercises it: the check appears on
