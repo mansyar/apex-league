@@ -526,6 +526,13 @@ describe("generated action sources", () => {
       "advance-to-cup",
       "assign-training",
       "daily-routine",
+      "advance-days-1",
+      "advance-days-2",
+      "advance-days-3",
+      "advance-days-4",
+      "advance-days-5",
+      "advance-days-6",
+      "advance-days-7",
       "play-cup",
       "accordion-orders",
       "panel-open-creature",
@@ -561,6 +568,14 @@ describe("generated action sources", () => {
     expect(actionSource("daily-routine")).toContain(
       'labels = ["treat", "feed", "play", "rest"]',
     )
+    expect(actionSource("advance-days-7")).toContain("step < 7")
+    expect(actionSource("advance-days-7")).toContain(
+      "const runDay = async () =>",
+    )
+    expect(actionSource("advance-days-7")).toContain(
+      'labels = ["treat", "feed", "play", "rest"]',
+    )
+    expect(actionSource("advance-days-3")).toContain("step < 3")
     expect(actionSource("advance-to-cup")).toContain(".score-day-num")
     expect(actionSource("advance-to-cup")).toContain(
       "the Actions dock could not be reached",

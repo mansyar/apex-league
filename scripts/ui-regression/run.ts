@@ -73,6 +73,13 @@ const ACTION_FILES: Record<ActionName, string> = {
   "advance-to-cup": resolve(EVIDENCE_DIR, "advance-to-cup.js"),
   "assign-training": resolve(EVIDENCE_DIR, "assign-training.js"),
   "daily-routine": resolve(EVIDENCE_DIR, "daily-routine.js"),
+  "advance-days-1": resolve(EVIDENCE_DIR, "advance-days-1.js"),
+  "advance-days-2": resolve(EVIDENCE_DIR, "advance-days-2.js"),
+  "advance-days-3": resolve(EVIDENCE_DIR, "advance-days-3.js"),
+  "advance-days-4": resolve(EVIDENCE_DIR, "advance-days-4.js"),
+  "advance-days-5": resolve(EVIDENCE_DIR, "advance-days-5.js"),
+  "advance-days-6": resolve(EVIDENCE_DIR, "advance-days-6.js"),
+  "advance-days-7": resolve(EVIDENCE_DIR, "advance-days-7.js"),
   "accordion-orders": resolve(EVIDENCE_DIR, "accordion-orders.js"),
   "advance-day": resolve(EVIDENCE_DIR, "advance-day.js"),
   "panel-open-creature": resolve(EVIDENCE_DIR, "panel-open-creature.js"),
@@ -637,29 +644,30 @@ async function driveCell(
       let blocker: string | null = null
 
       let advances = 0
-      // Care and advance one real day at a time so the pet stays healthy and
-      // enters the second cup day as a trained juvenile, skipping the day-7
-      // cup that a day-1 starter cannot win.
+      // Care and advance in real days so the pet stays healthy and enters the
+      // second cup day as a trained juvenile, skipping the day-7 cup that a
+      // day-1 starter cannot win. Consecutive days ride one browser round trip
+      // so the suite stays inside its runtime target.
       const dailyToCup = async (targetDay: number): Promise<void> => {
         const start = ranchProbe().ranch.day
         if (start == null) {
           throw new Error("scenario blocker: no visible day number")
         }
-        for (let step = 0; step < 60; step += 1) {
+        for (let step = 0; step < 12; step += 1) {
           const current = ranchProbe().ranch.day
-          if (current != null && current >= targetDay && current % 7 === 0) {
-            return
+          if (current != null && current >= targetDay) return
+          const from = current ?? start
+          const days = Math.min(7, targetDay - from)
+          const routine = runAction(`advance-days-${days}` as ActionName)
+          if (routine.failed) {
+            throw new Error(`scenario blocker: ${routine.failed}`)
           }
-          const day = runAction("daily-routine")
-          if (day.failed) {
-            throw new Error(`scenario blocker: ${day.failed}`)
-          }
-          if (day.day !== (current ?? 0) + 1) {
+          if (routine.day !== from + days) {
             throw new Error(
-              "scenario blocker: the real daily routine did not advance one day",
+              "scenario blocker: the real daily routine did not advance the requested days",
             )
           }
-          advances += 1
+          advances += days
           await clearCallouts("daily routine")
         }
         throw new Error(

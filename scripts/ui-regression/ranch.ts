@@ -356,6 +356,7 @@ export type ActionName =
   | "advance-to-cup"
   | "assign-training"
   | "daily-routine"
+  | `advance-days-${1 | 2 | 3 | 4 | 5 | 6 | 7}`
   | "accordion-orders"
   | "advance-day"
   | "panel-open-creature"
@@ -730,6 +731,39 @@ const DAILY_ROUTINE = `async (page) => {
 
 `
 
+/** The single-day body, reused by the multi-day batch below. */
+const DAILY_BODY = DAILY_ROUTINE.slice(
+  "async (page) => {".length,
+  DAILY_ROUTINE.lastIndexOf("}"),
+)
+
+/**
+ * A batch of consecutive cared days in one browser round trip. Each call to
+ * `runDay` is the same real gesture sequence the single-day action uses, so
+ * batching only removes CLI round trips, never a player-facing step.
+ */
+function advanceDaysSource(days: number): string {
+  return `async (page) => {
+  const steps = []
+  const runDay = async () => {${DAILY_BODY}}
+  for (let step = 0; step < ${days}; step += 1) {
+    const result = await runDay()
+    steps.push(result)
+    if (result.failed) {
+      return { day: result.day, cared: 0, failed: result.failed }
+    }
+  }
+  const last = steps[steps.length - 1]
+  return {
+    day: last ? last.day : null,
+    cared: steps.reduce((total, step) => total + (step.cared ?? 0), 0),
+    failed: null,
+  }
+}
+
+`
+}
+
 const ACCORDION_ORDERS = `async (page) => {
   const observe = async (target) => await page.evaluate((target) => {
     const one = (selector) => document.querySelector(selector)
@@ -989,6 +1023,12 @@ ${DISMISS_CALLOUT}
   "advance-to-cup": ADVANCE_TO_CUP,
   "assign-training": ASSIGN_TRAINING,
   "daily-routine": DAILY_ROUTINE,
+  ...(Object.fromEntries(
+    [1, 2, 3, 4, 5, 6, 7].map((days) => [
+      `advance-days-${days}`,
+      advanceDaysSource(days),
+    ]),
+  ) as Record<`advance-days-${1 | 2 | 3 | 4 | 5 | 6 | 7}`, string>),
   "accordion-orders": ACCORDION_ORDERS,
   "advance-day": [
     "async (page) => {",
