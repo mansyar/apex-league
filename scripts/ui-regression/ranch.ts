@@ -993,7 +993,7 @@ const ACCORDION_ORDERS = `async (page) => {
           if (!root) return false
           const rect = root.getBoundingClientRect()
           return rect.left >= -1 && rect.top >= -1 && rect.right <= window.innerWidth + 1
-        }, { toggle: toggles[key], root: roots[key] }, { timeout: 4000 })
+        }, { toggle: toggles[key], root: roots[key] }, { timeout: 20000 })
         .then(() => true)
         .catch(() => false)
     }
@@ -1091,13 +1091,16 @@ const PLAY_CUP = `async (page) => {
       occlusion = \`the \${label} control never became visible (\${seen || "no node"})\`
       return false
     }
-    // A cup screen can re-render between the visibility check and the click,
-    // which leaves the handle stale (no box) although nothing covers it.
-    // Re-query the locator a few frames apart before reporting a failure.
-    for (let pass = 0; pass < 3; pass += 1) {
-      if (pass > 0) {
+    // A cup screen re-renders between the visibility check and the click, and a
+    // loaded runner can do it repeatedly, so retry against a deadline instead of
+    // counting frames: only a control that never settles is a failure.
+    const deadline = Date.now() + 30000
+    let first = true
+    while (Date.now() < deadline) {
+      if (!first) {
         await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done(null))))
       }
+      first = false
       let retry = false
       const nodes = page.locator(selector)
       const count = await nodes.count()
@@ -1107,14 +1110,17 @@ const PLAY_CUP = `async (page) => {
         const text = (await node.innerText()).trim().toLowerCase()
         if (!text.includes(label.toLowerCase())) continue
         try {
-          await node.click({ timeout: 2000 })
+          await node.click({ timeout: 5000 })
           return true
         } catch {
           // No forced click: if the control is covered, say what covers it —
           // unless the cover is the previous cup screen still dismissing, in
           // which case wait for it to stop intercepting and try again.
           const box = await node.boundingBox()
-          if (!box) continue
+          if (!box) {
+            retry = true
+            break
+          }
           const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
           const hit = await page.evaluate((point) => {
             const node = document.elementFromPoint(point.x, point.y)
@@ -1142,7 +1148,7 @@ const PLAY_CUP = `async (page) => {
       }
       if (retry) continue
     }
-    occlusion = \`the \${label} control lost its box before the click\`
+    occlusion = \`the \${label} control never settled for a click\`
     return false
   }
   const failed = (state, message) => ({

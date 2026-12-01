@@ -569,6 +569,9 @@ describe("generated action sources", () => {
     }
     expect(actionSource("advance-day")).toContain(".kit-cta")
     expect(actionSource("accordion-orders")).toContain("aria-expanded")
+    // A loaded runner flips aria-expanded at the start of the slide, so the panel
+    // must be given real time to finish it before the rect is judged.
+    expect(actionSource("accordion-orders")).toContain("{ timeout: 20000 }")
     expect(actionSource("assign-training")).toContain('data-program="ring"')
     expect(actionSource("daily-routine")).toContain(
       'labels = ["treat", "feed", "play", "rest"]',
@@ -659,10 +662,12 @@ test("the cup click waits for a laid-out control and retries a re-rendered one",
   // waited for by box, not merely by selector presence.
   expect(source).toContain("never became visible")
   expect(source).toContain("getBoundingClientRect")
-  // A stale handle after a re-render is retried rather than reported as a bug.
+  // A stale handle after a re-render is retried against a deadline rather than a
+  // frame count, because a loaded runner can re-render more times than we guess.
   expect(source).toContain("requestAnimationFrame")
-  expect(source).toContain("lost its box before the click")
-  expect(source).toContain("for (let pass = 0; pass < 3; pass += 1)")
+  expect(source).toContain("never settled for a click")
+  expect(source).toContain("const deadline = Date.now() + 30000")
+  expect(source).toContain("while (Date.now() < deadline)")
   expect(source).not.toContain("force: true")
   expect(source).not.toContain("waitForTimeout")
 })

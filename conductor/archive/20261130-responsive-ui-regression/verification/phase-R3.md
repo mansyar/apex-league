@@ -378,3 +378,9 @@ ranch-accordion/phone-portrait r6-accordion-portrait.log
 
 Scoped suites: `137 pass / 0 fail / 558 expect()` across the six harness files,
 Biome clean.
+
+Gate on the repaired head (`1c48950d`, where the only difference from
+`f6172e3c` is this evidence file): `4859 pass / 1 skip / 0 fail /
+686246 expect()` across 4860 tests in 453 files, Biome
+`Checked 1084 files ... No fixes applied.`, `verify-exit=0`, `build-exit=0`
+(`.conductor/evidence/20261130-responsive-ui-regression/phase-R3-verify-round7.log`).
