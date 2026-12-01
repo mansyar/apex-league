@@ -174,7 +174,9 @@ async (page) => {
         cupReady: Boolean(
           one(".cup-button:not(.is-hidden):not([disabled])"),
         ),
-        giftPending: all(".gift-chip").some((node) => visible(node)),
+        giftPending: all(".gift-chip").some(
+          (node) => !node.classList.contains("is-hidden"),
+        ),
         rewardText: all(".cup-reward-row")
           .map((node) => (node.textContent ?? "").trim())
           .slice(0, 6),

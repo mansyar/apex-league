@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
 import {
   type ActionName,
   actionSource,
@@ -584,5 +585,18 @@ describe("generated action sources", () => {
     expect(actionSource("open-lineage")).toContain(".lineage-summary")
     expect(actionSource("open-spar")).toContain(".spar-button")
     expect(actionSource("click-scrim")).toContain("mouse.click")
+  })
+
+  test("the probe reads gift pending from the chip class, not layout", () => {
+    // The gift chip is folded inside the closed More panel on phones, so a
+    // layout-visibility probe would report a pending egg as absent.
+    const probe = readFileSync(
+      new URL("./ranch-probe.js", import.meta.url),
+      "utf8",
+    )
+    expect(probe).toContain('!node.classList.contains("is-hidden")')
+    expect(probe).not.toContain(
+      'all(".gift-chip").some((node) => visible(node))',
+    )
   })
 })
