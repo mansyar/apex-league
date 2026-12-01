@@ -69,7 +69,7 @@
 - **Touches:** `scripts/ui-regression/run.ts`, `scripts/ui-regression/report.ts`, `scripts/ui-regression/probe.js`, `scripts/ui-regression/spar.ts`, `scripts/ui-regression/spar.test.ts`, `scripts/ui-regression/spar-probe.js`, `conductor/tracks/20261130-responsive-ui-regression/verification/phase-3.md`, `conductor/tracks/20261130-responsive-ui-regression/verification/integrated.md`, `conductor/tracks/20261130-responsive-ui-regression/verification/*.png`
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/browser/cli.test.ts scripts/smoke/smoke.test.ts scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/spar.test.ts && bunx biome check scripts/browser/cli.ts scripts/browser/cli.test.ts scripts/smoke/smoke.ts scripts/smoke/smoke.test.ts scripts/ui-regression/run.ts scripts/ui-regression/run.test.ts scripts/ui-regression/report.ts scripts/ui-regression/report.test.ts scripts/ui-regression/probe.js scripts/ui-regression/ranch.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/ranch-probe.js scripts/ui-regression/spar.ts scripts/ui-regression/spar.test.ts scripts/ui-regression/spar-probe.js`; `bun run test:ui`
 - **Acceptance:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P3.T1: Add spar setup through arena entry** — covers: FR-8, FR-9, FR-10, AC-6
   - [ ] **P3.T1.1:** Add scenario tests for tactic/rule selection, Start, arena arrival, and return-to-ranch sequencing.
