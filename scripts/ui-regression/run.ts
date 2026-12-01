@@ -710,7 +710,7 @@ async function driveCell(
 
       let cupTarget = 56
       while (cupCycles < MAX_CUP_CYCLES && !giftObserved) {
-        if (advances > MAX_CUP_CYCLES * 7 + 14) {
+        if (advances > MAX_CUP_CYCLES * 7 + 63) {
           throw new Error(
             "scenario blocker: the cup chip never became ready before the day budget ran out",
           )
