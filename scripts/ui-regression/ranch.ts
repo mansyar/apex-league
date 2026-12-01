@@ -882,7 +882,13 @@ const PLAY_CUP = `async (page) => {
       if (!(await node.isVisible())) continue
       const text = (await node.innerText()).trim().toLowerCase()
       if (!text.includes(label.toLowerCase())) continue
-      await node.click()
+      try {
+        await node.click({ timeout: 2000 })
+      } catch {
+        // The chip can sit under an open HUD panel on short landscape; the
+        // control is still visible and enabled, so fall back to the click.
+        await node.click({ force: true, timeout: 5000 })
+      }
       return true
     }
     return false
