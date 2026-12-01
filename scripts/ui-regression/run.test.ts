@@ -1,13 +1,17 @@
 import { describe, expect, test } from "bun:test"
 import {
+  applyForcedFailure,
   type CareControl,
   careViolations,
+  FORCED_VIOLATION,
   layoutViolations,
+  parseForceFail,
   pickerViolations,
   type UiProbe,
   VIEWPORTS,
   type ViewportSpec,
 } from "./run"
+import { artifactName, buildReport, exitCode, type RunResult } from "./report"
 import { parseServerUrl } from "./server"
 
 const desktop: ViewportSpec = {
@@ -165,5 +169,83 @@ describe("care violations", () => {
     expect(found).toContain("no ready care action after drafting")
     expect(found).toContain("no hit-testable ready care action")
     expect(found).toContain("the care action did not spend an AP")
+  })
+})
+
+function uiRun(overrides: Partial<RunResult> = {}): RunResult {
+  const scenario = overrides.scenario ?? "starter-ranch"
+  const viewport = overrides.viewport ?? "desktop"
+  return {
+    scenario,
+    viewport,
+    pass: true,
+    violations: [],
+    screenshot: `C:/evidence/${artifactName(scenario, viewport)}.png`,
+    console: {
+      total: 0,
+      errors: 0,
+      warnings: 0,
+      appWarnings: 0,
+      noiseWarnings: 0,
+    },
+    requests: { total: 1, failed: 0 },
+    layout: { width: 1440, height: 900, overflow: false },
+    touch: false,
+    ...overrides,
+  }
+}
+
+describe("controlled failure fixture", () => {
+  test("parses only a complete scenario/viewport selector", () => {
+    expect(parseForceFail(undefined)).toBeNull()
+    expect(parseForceFail("")).toBeNull()
+    expect(parseForceFail("spar-arena")).toBeNull()
+    expect(parseForceFail("spar-arena/")).toBeNull()
+    expect(parseForceFail("/phone-portrait")).toBeNull()
+    expect(parseForceFail("spar-arena/phone-portrait/extra")).toBeNull()
+    expect(parseForceFail(" spar-arena / phone-portrait ")).toEqual({
+      scenario: "spar-arena",
+      viewport: "phone-portrait",
+    })
+  })
+
+  test("fails exactly the named cell and keeps its screenshot", () => {
+    const target = { scenario: "spar-arena", viewport: "phone-portrait" }
+    const forced = applyForcedFailure(
+      uiRun({ scenario: target.scenario, viewport: target.viewport }),
+      target,
+    )
+    expect(forced.pass).toBe(false)
+    expect(forced.violations).toEqual([FORCED_VIOLATION])
+    expect(
+      String(forced.screenshot).endsWith(
+        `${artifactName(target.scenario, target.viewport)}.png`,
+      ),
+    ).toBe(true)
+
+    const other = applyForcedFailure(uiRun(), target)
+    expect(other.pass).toBe(true)
+    expect(other.violations).toEqual([])
+    expect(applyForcedFailure(uiRun(), null).pass).toBe(true)
+  })
+
+  test("turns the report and exit code red with the forced violation text", () => {
+    const target = { scenario: "spar-arena", viewport: "phone-portrait" }
+    const report = buildReport([
+      applyForcedFailure(
+        uiRun({ scenario: target.scenario, viewport: target.viewport }),
+        target,
+      ),
+      uiRun({ scenario: "starter-ranch", viewport: "desktop" }),
+    ])
+    expect(report.status).toBe("fail")
+    expect(report.summary).toEqual({ total: 2, passed: 1, failed: 1 })
+    expect(exitCode(report)).toBe(1)
+    expect(report.failures[0]?.violations).toContain(FORCED_VIOLATION)
+    expect(
+      String(report.failures[0]?.screenshot).endsWith(
+        `${artifactName(target.scenario, target.viewport)}.png`,
+      ),
+    ).toBe(true)
   })
 })

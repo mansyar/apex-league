@@ -2,11 +2,11 @@
  * Local UI-regression run over the production client build.
  *
  * `bun run test:ui` builds the client, then this command serves `dist/` on an
- * ephemeral port and drives four scenarios (fresh ranch, mature ranch,
- * accordion and modal focus) in three viewports. Every cell gets its own
- * browser session, its own empty storage, its own probe log and its own
- * screenshot; the structured report is written under `.conductor/evidence/`
- * so no run can inherit a previous one's state.
+ * ephemeral port and drives five scenarios (fresh ranch, mature ranch,
+ * accordion, modal focus and the spar arena) in three viewports. Every cell
+ * gets its own browser session, its own empty storage, its own probe log and
+ * its own screenshot; the structured report is written under
+ * `.conductor/evidence/` so no run can inherit a previous one's state.
  *
  * Exit 0: every cell passed. Exit 1: any cell or the build setup failed.
  */
@@ -52,9 +52,21 @@ import {
   SCENARIO_ORDER,
 } from "./report"
 import { startBuildServer } from "./server"
+import {
+  armViolations,
+  arenaViolations,
+  exitViolations,
+  returnViolations,
+  setupViolations,
+  SPAR_ACTIONS,
+  type SparActionName,
+  sparActionSource,
+  type SparObservation,
+} from "./spar"
 
 const BOOT_TIMEOUT_MS = 60_000
 const DRAFT_TIMEOUT_MS = 30_000
+const BOUT_TIMEOUT_MS = 90_000
 const POLL_INTERVAL_MS = 250
 const MAX_CUP_CYCLES = 8
 
@@ -67,6 +79,7 @@ const EVIDENCE_DIR = resolve(
 )
 const PROBE_FILE = resolve(import.meta.dir, "probe.js")
 const RANCH_PROBE_FILE = resolve(import.meta.dir, "ranch-probe.js")
+const SPAR_PROBE_FILE = resolve(import.meta.dir, "spar-probe.js")
 const ACTION_FILE = resolve(EVIDENCE_DIR, "care-action.js")
 const ACTION_FILES: Record<ActionName, string> = {
   "dismiss-hints": resolve(EVIDENCE_DIR, "dismiss-hints.js"),
@@ -102,6 +115,13 @@ const ACTION_FILES: Record<ActionName, string> = {
   "open-spar": resolve(EVIDENCE_DIR, "open-spar.js"),
   "open-picker": resolve(EVIDENCE_DIR, "open-picker.js"),
   "click-scrim": resolve(EVIDENCE_DIR, "click-scrim.js"),
+}
+const SPAR_ACTION_FILES: Record<SparActionName, string> = {
+  "spar-arm": resolve(EVIDENCE_DIR, "spar-arm.js"),
+  "spar-rule": resolve(EVIDENCE_DIR, "spar-rule.js"),
+  "spar-start": resolve(EVIDENCE_DIR, "spar-start.js"),
+  "spar-speed": resolve(EVIDENCE_DIR, "spar-speed.js"),
+  "spar-exit": resolve(EVIDENCE_DIR, "spar-exit.js"),
 }
 const REPORT_FILE = resolve(EVIDENCE_DIR, "report.json")
 
@@ -434,6 +454,54 @@ function emptyResult(
   )
 }
 
+/** One cell named by `UI_FORCE_FAIL="<scenario>/<viewport>"`. */
+export interface ForceFailTarget {
+  readonly scenario: string
+  readonly viewport: string
+}
+
+/** The one violation a forced cell adds, so the evidence is unmistakable. */
+export const FORCED_VIOLATION = "forced failure for evidence"
+
+/**
+ * Parse the controlled-failure selector. Malformed values are ignored rather
+ * than guessed at: the harness only fails a cell it can name exactly.
+ */
+export function parseForceFail(
+  value: string | undefined,
+): ForceFailTarget | null {
+  if (!value) return null
+  const parts = value.split("/")
+  if (parts.length !== 2) return null
+  const scenario = (parts[0] ?? "").trim()
+  const viewport = (parts[1] ?? "").trim()
+  if (!scenario || !viewport) return null
+  return { scenario, viewport }
+}
+
+/**
+ * Add the forced violation to the matching cell only. The cell keeps the
+ * screenshot and counters its normal flow gathered; the report and exit code
+ * see one precise failure.
+ */
+export function applyForcedFailure(
+  result: RunResult,
+  target: ForceFailTarget | null,
+): RunResult {
+  if (!target) return result
+  if (
+    result.scenario !== target.scenario ||
+    result.viewport !== target.viewport
+  ) {
+    return result
+  }
+  return {
+    ...result,
+    pass: false,
+    violations: [...result.violations, FORCED_VIOLATION],
+  }
+}
+
 function panelObservation(
   state: RanchProbe,
   target: PanelKey,
@@ -492,8 +560,17 @@ async function driveCell(
       throw new Error(`could not read the ranch probe:\n${out}`)
     }
   }
-  const runAction = (name: ActionName): ActionOutcome => {
-    const out = call("run-code", `--filename=${ACTION_FILES[name]}`, "--json")
+  const sparProbe = (): SparObservation => {
+    const out = call("run-code", `--filename=${SPAR_PROBE_FILE}`, "--json")
+    const text = resultText(out)
+    try {
+      return JSON.parse(text) as SparObservation
+    } catch {
+      throw new Error(`could not read the spar probe:\n${out}`)
+    }
+  }
+  const actionOutcome = (file: string, name: string): ActionOutcome => {
+    const out = call("run-code", `--filename=${file}`, "--json")
     const text = resultText(out)
     try {
       return JSON.parse(text) as ActionOutcome
@@ -501,6 +578,10 @@ async function driveCell(
       throw new Error(`could not read the ${name} action:\n${out}`)
     }
   }
+  const runAction = (name: ActionName): ActionOutcome =>
+    actionOutcome(ACTION_FILES[name], name)
+  const runSparAction = (name: SparActionName): ActionOutcome =>
+    actionOutcome(SPAR_ACTION_FILES[name], name)
   const gather = (): Gathered => ({
     probe: probe(),
     ranch: ranchProbe(),
@@ -932,6 +1013,90 @@ async function driveCell(
       )
     }
 
+    if (scenario === "spar-arena") {
+      await clearCallouts("before Spar")
+      const opened = runAction("open-spar")
+      if (!opened.clicked) {
+        throw new Error(
+          "scenario blocker: the Spar chip could not open the setup modal",
+        )
+      }
+      await waitFor(
+        "the Spar setup modal to open",
+        DRAFT_TIMEOUT_MS,
+        async () => sparProbe().overlayOpen,
+      )
+      const setup = sparProbe()
+      const setupFound = setupViolations(setup)
+      scenarioFound.push(...setupFound)
+      // A broken setup cannot be armed or launched; the violations above are
+      // the evidence, and the remaining steps would only pile on noise.
+      if (setupFound.length === 0) {
+        const tactic = runSparAction("spar-arm")
+        if (!tactic.clicked) {
+          throw new Error(
+            `scenario blocker: ${
+              tactic.reason ?? "no other tactic could be armed"
+            }`,
+          )
+        }
+        const rule = runSparAction("spar-rule")
+        if (!rule.clicked) {
+          throw new Error(
+            `scenario blocker: ${
+              rule.reason ?? "no coach's note could be picked"
+            }`,
+          )
+        }
+        scenarioFound.push(
+          ...armViolations(
+            setup,
+            sparProbe(),
+            tactic.label ?? "",
+            rule.label ?? "",
+          ),
+        )
+        const started = runSparAction("spar-start")
+        if (!started.clicked) {
+          throw new Error(
+            "scenario blocker: the Start bout control did not start the bout",
+          )
+        }
+        await waitFor("the arena HUD", DRAFT_TIMEOUT_MS, async () => {
+          const state = sparProbe()
+          return state.arena && state.hudVisible
+        })
+        scenarioFound.push(...arenaViolations(sparProbe()))
+        // The exit only exists after the verdict; the real fast-forward pill
+        // shortens the paced playback without skipping an event.
+        runSparAction("spar-speed")
+        await waitFor(
+          "the bout to finish and offer the exit",
+          BOUT_TIMEOUT_MS,
+          async () => sparProbe().exitVisible,
+        )
+        scenarioFound.push(...exitViolations(sparProbe()))
+        const exited = runSparAction("spar-exit")
+        if (!exited.clicked) {
+          throw new Error(
+            `scenario blocker: ${
+              exited.reason ?? "the in-battle exit did not return to the ranch"
+            }`,
+          )
+        }
+        await waitFor(
+          "the ranch to return after the bout",
+          DRAFT_TIMEOUT_MS,
+          async () => {
+            const state = sparProbe()
+            return !state.arena && !state.overlayOpen
+          },
+        )
+        await clearCallouts("return to the ranch")
+        scenarioFound.push(...returnViolations(sparProbe()))
+      }
+    }
+
     last = gather()
     shoot()
     hints.push({
@@ -1006,6 +1171,9 @@ export async function main(): Promise<number> {
   for (const name of Object.keys(ACTION_FILES) as ActionName[]) {
     writeFileSync(ACTION_FILES[name], actionSource(name))
   }
+  for (const name of SPAR_ACTIONS) {
+    writeFileSync(SPAR_ACTION_FILES[name], sparActionSource(name))
+  }
 
   const server = await startBuildServer()
   const url = server.url.replace(/\/$/, "")
@@ -1031,6 +1199,10 @@ export async function main(): Promise<number> {
       const command = binary
       const onlyScenario = process.env.UI_SCENARIO
       const onlyViewport = process.env.UI_VIEWPORT
+      const forceFail = parseForceFail(process.env.UI_FORCE_FAIL)
+      if (forceFail) {
+        log(`forcing failure for ${forceFail.scenario}/${forceFail.viewport}`)
+      }
       const scenarios = onlyScenario
         ? SCENARIO_ORDER.filter((name) => name === onlyScenario)
         : SCENARIO_ORDER
@@ -1052,7 +1224,10 @@ export async function main(): Promise<number> {
           const { scenario, spec } = cell
           const cellStarted = Date.now()
           const session = `ui-${scenario}-${spec.name}-${Date.now().toString(36)}-${index}`
-          const result = await driveCell(command, url, spec, scenario, session)
+          const result = applyForcedFailure(
+            await driveCell(command, url, spec, scenario, session),
+            forceFail,
+          )
           ordered[index] = result
           log(
             `${scenario}/${spec.name}: ${result.pass ? "pass" : "fail"} ` +

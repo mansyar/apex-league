@@ -127,12 +127,13 @@ function ranch(overrides: Partial<RanchObservation> = {}): RanchObservation {
 }
 
 describe("deterministic scenario and opening order", () => {
-  test("runs four named scenarios in the reports", () => {
+  test("runs the five named scenarios in the reports", () => {
     expect(SCENARIO_ORDER).toEqual([
       "starter-ranch",
       "mature-ranch",
       "ranch-accordion",
       "modal-focus",
+      "spar-arena",
     ])
   })
 

@@ -43,12 +43,13 @@ export interface Report {
   readonly status: "pass" | "fail"
 }
 
-/** The four scenarios, in the order the report and the runner agree on. */
+/** The five scenarios, in the order the report and the runner agree on. */
 export const SCENARIO_ORDER: readonly string[] = [
   "starter-ranch",
   "mature-ranch",
   "ranch-accordion",
   "modal-focus",
+  "spar-arena",
 ]
 
 /** The browser matrix Phase 1 proves, in report order. */
