@@ -6,8 +6,14 @@
  * spawn function to test those rules without starting a real browser.
  */
 
-/** One CLI call may outlive a slow cold boot on a CI runner. */
-export const CLI_TIMEOUT_MS = 120_000
+/**
+ * One CLI call may outlive a slow cold boot on a CI runner, and a batched
+ * action (several real in-game days, or a whole cup) legitimately takes
+ * minutes on a two-core runner — `(no output)` in the CI log is this budget
+ * expiring, not a product failure. Locally the same work finishes inside
+ * 120 s.
+ */
+export const CLI_TIMEOUT_MS = 300_000
 const VERSION_TIMEOUT_MS = 30_000
 
 /** Raised for a missing binary or a failed CLI command. */

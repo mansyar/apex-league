@@ -1175,7 +1175,16 @@ const PLAY_CUP = `async (page) => {
     }
     const speed = page.locator(".cup-battle-chips:not(.is-hidden) .cup-speed")
     if (await speed.count() > 0 && await speed.isVisible()) {
-      for (let tap = 0; tap < 3; tap += 1) await speed.click()
+      // Cosmetic: the pill only shortens the bout. On a slow runner it can sit
+      // under a re-rendering HUD and never become "stable", so a bounded miss
+      // must not fail the cell — the bout still finishes inside BOUT_TIMEOUT_MS.
+      for (let tap = 0; tap < 3; tap += 1) {
+        try {
+          await speed.click({ timeout: 5000 })
+        } catch {
+          break
+        }
+      }
     }
     await page.waitForFunction(() => {
       const shown = (selector) => {
@@ -1278,7 +1287,11 @@ ${DISMISS_CALLOUT}
     "  if (await speed.count() === 0 || !(await speed.isVisible())) {",
     '    return { clicked: false, reason: "cup speed control is not visible" }',
     "  }",
-    "  await speed.click()",
+    "  try {",
+    "    await speed.click({ timeout: 5000 })",
+    "  } catch {",
+    '    return { clicked: false, reason: "cup speed control was not clickable" }',
+    "  }",
     "  return { clicked: true }",
     "}",
     "",

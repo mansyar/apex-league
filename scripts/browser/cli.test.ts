@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import {
+  CLI_TIMEOUT_MS,
   CliError,
   cli,
   type ProcResult,
@@ -100,5 +101,13 @@ describe("resultText", () => {
   test("unwraps a JSON string result and leaves plain text alone", () => {
     expect(resultText('{"result":"hello"}')).toBe("hello")
     expect(resultText("plain text")).toBe("plain text")
+  })
+})
+
+describe("the CLI budget", () => {
+  test("covers a batched action on a slow runner", () => {
+    // CI run 46703156298 lost five cells to `(no output)`: the 120 s budget
+    // expired on a two-core runner while the same actions finished locally.
+    expect(CLI_TIMEOUT_MS).toBeGreaterThanOrEqual(300_000)
   })
 })

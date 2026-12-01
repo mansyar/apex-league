@@ -228,3 +228,46 @@ exit=0
 
 Nothing here weakens an assertion: reaching Silver through real cups and hatching
 the real egg is still required.
+
+## First real CI run — two runner-scale gaps (and their fix)
+
+The track's own PR (#106) gave the `ui-regression` job its first live GitHub
+run: `46703156298`, head `1c6808ac`. `Verify` passed; the browser job finished
+**10/15** in ~42 min and exited 1.
+
+```text
+ui: starter-ranch/{desktop,phone-portrait,phone-landscape}: pass 51.4 / 62.7 / 62.7s
+ui: mature-ranch/desktop: fail 790.2s  playwright-cli run-code failed:
+      TimeoutError: locator.click: Timeout 30000ms exceeded. ...
+      locator resolved to <button ... class="cup-speed kit-surface">Normal speed</button>
+ui: mature-ranch/phone-portrait: fail 204.7s   playwright-cli run-code failed: (no output)
+ui: mature-ranch/phone-landscape: fail 203.9s  playwright-cli run-code failed: (no output)
+ui: ranch-accordion/desktop: pass 77.4s
+ui: ranch-accordion/phone-portrait: fail 155.4s, /phone-landscape: fail 155.4s
+ui: modal-focus, spar-arena: all six cells pass (74-176s)
+ui: RESULT fail 10/15
+```
+
+Two causes, both runner scale rather than product behaviour:
+
+1. **CLI budget.** `CLI_TIMEOUT_MS` was 120 s. A batched action (a week of real
+   in-game days, or a whole cup) finishes inside it locally but not on a
+   two-core runner; the spawn is killed and `resultText` reports `(no output)`.
+   Raised to 300 s in `scripts/browser/cli.ts`, with the reason in the comment
+   and a pinned test (`CLI_TIMEOUT_MS >= 300_000`).
+2. **The speed pill.** `PLAY_CUP` tapped `.cup-speed` with Playwright's default
+   30 s timeout and no error handling, so a pill that never becomes "stable"
+   under a re-rendering HUD aborted the whole cell. It is cosmetic — it only
+   shortens the bout — so the tap is now bounded at 5 s per try and a miss
+   breaks out instead of failing; the bout still has to finish inside
+   `BOUT_TIMEOUT_MS`, which moved 90 s → 180 s for the same runner-scale reason.
+   Nothing else changed: the CTA clicks keep their real hit test, and no
+   assertion was relaxed.
+
+Assertions added so neither can regress silently: `ranch.test.ts` pins
+`timeout: 5000` and the `not clickable` reason on the `cup-speed` source and the
+bounded tap in `play-full-cup`; `cli.test.ts` pins the CLI budget.
+
+Because the budget and the tap are the only changes, the harness still fails a
+cell that cannot reach Silver, cannot hatch, or leaves focus hidden — those
+paths are untouched.

@@ -68,7 +68,13 @@ import {
 
 const BOOT_TIMEOUT_MS = 60_000
 const DRAFT_TIMEOUT_MS = 30_000
-const BOUT_TIMEOUT_MS = 90_000
+/**
+ * A paced bout finishes in well under a minute on a dev box, but a two-core CI
+ * runner plays the same animation frames about three times slower; this only
+ * bounds how long a cell waits for the exit control, it does not relax any
+ * assertion.
+ */
+const BOUT_TIMEOUT_MS = 180_000
 const POLL_INTERVAL_MS = 250
 /**
  * Weekly league cups only pay on a win, and the fixture must reach Silver on a
