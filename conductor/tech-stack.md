@@ -930,6 +930,26 @@
   hand focus to the surviving open surface. Full gate/build plus the final
   47-snapshot/38-check browser matrix are green at 393x852, 852x393, and 1440x900.
 
+- `2026-12-01` - **Reusable responsive UI regression harness**
+  (`20261130-responsive-ui-regression`): `bun run test:ui` drives the production
+  bundle (`apps/client/dist`) in real Chromium across five scenarios x three
+  viewports (15 cells) - `starter-ranch`, `mature-ranch` (a real Silver league
+  played through the in-game controls), `ranch-accordion` (six opening orders),
+  `modal-focus`, `spar-arena` - each in a fresh browser context with empty
+  storage. Cells assert geometry, hit targets, panel exclusivity, focus entry/
+  trap/return, touch semantics, console cleanliness, failed requests, and
+  horizontal overflow; failures exit nonzero with `report.json` plus per-cell
+  and mid-flow PNGs. Narrow with `UI_SCENARIO`/`UI_VIEWPORT`; prove the failure
+  path with `UI_FORCE_FAIL=<scenario>/<viewport>`. `scripts/browser/cli.ts`
+  wraps the scoped `@playwright/cli@0.1.22`, `scripts/ui-regression/server.ts`
+  serves the build from a child process (a same-process server deadlocks
+  `Bun.spawnSync`), and CI runs it as its own `ui-regression` job with a
+  job-local conductor-only scope decision and failure-artifact upload, so the
+  long matrix never delays the fast `Verify` gate. Consecutive in-game days and
+  whole cups are batched per browser round trip; measured runtime is still
+  ~47.9 min per 15 cells (`mature-ranch` ~10-12 min per viewport), recorded as
+  an NFR-4 deviation rather than hidden by weaker assertions.
+
 ## Quality Gates
 - `bun check` clean, `biome check` clean, `bun test` green — required before
   any commit lands (see workflow.md).
