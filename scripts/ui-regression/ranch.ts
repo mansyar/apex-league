@@ -971,14 +971,31 @@ const ACCORDION_ORDERS = `async (page) => {
     overflow: ".overflow-toggle",
     dock: ".dock-head",
   }
+  const roots = {
+    creature: ".creature-plate",
+    overflow: ".hud-overflow",
+    dock: ".command-dock",
+  }
   const openToggle = async (key) => {
     const toggle = page.locator(toggles[key])
     if (await toggle.count() === 0 || !(await toggle.isVisible())) return false
     if (await toggle.getAttribute("aria-expanded") !== "true") {
       await toggle.click()
-      await page.waitForFunction((selector) =>
-        document.querySelector(selector)?.getAttribute("aria-expanded") === "true",
-        toggles[key], { timeout: 3000 })
+      // aria-expanded flips at the start of the CSS transition, so sampling the
+      // panel right away reads a half-slid rect on a slow runner. Wait (bounded)
+      // for the opened panel to be laid out inside the viewport; if it never is,
+      // fall through and let the step assertion name it precisely.
+      await page
+        .waitForFunction((args) => {
+          const toggle = document.querySelector(args.toggle)
+          if (toggle?.getAttribute("aria-expanded") !== "true") return false
+          const root = document.querySelector(args.root)
+          if (!root) return false
+          const rect = root.getBoundingClientRect()
+          return rect.left >= -1 && rect.top >= -1 && rect.right <= window.innerWidth + 1
+        }, { toggle: toggles[key], root: roots[key] }, { timeout: 4000 })
+        .then(() => true)
+        .catch(() => false)
     }
     return true
   }
@@ -1081,6 +1098,7 @@ const PLAY_CUP = `async (page) => {
       if (pass > 0) {
         await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done(null))))
       }
+      let retry = false
       const nodes = page.locator(selector)
       const count = await nodes.count()
       for (let index = 0; index < count; index += 1) {
@@ -1092,19 +1110,37 @@ const PLAY_CUP = `async (page) => {
           await node.click({ timeout: 2000 })
           return true
         } catch {
-          // No forced click: if the control is covered, say what covers it.
+          // No forced click: if the control is covered, say what covers it —
+          // unless the cover is the previous cup screen still dismissing, in
+          // which case wait for it to stop intercepting and try again.
           const box = await node.boundingBox()
           if (!box) continue
+          const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
           const hit = await page.evaluate((point) => {
             const node = document.elementFromPoint(point.x, point.y)
-            if (!node) return "nothing"
+            if (!node) return { name: "nothing", inCup: false }
             const name = String(node.getAttribute("class") ?? "").split(" ")[0]
-            return \`\${node.tagName.toLowerCase()}\${name ? "." + name : ""}\`
-          }, { x: box.x + box.width / 2, y: box.y + box.height / 2 })
-          occlusion = \`the \${label} control was occluded by \${hit}\`
+            return {
+              name: \`\${node.tagName.toLowerCase()}\${name ? "." + name : ""}\`,
+              inCup: Boolean(node.closest(".cup-overlay")),
+            }
+          }, point)
+          if (hit.inCup) {
+            await page
+              .waitForFunction((point) => {
+                const node = document.elementFromPoint(point.x, point.y)
+                return !(node && node.closest(".cup-overlay"))
+              }, point, { timeout: 5000 })
+              .then(() => true)
+              .catch(() => false)
+            retry = true
+            break
+          }
+          occlusion = \`the \${label} control was occluded by \${hit.name}\`
           return false
         }
       }
+      if (retry) continue
     }
     occlusion = \`the \${label} control lost its box before the click\`
     return false
@@ -1184,6 +1220,16 @@ const PLAY_CUP = `async (page) => {
     }
     const speed = page.locator(".cup-battle-chips:not(.is-hidden) .cup-speed")
     let speedMissed = false
+    // The pill can re-render between reads, so every read is bounded and a
+    // vanished pill reads as "no pill" rather than a 30 s locator timeout.
+    const pressed = async () => {
+      if (await speed.count() === 0) return null
+      try {
+        return await speed.first().getAttribute("aria-pressed", { timeout: 2000 })
+      } catch {
+        return null
+      }
+    }
     if (await speed.count() > 0 && await speed.isVisible()) {
       // The pill is a two-way toggle and publishes its state: aria-pressed
       // true means the run is already fast ("Normal speed" is the way back).
@@ -1191,15 +1237,15 @@ const PLAY_CUP = `async (page) => {
       // because a slow runner may never see it "stable". A miss is cosmetic -
       // the bout still has to finish inside the cup wait below.
       for (let tap = 0; tap < 4; tap += 1) {
-        if (await speed.getAttribute("aria-pressed") === "true") break
+        if (await pressed() === "true") break
         try {
-          await speed.click({ timeout: 5000 })
+          await speed.first().click({ timeout: 5000 })
         } catch {
           speedMissed = true
           break
         }
       }
-      if (await speed.getAttribute("aria-pressed") !== "true") speedMissed = true
+      if (await pressed() !== "true") speedMissed = true
     }
     await page.waitForFunction(() => {
       const shown = (selector) => {

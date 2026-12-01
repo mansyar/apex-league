@@ -2,21 +2,22 @@
 
 ## Verdict
 
-**PASS WITH FINDINGS** - Round 5 (owner-authorised third fix round). The round-3
-Medium is genuinely closed. `focus-swap` no longer moves focus with its own
-click: it dispatches a bubbled `MouseEvent` on `.dock-head`, so the precondition
-(`focusInsideBefore`) is set by the app's `apply(true)` focus move and the
-outcome can only be satisfied by `keepFocusVisible`; a fallback to
-`document.body` or a non-focusable survivor now fails, and `dockOpen` is
-consumed and defaulted `false`. The desktop tier round trip starts on
-`.creature-plate .rename-button` inside a plate the 393 px tier hides, and the
-cell refuses to judge the outcome unless the plate is both closed and not laid
-out. Verification: with `keepFocusVisible` or the `onViewportChange` rescue
-removed, focus lands on `document.body`/a rect-less element and
-`tierRoundTripViolations` fails, so FR-11 and AC-5 are covered rather than
-asserted. Three Lows remain, all fixed in `bd0107c6` (the fold guard now reads
-layout, the cup-open failure path keeps the console/request rules, and this
-round's stale evidence text is corrected).
+**PASS WITH FINDINGS** - Round 6. Round 5's technical conclusion stands (the
+round-3 Medium is genuinely closed: `focus-swap` dispatches a bubbled
+`MouseEvent` on `.dock-head` so the precondition is set by the app's focus move
+and only `keepFocusVisible` can satisfy the outcome; a body fallback or a
+non-focusable survivor fails; `dockOpen` is consumed; the desktop tier round
+trip starts on `.rename-button` inside a plate the 393 px tier hides and the
+cell refuses to judge unless the plate is closed and not laid out). Round 6
+reviewed the CI-scale repair after the first real run of the new job lost five
+cells to runner scale and found one Medium and two Lows, all fixed in
+`379d6614`: the `.cup-speed` tap is idempotent again (a two-way toggle now
+converges on `aria-pressed === "true"` instead of counting taps), the wait that
+governs that path is the named `CUP_RESULT_TIMEOUT_MS = 120_000` rather than a
+literal mis-cited as `BOUT_TIMEOUT_MS`, and a killed CLI reports
+`timed out after 300000 ms` instead of `(no output)`. Pins moved to the live
+`play-full-cup` source. Re-proof at `379d6614`: 15/15 cells (2168.1 s) and
+`4859 pass / 1 skip / 0 fail`.
 
 ## Summary
 

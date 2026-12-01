@@ -609,11 +609,15 @@ describe("generated action sources", () => {
       'getAttribute("aria-pressed") === "true"',
     )
     expect(actionSource("cup-speed")).toContain("never reached fast")
+    expect(actionSource("play-full-cup")).toContain("aria-pressed")
     expect(actionSource("play-full-cup")).toContain(
-      'getAttribute("aria-pressed") === "true"',
+      'await pressed() === "true"',
     )
     expect(actionSource("play-full-cup")).toContain("speedMissed")
     expect(actionSource("play-full-cup")).toContain("timeout: 120000")
+    expect(actionSource("play-full-cup")).toContain(
+      'node.closest(".cup-overlay")',
+    )
     expect(actionSource("play-full-cup")).toContain("timeout: 5000")
     expect(actionSource("cup-back")).toContain(".cup-screen-results")
     expect(actionSource("open-gift")).toContain(".gift-chip")
