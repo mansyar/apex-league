@@ -69,20 +69,23 @@
 - **Touches:** `scripts/ui-regression/run.ts`, `scripts/ui-regression/report.ts`, `scripts/ui-regression/probe.js`, `scripts/ui-regression/spar.ts`, `scripts/ui-regression/spar.test.ts`, `scripts/ui-regression/spar-probe.js`, `conductor/tracks/20261130-responsive-ui-regression/verification/phase-3.md`, `conductor/tracks/20261130-responsive-ui-regression/verification/integrated.md`, `conductor/tracks/20261130-responsive-ui-regression/verification/*.png`
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/browser/cli.test.ts scripts/smoke/smoke.test.ts scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/spar.test.ts && bunx biome check scripts/browser/cli.ts scripts/browser/cli.test.ts scripts/smoke/smoke.ts scripts/smoke/smoke.test.ts scripts/ui-regression/run.ts scripts/ui-regression/run.test.ts scripts/ui-regression/report.ts scripts/ui-regression/report.test.ts scripts/ui-regression/probe.js scripts/ui-regression/ranch.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/ranch-probe.js scripts/ui-regression/spar.ts scripts/ui-regression/spar.test.ts scripts/ui-regression/spar-probe.js`; `bun run test:ui`
 - **Acceptance:** `bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
+- **Result:** The spar-to-arena scenario passes at all three reference viewports and the full production matrix passes 15/15 with zero console errors/warnings, failed requests, or horizontal-scroll states; the `UI_FORCE_FAIL` fixture produces a real failing report, screenshot and exit code 1. NFR-4 measured at about 47.9 min of cell time and recorded as a deviation in `verification/phase-3.md`.
+- **Checkpoint:** `b435ca4d`
+- **Evidence:** `verification/phase-3.md`, `verification/phase-3-*.png`
 
-- [ ] **P3.T1: Add spar setup through arena entry** — covers: FR-8, FR-9, FR-10, AC-6
-  - [ ] **P3.T1.1:** Add scenario tests for tactic/rule selection, Start, arena arrival, and return-to-ranch sequencing.
-  - [ ] **P3.T1.2:** Drive the real Spar chip, setup footer, and Start action at all three viewports.
-  - [ ] **P3.T1.3:** Assert modal/footer/arena HUD geometry, no horizontal overflow, and clean console.
-- [ ] **P3.T2: Complete the full scenario/viewport matrix** — covers: AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, NFR-4
-  - [ ] **P3.T2.1:** Run starter, mature ranch, accordion, modal focus, and spar-to-arena scenarios at `1440x900`, `393x852`, and `852x393`.
-  - [ ] **P3.T2.2:** Record deterministic ordering, runtime, touch semantics, console/request results, and zero-failure totals.
-  - [ ] **P3.T2.3:** Commit representative evidence stills and integrated verification.
-- [ ] **P3.T3: Prove failure reporting** — covers: FR-13, AC-8
-  - [ ] **P3.T3.1:** Add a controlled failing test fixture or harness test that produces a scenario failure without editing application code.
-  - [ ] **P3.T3.2:** Verify nonzero exit, JSON failure details, and a screenshot named for the failing scenario/viewport.
-  - [ ] **P3.T3.3:** Re-run scoped tests, Biome, `bun run test:ui`, and record phase evidence.
+- [x] **P3.T1: Add spar setup through arena entry** — covers: FR-8, FR-9, FR-10, AC-6
+  - [x] **P3.T1.1:** Add scenario tests for tactic/rule selection, Start, arena arrival, and return-to-ranch sequencing.
+  - [x] **P3.T1.2:** Drive the real Spar chip, setup footer, and Start action at all three viewports.
+  - [x] **P3.T1.3:** Assert modal/footer/arena HUD geometry, no horizontal overflow, and clean console.
+- [x] **P3.T2: Complete the full scenario/viewport matrix** — covers: AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, NFR-4
+  - [x] **P3.T2.1:** Run starter, mature ranch, accordion, modal focus, and spar-to-arena scenarios at `1440x900`, `393x852`, and `852x393`.
+  - [x] **P3.T2.2:** Record deterministic ordering, runtime, touch semantics, console/request results, and zero-failure totals.
+  - [x] **P3.T2.3:** Commit representative evidence stills and integrated verification.
+- [x] **P3.T3: Prove failure reporting** — covers: FR-13, AC-8
+  - [x] **P3.T3.1:** Add a controlled failing test fixture or harness test that produces a scenario failure without editing application code.
+  - [x] **P3.T3.2:** Verify nonzero exit, JSON failure details, and a screenshot named for the failing scenario/viewport.
+  - [x] **P3.T3.3:** Re-run scoped tests, Biome, `bun run test:ui`, and record phase evidence.
 
 ## Phase 4: Separate CI job and workflow contracts
 
