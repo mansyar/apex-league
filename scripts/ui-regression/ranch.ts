@@ -1035,10 +1035,35 @@ const ACCORDION_ORDERS = `async (page) => {
 const PLAY_CUP = `async (page) => {
   let occlusion = null
   const clickLabel = async (selector, label) => {
-    try {
-      await page.waitForSelector(selector, { state: "visible", timeout: 5000 })
-    } catch {
-      // The screen may legitimately not be on this step.
+    // A cup screen renders before its CTA is laid out, so waiting for the
+    // selector alone races the animation; wait until a labelled node really has
+    // a box before touching it.
+    const ready = await page
+      .waitForFunction((args) => {
+        const nodes = Array.from(document.querySelectorAll(args.selector))
+        return nodes.some((node) => {
+          const box = node.getBoundingClientRect()
+          if (box.width <= 0 || box.height <= 0) return false
+          const style = getComputedStyle(node)
+          if (style.visibility === "hidden" || style.display === "none") return false
+          return (node.textContent ?? "").trim().toLowerCase().includes(args.label)
+        })
+      }, { selector, label: label.toLowerCase() }, { timeout: 10000 })
+      .then(() => true)
+      .catch(() => false)
+    if (!ready) {
+      const seen = await page.evaluate((target) => {
+        return Array.from(document.querySelectorAll(target))
+          .map((node) => {
+            const box = node.getBoundingClientRect()
+            const text = (node.textContent ?? "").trim().slice(0, 24)
+            return \`\${Math.round(box.width)}x\${Math.round(box.height)} "\${text}"\`
+          })
+          .slice(0, 4)
+          .join(" | ")
+      }, selector)
+      occlusion = \`the \${label} control never became visible (\${seen || "no node"})\`
+      return false
     }
     // A cup screen can re-render between the visibility check and the click,
     // which leaves the handle stale (no box) although nothing covers it.
@@ -1072,7 +1097,7 @@ const PLAY_CUP = `async (page) => {
         }
       }
     }
-    occlusion = \`the \${label} control has no box\`
+    occlusion = \`the \${label} control lost its box before the click\`
     return false
   }
   const failed = (state, message) => ({

@@ -636,12 +636,15 @@ test("the cup click reports what occludes the control", () => {
   expect(source).not.toContain("force: true")
 })
 
-test("the cup click retries a re-rendered control before failing", () => {
+test("the cup click waits for a laid-out control and retries a re-rendered one", () => {
   const source = actionSource("play-full-cup")
-  // A cup screen can replace its CTA between the check and the click, leaving a
-  // stale handle with no box even though the control is on screen.
+  // The bracket screen renders before its CTA is laid out, so the label must be
+  // waited for by box, not merely by selector presence.
+  expect(source).toContain("never became visible")
+  expect(source).toContain("getBoundingClientRect")
+  // A stale handle after a re-render is retried rather than reported as a bug.
   expect(source).toContain("requestAnimationFrame")
-  expect(source).toContain("has no box")
+  expect(source).toContain("lost its box before the click")
   expect(source).toContain("for (let pass = 0; pass < 3; pass += 1)")
   expect(source).not.toContain("force: true")
   expect(source).not.toContain("waitForTimeout")
