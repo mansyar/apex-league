@@ -64,7 +64,28 @@ now fails these cells instead of passing silently.
 
 ## Full matrix
 
-Pending.
+First full pass at `330daa3a`: **14/15**. Every cell passed except
+`mature-ranch/desktop`, which stopped at 385 s with
+
+```
+scenario blocker: the step into the arena control has no box
+```
+
+That is a harness readiness gap rather than a product regression: the bracket
+screen paints before its CTA is laid out, and the click helper judged the CTA
+by selector presence, so it reported a missing control within milliseconds of
+the screen appearing. The other two mature cells (which take the same path at a
+different viewport) passed in the same run.
+
+Two harness fixes follow, both keeping the failure honest:
+
+| Fix | Detail |
+| --- | --- |
+| Wait for a laid-out CTA (`6e010316`, refined after) | `clickLabel` now waits up to 10 s for a node whose label matches **and** whose box is non-empty, instead of racing the animation; if it never appears the failure names the nodes it saw (`WxH "text"`) |
+| Retry a re-rendered handle | After that wait, the locator is re-queried across three animation frames before reporting `lost its box before the click` |
+| Precise failure context | The evidence gather no longer appends ranch-soundness rules while a cup owns the screen, where the ranch HUD is hidden by design |
+
+Re-run in progress; the table below is filled from the pass at that head.
 
 ## Acceptance gate
 
