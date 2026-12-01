@@ -205,4 +205,3 @@ Committed representative stills: `phase-2-mature-desktop.png`, `phase-2-mature-p
 NFR-4 asks for the full suite in about ten minutes on the Actions runner. The measured local run is about 41 minutes, dominated by the mature scenario (648–756 s per viewport) because AC-3 requires a real, unseeded run to the day-56+ Silver league and roughly ten seconds of genuine UI gesture time per in-game day. The batching changes above removed CLI round trips but no real step, so the target is not reachable while AC-3's real-flow requirement stands. This is recorded as an explicit deviation for Phase 3 to re-measure and for review; the flow was not shortened and the requirement was not weakened.
 
 Acceptance gate: `bun run verify && bun run build` on `55464842` — recorded in `phase-2-acceptance-verify.log`.
-
