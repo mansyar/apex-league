@@ -380,6 +380,7 @@ export type ActionName =
   | "open-picker"
   | "click-scrim"
   | "focus-swap"
+  | "focus-hidden-control"
 
 const CLOSE_OTHERS = (target: PanelKey): string =>
   [
@@ -508,7 +509,13 @@ const FOCUS_SWAP = [
   "  if (await dock.count() === 0 || !(await dock.isVisible())) {",
   '    return { clicked: false, focusInsideBefore: before.inside, reason: "the Actions head is not visible" }',
   "  }",
-  "  await dock.click()",
+  "  // A real click would focus the dock head itself and hide the stand-in",
+  "  // evidence; dispatch the same bubbled event without moving focus.",
+  "  await page.evaluate(() => {",
+  '    const head = document.querySelector(".dock-head")',
+  "    if (!head) return",
+  '    head.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }))',
+  "  })",
   "  await page.waitForFunction(",
   '    () => document.querySelector(".overflow-toggle")?.getAttribute("aria-expanded") !== "true",',
   "    null,",
@@ -521,10 +528,19 @@ const FOCUS_SWAP = [
   '      overflowOpen: document.querySelector(".overflow-toggle")?.getAttribute("aria-expanded") === "true",',
   '      dockOpen: document.querySelector(".dock-head")?.getAttribute("aria-expanded") === "true",',
   "      focusHidden: !active || active.getClientRects().length === 0,",
+  "      focusOnBody: !active || active === document.body,",
   "      survivorVisible: Boolean(",
   "        active &&",
+  "          active !== document.body &&",
   "          active.getClientRects().length > 0 &&",
+  '          getComputedStyle(active).visibility !== "hidden" &&',
   "          !(panel && panel.contains(active)),",
+  "      ),",
+  "      survivorFocusable: Boolean(",
+  "        active &&",
+  "          active !== document.body &&",
+  '          typeof active.matches === "function" &&',
+  '          active.matches("a[href], button, input, select, textarea, [tabindex]"),',
   "      ),",
   "    }",
   "  })",
@@ -533,6 +549,56 @@ const FOCUS_SWAP = [
   "    focusInsideBefore: before.inside,",
   "    focusLabel: before.label,",
   "    ...after,",
+  "  }",
+  "}",
+  "",
+].join("\n")
+
+/**
+ * Open the creature plate and the Actions dock without the harness's
+ * close-others step, then focus the plate's rename button - a control the phone
+ * tier hides once it folds the plate. A later resize must rescue focus from it.
+ */
+const FOCUS_HIDDEN_CONTROL = [
+  "async (page) => {",
+  "  // Bubbled events open both desktop surfaces without moving focus.",
+  "  await page.evaluate(async () => {",
+  "    const click = (selector) => {",
+  "      const node = document.querySelector(selector)",
+  "      if (!node) return false",
+  '      if (node.getAttribute("aria-expanded") !== "true") {',
+  '        node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }))',
+  "      }",
+  "      return true",
+  "    }",
+  '    click(".creature-plate .collapse-toggle")',
+  '    click(".dock-head")',
+  "  })",
+  "  await page.waitForFunction(",
+  "    () =>",
+  '      document.querySelector(".creature-plate .collapse-toggle")?.getAttribute("aria-expanded") === "true" &&',
+  '      document.querySelector(".dock-head")?.getAttribute("aria-expanded") === "true",',
+  "    null,",
+  "    { timeout: 5000 },",
+  "  )",
+  "  const result = await page.evaluate(() => {",
+  '    const button = document.querySelector(".creature-plate .rename-button")',
+  '    if (!button) return { focused: false, visible: false, label: "" }',
+  "    button.focus()",
+  "    const active = document.activeElement",
+  "    const box = button.getBoundingClientRect()",
+  "    return {",
+  "      focused: active === button,",
+  "      visible: box.width > 0 && box.height > 0,",
+  '      label: (button.getAttribute("aria-label") ?? button.textContent ?? "")',
+  "        .trim()",
+  "        .slice(0, 40),",
+  "    }",
+  "  })",
+  "  return {",
+  "    focused: result.focused,",
+  "    visible: result.visible,",
+  "    label: result.label,",
   "  }",
   "}",
   "",
@@ -1164,6 +1230,7 @@ ${DISMISS_CALLOUT}
   "panel-close-overflow": panelCloseSource("overflow"),
   "panel-close-dock": panelCloseSource("dock"),
   "focus-swap": FOCUS_SWAP,
+  "focus-hidden-control": FOCUS_HIDDEN_CONTROL,
   "enter-cup": clickLabelSource(".cup-button", "Enter Cup"),
   "cup-bracket-go": clickLabelSource(
     ".cup-screen-bracket:not(.is-hidden) .cup-cta-go",

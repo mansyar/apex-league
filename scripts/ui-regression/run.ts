@@ -107,6 +107,7 @@ const ACTION_FILES: Record<ActionName, string> = {
   "panel-close-overflow": resolve(EVIDENCE_DIR, "panel-close-overflow.js"),
   "panel-close-dock": resolve(EVIDENCE_DIR, "panel-close-dock.js"),
   "focus-swap": resolve(EVIDENCE_DIR, "focus-swap.js"),
+  "focus-hidden-control": resolve(EVIDENCE_DIR, "focus-hidden-control.js"),
   "enter-cup": resolve(EVIDENCE_DIR, "enter-cup.js"),
   "cup-bracket-go": resolve(EVIDENCE_DIR, "cup-bracket-go.js"),
   "cup-coach-go": resolve(EVIDENCE_DIR, "cup-coach-go.js"),
@@ -186,6 +187,9 @@ export interface RanchProbe {
   readonly pickerVisible: boolean
   readonly focusHidden: boolean
   readonly focusLabel: string
+  readonly focusOnBody: boolean
+  readonly focusVisible: boolean
+  readonly focusFocusable: boolean
   readonly modal: {
     readonly open: boolean
     readonly label: string | null
@@ -233,9 +237,14 @@ export interface ActionOutcome {
   readonly dismissed?: boolean
   readonly focusInsideBefore?: boolean
   readonly focusHidden?: boolean
+  readonly focusOnBody?: boolean
   readonly survivorVisible?: boolean
+  readonly survivorFocusable?: boolean
   readonly overflowOpen?: boolean
+  readonly dockOpen?: boolean
   readonly focusLabel?: string
+  readonly focused?: boolean
+  readonly visible?: boolean
 }
 
 export interface ViewportSpec {
@@ -398,6 +407,9 @@ function emptyRanchProbe(): RanchProbe {
     pickerVisible: false,
     focusHidden: false,
     focusLabel: "",
+    focusOnBody: false,
+    focusVisible: false,
+    focusFocusable: false,
     modal: {
       open: false,
       label: null,
@@ -520,21 +532,33 @@ export function resolveSelection(
 export function focusSwapViolations(state: {
   readonly focusInsideBefore: boolean
   readonly overflowOpen: boolean
+  readonly dockOpen: boolean
   readonly focusHidden: boolean
+  readonly focusOnBody: boolean
   readonly survivorVisible: boolean
+  readonly survivorFocusable: boolean
 }): string[] {
   const found: string[] = []
   if (!state.focusInsideBefore) {
     found.push("focus was not inside More before Actions opened")
   }
   if (state.overflowOpen) found.push("More stayed open when Actions opened")
+  if (!state.dockOpen) {
+    found.push("Actions did not open when it replaced More")
+  }
   if (state.focusHidden) {
     found.push(
       "focus remained on a CSS-hidden control after Actions replaced More",
     )
   }
+  if (state.focusOnBody) {
+    found.push("focus fell back to the document body after the swap")
+  }
   if (!state.survivorVisible) {
     found.push("focus did not survive on a visible control after the swap")
+  }
+  if (!state.survivorFocusable) {
+    found.push("focus survived on a non-focusable element after the swap")
   }
   return found
 }
@@ -544,6 +568,9 @@ export function tierRoundTripViolations(state: {
   readonly width: number
   readonly expectedWidth: number
   readonly focusHidden: boolean
+  readonly focusOnBody: boolean
+  readonly survivorVisible: boolean
+  readonly survivorFocusable: boolean
 }): string[] {
   const found: string[] = []
   if (state.width !== state.expectedWidth) {
@@ -553,6 +580,14 @@ export function tierRoundTripViolations(state: {
   }
   if (state.focusHidden) {
     found.push("focus stayed on a CSS-hidden control after the tier round trip")
+  }
+  if (state.focusOnBody) {
+    found.push("focus fell back to the document body after the tier round trip")
+  }
+  if (!state.survivorVisible || !state.survivorFocusable) {
+    found.push(
+      "focus did not move to a visible focusable control after the tier round trip",
+    )
   }
   return found
 }
@@ -566,8 +601,11 @@ export function swapViolations(outcome: ActionOutcome): string[] {
   return focusSwapViolations({
     focusInsideBefore: outcome.focusInsideBefore ?? false,
     overflowOpen: outcome.overflowOpen ?? true,
+    dockOpen: outcome.dockOpen ?? false,
     focusHidden: outcome.focusHidden ?? true,
+    focusOnBody: outcome.focusOnBody ?? true,
     survivorVisible: outcome.survivorVisible ?? false,
+    survivorFocusable: outcome.survivorFocusable ?? false,
   })
 }
 
@@ -1062,14 +1100,37 @@ async function driveCell(
             ...panelCloseViolations(panelObservation(ranchProbe(), key), false),
           )
         }
-        // The only live tier change in the matrix: shrink to the phone tier,
-        // run the same focus swap, then grow back, so onViewportChange,
-        // setTier and keepFocusVisible all run under the console gate.
+        // The only live tier change in the matrix: open the plate and the dock,
+        // focus a control the phone tier hides (the plate's rename button),
+        // shrink, then grow back, so setTier and keepFocusVisible have to rescue
+        // focus for real.
+        const hiddenFocus = runAction("focus-hidden-control")
+        if (!hiddenFocus.focused || !hiddenFocus.visible) {
+          scenarioFound.push(
+            "the rename control could not take focus before the tier round trip",
+          )
+        }
         call("resize", "393", "852", "--json")
         await waitFor(
           "the phone tier to apply",
           DRAFT_TIMEOUT_MS,
           async () => ranchProbe().viewport.width === 393,
+        )
+        const shrunk = ranchProbe()
+        if (shrunk.panels.creature.open) {
+          scenarioFound.push(
+            "the phone tier kept the focused creature plate open, so the hidden-focus case was not exercised",
+          )
+        }
+        scenarioFound.push(
+          ...tierRoundTripViolations({
+            width: shrunk.viewport.width,
+            expectedWidth: 393,
+            focusHidden: shrunk.focusHidden,
+            focusOnBody: shrunk.focusOnBody,
+            survivorVisible: shrunk.focusVisible,
+            survivorFocusable: shrunk.focusFocusable,
+          }),
         )
         scenarioFound.push(...swapViolations(runAction("focus-swap")))
         call("resize", String(spec.width), String(spec.height), "--json")
@@ -1084,6 +1145,9 @@ async function driveCell(
             width: restored.viewport.width,
             expectedWidth: spec.width,
             focusHidden: restored.focusHidden,
+            focusOnBody: restored.focusOnBody,
+            survivorVisible: restored.focusVisible,
+            survivorFocusable: restored.focusFocusable,
           }),
         )
       } else {

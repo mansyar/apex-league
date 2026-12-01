@@ -555,6 +555,8 @@ describe("generated action sources", () => {
       "open-spar",
       "open-picker",
       "click-scrim",
+      "focus-swap",
+      "focus-hidden-control",
     ]
     for (const name of names) {
       const source = actionSource(name)
@@ -634,15 +636,27 @@ test("the cup click reports what occludes the control", () => {
   expect(source).not.toContain("force: true")
 })
 
-test("the focus swap clicks only the dock head and returns its precondition", () => {
+test("the focus swap does not move focus with its own click", () => {
   const source = actionSource("focus-swap")
   expect(source).toContain(".overflow-toggle")
   expect(source).toContain(".dock-head")
   expect(source).toContain("focusInsideBefore")
   expect(source).toContain("survivorVisible")
+  expect(source).toContain("survivorFocusable")
+  expect(source).toContain("MouseEvent")
+  // A real click focuses the dock head and would decide the swap itself.
+  expect(source).not.toContain("dock.click()")
   // Closing More the way panel-open-dock does would decide the swap itself.
   expect(source).not.toContain("Object.keys(panels)")
   expect(source).not.toContain("force: true")
+})
+
+test("the hidden-control action focuses the plate's rename button", () => {
+  const source = actionSource("focus-hidden-control")
+  expect(source).toContain(".creature-plate .rename-button")
+  expect(source).toContain("button.focus()")
+  expect(source).toContain("focused")
+  expect(source).not.toContain("dock.click()")
 })
 
 test("fails a hatch that did not grow a non-zero stable", () => {

@@ -155,6 +155,19 @@ async (page) => {
         active && active !== document.body && active.getClientRects().length === 0,
       ),
       focusLabel: labelOf(active),
+      focusOnBody: !active || active === document.body,
+      focusVisible: Boolean(
+        active &&
+          active !== document.body &&
+          active.getClientRects().length > 0 &&
+          getComputedStyle(active).visibility !== "hidden",
+      ),
+      focusFocusable: Boolean(
+        active &&
+          active !== document.body &&
+          typeof active.matches === "function" &&
+          active.matches("a[href], button, input, select, textarea, [tabindex]"),
+      ),
       modal,
       ranch: {
         starterOverlay: all(".starter-overlay").some(

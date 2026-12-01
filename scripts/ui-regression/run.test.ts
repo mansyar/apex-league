@@ -303,11 +303,14 @@ describe("focusSwapViolations", () => {
   const clean = {
     focusInsideBefore: true,
     overflowOpen: false,
+    dockOpen: true,
     focusHidden: false,
+    focusOnBody: false,
     survivorVisible: true,
+    survivorFocusable: true,
   } as const
 
-  test("accepts a swap that closes More and moves focus out", () => {
+  test("accepts a swap that closes More, opens Actions and moves focus out", () => {
     expect(focusSwapViolations(clean)).toEqual([])
   })
 
@@ -327,6 +330,27 @@ describe("focusSwapViolations", () => {
     )
   })
 
+  test("fails when Actions never opened in More's place", () => {
+    expect(focusSwapViolations({ ...clean, dockOpen: false })).toEqual([
+      "Actions did not open when it replaced More",
+    ])
+  })
+
+  test("fails a swap that drops focus on the document body", () => {
+    const found = focusSwapViolations({
+      ...clean,
+      focusOnBody: true,
+      survivorVisible: false,
+      survivorFocusable: false,
+    })
+    expect(found).toContain(
+      "focus fell back to the document body after the swap",
+    )
+    expect(found).toContain(
+      "focus survived on a non-focusable element after the swap",
+    )
+  })
+
   test("fails when focus was never inside More to begin with", () => {
     expect(focusSwapViolations({ ...clean, focusInsideBefore: false })).toEqual(
       ["focus was not inside More before Actions opened"],
@@ -335,14 +359,17 @@ describe("focusSwapViolations", () => {
 })
 
 describe("tierRoundTripViolations", () => {
+  const clean = {
+    width: 1440,
+    expectedWidth: 1440,
+    focusHidden: false,
+    focusOnBody: false,
+    survivorVisible: true,
+    survivorFocusable: true,
+  } as const
+
   test("accepts a round trip that lands back on the requested width", () => {
-    expect(
-      tierRoundTripViolations({
-        width: 1440,
-        expectedWidth: 1440,
-        focusHidden: false,
-      }),
-    ).toEqual([])
+    expect(tierRoundTripViolations(clean)).toEqual([])
   })
 
   test("fails a stale viewport and stranded focus", () => {
@@ -350,6 +377,9 @@ describe("tierRoundTripViolations", () => {
       width: 393,
       expectedWidth: 1440,
       focusHidden: true,
+      focusOnBody: false,
+      survivorVisible: false,
+      survivorFocusable: false,
     })
     expect(found).toContain(
       "the viewport stayed at 393px instead of 1440px after the tier round trip",
@@ -357,6 +387,23 @@ describe("tierRoundTripViolations", () => {
     expect(found).toContain(
       "focus stayed on a CSS-hidden control after the tier round trip",
     )
+    expect(found).toContain(
+      "focus did not move to a visible focusable control after the tier round trip",
+    )
+  })
+
+  test("fails a resize that drops focus on the document body", () => {
+    expect(
+      tierRoundTripViolations({
+        ...clean,
+        focusOnBody: true,
+        survivorVisible: false,
+        survivorFocusable: false,
+      }),
+    ).toEqual([
+      "focus fell back to the document body after the tier round trip",
+      "focus did not move to a visible focusable control after the tier round trip",
+    ])
   })
 })
 
@@ -371,8 +418,11 @@ describe("swapViolations", () => {
     expect(swapViolations({ clicked: true })).toEqual([
       "focus was not inside More before Actions opened",
       "More stayed open when Actions opened",
+      "Actions did not open when it replaced More",
       "focus remained on a CSS-hidden control after Actions replaced More",
+      "focus fell back to the document body after the swap",
       "focus did not survive on a visible control after the swap",
+      "focus survived on a non-focusable element after the swap",
     ])
   })
 
@@ -382,8 +432,11 @@ describe("swapViolations", () => {
         clicked: true,
         focusInsideBefore: true,
         overflowOpen: false,
+        dockOpen: true,
         focusHidden: false,
+        focusOnBody: false,
         survivorVisible: true,
+        survivorFocusable: true,
       }),
     ).toEqual([])
   })
