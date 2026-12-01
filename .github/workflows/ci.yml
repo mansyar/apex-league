@@ -3,7 +3,7 @@
 # voxel determinism gate (generated GLBs must be byte-identical).
 #
 # This workflow must trigger on every pull request targeting main, with no
-# `paths-ignore` filter. The job below is a required check, and a workflow-level
+# `paths-ignore` filter. The jobs below are required checks, and a workflow-level
 # path filter makes GitHub create no run at all for a filtered commit — so the
 # required check is never created, and a conductor-only PR waits at
 # "Expected — waiting" until it merges with an admin bypass this project
@@ -108,3 +108,102 @@ jobs:
         # gated on its own bounds. Exits non-zero naming the metric, the
         # observed value and the bound (FR-14, AC-14, AC-24).
         run: bun run telemetry
+
+  # The responsive harness is a separate check, not a step of `verify`. The
+  # matrix takes tens of minutes — the mature-ranch cells play a real Silver
+  # league through the in-game controls — so folding it into Verify would delay
+  # the fast type/test gate every code PR waits on. It is also not
+  # `needs: verify`: the browser result is independent evidence, and a failing
+  # type check must not delete it from the run.
+  #
+  # Like Verify, this job always runs its checkout and scope step so the
+  # required check always reaches a conclusion, and the heavy steps are skipped
+  # only for a conductor-only diff. The decision is job-local: `steps.scope` is
+  # empty in another job's context, and an empty context would run everything.
+  ui-regression:
+    name: UI regression (browser matrix)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          # The scope step diffs against the base commit, which only exists
+          # locally with full history.
+          fetch-depth: 0
+
+      # Same drain-the-pipe decision as Verify: only a clean exit status of 1
+      # ("every path is under conductor/") may skip. `grep -q` exits on the
+      # first match and lets `printf` die of SIGPIPE, which under `pipefail`
+      # reads as "no match" — a code PR silently skipping the matrix.
+      - id: scope
+        name: Decide whether the browser matrix applies
+        run: |
+          set -euo pipefail
+          base="${{ github.event.pull_request.base.sha }}"
+          if [ -z "$base" ]; then
+            # Not a pull request (workflow_dispatch), so there is no diff to
+            # trust. Run everything.
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! files="$(git diff --name-only "$base"...HEAD)"; then
+            # A failed diff must never be read as "nothing to verify".
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          status=0
+          printf '%s\n' "$files" | grep -v '^conductor/' > /dev/null || status=$?
+          if [ "$status" -eq 1 ]; then
+            echo "code=false" >> "$GITHUB_OUTPUT"
+            echo "Conductor-only change — the browser matrix does not apply." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Bun
+        if: steps.scope.outputs.code == 'true'
+        uses: oven-sh/setup-bun@v2
+        with:
+          # Same pin as Verify, for the same reason: `bun run test:ui` runs
+          # `bun run --filter @apex/client build`, and `bun check` is the type
+          # checker. Never move this below the harness step.
+          bun-version: 1.4.4
+
+      - name: Restore Bun package cache
+        if: steps.scope.outputs.code == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install dependencies
+        if: steps.scope.outputs.code == 'true'
+        run: bun install --frozen-lockfile
+
+      # `playwright-cli` is the command; the package is `@playwright/cli`. The
+      # unscoped name on npm is an unrelated 2020 prototype (0.0.0 - 0.262.0),
+      # so installing it at 0.1.22 fails and the browser never installs — the
+      # harness then dies on its first page load with no cell evidence.
+      - name: Install the Chromium browser
+        if: steps.scope.outputs.code == 'true'
+        run: |
+          bun install --global @playwright/cli@0.1.22
+          playwright-cli install-browser chromium --with-deps
+
+      - name: Run the responsive harness
+        if: steps.scope.outputs.code == 'true'
+        run: bun run test:ui
+
+      # AC-9/FR-13: the report and the per-cell screenshots are what make a
+      # failing cell actionable, so they survive the failed job. The scope gate
+      # is repeated because a skipped job has no artifacts to upload.
+      - name: Upload failure reports and screenshots
+        if: failure() && steps.scope.outputs.code == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-regression-failure
+          path: .conductor/evidence/20261130-responsive-ui-regression
+          if-no-files-found: ignore
+          retention-days: 7
