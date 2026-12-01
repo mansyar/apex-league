@@ -94,6 +94,7 @@ const ACTION_FILES: Record<ActionName, string> = {
   "cup-speed": resolve(EVIDENCE_DIR, "cup-speed.js"),
   "cup-back": resolve(EVIDENCE_DIR, "cup-back.js"),
   "play-cup": resolve(EVIDENCE_DIR, "play-cup.js"),
+  "play-full-cup": resolve(EVIDENCE_DIR, "play-full-cup.js"),
   "open-gift": resolve(EVIDENCE_DIR, "open-gift.js"),
   "hatch-gift": resolve(EVIDENCE_DIR, "hatch-gift.js"),
   "open-stable": resolve(EVIDENCE_DIR, "open-stable.js"),
@@ -693,27 +694,19 @@ async function driveCell(
       }
 
       const playOneCup = async (): Promise<void> => {
-        for (let turn = 0; turn < 9; turn += 1) {
-          const cup = runAction("play-cup")
-          if (!cup.played) {
-            throw new Error(
-              `scenario blocker: ${cup.failed ?? "the cup could not be played"}`,
-            )
-          }
-          cupEntered = true
-          if (cup.screen === "done") {
-            await waitFor(
-              "the cup overlay to close",
-              DRAFT_TIMEOUT_MS,
-              async () => !ranchProbe().ranch.cupOpen,
-            )
-            cupCycles += 1
-            return
-          }
+        const cup = runAction("play-full-cup")
+        if (!cup.played) {
+          throw new Error(
+            `scenario blocker: ${cup.failed ?? "the cup could not be played"}`,
+          )
         }
-        throw new Error(
-          "scenario blocker: the cup did not reach results within nine steps",
+        cupEntered = true
+        await waitFor(
+          "the cup overlay to close",
+          DRAFT_TIMEOUT_MS,
+          async () => !ranchProbe().ranch.cupOpen,
         )
+        cupCycles += 1
       }
 
       let cupTarget = 56

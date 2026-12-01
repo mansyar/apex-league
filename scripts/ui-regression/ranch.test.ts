@@ -534,6 +534,7 @@ describe("generated action sources", () => {
       "advance-days-6",
       "advance-days-7",
       "play-cup",
+      "play-full-cup",
       "accordion-orders",
       "panel-open-creature",
       "panel-open-overflow",
@@ -590,6 +591,10 @@ describe("generated action sources", () => {
     )
     expect(actionSource("play-cup")).toContain("back to the ranch")
     expect(actionSource("play-cup")).toContain(".cup-screen-results")
+    expect(actionSource("play-full-cup")).toContain("step < 16")
+    expect(actionSource("play-full-cup")).toContain(
+      "const runStep = async () =>",
+    )
     expect(actionSource("cup-bracket-go")).toContain(".cup-screen-bracket")
     expect(actionSource("cup-coach-go")).toContain(".cup-screen-coach")
     expect(actionSource("cup-speed")).toContain(".cup-speed")

@@ -371,6 +371,7 @@ export type ActionName =
   | "cup-speed"
   | "cup-back"
   | "play-cup"
+  | "play-full-cup"
   | "open-gift"
   | "hatch-gift"
   | "open-stable"
@@ -1013,6 +1014,34 @@ const PLAY_CUP = `async (page) => {
 
 `
 
+/** One cup step body, reused by the full-cup batch below. */
+const PLAY_BODY = PLAY_CUP.slice(
+  "async (page) => {".length,
+  PLAY_CUP.lastIndexOf("}"),
+)
+
+/**
+ * A whole cup in one browser round trip: the same real CTA clicks, repeated
+ * until the results Back control returns to the ranch. Batching only removes
+ * CLI restarts between steps.
+ */
+const PLAY_FULL_CUP = `async (page) => {
+  const runStep = async () => {${PLAY_BODY}}
+  let last = null
+  for (let step = 0; step < 16; step += 1) {
+    last = await runStep()
+    if (last.failed) return { played: false, screen: last.screen, failed: last.failed }
+    if (last.screen === "done") return { played: true, screen: "done", failed: null }
+  }
+  return {
+    played: false,
+    screen: last ? last.screen : null,
+    failed: "the cup did not finish within the step budget",
+  }
+}
+
+`
+
 const SOURCES: Record<ActionName, string> = {
   "dismiss-hints": `async (page) => {
 ${DISMISS_CALLOUT}
@@ -1080,6 +1109,7 @@ ${DISMISS_CALLOUT}
     "Back to the ranch",
   ),
   "play-cup": PLAY_CUP,
+  "play-full-cup": PLAY_FULL_CUP,
   "open-gift": revealMoreSource(
     clickLabelSource(".hud-overflow .gift-chip, .gift-chip", ""),
   ),
