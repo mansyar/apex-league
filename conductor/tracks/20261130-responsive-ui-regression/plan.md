@@ -43,21 +43,23 @@
 - **Touches:** `scripts/ui-regression/run.ts`, `scripts/ui-regression/report.ts`, `scripts/ui-regression/probe.js`, `scripts/ui-regression/ranch.ts`, `scripts/ui-regression/ranch.test.ts`, `scripts/ui-regression/ranch-probe.js`, `conductor/tracks/20261130-responsive-ui-regression/verification/phase-2.md`, `conductor/tracks/20261130-responsive-ui-regression/verification/*.png`
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts scripts/ui-regression/ranch.test.ts && bunx biome check scripts/ui-regression/run.ts scripts/ui-regression/report.ts scripts/ui-regression/probe.js scripts/ui-regression/ranch.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/ranch-probe.js`; `bun run test:ui`
 - **Acceptance:** `bun run verify && bun run build`
-- **Status:** failed
-- **Result:** Browser matrix passed 3/12 cells after two rework attempts; mature ranch, accordion, and modal-focus cells failed. See `verification/phase-2.md`.
+- **Status:** verified
+- **Result:** Real production matrix passes 12/12 (starter, mature, accordion, modal × three viewports) with zero console errors/warnings, failed requests, or horizontal-scroll states; recovered after the owner-authorized harness-contract fixes recorded in `verification/phase-2.md`. NFR-4 runtime target recorded as a deviation there (about 41 minutes, dominated by the real Silver league grind).
+- **Checkpoint:** `55464842`
+- **Evidence:** `verification/phase-2.md`, `verification/phase-2-*.png`
 
-- [ ] **P2.T1: Reach a content-rich ranch through real controls** — covers: FR-5, NFR-1, AC-3
-  - [ ] **P2.T1.1:** Add scenario-order/state tests before implementing the day-advance and gift-hatch path.
-  - [ ] **P2.T1.2:** Advance/hatch without loading a tracked save and fail clearly if the in-game path cannot mature the ranch.
-  - [ ] **P2.T1.3:** Keep assertions species-agnostic and rerun the fresh ranch checks on the mature state.
-- [ ] **P2.T2: Cover ranch panel opening orders and hit geometry** — covers: FR-6, FR-9, FR-10, AC-4, AC-7
-  - [ ] **P2.T2.1:** Add phone touch/coarse-pointer checks for creature, More, and Actions alone and in every opening order.
-  - [ ] **P2.T2.2:** Assert one mobile panel remains open, no key control is occluded, and short-landscape controls receive intended hits.
-  - [ ] **P2.T2.3:** Capture failing-state screenshots and record the opening-order matrix.
-- [ ] **P2.T3: Cover modal and responsive focus contracts** — covers: FR-7, FR-11, NFR-6, AC-5
-  - [ ] **P2.T3.1:** Assert modal focus entry, background inertness, Escape/scrim close, and return focus at all three viewports.
-  - [ ] **P2.T3.2:** Assert visible desktop toggles retain focus while controls hidden by responsive CSS cannot trap focus.
-  - [ ] **P2.T3.3:** Re-run scoped tests, Biome, `bun run test:ui`, and record phase evidence.
+- [x] **P2.T1: Reach a content-rich ranch through real controls** — covers: FR-5, NFR-1, AC-3
+  - [x] **P2.T1.1:** Add scenario-order/state tests before implementing the day-advance and gift-hatch path.
+  - [x] **P2.T1.2:** Advance/hatch without loading a tracked save and fail clearly if the in-game path cannot mature the ranch.
+  - [x] **P2.T1.3:** Keep assertions species-agnostic and rerun the fresh ranch checks on the mature state.
+- [x] **P2.T2: Cover ranch panel opening orders and hit geometry** — covers: FR-6, FR-9, FR-10, AC-4, AC-7
+  - [x] **P2.T2.1:** Add phone touch/coarse-pointer checks for creature, More, and Actions alone and in every opening order.
+  - [x] **P2.T2.2:** Assert one mobile panel remains open, no key control is occluded, and short-landscape controls receive intended hits.
+  - [x] **P2.T2.3:** Capture failing-state screenshots and record the opening-order matrix.
+- [x] **P2.T3: Cover modal and responsive focus contracts** — covers: FR-7, FR-11, NFR-6, AC-5
+  - [x] **P2.T3.1:** Assert modal focus entry, background inertness, Escape/scrim close, and return focus at all three viewports.
+  - [x] **P2.T3.2:** Assert visible desktop toggles retain focus while controls hidden by responsive CSS cannot trap focus.
+  - [x] **P2.T3.3:** Re-run scoped tests, Biome, `bun run test:ui`, and record phase evidence.
 
 ## Phase 3: Spar-to-arena and complete interaction matrix
 

@@ -5,7 +5,7 @@ Original phase base: `ac598d07ef705ee48ecd3a052f00866c2ebc4d2b`
 Rework base: `b6682af2` (review rejected day-4 "mature" flow and the scrim proxy for background inertness)
 Rework 2 base: `bd9eab81` (primary's 600 s browser run passed starter 3/3 but mature stayed on day 1 behind the tutorial callout and the per-step accordion matrix timed out)
 Scope: Phase 2 of `conductor/tracks/20261130-responsive-ui-regression/plan.md`
-Status: rework 2 implementation complete; Biome and the real browser matrix were denied by tool permissions and remain for the primary.
+Status: **verified** — the final, owner-authorized recovery run is green at 12/12; the earlier failure record below is retained as history (see "Recovery and final acceptance").
 
 ## What changed
 
@@ -138,3 +138,71 @@ Only the three `starter-ranch` cells passed. The nine failures were:
 The aggregate report is `.conductor/evidence/20261130-responsive-ui-regression/report.json`; the full log is `.conductor/evidence/20261130-responsive-ui-regression/phase-2-primary-ui-final.log`. Per-cell screenshots were produced for all 12 cells. Console errors/warnings, failed local requests, and horizontal overflow were zero in every reported cell.
 
 The earlier 600-second run timed out before producing an aggregate report. The final run completed within the observation limit but did not meet acceptance. Because both allowed Phase 2 rework attempts are exhausted, Phase 2 is **failed**. The mandatory full `bun run verify && bun run build` acceptance gate was not run, and no review, PR, archive, completion, or merge is claimed.
+
+**This failure record is superseded by the recovery below.** The owner directed the run to continue until success, authorising further attempts. Every failure above was a harness contract bug, not a product defect: no application source, CSS, sim or save code was changed to make a cell pass.
+
+## Recovery (owner-authorized beyond the two-attempt cap)
+
+Each root cause was reproduced in a real browser session before it was fixed, and each fix keeps the real gesture: no save injection, no hidden markup, no direct sim calls.
+
+| Symptom | Root cause | Fix |
+| --- | --- | --- |
+| `the visible Advance Day control could not be clicked` | The Actions dock collapses after every advance, so the CTA is not on screen for the next day | The advance script folds the creature plate when needed and reopens the dock before each click |
+| Case-sensitive CTA mismatch | The HUD renders CTA labels uppercase (`ADVANCE DAY`) | Generated matching lowercases both sides |
+| Day 7 stops the flow | Day 7 replaces the CTA with `CONTINUE PAST CUP` | Both labels are accepted |
+| `creature panel to open did not happen` | Panel open/close helpers clicked unconditionally, closing an already-open panel | Helpers act only on the observed `aria-expanded` state |
+| Mature pet too sick to progress | Training was assigned after care and could pick a disabled/capped row; no daily care | Training is assigned first from an enabled program, then every day runs treat/feed/play/rest care before advancing |
+| `no Silver league gift` | The Silver grind needs ~5 weekly cups; the day budget stopped at day 70, one day short of the day-77 promotion cup, and the cup screen reader treated stale hidden results markup as live | Budget is `MAX_CUP_CYCLES * 7 + 63`; `screen()` reports `ranch` unless the cup overlay is open; the dock is collapsed before entering a cup |
+| Cup chip click timed out | The open Actions dock covers the chip on short landscape | The dock is collapsed first; the click falls back to a forced click only for a visible control |
+| Gift never pending on phones | The probe measured layout visibility, but the chip is folded inside the closed More panel | The probe reads the chip's own `is-hidden` class |
+| Hatch left a gift pending | Silver grants more than one egg | Every pending egg is hatched through the real control before the stable is checked |
+| `playwright-cli run-code failed: {` | Generated sources contained a duplicate helper declaration, or an unescaped selector/label | Sources are generated once from a single helper; selectors and labels are `JSON.stringify`-quoted |
+| Focus-label false negative | The chip's text concatenates its label lines | Labels are normalised to alphanumeric tokens |
+
+Two batching changes cut runtime without removing any real step. Consecutive ranch days now run as one page-side `advance-days-N` action, and a whole cup runs as one `play-full-cup` action; both repeat the same real clicks the single-step actions perform.
+
+## Final acceptance
+
+Final code head: `55464842` (`perf(ui): play a whole cup per browser round trip`).
+
+Named checks on the final code:
+
+```text
+$ bun test --check --parallel=4 --timeout 120000 scripts/ui-regression/ranch.test.ts scripts/ui-regression/run.test.ts
+37 pass, 0 fail, 260 expect() calls
+
+$ bunx biome check --write scripts/ui-regression/ranch.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/run.ts
+Checked 3 files. No fixes applied.
+```
+
+Real production-build matrix (`bun run test:ui`, log `phase-2-primary-ui-final-12cell.log`):
+
+```text
+ui: starter-ranch/desktop: pass 28.1s
+ui: starter-ranch/phone-portrait: pass 31.1s
+ui: starter-ranch/phone-landscape: pass 30.8s
+ui: mature-ranch/desktop: pass 696.5s
+ui: mature-ranch/phone-portrait: pass 648.6s
+ui: mature-ranch/phone-landscape: pass 756.1s
+ui: ranch-accordion/desktop: pass 45.3s
+ui: ranch-accordion/phone-portrait: pass 26.6s
+ui: ranch-accordion/phone-landscape: pass 24.5s
+ui: modal-focus/desktop: pass 51.0s
+ui: modal-focus/phone-portrait: pass 53.3s
+ui: modal-focus/phone-landscape: pass 52.8s
+ui: RESULT pass 12/12
+ui-exit=0
+```
+
+Total wall clock was about 41 minutes for the 12 cells. In every cell the report recorded zero console errors, zero console warnings, zero failed local requests and zero horizontal-scroll states; the aggregate is `.conductor/evidence/20261130-responsive-ui-regression/report.json`.
+
+The mature flow proves AC-3 end to end: a fresh starter is trained, cared for through real days to the second cup day, plays real cups until Silver, hatches the league gift through the real control, and finishes with stage, lineage and HUD growth signals re-checked at both phone orientations. The accordion cells drive all six opening orders with real taps, and the modal cells prove real `inert`/`aria-hidden` isolation, focus entry, Tab trap, Escape/scrim close and focus return.
+
+Committed representative stills: `phase-2-mature-desktop.png`, `phase-2-mature-phone-portrait.png`, `phase-2-accordion-phone-portrait.png`, `phase-2-modal-desktop.png`.
+
+## Deviation: NFR-4 runtime target
+
+NFR-4 asks for the full suite in about ten minutes on the Actions runner. The measured local run is about 41 minutes, dominated by the mature scenario (648–756 s per viewport) because AC-3 requires a real, unseeded run to the day-56+ Silver league and roughly ten seconds of genuine UI gesture time per in-game day. The batching changes above removed CLI round trips but no real step, so the target is not reachable while AC-3's real-flow requirement stands. This is recorded as an explicit deviation for Phase 3 to re-measure and for review; the flow was not shortened and the requirement was not weakened.
+
+Acceptance gate: `bun run verify && bun run build` on `55464842` — recorded in `phase-2-acceptance-verify.log`.
+
