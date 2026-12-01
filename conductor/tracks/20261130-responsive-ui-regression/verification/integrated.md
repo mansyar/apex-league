@@ -80,6 +80,33 @@ Checked 1 file in 37ms. No fixes applied.
 
 Logs: `phase-4-primary-ui.log`, `phase-4-acceptance-verify.log`.
 
+## Review-fix rounds
+
+Round 1 (`a8e4ff80`, BLOCK) closed five findings: an unknown/empty selection is
+now a hard failure, the forced cup click became a named occlusion violation, the
+hidden-control focus clause was made falsifiable, the stable-hatch delta reads a
+real baseline, and the two misleading comments were corrected. Evidence:
+`phase-R1.md`, gate `4838 pass / 1 skip / 0 fail`.
+
+Round 2 (`4802fc08`, BLOCK) found the round-1 focus clause still
+unfalsifiable and two Lows. All three are closed in Phase R2:
+
+- a dedicated `focus-swap` action proves focus was inside More *before* the
+  dock-head click (the old path let `CLOSE_OTHERS` close More first), and the
+  desktop cell now shrinks to 393 and grows back so a live tier change runs;
+- the non-empty-report invariant moved to `buildReport`, which throws on zero
+  cells, and the unreachable guard in `resolveSelection` is gone;
+- SVG occluders report their real class through `getAttribute("class")`.
+
+Post-fix proof at `4802fc08`:
+
+```text
+$ bun run test:ui
+ui: RESULT pass 15/15          ui-exit=0    (cell time 2472.8s ≈ 41.2 min)
+```
+
+Evidence: `phase-R2.md`, `phase-R2-full-matrix.log`.
+
 ## Open — only a real GitHub run remains
 
 1. **Real CI run.** No GitHub run of the new job has been observed from this

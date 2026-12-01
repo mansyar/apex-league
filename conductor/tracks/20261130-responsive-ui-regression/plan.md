@@ -169,17 +169,20 @@
   `conductor/tracks/20261130-responsive-ui-regression/verification/integrated.md`
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/spar.test.ts`; `bunx biome check scripts/ui-regression/run.ts scripts/ui-regression/run.test.ts scripts/ui-regression/ranch.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/report.ts scripts/ui-regression/report.test.ts`; `bun run test:ui`
 - **Acceptance:** `bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
+- **Result:** All three review-round-2 findings are closed without weakening a scenario: the phone focus swap proves its own precondition on both tiers, a desktop 393 round trip exercises `onViewportChange` under the console gate, `buildReport` refuses an empty run, and SVG occluders report their real class. Full 15-cell matrix 15/15 and the acceptance gate are green at the fixed head.
+- **Checkpoint:** 4802fc08
+- **Evidence:** verification/phase-R2.md, verification/integrated.md
 
-- [ ] **R2.T1: Exercise the phone panel swap for real** - covers: FR-11, AC-5
-  - [ ] **R2.T1.1:** Add a `focus-swap` action that opens More, returns whether focus landed inside it, then clicks only `.dock-head`, plus the returned post-swap state.
-  - [ ] **R2.T1.2:** Require the precondition in `focusSwapViolations` and assert a visible survivor; add `tierRoundTripViolations`.
-  - [ ] **R2.T1.3:** Run the swap on both phone tiers and, on desktop, shrink to 393 and grow back so `onViewportChange` runs under the console gate.
-- [ ] **R2.T2: Forbid an empty report at the report layer** - covers: FR-1, AC-8
-  - [ ] **R2.T2.1:** Delete the unreachable zero-cell guard in `resolveSelection`.
-  - [ ] **R2.T2.2:** Make `buildReport` throw on an empty run and pin it in `report.test.ts`.
-- [ ] **R2.T3: Name SVG occluders from the class attribute** - covers: FR-13
-  - [ ] **R2.T3.1:** Read `getAttribute("class")` in the occlusion message and assert it in the cup source test.
-- [ ] **R2.T4: Re-prove the matrix and gates** - covers: AC-1..AC-12
-  - [ ] **R2.T4.1:** Scoped suites, Biome, full `bun run test:ui`, `bun run verify`, `bun run build`.
-  - [ ] **R2.T4.2:** Update `verification/phase-R2.md` and `verification/integrated.md` with the new numbers.
+- [x] **R2.T1: Exercise the phone panel swap for real** - covers: FR-11, AC-5
+  - [x] **R2.T1.1:** Add a `focus-swap` action that opens More, returns whether focus landed inside it, then clicks only `.dock-head`, plus the returned post-swap state.
+  - [x] **R2.T1.2:** Require the precondition in `focusSwapViolations` and assert a visible survivor; add `tierRoundTripViolations`.
+  - [x] **R2.T1.3:** Run the swap on both phone tiers and, on desktop, shrink to 393 and grow back so `onViewportChange` runs under the console gate.
+- [x] **R2.T2: Forbid an empty report at the report layer** - covers: FR-1, AC-8
+  - [x] **R2.T2.1:** Delete the unreachable zero-cell guard in `resolveSelection`.
+  - [x] **R2.T2.2:** Make `buildReport` throw on an empty run and pin it in `report.test.ts`.
+- [x] **R2.T3: Name SVG occluders from the class attribute** - covers: FR-13
+  - [x] **R2.T3.1:** Read `getAttribute("class")` in the occlusion message and assert it in the cup source test.
+- [x] **R2.T4: Re-prove the matrix and gates** - covers: AC-1..AC-12
+  - [x] **R2.T4.1:** Scoped suites, Biome, full `bun run test:ui`, `bun run verify`, `bun run build`.
+  - [x] **R2.T4.2:** Update `verification/phase-R2.md` and `verification/integrated.md` with the new numbers.
