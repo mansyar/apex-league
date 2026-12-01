@@ -898,17 +898,36 @@ const PLAY_CUP = `async (page) => {
       const node = document.querySelector(selector)
       return Boolean(node && !node.classList.contains("is-hidden"))
     }
+    if (!shown(".cup-overlay")) return "ranch"
     if (shown(".cup-screen-results")) return "results"
     if (shown(".cup-screen-coach")) return "coach"
     if (shown(".cup-screen-bracket")) return "bracket"
-    return document.querySelector(".cup-overlay:not(.is-hidden)") ? "overlay" : "ranch"
+    return "overlay"
   })
   const overlayOpen = await page
     .locator(".cup-overlay:not(.is-hidden)")
     .isVisible()
+  if (!overlayOpen) {
+    const dock = page.locator(".command-dock .dock-head")
+    if (
+      await dock.count() > 0 &&
+      await dock.isVisible() &&
+      (await dock.getAttribute("aria-expanded")) === "true"
+    ) {
+      await dock.click()
+      await page.waitForFunction(() => {
+        const node = document.querySelector(".command-dock .dock-head")
+        return node?.getAttribute("aria-expanded") !== "true"
+      }, null, { timeout: 5000 })
+    }
+  }
   if (!overlayOpen && !(await clickLabel(".cup-button", "enter cup"))) {
     return { played: false, screen: "ranch", failed: "the cup chip could not be clicked" }
   }
+  await page.waitForFunction(() => {
+    const overlay = document.querySelector(".cup-overlay")
+    return Boolean(overlay && !overlay.classList.contains("is-hidden"))
+  }, null, { timeout: 15000 })
   const state = await screen()
   if (state === "results") {
     await clickLabel(".cup-screen-results:not(.is-hidden) .cup-cta-go", "back to the ranch")
@@ -919,7 +938,7 @@ const PLAY_CUP = `async (page) => {
     return { played: true, screen: "done", failed: null }
   }
   if (state === "bracket") {
-    if (!(await clickLabel(".cup-screen-bracket:not(.is-hidden) .cup-cta-go", "step into the arena"))) {
+    if (!(await clickLabel(".cup-cta-go", "step into the arena"))) {
       if (await clickLabel(".cup-cta-go", "back to the ranch")) {
         await page.waitForFunction(() => {
           const node = document.querySelector(".cup-overlay")
@@ -939,7 +958,7 @@ const PLAY_CUP = `async (page) => {
     return { played: true, screen: await screen(), failed: null }
   }
   if (state === "coach") {
-    if (!(await clickLabel(".cup-screen-coach:not(.is-hidden) .cup-cta-go", "step into the arena"))) {
+    if (!(await clickLabel(".cup-cta-go", "step into the arena"))) {
       return { played: false, screen: state, failed: "the visible coach CTA could not be clicked" }
     }
     const speed = page.locator(".cup-battle-chips:not(.is-hidden) .cup-speed")
