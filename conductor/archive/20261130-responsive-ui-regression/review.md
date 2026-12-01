@@ -87,6 +87,14 @@ click that moves focus.
 
 ## Findings
 
+### Round 6 (CI-scale repair review)
+
+| ID | Severity | Where | Issue | Status |
+| --- | --- | --- | --- | --- |
+| F1 | Medium | `scripts/ui-regression/ranch.ts` `PLAY_CUP` coach branch | The bounded speed tap was not idempotent: `.cup-speed` is a two-way toggle (`aria-pressed` true = already fast, labelled "Normal speed"), so counting taps flips parity and `break` on the first miss could leave the bout paced — and the comment cited `BOUT_TIMEOUT_MS` for a path actually bounded by a literal 60 s wait. | fixed in `379d6614`: both the `PLAY_CUP` and standalone `cup-speed` sources converge on `aria-pressed === "true"` (bounded 5 s per try) and report `speedMissed`; the wait is now `CUP_RESULT_TIMEOUT_MS = 120_000`, interpolated into the generated source |
+| F2 | Low | `scripts/browser/cli.ts` | A spawn killed at `CLI_TIMEOUT_MS` (null exit code, empty streams) still reported the opaque `(no output)`, so the next CI failure would be undiagnosable. | fixed in `379d6614`: branches on `proc.exitCode === null` and reports `timed out after 300000 ms`, pinned in `cli.test.ts` |
+| F3 | Low | `scripts/ui-regression/ranch.test.ts` | Two new pins asserted text inside `actionSource("cup-speed")`, an action no scenario invokes, so the live `play-full-cup` shape was unpinned. | fixed in `379d6614`: the live source is asserted to contain the convergence, `speedMissed`, `timeout: 5000` and `timeout: 120000`; the `cup-speed` pins now assert the same convergence |
+
 ### Round 5
 
 | ID | Severity | Where | Issue | Status |
@@ -164,6 +172,7 @@ tables); no application source changed at any point.
 | 3 | BLOCK (strict, final) | F1 Medium (Round-2 F1 only half closed), F2/F3 Low; Round-2 F2/F3 closed |
 | 4 | PASS WITH FINDINGS | Round-3 F1 closed; F1/F2/F3 Low, all fixed in `bd0107c6` |
 | 5 | PASS WITH FINDINGS | No technical finding; four Lows, all evidence/state only, fixed before the PR |
+| 6 | PASS WITH FINDINGS | One Medium (speed-tap parity) and two Lows, all fixed in `379d6614`; verdict PASS with the fixes recorded |
 
 
 ## Doc sync

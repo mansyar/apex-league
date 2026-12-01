@@ -271,3 +271,33 @@ bounded tap in `play-full-cup`; `cli.test.ts` pins the CLI budget.
 Because the budget and the tap are the only changes, the harness still fails a
 cell that cannot reach Silver, cannot hatch, or leaves focus hidden — those
 paths are untouched.
+## Round 6 - the CI-scale repair, done properly
+
+The first repair (section above) was too coarse and round 6 sent it back on
+three points, all real:
+
+1. **The speed tap was not idempotent.** `.cup-speed` is a two-way toggle and
+   publishes its state (`aria-pressed` true means the run is *already* fast;
+   `battleUI.ts` labels that state "Normal speed"). Counting taps flips parity,
+   so `break`-on-first-miss could leave the bout paced - the exact slow path the
+   comment denied. The CI failure it was written for was itself a click on a
+   pill labelled "Normal speed". Both `PLAY_CUP` and the standalone `cup-speed`
+   action now converge instead: loop while `aria-pressed !== "true"`, bounded at
+   5 s per try, and report a miss rather than assume one cannot happen.
+2. **The comment cited the wrong bound.** The wait after the tap was a literal
+   `{ timeout: 60000 }`, not `BOUT_TIMEOUT_MS`. It is now
+   `CUP_RESULT_TIMEOUT_MS = 120_000` in `ranch.ts`, interpolated into the
+   generated source, widened for the same runner-scale reason.
+3. **A killed CLI still said `(no output)`.** When `Bun.spawnSync` kills the
+   child at the budget the exit code is null and both streams are empty, so the
+   next CI log would be as opaque as the last. `cli()` now branches on
+   `proc.exitCode === null` and reports `timed out after 300000 ms`, with a
+   pinned test (`cli.test.ts`).
+
+Pins moved to where the behaviour lives: `play-full-cup` is asserted to contain
+the `aria-pressed` convergence, `speedMissed`, `timeout: 5000` and
+`timeout: 120000`; `cup-speed` is asserted to converge and to name
+`never reached fast`. No assertion was weakened and `force: true` stays banned.
+
+Scoped: `137 pass / 0 fail / 556 expect()` across the six harness suites.
+Biome clean on the four changed files.
