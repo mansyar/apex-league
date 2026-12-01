@@ -186,3 +186,34 @@
 - [x] **R2.T4: Re-prove the matrix and gates** - covers: AC-1..AC-12
   - [x] **R2.T4.1:** Scoped suites, Biome, full `bun run test:ui`, `bun run verify`, `bun run build`.
   - [x] **R2.T4.2:** Update `verification/phase-R2.md` and `verification/integrated.md` with the new numbers.
+
+## Phase R3: Prove the focus rescue (owner-authorised third round)
+
+- **Goal:** Close the last blocking finding by making the hidden-focus clauses
+  falsifiable: the swap must not move focus with its own click, and the tier
+  round trip must start from a control the phone tier really hides.
+- **Depends on:** Phase R2
+- **Covers:** FR-11, AC-5, AC-8
+- **Touches:** `scripts/ui-regression/ranch.ts`, `scripts/ui-regression/ranch.test.ts`,
+  `scripts/ui-regression/run.ts`, `scripts/ui-regression/run.test.ts`,
+  `scripts/ui-regression/ranch-probe.js`,
+  `conductor/tracks/20261130-responsive-ui-regression/verification/phase-R3.md`,
+  `conductor/tracks/20261130-responsive-ui-regression/verification/integrated.md`
+- **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/spar.test.ts`; `bunx biome check scripts/ui-regression/ranch.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/run.ts scripts/ui-regression/run.test.ts scripts/ui-regression/ranch-probe.js scripts/ui-regression/report.ts scripts/ui-regression/report.test.ts`; `bun run test:ui`
+- **Acceptance:** `bun run verify && bun run build`
+- **Status:** in_progress
+- **Result:** Pending.
+- **Checkpoint:** —
+- **Evidence:** verification/phase-R3.md
+
+- [ ] **R3.T1: Stop the swap from deciding itself** - covers: FR-11, AC-5
+  - [ ] **R3.T1.1:** Replace `dock.click()` with a bubbled `MouseEvent` dispatch so the harness never focuses the survivor.
+  - [ ] **R3.T1.2:** Report `focusOnBody` and `survivorFocusable`, and fail a swap that lands on `document.body` or a non-focusable element.
+  - [ ] **R3.T1.3:** Consume `dockOpen` in `focusSwapViolations` (round 3 F2) and pin all four states in `run.test.ts`.
+- [ ] **R3.T2: Start the tier round trip from a hidden control** - covers: AC-5
+  - [ ] **R3.T2.1:** Add a `focus-hidden-control` action that opens the plate and dock and focuses `.creature-plate .rename-button`.
+  - [ ] **R3.T2.2:** Assert the phone tier folded the plate, so the hidden-focus case is exercised rather than vacuous.
+  - [ ] **R3.T2.3:** Re-check hidden/body/visible/focusable focus after shrinking to 393 and after returning to 1440.
+- [ ] **R3.T3: Re-prove the harness end to end** - covers: AC-1..AC-12
+  - [ ] **R3.T3.1:** All three accordion cells, the full 15-cell matrix, `bun run verify`, `bun run build`.
+  - [ ] **R3.T3.2:** Update `verification/phase-R3.md` and `verification/integrated.md` with the numbers.
