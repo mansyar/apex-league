@@ -70,7 +70,14 @@ const BOOT_TIMEOUT_MS = 60_000
 const DRAFT_TIMEOUT_MS = 30_000
 const BOUT_TIMEOUT_MS = 90_000
 const POLL_INTERVAL_MS = 250
-const MAX_CUP_CYCLES = 8
+/**
+ * Weekly league cups only pay on a win, and the fixture must reach Silver on a
+ * fresh save with no artificial state, so the number of cups a cell needs is
+ * luck. Eight cycles reached Silver on most runs but lost a few, which turned
+ * `mature-ranch` into a coin flip; the loop still stops the moment the gift
+ * appears, so the extra headroom only costs time on an unlucky run.
+ */
+const MAX_CUP_CYCLES = 16
 
 /**
  * One cell at a time: the browser CLI seam is synchronous (`Bun.spawnSync`), so
