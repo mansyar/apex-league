@@ -61,6 +61,7 @@ async (page) => {
       hit: hit(node),
     })
     const app = one("#app")
+    const plate = one(".creature-plate")
     const overlay = one(".spar-overlay")
     const panel = one(".spar-panel")
     const footer = one(".spar-start-footer")
@@ -109,7 +110,7 @@ async (page) => {
       chipsVisible: visible(one(".spar-chips")),
       calloutVisible: visible(one(".hud-callout")),
       returnFocusLabel: labelOf(active),
-      ranchHudVisible: visible(one(".hud-stack")),
+      ranchHudVisible: visible(plate),
       overflow: doc.scrollWidth > doc.clientWidth + 1,
       viewport: { width: window.innerWidth, height: window.innerHeight },
     }

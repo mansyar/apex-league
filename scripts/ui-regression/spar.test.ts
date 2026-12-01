@@ -151,6 +151,7 @@ describe("spar action sources", () => {
     expect(probe).toContain(".battle-hud")
     expect(probe).toContain(".spar-close")
     expect(probe).toContain("app-in-arena")
+    expect(probe).toContain(".creature-plate")
     expect(probe).not.toContain("waitForTimeout")
   })
 })
