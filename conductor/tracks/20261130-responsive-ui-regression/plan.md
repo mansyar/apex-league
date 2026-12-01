@@ -95,16 +95,19 @@
 - **Touches:** `.github/workflows/ci.yml`, `scripts/deploy/workflow.test.ts`, `scripts/ui-regression/README.md`, `conductor/tracks/20261130-responsive-ui-regression/verification/phase-4.md`, `conductor/tracks/20261130-responsive-ui-regression/verification/integrated.md`
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/deploy/workflow.test.ts scripts/browser/cli.test.ts scripts/smoke/smoke.test.ts scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/spar.test.ts && bunx biome check scripts/deploy/workflow.test.ts scripts/browser/cli.ts scripts/browser/cli.test.ts scripts/smoke/smoke.ts scripts/smoke/smoke.test.ts scripts/ui-regression/run.ts scripts/ui-regression/run.test.ts scripts/ui-regression/report.ts scripts/ui-regression/report.test.ts scripts/ui-regression/probe.js scripts/ui-regression/ranch.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/ranch-probe.js scripts/ui-regression/spar.ts scripts/ui-regression/spar.test.ts scripts/ui-regression/spar-probe.js`; `bun run test:ui`
 - **Acceptance:** `bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
+- **Result:** The workflow contracts are job-aware and the new `ui-regression` job exists as its own check (Bun 1.4.4, scoped `@playwright/cli@0.1.22`, job-local conductor-only scope, `bun run test:ui`, failure artifact upload) with Verify untouched and no `paths-ignore`. Primary run on the final tree: matrix 15/15, scoped suite 105/0/510, scoped Biome clean, `bun run verify` 4828/1/0, `bun run build` exit 0. NFR-4 remains unmet by measurement and is recorded as a deviation, not weakened.
+- **Checkpoint:** `94adf8ef`
+- **Evidence:** `verification/phase-4.md`, `verification/integrated.md`
 
-- [ ] **P4.T1: Pin the separate CI job contract** — covers: FR-14, FR-15, FR-16, AC-9
-  - [ ] **P4.T1.1:** Update workflow tests to inspect jobs independently and add failing assertions for the UI-regression job, scope gating, browser pin, and artifact upload.
-  - [ ] **P4.T1.2:** Preserve the existing Verify job and no-`paths-ignore` regression fences.
-- [ ] **P4.T2: Add the UI-regression CI job** — covers: FR-14, FR-15, FR-16, AC-9
-  - [ ] **P4.T2.1:** Add the separate job with the same Bun baseline and scoped `@playwright/cli@0.1.22` install pattern.
-  - [ ] **P4.T2.2:** Build/serve through `bun run test:ui`, upload reports/screenshots on failure, and skip heavy steps only for documentation-only scope.
-  - [ ] **P4.T2.3:** Document local usage, artifact locations, viewport matrix, and failure interpretation.
-- [ ] **P4.T3: Run the CI-equivalent gate and scope audit** — covers: AC-9, AC-10, AC-11, AC-12
-  - [ ] **P4.T3.1:** Re-run workflow tests, scoped Biome, the complete UI matrix, full verify/build, and diff-scope audit.
-  - [ ] **P4.T3.2:** Record the PR CI job result and prove the diff has no application/package/sim/save/lockfile changes.
-  - [ ] **P4.T3.3:** Complete integrated evidence for review.
+- [x] **P4.T1: Pin the separate CI job contract** - covers: FR-14, FR-15, FR-16, AC-9
+  - [x] **P4.T1.1:** Update workflow tests to inspect jobs independently and add failing assertions for the UI-regression job, scope gating, browser pin, and artifact upload.
+  - [x] **P4.T1.2:** Preserve the existing Verify job and no-`paths-ignore` regression fences.
+- [x] **P4.T2: Add the UI-regression CI job** - covers: FR-14, FR-15, FR-16, AC-9
+  - [x] **P4.T2.1:** Add the separate job with the same Bun baseline and scoped `@playwright/cli@0.1.22` install pattern.
+  - [x] **P4.T2.2:** Build/serve through `bun run test:ui`, upload reports/screenshots on failure, and skip heavy steps only for documentation-only scope.
+  - [x] **P4.T2.3:** Document local usage, artifact locations, viewport matrix, and failure interpretation.
+- [x] **P4.T3: Run the CI-equivalent gate and scope audit** - covers: AC-9, AC-10, AC-11, AC-12
+  - [x] **P4.T3.1:** Re-run workflow tests, scoped Biome, the complete UI matrix, full verify/build, and diff-scope audit.
+  - [x] **P4.T3.2:** Record the PR CI job result and prove the diff has no application/package/sim/save/lockfile changes.
+  - [x] **P4.T3.3:** Complete integrated evidence for review.

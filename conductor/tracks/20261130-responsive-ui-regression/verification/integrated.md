@@ -57,19 +57,38 @@ $ bun run build
 Diff against the phase base is exactly `.github/workflows/ci.yml`,
 `scripts/deploy/workflow.test.ts` and `scripts/ui-regression/README.md`.
 
-## Open — not verified in phase 4
+## Primary verification on the phase-4 tree
 
-1. **Full matrix re-run.** `bun run test:ui` is denied by the executor's shell
-   policy (`Permission denied: shell`), so phase 4 did not re-run the 15 cells.
-   The last measured pass is phase 3 (`15/15`, ~47.9 min). The primary must run
-   it on this branch and record the result; until then the matrix at the phase-4
-   tree is unproven locally.
-2. **Scoped Biome.** `bunx biome check …` is denied by the same policy. The
-   project-wide `biome check` inside `bun run verify` passed over 1084 files,
-   including `workflow.test.ts`.
-3. **Real CI run.** No GitHub run of the new job has been observed. A real PR
-   run should confirm: the check appears on every PR, a conductor-only PR skips
-   the heavy steps, a code PR runs the matrix, and a forced failure uploads
-   `ui-regression-failure`.
+```text
+$ bun run test:ui
+ui: starter-ranch/desktop: pass 27.9s        ui: starter-ranch/phone-portrait: pass 30.5s
+ui: starter-ranch/phone-landscape: pass 31.7s
+ui: mature-ranch/desktop: pass 700.1s        ui: mature-ranch/phone-portrait: pass 631.7s
+ui: mature-ranch/phone-landscape: pass 637.6s
+ui: ranch-accordion/desktop: pass 45.3s      ui: ranch-accordion/phone-portrait: pass 27.6s
+ui: ranch-accordion/phone-landscape: pass 24.4s
+ui: modal-focus/desktop: pass 51.9s          ui: modal-focus/phone-portrait: pass 53.9s
+ui: modal-focus/phone-landscape: pass 52.6s
+ui: spar-arena/desktop: pass 55.5s           ui: spar-arena/phone-portrait: pass 53.2s
+ui: spar-arena/phone-landscape: pass 58.3s
+ui: RESULT pass 15/15
+ui-exit=0
+
+$ bunx biome check scripts/deploy/workflow.test.ts scripts/ui-regression/README.md
+Checked 1 file in 37ms. No fixes applied.
+```
+
+Logs: `phase-4-primary-ui.log`, `phase-4-acceptance-verify.log`.
+
+## Open — only a real GitHub run remains
+
+1. **Real CI run.** No GitHub run of the new job has been observed from this
+   branch yet. The track's own pull request exercises it: the check appears on
+   every PR, a conductor-only diff skips the heavy steps, a code PR runs the
+   matrix, and the forced-failure path uploads `ui-regression-failure`. Recorded
+   in `review.md`/`pr.md` after the PR exists.
+2. **NFR-4.** Measured ~47.9 min per full matrix against a ten-minute target;
+   recorded as a deviation in `phase-2.md`/`phase-3.md`/`phase-4.md` and in the
+   README: not met, and not weakened.
 4. **Runtime deviation.** NFR-4's ten-minute target is still not met (~48 min
    measured). Recorded, not hidden; no assertion or cell was weakened.
