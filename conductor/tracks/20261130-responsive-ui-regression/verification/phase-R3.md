@@ -195,3 +195,27 @@ exit=0
 
 So at 393 px the creature plate is genuinely neither open nor laid out, which is
 the precondition the round-3 fix needed and could not previously prove.
+
+## League budget
+
+The first full matrix at `80e149b6` passed 14/15; `mature-ranch/desktop` failed
+after 724.9 s with
+
+```
+no Silver league gift after 8 real cup cycles; missing stage: Silver tier promotion
+```
+
+Weekly league cups only pay on a win, so the number of cycles a fresh save needs
+is luck, and 8 cycles had been marginal all along (earlier passes ranged from 618 s
+to 918 s). `MAX_CUP_CYCLES` is now 16 with a comment explaining why, and the loop
+still exits the moment a gift appears, so the headroom costs time only on an
+unlucky run. Targeted proof:
+
+```
+ui: mature-ranch/desktop: pass 628.2s
+ui: RESULT pass 1/1
+exit=0
+```
+
+Nothing here weakens an assertion: reaching Silver through real cups and hatching
+the real egg is still required.
