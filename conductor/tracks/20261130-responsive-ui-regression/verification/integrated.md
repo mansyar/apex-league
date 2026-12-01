@@ -10,7 +10,7 @@ still open.
 | ----- | -------- | ---------------- |
 | 1 | `phase-1.md` | Harness skeleton, production-build server, starter-ranch cells |
 | 2 | `phase-2.md` | Accordion, modal-focus and mature-ranch cells |
-| 3 | `phase-3.md` | Spar arena plus the full matrix: `ui: RESULT pass 15/15`, ~47.9 min of cell time, ~25 s build; scoped suite 106 pass / 0 fail |
+| 3 | `phase-3.md`, `phase-R3.md` | Spar arena plus the full matrix: `ui: RESULT pass 15/15` at `76b8e15b`, 36.2 min of cell time, ~25 s build; scoped suite 124 pass / 0 fail |
 | 4 | `phase-4.md` | Separate `ui-regression` CI job, job-aware workflow contract, harness README |
 
 ## End-to-end wiring proven this phase
@@ -148,6 +148,39 @@ $ bun run verify && bun run build
 Evidence: `phase-R3.md`, `phase-R3-full-matrix2.log`, `phase-R3-verify.log`,
 `r3-accordion-*.log`, `r3-mature-desktop2.log`.
 
+## Round 4 fixes and the final head
+
+Round 4 returned PASS WITH FINDINGS (three Lows) and the owner authorised one
+more round. `bd0107c6` made the fold guard read layout (`foldViolations` fails a
+plate that is folded but still laid out) and kept console/request evidence on the
+cup-open failure path (`transportViolations`). `6f415cad` raised the league
+budget to 16 cycles because weekly cups only pay on a win and eight cycles made
+`mature-ranch` a coin flip; the loop still fails when no gift appears.
+
+Final proof at `76b8e15b`:
+
+```text
+$ bun run test:ui
+ starter-ranch:   30.3 / 34.3 / 34.6 s
+ mature-ranch:   547.4 / 542.9 / 558.0 s
+ ranch-accordion: 48.4 / 27.7 / 25.3 s
+ modal-focus:     50.1 / 52.9 / 51.7 s
+ spar-arena:      52.3 / 56.5 / 57.0 s
+ui: RESULT pass 15/15          ui-exit=0    (cell time 2169.4s ~ 36.2 min)
+
+$ bun run verify && bun run build
+ 4857 pass / 1 skip / 0 fail / 686236 expect() / 4858 tests / 453 files
+ Checked 1084 files ... No fixes applied.       verify-exit=0  build-exit=0
+```
+
+Targeted proofs at the same head: `ranch-accordion/desktop` pass 70.3 s (the
+plate is folded *and* not laid out at 393 px, so the hidden-focus case is
+exercised) and `mature-ranch/desktop` pass 628.2 s after the budget change.
+
+One intermediate full pass at `80e149b6` was 14/15: `mature-ranch/desktop` ran
+out of league cycles with no Silver gift. That is the failure the budget change
+addresses; it is recorded in `phase-R3.md` rather than discarded.
+
 ## Open - only a real GitHub run remains
 
 1. **Real CI run.** No GitHub run of the new job has been observed from this
@@ -155,8 +188,7 @@ Evidence: `phase-R3.md`, `phase-R3-full-matrix2.log`, `phase-R3-verify.log`,
    every PR, a conductor-only diff skips the heavy steps, a code PR runs the
    matrix, and the forced-failure path uploads `ui-regression-failure`. Recorded
    in `review.md`/`pr.md` after the PR exists.
-2. **NFR-4.** Measured ~47.9 min per full matrix against a ten-minute target;
-   recorded as a deviation in `phase-2.md`/`phase-3.md`/`phase-4.md` and in the
-   README: not met, and not weakened.
-4. **Runtime deviation.** NFR-4's ten-minute target is still not met (~48 min
-   measured). Recorded, not hidden; no assertion or cell was weakened.
+2. **NFR-4.** Measured 36.2 min per full matrix at the final head (up to ~55 min
+   when the weekly cups go badly) against a ten-minute target; recorded as a
+   deviation in `phase-2.md`/`phase-3.md`/`phase-4.md` and in the README: not
+   met, and not weakened.

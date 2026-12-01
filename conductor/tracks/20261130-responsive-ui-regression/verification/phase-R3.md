@@ -1,6 +1,6 @@
 # Phase R3 verification — prove the focus rescue
 
-Status: **verified** at `bd0107c6` (round-3 finding closed; round-4 review
+Status: **verified** at `76b8e15b` (round-3 finding closed; round-4 review
 returned PASS WITH FINDINGS and its three Lows are fixed here)
 
 Round 3 of `conductor-review` blocked on one Medium finding: the phone
@@ -167,15 +167,18 @@ load flake and not this track's code:
 ```
 
 `packages/sim/src/cup/gatekeeper-reach.test.ts` passed standalone in 18.07 s
-(`10 pass / 0 fail / 1011 expect()`), and the same suite had passed in every
-earlier gate at 126.99 s. The suite had stretched to 195-232 s because 24 stale
-Chromium processes and 14 node processes from the matrix runs were still
-resident; after clearing them the suite finished in 176.29 s with the test
-green. No file under `packages/**` changed in this track.
+(`10 pass / 0 fail / 1011 expect()`) and in every earlier gate, which had
+finished in 126.99 s. On the two red attempts that one test stretched to
+195-232 s under load; after 24 resident Chromium processes and 14 node
+processes were cleared, the whole gate finished in 176.29 s with that test
+green. The process residency is the suspected cause, not an established one —
+what is established is that no file under `packages/**` changed in this track
+and the file passes on its own.
 
-Acceptance head: `5fe9f403` (matrix and gate; HEAD is the evidence commit
-`1ecb0775`). The harness changes in this phase are `330daa3a`, `6e010316` and
-`5fe9f403`.
+Acceptance head: `76b8e15b` (full matrix and final gate). The harness changes in
+this phase are `330daa3a`, `6e010316`, `5fe9f403`, `bd0107c6` and `6f415cad`,
+with the evidence commits `1ecb0775`, `31b8d84c`, `80e149b6` and `76b8e15b`
+between them.
 
 ## Round 4 review
 

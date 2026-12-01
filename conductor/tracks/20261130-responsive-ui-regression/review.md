@@ -2,7 +2,7 @@
 
 ## Verdict
 
-**PASS WITH FINDINGS** - Round 4 (owner-authorised third fix round). The round-3
+**PASS WITH FINDINGS** - Round 5 (owner-authorised third fix round). The round-3
 Medium is genuinely closed. `focus-swap` no longer moves focus with its own
 click: it dispatches a bubbled `MouseEvent` on `.dock-head`, so the precondition
 (`focusInsideBefore`) is set by the app's `apply(true)` focus move and the
@@ -43,13 +43,13 @@ click that moves focus.
 
 | Check | Result |
 | --- | --- |
-| `bun run test:ui` | `ui: RESULT pass 15/15`, `ui-exit=0` |
-| `bun test --check --parallel=4 --timeout 120000` (workflow + harness suites) | 105 pass / 0 fail / 510 expect() |
+| `bun run test:ui` | `ui: RESULT pass 15/15`, `ui-exit=0`, cell time 2169.4 s (~36.2 min) at `76b8e15b` |
+| `bun test --check --parallel=4 --timeout 120000` (workflow + harness suites) | 124 pass / 0 fail / 535 expect() (plus 65 pass / 111 expect() on smoke + run) |
 | `bunx biome check scripts/deploy/workflow.test.ts scripts/ui-regression/README.md` | `Checked 1 file ... No fixes applied.` |
-| `bun run verify` | 4828 pass / 1 skip / 0 fail / 686134 expect(), Biome 1084 files clean, determinism OK |
+| `bun run verify` | 4857 pass / 1 skip / 0 fail / 686236 expect(), Biome 1084 files clean, determinism OK |
 | `bun run build` | exit 0 |
 | `UI_FORCE_FAIL=spar-arena/phone-portrait` | `RESULT fail 0/1`, exit 1, violation `forced failure for evidence`, screenshot written |
-| Diff scope audit | 50 files, +6618/-79; outside `conductor/` only `.github`, `.gitignore`, `package.json`, `scripts/**` |
+| Diff scope audit | 55 files, +8234/-80 (22 files, +6236/-79 outside `conductor/`); outside `conductor/` only `.github`, `.gitignore`, `package.json`, `scripts/**` and the out-of-track phase-agent model pin `.opencode/agents/conductor-phase.md` |
 
 ## Requirements coverage
 
@@ -86,6 +86,15 @@ click that moves focus.
 | AC-12 | partial | `integrated.md`; GitHub run pending |
 
 ## Findings
+
+### Round 5
+
+| ID | Severity | Where | Issue | Status |
+| --- | --- | --- | --- | --- |
+| F1 | Low | `plan.md` R3 Result, `verification/phase-R3.md`, `verification/integrated.md` | The `76b8e15b` head was not propagated: plan still quoted 15/15 @ `1ecb0775`, 92/485 and gate 4851; `phase-R3.md` still named `5fe9f403` as the acceptance head; `integrated.md` ended at the `5fe9f403` matrix. | fixed: plan Result/Checkpoint now `76b8e15b` with the final numbers; `phase-R3.md` acceptance head, commit list and status corrected; `integrated.md` gained the round-4/final-head section |
+| F2 | Low | `verification/phase-R3.md` | One sentence conflated the 195-232 s and 176.29 s gate durations and asserted the stale-process residency as causation rather than correlation. | fixed: split into the two durations and labelled the residency a suspected cause, with the established facts stated instead |
+| F3 | Low | `review.md` | Verification table still carried round-1 numbers (4828 / 686134, 105 / 510, "50 files, +6618/-79"), a "Blocking (Round 3 F1) … third fix round required" debt bullet sat under a PASS verdict, and the scope sentence omitted the out-of-track phase-agent model pin. | fixed: numbers now 4857 / 686236, 124 / 535, 55 files +8234/-80; the blocking bullet is closed; the scope sentence names `.opencode/agents/conductor-phase.md` |
+| F4 | Low | `metadata.json` | Still `review_verdict: "BLOCK"` with `review_rounds: 4` under a PASS review. | fixed: `review_verdict: "PASS"`, `review_rounds: 5`, `doc_sync: "complete"` |
 
 ### Round 4
 
@@ -135,18 +144,16 @@ tables); no application source changed at any point.
   reduce round trips further or move the mature cell to a schedule, but the
   spec's own "should" was not bought by skipping cells.
 - A real GitHub run of the `ui-regression` job is exercised by this track's PR.
-- **Blocking (Round 3 F1):** the responsive hidden-focus clauses are still
-  tautological. A third fix round is required before a PR, but both rounds the
-  goal allowed are spent, so the track stops for the owner with the repair
-  direction recorded below.
-  - Replace the focus-setting click with a surface change that does not move
-    focus (bubbled `MouseEvent` on `.dock-head`, or focus a More chip and press
-    Escape), and treat `document.activeElement === document.body` as a failure.
-  - For the desktop round trip, focus a control the phone tier hides (a care
-    button inside an open creature plate), resize to 393, and assert focus moved
-    to a visible control.
-  - Consume `dockOpen` in `focusSwapViolations` (Round 3 F2) and correct or
-    tighten the `survivorVisible` sentence in `phase-R2.md` (Round 3 F3).
+- **Closed (Round 3 F1).** The responsive hidden-focus clauses are no longer
+  tautological: the swap dispatches a non-focusing `MouseEvent`, the survivor
+  must be visible and focusable and not `document.body`, `dockOpen` is consumed,
+  and the desktop round trip starts on `.creature-plate .rename-button` inside a
+  plate the 393 px tier folds and hides. Deleting `keepFocusVisible` or the
+  `onViewportChange` rescue now fails the cell.
+- Open follow-up, not blocking: a host with slow disks can push the sim
+  `gatekeeper-reach` climb test past its 60 s timeout when stale browser
+  processes are still resident. It passes standalone in ~18 s and green in the
+  final gate; recorded in `phase-R3.md`.
 
 ## History
 
@@ -156,6 +163,7 @@ tables); no application source changed at any point.
 | 2 | BLOCK (strict) | F1 Medium (Round-1 F3 not closed), F2/F3 Low; Round-1 F1/F2/F4/F5 closed |
 | 3 | BLOCK (strict, final) | F1 Medium (Round-2 F1 only half closed), F2/F3 Low; Round-2 F2/F3 closed |
 | 4 | PASS WITH FINDINGS | Round-3 F1 closed; F1/F2/F3 Low, all fixed in `bd0107c6` |
+| 5 | PASS WITH FINDINGS | No technical finding; four Lows, all evidence/state only, fixed before the PR |
 
 
 ## Doc sync
