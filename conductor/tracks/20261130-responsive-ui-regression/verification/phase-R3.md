@@ -98,21 +98,23 @@ Two harness fixes follow, both keeping the failure honest:
 | Retry a re-rendered handle | After that wait, the locator is re-queried across three animation frames before reporting `lost its box before the click` |
 | Precise failure context | The evidence gather no longer appends ranch-soundness rules while a cup owns the screen, where the ranch HUD is hidden by design |
 
-Re-run at `5fe9f403`: **15/15**, `ui-exit=0`.
+Final run at `76b8e15b`: **15/15**, `ui-exit=0`.
 
 | Scenario | desktop | phone-portrait | phone-landscape |
 | --- | --- | --- | --- |
-| `starter-ranch` | 44.1 s | 39.6 s | 51.6 s |
-| `mature-ranch` | 918.8 s | 709.5 s | 828.8 s |
-| `ranch-accordion` | 76.1 s | 33.7 s | 45.3 s |
-| `modal-focus` | 86.7 s | 114.5 s | 117.3 s |
-| `spar-arena` | 106.0 s | 79.1 s | 71.4 s |
+| `starter-ranch` | 30.3 s | 34.3 s | 34.6 s |
+| `mature-ranch` | 547.4 s | 542.9 s | 558.0 s |
+| `ranch-accordion` | 48.4 s | 27.7 s | 25.3 s |
+| `modal-focus` | 50.1 s | 52.9 s | 51.7 s |
+| `spar-arena` | 52.3 s | 56.5 s | 57.0 s |
 
-Total cell time 3322.5 s (~55.4 min) plus a ~25 s production build. That
-remains the recorded NFR-4 deviation (a "should" target of ten minutes); the
-mature scenario alone walks roughly 60 real in-game days, each with real care,
-advance, cup and hatch gestures, and batching already removed every avoidable
-browser round trip. The deviation is debt, not a weakened assertion.
+Total cell time 2169.4 s (~36.2 min) plus a ~25 s production build. Two earlier
+full passes at this phase: 15/15 at `5fe9f403` (3322.5 s) and 14/15 at `80e149b6`
+(the league-budget failure described below). This remains the recorded NFR-4
+deviation (a "should" target of ten minutes); the mature scenario alone walks
+roughly 60 real in-game days, each with real care, advance, cup and hatch
+gestures, and batching already removed every avoidable browser round trip. The
+deviation is debt, not a weakened assertion.
 
 Every cell reported `console.errors=0`, `console.warnings=0`,
 `requests.failed=0`, `layout.overflow=false`, and `touch=true` on both phone
@@ -136,20 +138,24 @@ Log: `.conductor/evidence/20261130-responsive-ui-regression/phase-R3-verify.log`
 
 ### Final gate at the acceptance head
 
-After the round-4 Lows (`bd0107c6`) and the evidence commit (`31b8d84c`):
+After the round-4 Lows (`bd0107c6`), the evidence commits and the league budget
+fix (`6f415cad`), at `76b8e15b`:
 
 ```
  4857 pass
  1 skip
  0 fail
  686236 expect() calls
-Ran 4858 tests across 453 files. [176.29s]
-Checked 1084 files in 3s. No fixes applied.
+Ran 4858 tests across 453 files. [111.08s]
+Checked 1084 files in 1536ms. No fixes applied.
 verify-exit=0
 build-exit=0
 ```
 
-Log: `.conductor/evidence/20261130-responsive-ui-regression/phase-R3-verify-final3.log`.
+Log: `.conductor/evidence/20261130-responsive-ui-regression/phase-R3-verify-final4.log`.
+
+An intermediate gate run at `31b8d84c` was also green (4857 / 1 / 0, 176.29 s,
+same log family `phase-R3-verify-final3.log`).
 
 Two earlier attempts at this head failed with one identical error, which is a
 load flake and not this track's code:
