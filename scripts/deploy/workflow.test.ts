@@ -154,17 +154,58 @@ describe("the job can run the pinned wrangler", () => {
   })
 })
 
+const ci = readFileSync(
+  join(import.meta.dir, "../../.github/workflows/ci.yml"),
+  "utf8",
+)
+
+/**
+ * The `jobs:` block split into one source per job, so an assertion can target
+ * `verify` and `ui-regression` independently. Text-based like the fences above:
+ * no YAML parser is introduced for two jobs.
+ */
+function jobsOf(source: string): Map<string, string> {
+  const lines = source.split("\n")
+  const root = lines.findIndex((line) => /^jobs:\s*$/.test(line))
+  if (root === -1) return new Map()
+  const starts: Array<{ key: string; at: number }> = []
+  for (let index = root + 1; index < lines.length; index++) {
+    const line = lines[index] ?? ""
+    // A top-level key after `jobs:` ends the section.
+    if (/^\S/.test(line)) break
+    const match = /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(line)
+    if (match?.[1]) starts.push({ key: match[1], at: index })
+  }
+  const jobs = new Map<string, string>()
+  starts.forEach((start, at) => {
+    const end = starts[at + 1]?.at ?? lines.length
+    jobs.set(start.key, lines.slice(start.at, end).join("\n"))
+  })
+  return jobs
+}
+
+/** One `- name:`/`- id:` step per entry, in order, with the list marker removed. */
+function stepsOf(job: string): string[] {
+  const lines = job.split("\n")
+  const starts: number[] = []
+  for (let index = 0; index < lines.length; index++) {
+    if (/^ {6}- /.test(lines[index] ?? "")) starts.push(index)
+  }
+  return starts.map((start, at) =>
+    lines
+      .slice(start, starts[at + 1] ?? lines.length)
+      .join("\n")
+      .replace(/^ {6}- /, ""),
+  )
+}
+
 describe("the CI gate always reports", () => {
   // `conductor/**` in a `paths-ignore` filter makes GitHub create no run at all
   // for a conductor-only PR, so the required check never exists and the PR can
   // only merge by an admin bypass this project forbids. The saving belongs
   // inside the job, not in the trigger: the `scope` step decides, and every
-  // heavy step is gated on it. These three assertions are the regression fence,
+  // heavy step is gated on it. These assertions are the regression fence,
   // because the failure mode - no run at all - is invisible from a green badge.
-  const ci = readFileSync(
-    join(import.meta.dir, "../../.github/workflows/ci.yml"),
-    "utf8",
-  )
 
   test("never filters the pull request trigger by path", () => {
     // The key, not the word: the header comment explains the filter by name.
@@ -177,25 +218,136 @@ describe("the CI gate always reports", () => {
     expect(/^\s{2}push:/m.test(ci)).toBe(false)
   })
 
-  test("gates every step after the scope step on the scope output", () => {
-    const gate = "if: steps.scope.outputs.code == 'true'"
-    const steps = ci
-      .split(/^ {6}- /m)
-      .slice(1)
-      .map((block) => block.trim())
-    expect(steps.length).toBeGreaterThanOrEqual(7)
-    const unconditional = steps.filter(
-      (step) =>
-        step.startsWith("name: Check out") || step.startsWith("id: scope"),
-    )
-    expect(unconditional.length).toBe(2)
-    for (const step of steps) {
-      if (unconditional.includes(step)) {
-        expect(step).not.toContain(gate)
-      } else {
-        expect(step).toContain(gate)
+  test("triggers on pull requests to main and on demand", () => {
+    // FR-14: the browser job must exist on every PR. Dropping the PR trigger,
+    // or narrowing it to another branch, would leave main's checks with no
+    // UI-regression run at all.
+    expect(ci).toMatch(/^ {2}pull_request:\s*\n {4}branches:\s*\[main\]$/m)
+    expect(/^ {2}workflow_dispatch:\s*$/m.test(ci)).toBe(true)
+  })
+
+  test("gates every heavy step on its own job's scope decision", () => {
+    // Job-aware: each job carries its own checkout, its own scope step, and
+    // gates everything else on that job's output. A job that reused another
+    // job's `steps.scope` would silently run everything (the context is empty),
+    // so the gate is asserted per job rather than once for the whole file.
+    const gate = "steps.scope.outputs.code == 'true'"
+    const jobs = jobsOf(ci)
+    for (const name of ["verify", "ui-regression"]) {
+      const job = jobs.get(name)
+      expect(job, `no ${name} job`).toBeDefined()
+      const steps = stepsOf(job ?? "")
+      expect(steps.length, `${name} has too few steps`).toBeGreaterThanOrEqual(
+        6,
+      )
+      const unconditional = steps.filter(
+        (step) =>
+          step.startsWith("name: Check out") || step.startsWith("id: scope"),
+      )
+      expect(unconditional.length, `${name} unconditional steps`).toBe(2)
+      for (const step of steps) {
+        if (unconditional.includes(step)) {
+          expect(step).not.toContain(gate)
+        } else {
+          expect(step).toContain(gate)
+        }
       }
     }
+  })
+})
+
+describe("the ui-regression job is a separate check", () => {
+  // FR-14/FR-15: the browser matrix is its own job. It is deliberately not
+  // `needs: verify`: making it depend on the fast gate would delete the check
+  // from the run whenever Verify fails, and the browser result is independent
+  // evidence, not a consequence of the type/test gate.
+  const jobs = jobsOf(ci)
+  const ui = jobs.get("ui-regression") ?? ""
+
+  test("is a distinct job that does not depend on Verify", () => {
+    expect(jobs.has("verify")).toBe(true)
+    expect(jobs.has("ui-regression")).toBe(true)
+    expect(ui).not.toMatch(/^\s+needs:/m)
+  })
+
+  test("pins Bun 1.4.4 and installs the frozen lockfile", () => {
+    // `bun check` requires 1.4.3+; the harness also needs the same install
+    // graph Verify used, so the pin and the frozen install are both contract.
+    expect(ui).toContain("oven-sh/setup-bun@v2")
+    expect(ui).toMatch(/bun-version:\s*1\.4\.4/)
+    expect(ui).toContain("bun install --frozen-lockfile")
+  })
+
+  test("installs the scoped browser package and its Chromium", () => {
+    // The command is `playwright-cli`; the package is `@playwright/cli`. The
+    // unscoped name is an unrelated 2020 prototype whose pinned version does
+    // not exist, so the browser would never install.
+    expect(ui).toContain("bun install --global @playwright/cli@0.1.22")
+    expect(ui).not.toMatch(/bun install --global playwright-cli@/)
+    expect(ui).toContain("playwright-cli install-browser chromium --with-deps")
+  })
+
+  test("runs the committed harness", () => {
+    // One command owns build + serve + matrix; the job must call it rather
+    // than reimplement any of it inline.
+    expect(ui).toMatch(/^\s+run: bun run test:ui$/m)
+  })
+
+  test("skips heavy work only for a conductor-only diff", () => {
+    // FR-15: the skip is a job-local decision. `grep -q` would exit on the
+    // first match and let `printf` die of SIGPIPE, which under `pipefail` reads
+    // as "no match" - a code PR silently skipping the browser matrix. The
+    // drain-the-pipe `grep -v` form is the only accepted one.
+    const scope = stepsOf(ui).find((step) => step.startsWith("id: scope"))
+    expect(scope).toBeDefined()
+    expect(scope).toContain("grep -v '^conductor/'")
+    expect(scope).not.toContain("grep -q")
+    expect(scope).toContain('echo "code=false"')
+    expect(scope).toContain('echo "code=true"')
+  })
+
+  test("uploads failure reports and screenshots", () => {
+    // AC-9/FR-13: a failing matrix must leave the report and the per-cell
+    // screenshots behind, under a bounded, stable name.
+    const upload = stepsOf(ui).find((step) =>
+      step.includes("actions/upload-artifact@v4"),
+    )
+    expect(upload).toBeDefined()
+    expect(upload).toContain("if: failure()")
+    expect(upload).toContain(
+      ".conductor/evidence/20261130-responsive-ui-regression",
+    )
+    expect(upload).toMatch(/^\s+name: ui-regression-failure$/m)
+  })
+})
+
+describe("the Verify job keeps its shape", () => {
+  // FR-16/AC-10: the existing required check is untouched by the new job.
+  const verify = jobsOf(ci).get("verify") ?? ""
+  const steps = stepsOf(verify)
+
+  test("runs the gate exactly once", () => {
+    const gates = steps.filter((step) =>
+      /^\s+run: bun run verify$/m.test(step),
+    )
+    expect(gates.length).toBe(1)
+  })
+
+  test("runs its scope step before the gate", () => {
+    const scope = steps.findIndex((step) => step.startsWith("id: scope"))
+    const gate = steps.findIndex((step) =>
+      /^\s+run: bun run verify$/m.test(step),
+    )
+    expect(scope).toBeGreaterThan(-1)
+    expect(gate).toBeGreaterThan(-1)
+    expect(scope).toBeLessThan(gate)
+  })
+
+  test("keeps its name and its telemetry gate", () => {
+    expect(verify).toContain(
+      "name: Verify (types, tests, biome, voxel determinism)",
+    )
+    expect(verify).toMatch(/^\s+run: bun run telemetry$/m)
   })
 })
 
