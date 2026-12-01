@@ -76,4 +76,4 @@
 - [x] **Track: Streamline spar setup with an explicit start action and stable mobile scrolling** - [20261128-spar-setup-flow](./archive/20261128-spar-setup-flow/index.md) - refactor - high
 - [x] **Track: Rework mobile ranch hierarchy and make action state, costs, and disabled reasons explicit** — [20261128-ranch-hierarchy](./archive/20261128-ranch-hierarchy/index.md) — refactor — high
 - [x] **Track: Make mobile ranch panels mutually exclusive** — [20261128-ranch-overflow-dock](./archive/20261128-ranch-overflow-dock/index.md) — bug — medium
-- [~] **Track: Responsive UI Regression Coverage** — [20261130-responsive-ui-regression](./tracks/20261130-responsive-ui-regression/index.md) — chore — medium
+- [x] **Track: Responsive UI Regression Coverage** - [20261130-responsive-ui-regression](./archive/20261130-responsive-ui-regression/index.md) - chore - medium
