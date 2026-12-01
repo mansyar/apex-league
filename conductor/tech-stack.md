@@ -946,9 +946,11 @@
   `Bun.spawnSync`), and CI runs it as its own `ui-regression` job with a
   job-local conductor-only scope decision and failure-artifact upload, so the
   long matrix never delays the fast `Verify` gate. Consecutive in-game days and
-  whole cups are batched per browser round trip; measured runtime is still
-  ~47.9 min per 15 cells (`mature-ranch` ~10-12 min per viewport), recorded as
-  an NFR-4 deviation rather than hidden by weaker assertions.
+  whole cups are batched per browser round trip; measured runtime is ~36 min per
+  15 cells (`mature-ranch` ~9-10 min per viewport) and up to ~55 min when the
+  weekly cups go badly, recorded as an NFR-4 deviation rather than hidden by
+  weaker assertions. Weekly league cups only pay on a win, so the mature cell is
+  allowed up to 16 cycles and stops the moment the Silver gift appears.
 
 ## Quality Gates
 - `bun check` clean, `biome check` clean, `bun test` green — required before
