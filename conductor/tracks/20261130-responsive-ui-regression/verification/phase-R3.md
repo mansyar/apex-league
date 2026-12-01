@@ -134,6 +134,39 @@ build-exit=0
 
 Log: `.conductor/evidence/20261130-responsive-ui-regression/phase-R3-verify.log`.
 
+### Final gate at the acceptance head
+
+After the round-4 Lows (`bd0107c6`) and the evidence commit (`31b8d84c`):
+
+```
+ 4857 pass
+ 1 skip
+ 0 fail
+ 686236 expect() calls
+Ran 4858 tests across 453 files. [176.29s]
+Checked 1084 files in 3s. No fixes applied.
+verify-exit=0
+build-exit=0
+```
+
+Log: `.conductor/evidence/20261130-responsive-ui-regression/phase-R3-verify-final3.log`.
+
+Two earlier attempts at this head failed with one identical error, which is a
+load flake and not this track's code:
+
+```
+(fail) authored gatekeepers reach their stage under the widened field
+       > a real climb reaches the authored final and fights it for real [62598.26ms]
+  ^ this test timed out after 60000ms
+```
+
+`packages/sim/src/cup/gatekeeper-reach.test.ts` passed standalone in 18.07 s
+(`10 pass / 0 fail / 1011 expect()`), and the same suite had passed in every
+earlier gate at 126.99 s. The suite had stretched to 195-232 s because 24 stale
+Chromium processes and 14 node processes from the matrix runs were still
+resident; after clearing them the suite finished in 176.29 s with the test
+green. No file under `packages/**` changed in this track.
+
 Acceptance head: `5fe9f403` (matrix and gate; HEAD is the evidence commit
 `1ecb0775`). The harness changes in this phase are `330daa3a`, `6e010316` and
 `5fe9f403`.
