@@ -1040,32 +1040,39 @@ const PLAY_CUP = `async (page) => {
     } catch {
       // The screen may legitimately not be on this step.
     }
-    const nodes = page.locator(selector)
-    for (let index = 0; index < (await nodes.count()); index += 1) {
-      const node = nodes.nth(index)
-      if (!(await node.isVisible())) continue
-      const text = (await node.innerText()).trim().toLowerCase()
-      if (!text.includes(label.toLowerCase())) continue
-      try {
-        await node.click({ timeout: 2000 })
-        return true
-      } catch {
-        // No forced click: if the control is covered, say what covers it.
-        const box = await node.boundingBox()
-        if (!box) {
-          occlusion = \`the \${label} control has no box\`
+    // A cup screen can re-render between the visibility check and the click,
+    // which leaves the handle stale (no box) although nothing covers it.
+    // Re-query the locator a few frames apart before reporting a failure.
+    for (let pass = 0; pass < 3; pass += 1) {
+      if (pass > 0) {
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done(null))))
+      }
+      const nodes = page.locator(selector)
+      const count = await nodes.count()
+      for (let index = 0; index < count; index += 1) {
+        const node = nodes.nth(index)
+        if (!(await node.isVisible())) continue
+        const text = (await node.innerText()).trim().toLowerCase()
+        if (!text.includes(label.toLowerCase())) continue
+        try {
+          await node.click({ timeout: 2000 })
+          return true
+        } catch {
+          // No forced click: if the control is covered, say what covers it.
+          const box = await node.boundingBox()
+          if (!box) continue
+          const hit = await page.evaluate((point) => {
+            const node = document.elementFromPoint(point.x, point.y)
+            if (!node) return "nothing"
+            const name = String(node.getAttribute("class") ?? "").split(" ")[0]
+            return \`\${node.tagName.toLowerCase()}\${name ? "." + name : ""}\`
+          }, { x: box.x + box.width / 2, y: box.y + box.height / 2 })
+          occlusion = \`the \${label} control was occluded by \${hit}\`
           return false
         }
-        const hit = await page.evaluate((point) => {
-          const node = document.elementFromPoint(point.x, point.y)
-          if (!node) return "nothing"
-          const name = String(node.getAttribute("class") ?? "").split(" ")[0]
-          return \`\${node.tagName.toLowerCase()}\${name ? "." + name : ""}\`
-        }, { x: box.x + box.width / 2, y: box.y + box.height / 2 })
-        occlusion = \`the \${label} control was occluded by \${hit}\`
-        return false
       }
     }
+    occlusion = \`the \${label} control has no box\`
     return false
   }
   const failed = (state, message) => ({

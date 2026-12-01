@@ -636,6 +636,17 @@ test("the cup click reports what occludes the control", () => {
   expect(source).not.toContain("force: true")
 })
 
+test("the cup click retries a re-rendered control before failing", () => {
+  const source = actionSource("play-full-cup")
+  // A cup screen can replace its CTA between the check and the click, leaving a
+  // stale handle with no box even though the control is on screen.
+  expect(source).toContain("requestAnimationFrame")
+  expect(source).toContain("has no box")
+  expect(source).toContain("for (let pass = 0; pass < 3; pass += 1)")
+  expect(source).not.toContain("force: true")
+  expect(source).not.toContain("waitForTimeout")
+})
+
 test("the focus swap does not move focus with its own click", () => {
   const source = actionSource("focus-swap")
   expect(source).toContain(".overflow-toggle")

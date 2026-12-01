@@ -1342,12 +1342,16 @@ async function driveCell(
     if (last === null) {
       try {
         last = gather()
-        const found = [
-          ...violations(last),
-          ...layoutViolations(last.probe, spec),
-          ...scenarioFound,
-        ]
-        if (found.length > 0) reason = `${reason} — ${found.join("; ")}`
+        // A cup owns the screen while it runs and hides the ranch HUD on
+        // purpose, so the ranch-soundness rules do not describe this state.
+        const found = last.ranch.ranch.cupOpen
+          ? [...layoutViolations(last.probe, spec), ...scenarioFound]
+          : [
+              ...violations(last),
+              ...layoutViolations(last.probe, spec),
+              ...scenarioFound,
+            ]
+        if (found.length > 0) reason = `${reason} - ${found.join("; ")}`
       } catch (caught) {
         log(
           `${scenario}/${spec.name}: could not gather evidence: ${messageOf(caught)}`,
