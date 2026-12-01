@@ -99,8 +99,11 @@ $ bun test --check --parallel=4 --timeout 120000 scripts/deploy/workflow.test.ts
  105 pass
  0 fail
  510 expect() calls
-Ran 105 tests across 5 files. [240.00ms]
+Ran 105 tests across 5 files. [1050.00ms]
 ```
+
+Re-run on the final tree after the formatting commit; the first run over the
+same files reported the same 105/0/510 counts in `[240.00ms]`.
 
 Full gate and build (verification command 4, run as two commands — see
 Deviations):

@@ -37,7 +37,7 @@ $ bun test --check --parallel=4 --timeout 120000 scripts/deploy/workflow.test.ts
  105 pass
  0 fail
  510 expect() calls
-Ran 105 tests across 5 files. [240.00ms]
+Ran 105 tests across 5 files. [1050.00ms]
 
 $ bun run verify
  4828 pass
