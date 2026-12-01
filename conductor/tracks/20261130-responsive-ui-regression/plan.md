@@ -129,23 +129,26 @@
   `conductor/tracks/20261130-responsive-ui-regression/verification/phase-R1.md`
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/ui-regression/run.test.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/report.test.ts scripts/ui-regression/spar.test.ts`; `bunx biome check scripts/ui-regression/run.ts scripts/ui-regression/run.test.ts scripts/ui-regression/ranch.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/README.md`; `bun run test:ui`
 - **Acceptance:** `bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
+- **Result:** All five review findings are closed without weakening a scenario; the full 15-cell matrix and the acceptance gate are green at the fixed head.
+- **Checkpoint:** cd2fa818
+- **Evidence:** verification/phase-R1.md
 
-- [ ] **R1.T1: Fail an empty or unknown selection** - covers: FR-1, AC-8
-  - [ ] **R1.T1.1:** RED: tests for unknown `UI_SCENARIO`, unknown `UI_VIEWPORT`, out-of-matrix `UI_FORCE_FAIL`, and zero resolved cells, each expecting a failing report and exit 1.
-  - [ ] **R1.T1.2:** Validate the selection against the canonical orders and refuse to report a pass for zero cells.
-  - [ ] **R1.T1.3:** Correct the README contract text to the enforced behaviour.
-- [ ] **R1.T2: Remove the forced cup click** - covers: FR-10, AC-4
-  - [ ] **R1.T2.1:** RED: a generated-source assertion that ranch sources contain no `force: true`, plus a cup-chip hit check that fails when covered.
-  - [ ] **R1.T2.2:** Replace the fallback with a named occlusion violation read from the probe's hit test.
-- [ ] **R1.T3: Make the hidden-control focus clause falsifiable** - covers: FR-11, AC-5
-  - [ ] **R1.T3.1:** RED: a pure helper test that fails when the pre-transition focus target is CSS-hidden at the phone width and focus stays on it.
-  - [ ] **R1.T3.2:** Focus a control that the phone layout actually hides, assert the precondition, then assert focus moved to a visible control.
-- [ ] **R1.T4: Give the stable-hatch delta a real baseline** - covers: FR-5, AC-3
-  - [ ] **R1.T4.1:** RED: a case with a non-zero baseline that must report the "did not add a pet" violation.
-  - [ ] **R1.T4.2:** Paint the stable once before the hatch (or read a real roster count) so the comparison is a delta.
-- [ ] **R1.T5: Correct the misleading comments** - covers: NFR-5
-  - [ ] **R1.T5.1:** Header names the artifacts actually produced; `CELL_CONCURRENCY` comment states the real serialisation reason and measured runtime.
-- [ ] **R1.T6: Re-prove the matrix and gates** - covers: AC-1..AC-12
-  - [ ] **R1.T6.1:** Full `bun run test:ui`, scoped suites, Biome, `bun run verify`, `bun run build`.
-  - [ ] **R1.T6.2:** Update `verification/phase-R1.md` and `verification/integrated.md` with the new numbers.
+- [x] **R1.T1: Fail an empty or unknown selection** - covers: FR-1, AC-8
+  - [x] **R1.T1.1:** RED: tests for unknown `UI_SCENARIO`, unknown `UI_VIEWPORT`, out-of-matrix `UI_FORCE_FAIL`, and zero resolved cells, each expecting a failing report and exit 1.
+  - [x] **R1.T1.2:** Validate the selection against the canonical orders and refuse to report a pass for zero cells.
+  - [x] **R1.T1.3:** Correct the README contract text to the enforced behaviour.
+- [x] **R1.T2: Remove the forced cup click** - covers: FR-10, AC-4
+  - [x] **R1.T2.1:** RED: a generated-source assertion that ranch sources contain no `force: true`, plus a cup-chip hit check that fails when covered.
+  - [x] **R1.T2.2:** Replace the fallback with a named occlusion violation read from the probe's hit test.
+- [x] **R1.T3: Make the hidden-control focus clause falsifiable** - covers: FR-11, AC-5
+  - [x] **R1.T3.1:** RED: a pure helper test that fails when the pre-transition focus target is CSS-hidden at the phone width and focus stays on it.
+  - [x] **R1.T3.2:** Focus a control that the phone layout actually hides, assert the precondition, then assert focus moved to a visible control.
+- [x] **R1.T4: Give the stable-hatch delta a real baseline** - covers: FR-5, AC-3
+  - [x] **R1.T4.1:** RED: a case with a non-zero baseline that must report the "did not add a pet" violation.
+  - [x] **R1.T4.2:** Paint the stable once before the hatch (or read a real roster count) so the comparison is a delta.
+- [x] **R1.T5: Correct the misleading comments** - covers: NFR-5
+  - [x] **R1.T5.1:** Header names the artifacts actually produced; `CELL_CONCURRENCY` comment states the real serialisation reason and measured runtime.
+- [x] **R1.T6: Re-prove the matrix and gates** - covers: AC-1..AC-12
+  - [x] **R1.T6.1:** Full `bun run test:ui`, scoped suites, Biome, `bun run verify`, `bun run build`.
+  - [x] **R1.T6.2:** Update `verification/phase-R1.md` and `verification/integrated.md` with the new numbers.
