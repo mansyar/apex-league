@@ -1,6 +1,7 @@
 # Phase R3 verification — prove the focus rescue
 
-Status: **in progress** (matrix and acceptance gate pending)
+Status: **verified** at `bd0107c6` (round-3 finding closed; round-4 review
+returned PASS WITH FINDINGS and its three Lows are fixed here)
 
 Round 3 of `conductor-review` blocked on one Medium finding: the phone
 focus-swap clauses could not fail, because the swap's own Playwright `click()`
@@ -33,6 +34,18 @@ bun test --check --parallel=4 --timeout 120000 scripts/ui-regression/run.test.ts
 478 expect() calls
 Ran 91 tests across 4 files. [197.00ms]
 ```
+
+That snapshot is from `330daa3a`. After the cup-CTA readiness fix and the
+round-4 Lows the same suites report:
+
+```
+124 pass
+0 fail
+535 expect() calls
+```
+
+(plus `smoke.test.ts`: `65 pass / 0 fail / 111 expect()` for the smoke and run
+suites together).
 
 ```
 bunx biome check scripts/ui-regression/ranch.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/run.ts scripts/ui-regression/run.test.ts scripts/ui-regression/ranch-probe.js scripts/ui-regression/report.ts scripts/ui-regression/report.test.ts
@@ -124,3 +137,28 @@ Log: `.conductor/evidence/20261130-responsive-ui-regression/phase-R3-verify.log`
 Acceptance head: `5fe9f403` (matrix and gate; HEAD is the evidence commit
 `1ecb0775`). The harness changes in this phase are `330daa3a`, `6e010316` and
 `5fe9f403`.
+
+## Round 4 review
+
+`conductor-review` round 4 returned **PASS WITH FINDINGS**: the round-3 F1 is
+genuinely closed. With `keepFocusVisible` or the `onViewportChange` rescue
+removed, focus lands on `document.body` or a rect-less element and
+`tierRoundTripViolations` fails the desktop accordion cell. Three Lows remained
+and are fixed in `bd0107c6`:
+
+| Finding | Fix | Where |
+| --- | --- | --- |
+| R4 F1 - the fold guard read the collapsed class, not the layout | Exported `foldViolations({ open, visible })` and the desktop cell now pushes it, so the round trip is only judged when the plate is both closed and not laid out | `run.ts`, `run.test.ts` |
+| R4 F2 - the cup-open failure path dropped the console/request rules with `violations()` | Extracted `transportViolations(result)` in `smoke.ts`, reused it inside `violations()` so messages and order are unchanged, and the cup branch appends it | `smoke.ts`, `smoke.test.ts`, `run.ts` |
+| R4 F3 - this file said "in progress" with stale scoped counts | Status, head and scoped snapshots corrected above | this file |
+
+Live proof after the guard change (`bd0107c6`):
+
+```
+ui: ranch-accordion/desktop: pass 70.3s
+ui: RESULT pass 1/1
+exit=0
+```
+
+So at 393 px the creature plate is genuinely neither open nor laid out, which is
+the precondition the round-3 fix needed and could not previously prove.

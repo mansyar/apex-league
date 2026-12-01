@@ -2,19 +2,21 @@
 
 ## Verdict
 
-**BLOCK** - Round 3 (final). Round-2 F2 and F3 are genuinely closed, but F1 is
-only half closed: the retained clauses `focusInsideBefore` and `overflowOpen` are
-real and falsifiable, yet the hidden-focus clauses the finding is named after are
-still decided by the harness itself. The swap ends with a real
-`click()` on the focusable `.dock-head`, so Chromium moves focus there before the
-accordion hides More; `focusHidden` therefore reads `false` and `survivorVisible`
-`true` for **any** application behaviour, and the desktop `393 -> back` round trip
-resizes while focus sits on a control both tiers keep visible. Deleting
-`keepFocusVisible` would leave all 15 cells green, so FR-11 and AC-5 are `partial`
-rather than covered. Two Lows remain (unasserted `dockOpen`; an overstated
-`survivorVisible` sentence in the R2 evidence). Strict mode is on; the Medium
-blocks; both permitted fix rounds are spent, so the track stops for the owner
-instead of opening a PR.
+**PASS WITH FINDINGS** - Round 4 (owner-authorised third fix round). The round-3
+Medium is genuinely closed. `focus-swap` no longer moves focus with its own
+click: it dispatches a bubbled `MouseEvent` on `.dock-head`, so the precondition
+(`focusInsideBefore`) is set by the app's `apply(true)` focus move and the
+outcome can only be satisfied by `keepFocusVisible`; a fallback to
+`document.body` or a non-focusable survivor now fails, and `dockOpen` is
+consumed and defaulted `false`. The desktop tier round trip starts on
+`.creature-plate .rename-button` inside a plate the 393 px tier hides, and the
+cell refuses to judge the outcome unless the plate is both closed and not laid
+out. Verification: with `keepFocusVisible` or the `onViewportChange` rescue
+removed, focus lands on `document.body`/a rect-less element and
+`tierRoundTripViolations` fails, so FR-11 and AC-5 are covered rather than
+asserted. Three Lows remain, all fixed in `bd0107c6` (the fold guard now reads
+layout, the cup-open failure path keeps the console/request rules, and this
+round's stale evidence text is corrected).
 
 ## Summary
 
@@ -26,7 +28,8 @@ server; ranch/modal matrix with real hit tests and real Got-it taps; spar arming
 and inertness; the separate `ui-regression` CI job with a job-local
 drain-the-pipe scope decision, Bun `1.4.4`, scoped `@playwright/cli@0.1.22`, and
 failure-only artifact upload, `Verify` untouched, no `paths-ignore`, no
-`needs:`).
+`needs:`). Round 4 also confirmed the cup-CTA readiness fix (`5fe9f403`) does not
+force a click or mask an occlusion.
 
 Round 1 blocked the exit contract (an unknown filter reported `pass 0/0`, exit
 0). Round 2 blocked the responsive hidden-focus clause and two Lows. Round 3
@@ -62,7 +65,7 @@ click that moves focus.
 | FR-8 | covered | spar-arena x3 |
 | FR-9 | covered | `VIEWPORTS` pin, coarse-pointer/no-hover |
 | FR-10 | covered (F2) | geometry/hit probes |
-| FR-11 | partial (Round 3 F1) | toggle focus and swap precondition are real; the hidden-focus clauses still cannot fail |
+| FR-11 | covered (Round 4) | swap and round trip are falsifiable: the harness never focuses the survivor, the plate is proven folded-and-not-laid-out, and `focusOnBody`/`survivorFocusable`/`dockOpen` are all consumed |
 | FR-12 | covered | console/request gates |
 | FR-13 | covered | report + screenshots + fixture |
 | FR-14 | covered (real run pending) | `ci.yml`, workflow tests |
@@ -75,7 +78,7 @@ click that moves focus.
 | NFR-5 | covered (F5 comments) | module split + README |
 | NFR-6 | covered | real controls, real Got-it taps |
 | NFR-7 | covered | bounded artifact names |
-| AC-1..AC-7 | covered, except AC-5 partial (Round 3 F1) | matrix 15/15; AC-5 hidden-focus clause unexercised |
+| AC-1..AC-7 | covered | matrix 15/15; AC-5 hidden-focus clause exercised live in the desktop accordion cell |
 | AC-8 | covered (F1) | forced-failure run |
 | AC-9 | covered (real run pending) | job contracts |
 | AC-10 | covered | verify/build |
@@ -83,6 +86,14 @@ click that moves focus.
 | AC-12 | partial | `integrated.md`; GitHub run pending |
 
 ## Findings
+
+### Round 4
+
+| ID | Severity | Where | Issue | Status |
+| --- | --- | --- | --- | --- |
+| F1 | Low | `scripts/ui-regression/run.ts:1119-1124` | The shrink guard asserted the plate's collapsed class, but a collapsed plate keeps its head row laid out and the real hide comes from the sibling-open `:has` rule. Forward-only risk: if that rule moved, the rename button would stay visible and the cell would pass while claiming the hidden-control case. | fixed in `bd0107c6` via `foldViolations` (fails when the plate is open **or** still `visible`) |
+| F2 | Low | `scripts/ui-regression/run.ts:1345-1353` | The cup-open failure path dropped `violations()` wholesale, which also removed the console-error and failed-request rules. | fixed in `bd0107c6` via `transportViolations()` in `smoke.ts`, reused inside `violations()` and appended in that branch |
+| F3 | Low | `verification/phase-R3.md:3-34` | Status still said "in progress" and the scoped block showed the pre-fix snapshot. | fixed: status, head and snapshots corrected |
 
 ### Round 3 (final)
 
@@ -144,6 +155,7 @@ tables); no application source changed at any point.
 | 1 | BLOCK | F1 High, F2/F3 Medium, F4/F5 Low |
 | 2 | BLOCK (strict) | F1 Medium (Round-1 F3 not closed), F2/F3 Low; Round-1 F1/F2/F4/F5 closed |
 | 3 | BLOCK (strict, final) | F1 Medium (Round-2 F1 only half closed), F2/F3 Low; Round-2 F2/F3 closed |
+| 4 | PASS WITH FINDINGS | Round-3 F1 closed; F1/F2/F3 Low, all fixed in `bd0107c6` |
 
 
 ## Doc sync
