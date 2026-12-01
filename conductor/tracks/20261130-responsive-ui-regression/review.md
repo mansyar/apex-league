@@ -2,12 +2,19 @@
 
 ## Verdict
 
-**BLOCK** - Round 2. Round-1 F1, F2, F4 and F5 are closed, but F3 is not: the
-replacement phone focus-swap check is decided by the harness's own More-toggle
-click and reads focus after a click on the visible dock head, so it cannot
-fail, and the desktop resize round trip that was the only live tier change was
-deleted. Two new Lows (dead zero-cell guard; SVG occluder naming). Strict mode
-is on, so the Medium blocks. Fix round 2/2 opens below as Phase R2.
+**BLOCK** - Round 3 (final). Round-2 F2 and F3 are genuinely closed, but F1 is
+only half closed: the retained clauses `focusInsideBefore` and `overflowOpen` are
+real and falsifiable, yet the hidden-focus clauses the finding is named after are
+still decided by the harness itself. The swap ends with a real
+`click()` on the focusable `.dock-head`, so Chromium moves focus there before the
+accordion hides More; `focusHidden` therefore reads `false` and `survivorVisible`
+`true` for **any** application behaviour, and the desktop `393 -> back` round trip
+resizes while focus sits on a control both tiers keep visible. Deleting
+`keepFocusVisible` would leave all 15 cells green, so FR-11 and AC-5 are `partial`
+rather than covered. Two Lows remain (unasserted `dockOpen`; an overstated
+`survivorVisible` sentence in the R2 evidence). Strict mode is on; the Medium
+blocks; both permitted fix rounds are spent, so the track stops for the owner
+instead of opening a PR.
 
 ## Summary
 
@@ -22,9 +29,12 @@ failure-only artifact upload, `Verify` untouched, no `paths-ignore`, no
 `needs:`).
 
 Round 1 blocked the exit contract (an unknown filter reported `pass 0/0`, exit
-0). Round 2 confirms that contract and the forced-click removal, and blocks on
-the one remaining blind spot: the responsive hidden-focus clause still cannot
-fail, so FR-11 and AC-5 would be recorded as covered without evidence.
+0). Round 2 blocked the responsive hidden-focus clause and two Lows. Round 3
+confirms the exit contract, the empty-report invariant and the SVG naming fix,
+and blocks on the same hidden-focus clause, now narrowed to the one thing still
+missing: a surface change that the harness does **not** itself perform with a
+click that moves focus.
+
 
 ## Verification recorded (primary, on the final tree)
 
@@ -52,7 +62,7 @@ fail, so FR-11 and AC-5 would be recorded as covered without evidence.
 | FR-8 | covered | spar-arena x3 |
 | FR-9 | covered | `VIEWPORTS` pin, coarse-pointer/no-hover |
 | FR-10 | covered (F2) | geometry/hit probes |
-| FR-11 | partial (Round 2 F1) | toggle focus; hidden-focus clause still unfalsifiable until R2 lands |
+| FR-11 | partial (Round 3 F1) | toggle focus and swap precondition are real; the hidden-focus clauses still cannot fail |
 | FR-12 | covered | console/request gates |
 | FR-13 | covered | report + screenshots + fixture |
 | FR-14 | covered (real run pending) | `ci.yml`, workflow tests |
@@ -65,7 +75,7 @@ fail, so FR-11 and AC-5 would be recorded as covered without evidence.
 | NFR-5 | covered (F5 comments) | module split + README |
 | NFR-6 | covered | real controls, real Got-it taps |
 | NFR-7 | covered | bounded artifact names |
-| AC-1..AC-7 | covered | matrix 15/15 |
+| AC-1..AC-7 | covered, except AC-5 partial (Round 3 F1) | matrix 15/15; AC-5 hidden-focus clause unexercised |
 | AC-8 | covered (F1) | forced-failure run |
 | AC-9 | covered (real run pending) | job contracts |
 | AC-10 | covered | verify/build |
@@ -74,13 +84,22 @@ fail, so FR-11 and AC-5 would be recorded as covered without evidence.
 
 ## Findings
 
-### Round 2
+### Round 3 (final)
 
 | ID | Severity | Where | Issue |
 | --- | --- | --- | --- |
-| F1 | Medium | `scripts/ui-regression/run.ts` (phone swap block), `ranch.ts` (`panelOpenSource`) | `panel-open-dock` runs `CLOSE_OTHERS` first, so More is closed by the harness before Actions is opened and nothing asserts focus was inside More; the last focus change is the visible `.dock-head` click, so `focusHidden` reads false for every application behaviour. The desktop `393 -> back` resize round trip was also removed, leaving no cell that exercises `onViewportChange`. |
-| F2 | Low | `scripts/ui-regression/run.ts` `resolveSelection` | The `scenarios.length * viewports.length === 0` guard is unreachable after the two throws, while `buildReport([])` still returned `pass`, so the "never 0/0" invariant lived only in `main()`. |
-| F3 | Low | `scripts/ui-regression/ranch.ts` occlusion message | `String(node.className)` is `"[object SVGAnimatedString]"` on an SVG occluder, so the message can read `occluded by svg.[object`. |
+| F1 | Medium | `scripts/ui-regression/ranch.ts:511-528`, `scripts/ui-regression/run.ts:1075-1088` | The hidden-focus clauses are still decided by the harness. `focus-swap` ends with a real `click()` on the focusable `.dock-head` (`apps/client/src/hud/dock.ts:202-206`), so Chromium focuses it before the accordion hides More; `focusHidden` is therefore always `false` and `survivorVisible` always `true`, and deleting `keepFocusVisible` (`apps/client/src/hud/shell.ts:223-249`) would leave all 15 cells green. The desktop round trip resizes while focus sits on the dock head, which both tiers keep visible, so the spec edge case "desktop-to-phone resize while a surface control is focused" (`spec.md:123-124`, AC-5) is unexercised. The `focusInsideBefore` and `overflowOpen` clauses are real and stay. |
+| F2 | Low | `scripts/ui-regression/run.ts:520-540` | `focus-swap` returns `dockOpen`, but `focusSwapViolations` never consumes it, so a swap where More closes without Actions opening still passes the desktop path. |
+| F3 | Low | `verification/phase-R2.md:26-29` | The evidence says `survivorVisible` is "a real visible control in the surviving surface"; the code accepts any laid-out element outside `.hud-overflow`, including `document.body`. |
+
+### Round 2
+
+| ID | Severity | Where | Issue | Round 3 status |
+| --- | --- | --- | --- | --- |
+| F1 | Medium | `scripts/ui-regression/run.ts` (phone swap block), `ranch.ts` (`panelOpenSource`) | `panel-open-dock` ran `CLOSE_OTHERS` first, so More was closed by the harness before Actions opened and nothing asserted focus was inside More; the last focus change was the visible `.dock-head` click, so `focusHidden` read false for every application behaviour. The desktop `393 -> back` round trip had also been removed. | **partially closed** (Round 3 F1): precondition and tier change are now real; the hidden-focus clauses are not |
+| F2 | Low | `scripts/ui-regression/run.ts` `resolveSelection` | The `scenarios.length * viewports.length === 0` guard was unreachable while `buildReport([])` returned `pass`. | closed |
+| F3 | Low | `scripts/ui-regression/ranch.ts` occlusion message | `String(node.className)` is `"[object SVGAnimatedString]"` on an SVG occluder. | closed |
+
 
 ### Round 1
 
@@ -100,11 +119,23 @@ tables); no application source changed at any point.
 
 ## Debt
 
-- NFR-4 runtime (~47.9 min vs a ten-minute target) is recorded as a deviation in
+- NFR-4 runtime (~41-48 min vs a ten-minute target) is recorded as a deviation in
   the phase evidence and README, not met and not weakened. A follow-up could
   reduce round trips further or move the mature cell to a schedule, but the
   spec's own "should" was not bought by skipping cells.
 - A real GitHub run of the `ui-regression` job is exercised by this track's PR.
+- **Blocking (Round 3 F1):** the responsive hidden-focus clauses are still
+  tautological. A third fix round is required before a PR, but both rounds the
+  goal allowed are spent, so the track stops for the owner with the repair
+  direction recorded below.
+  - Replace the focus-setting click with a surface change that does not move
+    focus (bubbled `MouseEvent` on `.dock-head`, or focus a More chip and press
+    Escape), and treat `document.activeElement === document.body` as a failure.
+  - For the desktop round trip, focus a control the phone tier hides (a care
+    button inside an open creature plate), resize to 393, and assert focus moved
+    to a visible control.
+  - Consume `dockOpen` in `focusSwapViolations` (Round 3 F2) and correct or
+    tighten the `survivorVisible` sentence in `phase-R2.md` (Round 3 F3).
 
 ## History
 
@@ -112,6 +143,8 @@ tables); no application source changed at any point.
 | --- | --- | --- |
 | 1 | BLOCK | F1 High, F2/F3 Medium, F4/F5 Low |
 | 2 | BLOCK (strict) | F1 Medium (Round-1 F3 not closed), F2/F3 Low; Round-1 F1/F2/F4/F5 closed |
+| 3 | BLOCK (strict, final) | F1 Medium (Round-2 F1 only half closed), F2/F3 Low; Round-2 F2/F3 closed |
+
 
 ## Doc sync
 

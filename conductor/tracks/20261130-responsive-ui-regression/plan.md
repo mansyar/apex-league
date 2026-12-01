@@ -170,7 +170,7 @@
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/spar.test.ts`; `bunx biome check scripts/ui-regression/run.ts scripts/ui-regression/run.test.ts scripts/ui-regression/ranch.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/report.ts scripts/ui-regression/report.test.ts`; `bun run test:ui`
 - **Acceptance:** `bun run verify && bun run build`
 - **Status:** verified
-- **Result:** All three review-round-2 findings are closed without weakening a scenario: the phone focus swap proves its own precondition on both tiers, a desktop 393 round trip exercises `onViewportChange` under the console gate, `buildReport` refuses an empty run, and SVG occluders report their real class. Full 15-cell matrix 15/15 and the acceptance gate are green at the fixed head.
+- **Result:** Round-2 F2 and F3 are closed (empty report throws; SVG class naming) and F1's precondition and tier change are now real, but the final review found F1 only half closed: the hidden-focus clauses still cannot fail, because the swap's own click on the focusable `.dock-head` sets the observed focus. Both permitted fix rounds are spent, so the residual is recorded in `review.md` (Round 3 F1 + Debt) for the owner rather than fixed here. Full 15-cell matrix 15/15 and the acceptance gate are green at this head.
 - **Checkpoint:** 4802fc08
 - **Evidence:** verification/phase-R2.md, verification/integrated.md
 
