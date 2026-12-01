@@ -173,7 +173,8 @@ export function arenaViolations(state: SparObservation): string[] {
     (state.hudRect.width < 1 || state.hudRect.height < 1)
   ) {
     found.push("the battle HUD has no size")
-  }  const plates = state.plates.filter((plate) => plate.visible)
+  }
+  const plates = state.plates.filter((plate) => plate.visible)
   if (plates.length !== 2) {
     found.push("the battle HUD did not show both fighter plates")
   }

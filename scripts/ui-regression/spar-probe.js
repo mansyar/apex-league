@@ -72,11 +72,11 @@ async (page) => {
     const labelledBy = overlay?.getAttribute("aria-labelledby") ?? null
     const doc = document.documentElement
     return {
-      arena: Boolean(app && app.classList.contains("app-in-arena")),
+      arena: Boolean(app?.classList.contains("app-in-arena")),
       overlayOpen: Boolean(overlay && visible(overlay)),
       panelVisible: visible(panel),
       dialogLabel: (
-        (labelledBy ? (one("#" + labelledBy)?.textContent ?? "") : "") || ""
+        (labelledBy ? (one(`#${labelledBy}`)?.textContent ?? "") : "") || ""
       ).trim(),
       ariaModal: overlay?.getAttribute("aria-modal") === "true",
       focusInPanel: Boolean(panel && active && panel.contains(active)),

@@ -53,15 +53,15 @@ import {
 } from "./report"
 import { startBuildServer } from "./server"
 import {
-  armViolations,
   arenaViolations,
+  armViolations,
   exitViolations,
   returnViolations,
-  setupViolations,
   SPAR_ACTIONS,
   type SparActionName,
-  sparActionSource,
   type SparObservation,
+  setupViolations,
+  sparActionSource,
 } from "./spar"
 
 const BOOT_TIMEOUT_MS = 60_000

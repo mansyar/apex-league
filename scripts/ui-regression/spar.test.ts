@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import {
-  armViolations,
   arenaViolations,
   armedLabel,
+  armViolations,
   exitViolations,
   returnViolations,
   ruleLabel,
@@ -194,9 +194,9 @@ describe("spar setup violations", () => {
         }),
       ),
     ).toContain("the setup did not open with exactly one armed tactic")
-    expect(
-      setupViolations(spar({ summary: "Circle · No note" })),
-    ).toContain("the sticky footer does not name the armed tactic")
+    expect(setupViolations(spar({ summary: "Circle · No note" }))).toContain(
+      "the sticky footer does not name the armed tactic",
+    )
   })
 
   test("rejects an offscreen launch control and setup overflow", () => {
@@ -242,9 +242,9 @@ describe("spar arming violations", () => {
   })
 
   test("rejects a tap that armed a different tactic than the one named", () => {
-    expect(
-      armViolations(spar(), armed, "Kite", "Hold the Line"),
-    ).toContain("the tapped tactic did not arm (the row reads Circle)")
+    expect(armViolations(spar(), armed, "Kite", "Hold the Line")).toContain(
+      "the tapped tactic did not arm (the row reads Circle)",
+    )
   })
 
   test("rejects the No note default as a picked rule", () => {

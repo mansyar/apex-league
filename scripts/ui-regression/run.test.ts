@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { artifactName, buildReport, exitCode, type RunResult } from "./report"
 import {
   applyForcedFailure,
   type CareControl,
@@ -11,7 +12,6 @@ import {
   VIEWPORTS,
   type ViewportSpec,
 } from "./run"
-import { artifactName, buildReport, exitCode, type RunResult } from "./report"
 import { parseServerUrl } from "./server"
 
 const desktop: ViewportSpec = {
