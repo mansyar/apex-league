@@ -95,7 +95,7 @@
 - **Touches:** `.github/workflows/ci.yml`, `scripts/deploy/workflow.test.ts`, `scripts/ui-regression/README.md`, `conductor/tracks/20261130-responsive-ui-regression/verification/phase-4.md`, `conductor/tracks/20261130-responsive-ui-regression/verification/integrated.md`
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/deploy/workflow.test.ts scripts/browser/cli.test.ts scripts/smoke/smoke.test.ts scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/spar.test.ts && bunx biome check scripts/deploy/workflow.test.ts scripts/browser/cli.ts scripts/browser/cli.test.ts scripts/smoke/smoke.ts scripts/smoke/smoke.test.ts scripts/ui-regression/run.ts scripts/ui-regression/run.test.ts scripts/ui-regression/report.ts scripts/ui-regression/report.test.ts scripts/ui-regression/probe.js scripts/ui-regression/ranch.ts scripts/ui-regression/ranch.test.ts scripts/ui-regression/ranch-probe.js scripts/ui-regression/spar.ts scripts/ui-regression/spar.test.ts scripts/ui-regression/spar-probe.js`; `bun run test:ui`
 - **Acceptance:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P4.T1: Pin the separate CI job contract** — covers: FR-14, FR-15, FR-16, AC-9
   - [ ] **P4.T1.1:** Update workflow tests to inspect jobs independently and add failing assertions for the UI-regression job, scope gating, browser pin, and artifact upload.
