@@ -8,6 +8,7 @@ import {
   layoutViolations,
   parseForceFail,
   pickerViolations,
+  resolveSelection,
   type UiProbe,
   VIEWPORTS,
   type ViewportSpec,
@@ -247,5 +248,50 @@ describe("controlled failure fixture", () => {
         `${artifactName(target.scenario, target.viewport)}.png`,
       ),
     ).toBe(true)
+  })
+})
+
+describe("resolveSelection", () => {
+  test("covers the full matrix when no filter is set", () => {
+    const selection = resolveSelection(undefined, undefined, null)
+    expect(selection.scenarios.length).toBe(5)
+    expect(selection.viewports.length).toBe(3)
+  })
+
+  test("narrows to one scenario and one viewport", () => {
+    const selection = resolveSelection("modal-focus", "phone-portrait", null)
+    expect(selection.scenarios).toEqual(["modal-focus"])
+    expect(selection.viewports.map((spec) => spec.name)).toEqual([
+      "phone-portrait",
+    ])
+  })
+
+  test("rejects an unknown scenario instead of returning no cells", () => {
+    expect(() => resolveSelection("modal-focusx", undefined, null)).toThrow(
+      /unknown UI_SCENARIO "modal-focusx"/,
+    )
+  })
+
+  test("rejects an unknown viewport instead of returning no cells", () => {
+    expect(() => resolveSelection(undefined, "phone", null)).toThrow(
+      /unknown UI_VIEWPORT "phone"/,
+    )
+  })
+
+  test("rejects a forced target outside the selected matrix", () => {
+    expect(() =>
+      resolveSelection("modal-focus", "desktop", {
+        scenario: "spar-arena",
+        viewport: "desktop",
+      }),
+    ).toThrow(/UI_FORCE_FAIL "spar-arena\/desktop" is not part of this run/)
+  })
+
+  test("accepts a forced target inside the selected matrix", () => {
+    const selection = resolveSelection("spar-arena", "phone-portrait", {
+      scenario: "spar-arena",
+      viewport: "phone-portrait",
+    })
+    expect(selection.scenarios).toEqual(["spar-arena"])
   })
 })

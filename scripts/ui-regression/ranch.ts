@@ -905,6 +905,7 @@ const ACCORDION_ORDERS = `async (page) => {
 `
 
 const PLAY_CUP = `async (page) => {
+  let occlusion = null
   const clickLabel = async (selector, label) => {
     try {
       await page.waitForSelector(selector, { state: "visible", timeout: 5000 })
@@ -919,15 +920,31 @@ const PLAY_CUP = `async (page) => {
       if (!text.includes(label.toLowerCase())) continue
       try {
         await node.click({ timeout: 2000 })
+        return true
       } catch {
-        // The chip can sit under an open HUD panel on short landscape; the
-        // control is still visible and enabled, so fall back to the click.
-        await node.click({ force: true, timeout: 5000 })
+        // No forced click: if the control is covered, say what covers it.
+        const box = await node.boundingBox()
+        if (!box) {
+          occlusion = \`the \${label} control has no box\`
+          return false
+        }
+        const hit = await page.evaluate((point) => {
+          const node = document.elementFromPoint(point.x, point.y)
+          if (!node) return "nothing"
+          const name = String(node.className || "").split(" ")[0]
+          return \`\${node.tagName.toLowerCase()}\${name ? "." + name : ""}\`
+        }, { x: box.x + box.width / 2, y: box.y + box.height / 2 })
+        occlusion = \`the \${label} control was occluded by \${hit}\`
+        return false
       }
-      return true
     }
     return false
   }
+  const failed = (state, message) => ({
+    played: false,
+    screen: state,
+    failed: occlusion ?? message,
+  })
   const screen = async () => await page.evaluate(() => {
     const shown = (selector) => {
       const node = document.querySelector(selector)
@@ -957,7 +974,7 @@ const PLAY_CUP = `async (page) => {
     }
   }
   if (!overlayOpen && !(await clickLabel(".cup-button", "enter cup"))) {
-    return { played: false, screen: "ranch", failed: "the cup chip could not be clicked" }
+    return failed("ranch", "the cup chip could not be clicked")
   }
   await page.waitForFunction(() => {
     const overlay = document.querySelector(".cup-overlay")
@@ -981,7 +998,7 @@ const PLAY_CUP = `async (page) => {
         }, null, { timeout: 15000 })
         return { played: true, screen: "done", failed: null }
       }
-      return { played: false, screen: state, failed: "the visible bracket CTA could not be clicked" }
+      return failed(state, "the visible bracket CTA could not be clicked")
     }
     await page.waitForFunction(() => {
       const shown = (selector) => {
@@ -994,7 +1011,7 @@ const PLAY_CUP = `async (page) => {
   }
   if (state === "coach") {
     if (!(await clickLabel(".cup-cta-go", "step into the arena"))) {
-      return { played: false, screen: state, failed: "the visible coach CTA could not be clicked" }
+      return failed(state, "the visible coach CTA could not be clicked")
     }
     const speed = page.locator(".cup-battle-chips:not(.is-hidden) .cup-speed")
     if (await speed.count() > 0 && await speed.isVisible()) {

@@ -49,8 +49,10 @@ Five scenarios × three viewports = 15 cells.
 
 ## Narrowing a run
 
-All filters are exact-name matches; an unknown value runs nothing and fails
-loudly through the empty/failed report rather than silently running everything.
+All filters are exact-name matches. An unknown `UI_SCENARIO`/`UI_VIEWPORT`, or a
+`UI_FORCE_FAIL` target outside the selected matrix, is a **setup error**: the
+run fails every cell with the accepted values named and exits 1. It never
+reports `pass 0/0`, and the matrix can never be empty.
 
 ```sh
 UI_SCENARIO=modal-focus bun run test:ui

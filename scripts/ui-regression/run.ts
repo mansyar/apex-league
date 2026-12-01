@@ -4,11 +4,12 @@
  * `bun run test:ui` builds the client, then this command serves `dist/` on an
  * ephemeral port and drives five scenarios (fresh ranch, mature ranch,
  * accordion, modal focus and the spar arena) in three viewports. Every cell
- * gets its own browser session, its own empty storage, its own probe log and
- * its own screenshot; the structured report is written under
- * `.conductor/evidence/` so no run can inherit a previous one's state.
+ * gets its own browser session and empty storage, writes its screenshot plus
+ * mid-flow stills, and contributes one entry to the JSON report under
+ * `.conductor/evidence/`, so no run can inherit a previous one's state.
  *
- * Exit 0: every cell passed. Exit 1: any cell or the build setup failed.
+ * Exit 0: every cell passed. Exit 1: any cell, an unknown selection value, or
+ * the build setup failed.
  */
 
 import { mkdirSync, writeFileSync } from "node:fs"
@@ -70,7 +71,11 @@ const BOUT_TIMEOUT_MS = 90_000
 const POLL_INTERVAL_MS = 250
 const MAX_CUP_CYCLES = 8
 
-/** Independent browser sessions; three keeps the matrix under ten minutes. */
+/**
+ * One cell at a time: the browser CLI seam is synchronous (`Bun.spawnSync`), so
+ * every call blocks the single JS thread and parallel workers cannot overlap.
+ * A full 15-cell pass measures ~48 minutes; `mature-ranch` is ~10-12 of them.
+ */
 const CELL_CONCURRENCY = 1
 
 const EVIDENCE_DIR = resolve(
@@ -460,6 +465,54 @@ export interface ForceFailTarget {
   readonly viewport: string
 }
 
+export interface Selection {
+  readonly scenarios: readonly string[]
+  readonly viewports: readonly ViewportSpec[]
+}
+
+/**
+ * The matrix a run covers. An unknown filter value is a setup error, not an
+ * empty matrix: a zero-cell run used to report `pass 0/0` and exit 0, which
+ * made a mistyped filter or forced target look like evidence of a pass.
+ */
+export function resolveSelection(
+  onlyScenario: string | undefined,
+  onlyViewport: string | undefined,
+  forceFail: ForceFailTarget | null,
+): Selection {
+  const scenarios =
+    onlyScenario === undefined
+      ? SCENARIO_ORDER
+      : SCENARIO_ORDER.filter((name) => name === onlyScenario)
+  if (scenarios.length === 0) {
+    throw new Error(
+      `unknown UI_SCENARIO "${onlyScenario}"; expected one of ${SCENARIO_ORDER.join(", ")}`,
+    )
+  }
+  const viewports =
+    onlyViewport === undefined
+      ? VIEWPORTS
+      : VIEWPORTS.filter((spec) => spec.name === onlyViewport)
+  if (viewports.length === 0) {
+    throw new Error(
+      `unknown UI_VIEWPORT "${onlyViewport}"; expected one of ${VIEWPORTS.map((spec) => spec.name).join(", ")}`,
+    )
+  }
+  if (
+    forceFail &&
+    (!scenarios.includes(forceFail.scenario) ||
+      !viewports.some((spec) => spec.name === forceFail.viewport))
+  ) {
+    throw new Error(
+      `UI_FORCE_FAIL "${forceFail.scenario}/${forceFail.viewport}" is not part of this run`,
+    )
+  }
+  if (scenarios.length * viewports.length === 0) {
+    throw new Error("no cells matched the selection")
+  }
+  return { scenarios, viewports }
+}
+
 /** The one violation a forced cell adds, so the evidence is unmistakable. */
 export const FORCED_VIOLATION = "forced failure for evidence"
 
@@ -827,7 +880,27 @@ async function driveCell(
           `no Silver league gift after ${cupCycles} real cup cycles; ` +
           "missing stage: Silver tier promotion"
       } else {
-        stableBefore = ranchProbe().ranch.stableCount ?? 0
+        const baselineOpened = runAction("open-stable")
+        if (baselineOpened.clicked === false) {
+          scenarioFound.push(
+            "the stable could not be opened for the hatch baseline",
+          )
+        } else {
+          await waitFor(
+            "the stable to open for the baseline",
+            DRAFT_TIMEOUT_MS,
+            async () => ranchProbe().modal.open,
+          )
+          // A fresh save has one partner, so the stable list may legitimately
+          // hold zero rows: the baseline is whatever the painted list shows.
+          stableBefore = ranchProbe().ranch.stableCount ?? 0
+          call("press", "Escape")
+          await waitFor(
+            "the stable to close after the baseline",
+            DRAFT_TIMEOUT_MS,
+            async () => !ranchProbe().modal.open,
+          )
+        }
         // A Silver promotion can grant several species eggs at once, so
         // hatch every pending gift the same way a player would.
         for (let egg = 0; egg < 6 && ranchProbe().ranch.giftPending; egg += 1) {
@@ -931,25 +1004,9 @@ async function driveCell(
             ...panelCloseViolations(panelObservation(ranchProbe(), key), false),
           )
         }
-        // A desktop toggle that is focused when the viewport turns into a
-        // phone must not become a hidden focus trap.
-        call("resize", "393", "852", "--json")
-        await waitFor(
-          "the responsive close to settle",
-          DRAFT_TIMEOUT_MS,
-          async () => ranchProbe().viewport.width === 393,
-        )
-        if (ranchProbe().focusHidden) {
-          scenarioFound.push(
-            "the desktop toggle hid focus after a phone resize",
-          )
-        }
-        call("resize", String(spec.width), String(spec.height), "--json")
-        await waitFor(
-          "the desktop viewport to return",
-          DRAFT_TIMEOUT_MS,
-          async () => ranchProbe().viewport.width === spec.width,
-        )
+        // Desktop toggles stay focusable and keep focus on close; the
+        // hidden-control clause is exercised on the phone tiers below, where
+        // opening one surface really does hide another.
       } else {
         // One browser call runs all six orders with real locator clicks and
         // in-page observations; the pure assertions below stay unchanged.
@@ -965,6 +1022,30 @@ async function driveCell(
             true,
           ),
         )
+        // Phones keep one surface open. With focus inside More, letting the
+        // dock take the surface must move focus out of the now-hidden panel -
+        // the clause that a desktop resize could never exercise.
+        runAction("panel-open-overflow")
+        await waitFor(
+          "More to open for the focus swap",
+          DRAFT_TIMEOUT_MS,
+          async () => ranchProbe().panels.overflow.open,
+        )
+        runAction("panel-open-dock")
+        await waitFor(
+          "Actions to open for the focus swap",
+          DRAFT_TIMEOUT_MS,
+          async () => ranchProbe().panels.dock.open,
+        )
+        const afterSwap = ranchProbe()
+        if (afterSwap.panels.overflow.open) {
+          scenarioFound.push("More stayed open when Actions opened")
+        }
+        if (afterSwap.focusHidden) {
+          scenarioFound.push(
+            "focus remained on a CSS-hidden control after Actions replaced More",
+          )
+        }
       }
     }
 
@@ -1213,21 +1294,27 @@ export async function main(): Promise<number> {
     setupError = messageOf(error)
   }
 
+  const forceFailTarget = parseForceFail(process.env.UI_FORCE_FAIL)
+  let selection: Selection | null = null
+  let selectionError: string | null = null
   try {
-    if (setupError === null && binary !== null) {
+    selection = resolveSelection(
+      process.env.UI_SCENARIO,
+      process.env.UI_VIEWPORT,
+      forceFailTarget,
+    )
+  } catch (error) {
+    selectionError = messageOf(error)
+  }
+
+  try {
+    if (setupError === null && binary !== null && selection !== null) {
       const command = binary
-      const onlyScenario = process.env.UI_SCENARIO
-      const onlyViewport = process.env.UI_VIEWPORT
-      const forceFail = parseForceFail(process.env.UI_FORCE_FAIL)
+      const forceFail = forceFailTarget
       if (forceFail) {
         log(`forcing failure for ${forceFail.scenario}/${forceFail.viewport}`)
       }
-      const scenarios = onlyScenario
-        ? SCENARIO_ORDER.filter((name) => name === onlyScenario)
-        : SCENARIO_ORDER
-      const viewports = onlyViewport
-        ? VIEWPORTS.filter((spec) => spec.name === onlyViewport)
-        : VIEWPORTS
+      const { scenarios, viewports } = selection
       const cells = scenarios.flatMap((scenario) =>
         viewports.map((spec) => ({ scenario, spec })),
       )
@@ -1259,15 +1346,10 @@ export async function main(): Promise<number> {
       )
       results.push(...ordered)
     } else {
+      const reason = setupError ?? selectionError ?? "the CLI did not resolve"
       for (const scenario of SCENARIO_ORDER) {
         for (const spec of VIEWPORTS) {
-          results.push(
-            emptyResult(
-              spec,
-              scenario,
-              setupError ?? "the CLI did not resolve",
-            ),
-          )
+          results.push(emptyResult(spec, scenario, reason))
         }
       }
     }

@@ -563,6 +563,7 @@ describe("generated action sources", () => {
       expect(source).not.toContain("import ")
       expect(source).toContain(".hud-callout button")
       expect(source).not.toContain("waitForTimeout")
+      expect(source).not.toContain("force: true")
     }
     expect(actionSource("advance-day")).toContain(".kit-cta")
     expect(actionSource("accordion-orders")).toContain("aria-expanded")
@@ -620,4 +621,11 @@ describe("generated action sources", () => {
       'all(".gift-chip").some((node) => visible(node))',
     )
   })
+})
+
+test("the cup click reports what occludes the control", () => {
+  const source = actionSource("play-full-cup")
+  expect(source).toContain("elementFromPoint")
+  expect(source).toContain("was occluded by")
+  expect(source).not.toContain("force: true")
 })
