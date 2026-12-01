@@ -14,6 +14,15 @@ export type PanelKey = "creature" | "overflow" | "dock"
 
 export const PANEL_KEYS: readonly PanelKey[] = ["creature", "overflow", "dock"]
 
+/**
+ * How long a cup step waits for the next screen after the coach CTA. Locally a
+ * paced-then-fast bout lands far inside 60 s; a two-core CI runner plays the
+ * same frames about three times slower, so the bound is widened for the same
+ * runner-scale reason as `BOUT_TIMEOUT_MS`. It only bounds the wait — a step
+ * that never arrives is still a failure.
+ */
+export const CUP_RESULT_TIMEOUT_MS = 120_000
+
 const TOGGLES: Record<PanelKey, string> = {
   creature: ".creature-plate .collapse-toggle",
   overflow: ".overflow-toggle",
@@ -1174,17 +1183,23 @@ const PLAY_CUP = `async (page) => {
       return failed(state, "the visible coach CTA could not be clicked")
     }
     const speed = page.locator(".cup-battle-chips:not(.is-hidden) .cup-speed")
+    let speedMissed = false
     if (await speed.count() > 0 && await speed.isVisible()) {
-      // Cosmetic: the pill only shortens the bout. On a slow runner it can sit
-      // under a re-rendering HUD and never become "stable", so a bounded miss
-      // must not fail the cell — the bout still finishes inside BOUT_TIMEOUT_MS.
-      for (let tap = 0; tap < 3; tap += 1) {
+      // The pill is a two-way toggle and publishes its state: aria-pressed
+      // true means the run is already fast ("Normal speed" is the way back).
+      // Counting taps would flip parity, so converge instead, bounded per try
+      // because a slow runner may never see it "stable". A miss is cosmetic -
+      // the bout still has to finish inside the cup wait below.
+      for (let tap = 0; tap < 4; tap += 1) {
+        if (await speed.getAttribute("aria-pressed") === "true") break
         try {
           await speed.click({ timeout: 5000 })
         } catch {
+          speedMissed = true
           break
         }
       }
+      if (await speed.getAttribute("aria-pressed") !== "true") speedMissed = true
     }
     await page.waitForFunction(() => {
       const shown = (selector) => {
@@ -1192,8 +1207,8 @@ const PLAY_CUP = `async (page) => {
         return Boolean(node && !node.classList.contains("is-hidden"))
       }
       return shown(".cup-screen-bracket") || shown(".cup-screen-results")
-    }, null, { timeout: 60000 })
-    return { played: true, screen: await screen(), failed: null }
+    }, null, { timeout: ${CUP_RESULT_TIMEOUT_MS} })
+    return { played: true, screen: await screen(), failed: null, speedMissed }
   }
   return { played: false, screen: state, failed: "no cup CTA was visible" }
 }
@@ -1287,12 +1302,22 @@ ${DISMISS_CALLOUT}
     "  if (await speed.count() === 0 || !(await speed.isVisible())) {",
     '    return { clicked: false, reason: "cup speed control is not visible" }',
     "  }",
-    "  try {",
-    "    await speed.click({ timeout: 5000 })",
-    "  } catch {",
-    '    return { clicked: false, reason: "cup speed control was not clickable" }',
+    "  // aria-pressed true means the run is already fast; counting taps would",
+    "  // flip parity. Converge instead, bounded per try for slow runners.",
+    "  for (let tap = 0; tap < 4; tap += 1) {",
+    '    if (await speed.getAttribute("aria-pressed") === "true") {',
+    "      return { clicked: true, fast: true }",
+    "    }",
+    "    try {",
+    "      await speed.click({ timeout: 5000 })",
+    "    } catch {",
+    '      return { clicked: false, reason: "cup speed control was not clickable" }',
+    "    }",
     "  }",
-    "  return { clicked: true }",
+    '  if (await speed.getAttribute("aria-pressed") === "true") {',
+    "    return { clicked: true, fast: true }",
+    "  }",
+    '  return { clicked: false, reason: "cup speed control never reached fast" }',
     "}",
     "",
   ].join("\n"),

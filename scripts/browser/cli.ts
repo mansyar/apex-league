@@ -121,8 +121,14 @@ export function cli(
     detail = lines.slice(0, 4).join(" ").slice(0, 600)
   }
   if (!detail) {
-    const raw = proc.stderr.trim() || proc.stdout.trim() || "(no output)"
-    detail = raw.split("\n")[0] ?? "(no output)"
+    if (proc.exitCode === null) {
+      // Bun.spawnSync kills the child at CLI_TIMEOUT_MS, leaving no stdout and
+      // a null code. Say so, or the next CI log repeats the opaque "(no output)".
+      detail = `timed out after ${CLI_TIMEOUT_MS} ms`
+    } else {
+      const raw = proc.stderr.trim() || proc.stdout.trim() || "(no output)"
+      detail = raw.split("\n")[0] ?? "(no output)"
+    }
   }
   throw new CliError(`playwright-cli ${args[1] ?? args[0]} failed: ${detail}`)
 }

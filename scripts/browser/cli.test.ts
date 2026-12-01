@@ -86,6 +86,14 @@ describe("cli", () => {
     )
   })
 
+  test("names the expired budget instead of (no output)", () => {
+    // Bun.spawnSync kills the child at CLI_TIMEOUT_MS: null code, no streams.
+    const spawn = scripted({ exitCode: null, stdout: "", stderr: "" })
+    expect(() => cli("playwright-cli", ["-s=x", "run-code"], spawn)).toThrow(
+      `playwright-cli run-code failed: timed out after ${CLI_TIMEOUT_MS} ms`,
+    )
+  })
+
   test("throws CliError so callers can translate it to their own error type", () => {
     const spawn = scripted({ exitCode: 1, stdout: "", stderr: "boom" })
     try {

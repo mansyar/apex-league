@@ -601,10 +601,19 @@ describe("generated action sources", () => {
     )
     expect(actionSource("cup-bracket-go")).toContain(".cup-screen-bracket")
     expect(actionSource("cup-coach-go")).toContain(".cup-screen-coach")
+    // The pill is a two-way toggle: converge on aria-pressed instead of
+    // counting taps, and bound the wait for the next screen by the named
+    // constant (CUP_RESULT_TIMEOUT_MS interpolates at generation time).
     expect(actionSource("cup-speed")).toContain(".cup-speed")
-    // The pill is cosmetic: a slow runner must not fail the cell on it.
-    expect(actionSource("cup-speed")).toContain("timeout: 5000")
-    expect(actionSource("cup-speed")).toContain("not clickable")
+    expect(actionSource("cup-speed")).toContain(
+      'getAttribute("aria-pressed") === "true"',
+    )
+    expect(actionSource("cup-speed")).toContain("never reached fast")
+    expect(actionSource("play-full-cup")).toContain(
+      'getAttribute("aria-pressed") === "true"',
+    )
+    expect(actionSource("play-full-cup")).toContain("speedMissed")
+    expect(actionSource("play-full-cup")).toContain("timeout: 120000")
     expect(actionSource("play-full-cup")).toContain("timeout: 5000")
     expect(actionSource("cup-back")).toContain(".cup-screen-results")
     expect(actionSource("open-gift")).toContain(".gift-chip")
