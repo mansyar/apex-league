@@ -384,3 +384,44 @@ Gate on the repaired head (`1c48950d`, where the only difference from
 686246 expect()` across 4860 tests in 453 files, Biome
 `Checked 1084 files ... No fixes applied.`, `verify-exit=0`, `build-exit=0`
 (`.conductor/evidence/20261130-responsive-ui-regression/phase-R3-verify-round7.log`).
+
+## Third real CI run — 12/15, three more settling races
+
+CI run `46757943062` at `8a498a27`: `Verify` passed, the matrix returned
+`ui: RESULT fail 12/15` after 1 h 27 m.
+
+```
+starter-ranch      53.0 / 46.1 / 45.9 s        pass
+mature-ranch     1471.7 / 1239.3 / 1144.2 s    fail (both phones)
+ranch-accordion    61.5 / 202.9 / 171.4 s      fail (portrait)
+modal-focus        58.3 / 76.1 / 78.0 s        pass
+spar-arena         79.1 / 127.3 / 124.9 s      pass
+```
+
+- `mature-ranch/phone-portrait`: `the enter cup control never settled for a click`
+  (then reported as `lost its box before the click`)
+- `mature-ranch/phone-landscape`: `the step into the arena control lost its box before the click`
+- `ranch-accordion/phone-portrait`: `creature panel is offscreen` ×6
+
+Two fixed-count assumptions were still on the clock, not on the state:
+
+1. The cup click retried **three frames**; on a runner that slow the CTA is
+   re-rendered more often than three frames' worth, so a control that was merely
+   settling was reported as a defect.
+2. The opened panel was given **4 s** to finish its CSS slide before the rect was
+   judged; the runner's slide is slower than that under load.
+
+Fixes in `391b1986 fix(ui): retry a settling control on a deadline and let a slow panel arrive`:
+
+- `clickLabel` now retries against a **30 s deadline** (`while (Date.now() < deadline)`)
+  instead of a frame count, re-queries the locator each pass, and only reports
+  `the <label> control never settled for a click` when the deadline expires. A
+  control that is genuinely covered still reports
+  `was occluded by <tag.class>` on the first non-cup occluder.
+- The accordion panel-entry wait is **20 s**, and a panel that still has not
+  arrived fails with the precise `offscreen` violation.
+
+Both bounds are pinned in `ranch.test.ts` (`const deadline = Date.now() + 30000`,
+`while (Date.now() < deadline)`, `{ timeout: 20000 }`), so a future tightening
+has to be deliberate. Scoped suites `137 pass / 0 fail / 560 expect()`, Biome
+clean.
