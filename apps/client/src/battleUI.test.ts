@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test"
 import type { BattleResult, MoveDef } from "@apex/sim"
 import {
+  createPausePresenter,
   moveStatLine,
+  pauseButtonView,
   reasonLine,
   toggleKitChoice,
   winningSideKey,
@@ -137,5 +139,169 @@ describe("moveStatLine", () => {
     expect(moveStatLine(spark, 3, true)).toBe(
       "Unlocks in 3 days or on evolution · Power 24 · Accuracy 85% · Recovery 726 ms",
     )
+  })
+})
+
+/** The three fields of the pause pill's state, named once for the tests. */
+const running = { paused: false, finished: false, instant: false }
+
+describe("pauseButtonView (FR-2, FR-3, FR-8)", () => {
+  test("a running bout reads Pause and is not pressed", () => {
+    expect(pauseButtonView(running)).toEqual({
+      label: "Pause",
+      pressed: false,
+      disabled: false,
+      hidden: false,
+    })
+  })
+
+  test("a held bout reads Resume and is pressed", () => {
+    expect(pauseButtonView({ ...running, paused: true })).toEqual({
+      label: "Resume",
+      pressed: true,
+      disabled: false,
+      hidden: false,
+    })
+  })
+
+  test("the verdict disables the pill instead of pretending it can hold", () => {
+    const view = pauseButtonView({ ...running, finished: true })
+    expect(view.disabled).toBe(true)
+    expect(view.hidden).toBe(false)
+    expect(view.pressed).toBe(false)
+    expect(view.label).toBe("Pause")
+  })
+
+  test("an instant dump hides the pill rather than lying about state", () => {
+    expect(pauseButtonView({ ...running, instant: true }).hidden).toBe(true)
+  })
+})
+
+interface FakeButtonShape {
+  textContent: string
+  disabled: boolean
+  hidden: boolean
+  attributes: Record<string, string>
+  listeners: (() => void)[]
+  setAttribute(name: string, value: string): void
+  addEventListener(kind: string, listener: () => void): void
+  click(): void
+}
+
+/** A button-shaped double: only the surface the presenter touches. */
+function fakeButton(): HTMLButtonElement & FakeButtonShape {
+  const listeners: (() => void)[] = []
+  return {
+    textContent: "",
+    disabled: false,
+    hidden: false,
+    attributes: {},
+    listeners,
+    setAttribute(name, value) {
+      this.attributes[name] = value
+    },
+    addEventListener(_kind: string, listener: () => void) {
+      listeners.push(listener)
+    },
+    click() {
+      for (const listener of listeners) listener()
+    },
+  } as HTMLButtonElement & FakeButtonShape
+}
+
+interface PauseSession {
+  setPaused(paused: boolean): void
+}
+
+function fakeSession(): PauseSession & { holds: boolean[] } {
+  const holds: boolean[] = []
+  return {
+    holds,
+    setPaused(paused) {
+      holds.push(paused)
+    },
+  }
+}
+
+describe("createPausePresenter (FR-1, FR-2, FR-4, FR-8)", () => {
+  test("one click holds the shared session, the next resumes it", () => {
+    const button = fakeButton()
+    const session = fakeSession()
+    const pause = createPausePresenter({ button, session })
+    expect(button.textContent).toBe("Pause")
+    expect(button.attributes["aria-pressed"]).toBe("false")
+
+    button.click()
+    expect(session.holds).toEqual([true])
+    expect(button.textContent).toBe("Resume")
+    expect(button.attributes["aria-pressed"]).toBe("true")
+
+    button.click()
+    expect(session.holds).toEqual([true, false])
+    expect(button.textContent).toBe("Pause")
+    expect(button.attributes["aria-pressed"]).toBe("false")
+  })
+
+  test("the verdict resumes a held session and disables the pill", () => {
+    const button = fakeButton()
+    const session = fakeSession()
+    const pause = createPausePresenter({ button, session })
+    button.click()
+    pause.finish()
+    expect(session.holds).toEqual([true, false])
+    expect(pause.paused()).toBe(false)
+    expect(button.disabled).toBe(true)
+    expect(button.textContent).toBe("Pause")
+  })
+
+  test("an instant dump never holds the shared session (FR-8)", () => {
+    const button = fakeButton()
+    const session = fakeSession()
+    const pause = createPausePresenter({ button, session })
+    pause.start(true)
+    expect(button.hidden).toBe(true)
+    button.click()
+    expect(session.holds).toEqual([])
+    expect(button.textContent).toBe("Pause")
+  })
+
+  test("a replay starts the bout running and pausable again (FR-4)", () => {
+    const button = fakeButton()
+    const session = fakeSession()
+    const pause = createPausePresenter({ button, session })
+    pause.start()
+    button.click()
+    pause.finish()
+    expect(button.disabled).toBe(true)
+    pause.start()
+    expect(button.disabled).toBe(false)
+    expect(button.hidden).toBe(false)
+    expect(button.textContent).toBe("Pause")
+    expect(pause.paused()).toBe(false)
+    button.click()
+    expect(session.holds.at(-1)).toBe(true)
+  })
+
+  test("resume-before-stop leaves the shared session unheld (FR-4)", () => {
+    const button = fakeButton()
+    const session = fakeSession()
+    const pause = createPausePresenter({ button, session })
+    button.click()
+    pause.resume()
+    expect(pause.paused()).toBe(false)
+    expect(session.holds).toEqual([true, false])
+    pause.resume()
+    expect(session.holds).toEqual([true, false])
+  })
+
+  test("the runtime tab-hide pause moves the same one flag", () => {
+    const button = fakeButton()
+    const session = fakeSession()
+    const pause = createPausePresenter({ button, session })
+    pause.set(true)
+    expect(pause.paused()).toBe(true)
+    expect(button.textContent).toBe("Resume")
+    pause.set(false)
+    expect(button.textContent).toBe("Pause")
   })
 })

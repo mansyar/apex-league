@@ -12,6 +12,7 @@ import {
   RULE_LABELS,
   type RuleId,
 } from "@apex/sim"
+import { createPausePresenter } from "../battleUI"
 import { REJECTION_COPY } from "../hud/copy"
 import {
   buildSparPanel,
@@ -417,6 +418,68 @@ describe("sticky Start footer (FR-3, AC-3)", () => {
     expect(spy.launches).toBe(1)
     expect(spy.launchArm).toBe("press")
     expect(spy.launchRule).toBeNull()
+  })
+})
+
+/**
+ * FR-1/FR-4/FR-8: the fight chrome carries one pause pill beside the speed
+ * pill and one general replay control — the reduced-motion "Replay slowly"
+ * becomes the every-finish replay rather than gaining a sibling.
+ */
+describe("fight chrome pause and replay (FR-1, FR-4, FR-8)", () => {
+  test("the chips row carries a pause pill and one general replay control", () => {
+    const { refs } = build()
+    const chips = refs.chips as unknown as FakeElement
+    const pause = refs.pauseButton as unknown as FakeElement
+    const replay = refs.replayButton as unknown as FakeElement
+    const speed = refs.fastButton as unknown as FakeElement
+    expect(pause.className).toContain("spar-pause")
+    expect(pause.className).toContain("kit-line")
+    expect(pause.type).toBe("button")
+    expect(pause.textContent).toBe("Pause")
+    // One replay control, offered after every finish (not reduced-only).
+    expect(replay.textContent).toBe("Replay")
+    expect(replay.style.display).toBe("none")
+    expect(chips.children).toContain(pause)
+    expect(chips.children).toContain(speed)
+    expect(chips.children).toContain(replay)
+    // Pause leads the row, then speed, then replay: stable reading order.
+    expect(chips.children.indexOf(pause)).toBeLessThan(
+      chips.children.indexOf(speed),
+    )
+    expect(chips.children.indexOf(speed)).toBeLessThan(
+      chips.children.indexOf(replay),
+    )
+  })
+
+  test("the pause pill is a plain button the real presenter can drive", () => {
+    const { refs } = build()
+    const pause = refs.pauseButton as unknown as FakeElement
+    let holds = 0
+    // The panel only builds the control; the shared presenter owns its view.
+    const presenter = createPausePresenter({
+      button: of(pause) as unknown as HTMLButtonElement,
+      session: {
+        setPaused: () => {
+          holds += 1
+        },
+      },
+    })
+    click(pause)
+    expect(holds).toBe(1)
+    expect(pause.textContent).toBe("Resume")
+    expect(pause.attributes["aria-pressed"]).toBe("true")
+    presenter.finish()
+    expect(pause.disabled).toBe(true)
+  })
+
+  test("the stylesheet keeps the new pill on the chip scale with focus", () => {
+    const css = readFileSync(join(import.meta.dir, "..", "spar.css"), "utf8")
+    // The pill joins the fast/replay rule instead of inventing its size.
+    expect(css).toMatch(/\.spar-pause,\s*\n\.spar-fast,\s*\n\.spar-replay\s*\{/)
+    // Chamfered plated controls draw their ring inside the border box.
+    expect(css).toMatch(/\.spar-pause:focus-visible\s*\{[^}]*outline-offset/)
+    expect(css).toMatch(/\.spar-pause:disabled[^{]*\{[^}]*cursor:\s*default/)
   })
 })
 

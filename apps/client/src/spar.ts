@@ -22,7 +22,7 @@ import {
 } from "@apex/sim"
 import { createBattleSession, sparStampTitle } from "./battle-session"
 import { createBattleHud } from "./battleHud"
-import { renderSpeedButton } from "./battleUI"
+import { createPausePresenter, renderSpeedButton } from "./battleUI"
 import { castingFor, fightNowFor } from "./spar/casting"
 import { ghostBoutIntro } from "./spar/copy"
 import {
@@ -68,6 +68,7 @@ export function createSpar(
     doctrineButtons,
     fastButton,
     replayButton,
+    pauseButton,
     logToggle,
     log,
     close,
@@ -106,26 +107,33 @@ export function createSpar(
       logToggle.setAttribute("aria-expanded", "false")
       battleHud.hideStamp()
       replayButton.disabled = true
+      // A replay is a live, paced run again: the pill becomes actionable.
+      pause.start()
       battleHud.show(run.fight)
     },
     onFightStart: (casting) => handlers.onFightStart?.(casting),
     onPace: (msPerStep) => handlers.onPace?.(msPerStep),
     motionPref: handlers.motionPref,
     stampTitle: sparStampTitle,
-    onFinish: ({ replayed, instant }) => {
+    onFinish: () => {
       close.style.display = ""
-      if (replayed) {
-        replayButton.disabled = false
-        replayButton.style.display = ""
-      } else if (instant) {
-        // A reduced-motion dump offers the text-only slow replay.
-        replayButton.style.display = ""
-      } else {
-        replayButton.style.display = "none"
-      }
+      // The verdict cannot be paused (FR-3); every finished bout can be
+      // replayed, not only the reduced-motion slow pass (FR-4).
+      pause.finish()
+      replayButton.disabled = false
+      replayButton.style.display = ""
       for (const { button } of doctrineButtons) button.style.display = "none"
     },
   })
+
+  // One pause flag for this chrome, driving the shared session (FR-1).
+  const pause = createPausePresenter({ button: pauseButton, session })
+
+  /** Stop the playback with the hold cleared, so nothing is left paused. */
+  const stopBattle = (): void => {
+    pause.resume()
+    session.stop()
+  }
 
   const showLine = (text: string): void => {
     const line = document.createElement("div")
@@ -139,7 +147,9 @@ export function createSpar(
   // creature going away). The modal helper runs it before the focus handoff,
   // so the spar chip is visible again by the time focus lands back on it.
   const teardown = (): void => {
-    session.stop()
+    // Resume before stopping: the panel must never leave the shared session
+    // held for the next surface (FR-4).
+    stopBattle()
     pendingGhost = null
     battleHud.hide()
     sparButton.style.display = ""
@@ -151,7 +161,7 @@ export function createSpar(
     playerRule: RuleId | null,
   ): void => {
     if (!owned) return
-    session.stop()
+    stopBattle()
     // A ghost bout re-resolves from the bundle with the same seed, so the
     // rival the player previewed is the rival they fight; only the player's
     // doctrine and note change. The verdict still lives only in this panel.
@@ -182,7 +192,9 @@ export function createSpar(
     // The shell shows the HUD fighters, casts the combatants, starts the
     // playback (honoring the reduced-motion preference), and arms the
     // fast-forward pill on the paced path only.
-    session.begin(fightNow, verdict, castingFor(owned, setup))
+    const path = session.begin(fightNow, verdict, castingFor(owned, setup))
+    // An instant dump has nothing to pause; a paced run is pausable at once.
+    pause.start(path === "instant")
   }
 
   const presentSetup = (
@@ -232,7 +244,7 @@ export function createSpar(
 
   const open = (creature: Creature | null): void => {
     if (!creature) return
-    session.stop()
+    stopBattle()
     pendingGhost = null
     // A fresh seed per spar, shown in the panel so the rival is honest.
     battleSeed = Date.now() % 2 ** 31
@@ -248,7 +260,7 @@ export function createSpar(
     if (!creature) return false
     const contender = readGhostContender(bundle)
     if (!contender) return false
-    session.stop()
+    stopBattle()
     pendingGhost = contender
     // The bundle's seed keeps the ghost bout deterministic: the same ghost
     // and creature always preview — and fight — the same rival.
@@ -285,6 +297,8 @@ export function createSpar(
 
   replayButton.addEventListener("click", () => {
     renderSpeedButton(fastButton, "paced")
+    // A replay starts running: never inherit a held pill (FR-4).
+    pause.start()
     session.replay()
   })
 
@@ -305,7 +319,8 @@ export function createSpar(
       }
     },
     setPaused: (paused) => {
-      session.setPaused(paused)
+      // One flag: a hidden-tab pause and the pill show the same state.
+      pause.set(paused)
     },
     fightGhost,
   }

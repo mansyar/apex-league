@@ -209,6 +209,7 @@
   color: var(--ink-dim);
 }
 
+.spar-pause,
 .spar-fast,
 .spar-replay {
   align-self: flex-end;
@@ -226,9 +227,16 @@
   );
 }
 
+.spar-pause:disabled,
 .spar-replay:disabled {
   opacity: 0.55;
   cursor: default;
+}
+
+/* The chamfer shears the generic focus ring, so draw it inside the plate. */
+.spar-pause:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
 }
 
 /* Secondary battle log (Phase D): the battle-HUD announcer carries the

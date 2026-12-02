@@ -106,7 +106,7 @@ export function createCup(
   shared.giveup = buildGiveupModal()
   shared.results = buildResultsScreen()
   shared.coach = buildCoachScreen()
-  shared.battleChips = buildBattleChips()
+  shared.battleChips = buildBattleChips(() => shared.battle)
 
   // The boss lower-third (FR11): a broadcast chyron carrying the boss'
   // arena intro for the length of the boss fight. Shown only for boss
@@ -194,6 +194,42 @@ export function createCup(
   shared.conclude = resultsFlow.conclude
 
   const arena = createArena(shared)
+
+  // Pause/replay chrome (FR-1..FR-4, FR-8): the chips read the shared session
+  // late, because the arena creates it after they exist. The verdict keeps the
+  // chrome up while the stamp holds, so a finished bout — an eliminated
+  // bracket included — can be watched again.
+  const battle = shared.battle
+  const chips = shared.battleChips
+  const beginBattle = battle.begin.bind(battle)
+  battle.begin = (fight, verdict, casting) => {
+    const path = beginBattle(fight, verdict, casting)
+    chips.start(path === "instant")
+    return path
+  }
+  const replayBattle = battle.replay.bind(battle)
+  battle.replay = () => {
+    // Keep the arena for the second pass: drop the walk home and the stamp.
+    battle.hold.cancel()
+    battleHud.hideStamp()
+    replayBattle()
+  }
+  const beginHold = battle.hold.begin.bind(battle.hold)
+  battle.hold.begin = (run, ms) => {
+    chips.finish()
+    chips.battleChips.classList.remove("is-hidden")
+    beginHold(() => {
+      chips.battleChips.classList.add("is-hidden")
+      chips.pause.resume()
+      run()
+    }, ms)
+  }
+  const stopDriver = shared.driver.stop.bind(shared.driver)
+  shared.driver.stop = () => {
+    // Leaving the cup resumes before stopping (FR-4).
+    chips.pause.resume()
+    stopDriver()
+  }
 
   shared.clearTimer = (): void => {
     if (mem.timer !== null) {
@@ -288,7 +324,8 @@ export function createCup(
       entry.syncChip()
     },
     setPaused: (paused) => {
-      shared.battle.setPaused(paused)
+      // One flag: a hidden-tab pause and the pill show the same state.
+      shared.battleChips.pause.set(paused)
     },
   }
 }

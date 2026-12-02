@@ -302,3 +302,14 @@ export function renderSpeedButton(
   button.textContent = fast ? "Normal speed" : "Fast-forward"
   button.setAttribute("aria-pressed", fast ? "true" : "false")
 }
+
+/** Pause/replay controls: split into battlePause.ts for the 12 KB module cap,
+ * re-exported here so both battle chromes keep one import surface. */
+export {
+  buildPlaybackPill,
+  createPausePresenter,
+  type PauseButtonState,
+  type PausePresenter,
+  pauseButtonView,
+  renderPauseButton,
+} from "./battlePause"
