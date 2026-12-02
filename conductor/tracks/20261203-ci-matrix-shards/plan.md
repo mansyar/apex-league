@@ -45,7 +45,7 @@
 - **Covers:** FR-1, FR-2, FR-4, FR-5, FR-6, NFR-1, NFR-2, NFR-4, AC-1, AC-2, AC-4, AC-5, AC-6
 - **Touches:** `.github/workflows/ci.yml`, `scripts/deploy/workflow.test.ts`
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/deploy/workflow.test.ts`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P2.T1: Write the workflow contract tests first** - covers: FR-6, AC-6
   - [ ] **P2.T1.1: Pin job names, matrix entries and the tier→cell mapping**
