@@ -6,9 +6,9 @@
 
 import { describe, expect, test } from "bun:test"
 import {
-  LOG_CAP,
   buildLogModel,
   isBookkeepingLine,
+  LOG_CAP,
   toggleRow,
 } from "./log-model"
 
@@ -200,12 +200,7 @@ describe("buildLogModel — cap (FR-7, AC-7)", () => {
   })
 
   test("trimming removes whole rows, never part of a collapsed group", () => {
-    const withinCap = buildLogModel([
-      ...beats(LOG_CAP - 1),
-      "Z",
-      "Z",
-      "Z",
-    ])
+    const withinCap = buildLogModel([...beats(LOG_CAP - 1), "Z", "Z", "Z"])
     expect(withinCap.rows).toHaveLength(LOG_CAP)
     expect(withinCap.rows[withinCap.rows.length - 1]).toMatchObject({
       text: "Z",
