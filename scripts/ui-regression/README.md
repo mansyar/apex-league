@@ -134,8 +134,10 @@ Then a JSON summary naming the report path. Start from `report.json`
 assertion measured; mid-flow stills (`<label>__<viewport>.png`) show the step
 that failed.
 
-In CI the same directory is uploaded as the `ui-regression-failure` artifact
-when the job fails, so the report and screenshots survive the red run.
+In CI the same directory is uploaded as the failure artifact when a browser job
+fails — `ui-regression-failure-<scenario>` for a pull-request shard and
+`ui-regression-mature-failure-<viewport>` for a mature one — so the report and
+screenshots survive the red run, per shard.
 
 ## Runtime
 
