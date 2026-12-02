@@ -41,32 +41,33 @@ Cell detail: `starter-ranch/desktop 30.2 s`, `ranch-accordion/phone-portrait
 
 ## Requirements
 
-| ID | Requirement | Status | Evidence |
+| ID | Requirement (from `spec.md`) | Status | Evidence |
 | --- | --- | --- | --- |
-| FR-1 | Pull requests run the 12 non-mature cells as parallel shards | covered (shape) | `ci.yml` `ui-regression` matrix of four scenario jobs; `workflow.test.ts` pins the matrix and `--tier pr` |
-| FR-2 | Mature cells run in shards on `main` and nightly, never on a PR | covered (shape) | `ui-regression-mature` matrix of three viewports, `if: github.event_name != 'pull_request'`, `push: main` + `schedule` |
-| FR-3 | Selection by tier and by list filters, tier authoritative | covered | `run.test.ts` tier/list/intersection suites; measured runs above used both |
-| FR-4 | Each shard reports its own evidence | covered | `fail-fast: false`; artifact names `ui-regression-failure-<scenario>` and `ui-regression-mature-failure-<viewport>`; README documents both |
-| FR-5 | The required check name is preserved | covered (shape) | `ui-regression-summary` `name: UI regression (browser matrix)`, `needs: ui-regression`, `if: always()`, passes only on `success|skipped` |
-| FR-6 | Skip the browser work for a diff that touches no code | covered | docs-only grep (`conductor/`, `docs/`, top-level `*.md`); workflow and script changes still run |
-| FR-7 | Local fast tier and scripts | covered | `--tier smoke` + three `test:ui:*` scripts; smoke measured at 147.9 s |
-| NFR-1 | No pull-request shard exceeds 10 min | covered | worst recorded shard `ranch-accordion` 69.9+200.4+187.9 = 458.2 s ≈ 7.6 min (+~25 s build, ~40 s setup) |
-| NFR-2 | No mature job exceeds 60 min | covered | worst recorded viewport 3006.8 s ≈ 50.1 min |
-| NFR-3 | Selection errors never degrade to a green empty run | covered | `run.test.ts` zero-cell, unknown tier, unknown token, empty entry, `UI_FORCE_FAIL` cases |
-| NFR-4 | The existing single-job behaviour stays available | covered | `test:ui` unchanged, default tier `all` = 15 cells |
-| NFR-5 | Local smoke completes in ≤3 min | covered | 147.9 s measured, cold build included |
-| AC-1 | A PR run shows four shard jobs | **provisional** | workflow shape pinned; needs one real PR run on this branch |
-| AC-2 | A `main` push or the nightly run shows three mature jobs | **provisional** | shape pinned; needs one real `push`/schedule run |
-| AC-3 | Tier and filter selection is exact | covered | `smoke` 3 named cells, `pr` 12, `mature` 3, `all` 15; list/whitespace/duplicate/intersection tests |
-| AC-4 | Documentation-only diff runs no browser work | covered (shape) | docs-only grep in both browser jobs; `workflow.test.ts` pins it |
-| AC-5 | A failing shard uploads only its own artifact | covered (shape) | per-shard artifact names + `fail-fast: false`; upload step gated on `failure()` |
-| AC-6 | The contract tests fail against the old single-job workflow | covered | red run 34 pass / 18 fail recorded in `phase-2.md` |
-| AC-7 | Local smoke is the three named cells and finishes in ≤3 min | covered | measured `RESULT pass 3/3` at 147.9 s |
+| FR-1 | A PR runs the 12 non-mature cells in 4 scenario jobs of 3 cells each | covered (shape) | `ci.yml` `ui-regression` matrix of `starter-ranch`, `ranch-accordion`, `modal-focus`, `spar-arena`; `workflow.test.ts` pins the matrix and `--tier pr` |
+| FR-2 | The 3 mature cells run on `push: main` and nightly, one job per viewport, never on a PR | covered (shape) | `ui-regression-mature` matrix of three viewports, `if: github.event_name != 'pull_request'`, `push: main` + `schedule` |
+| FR-3 | `UI_SCENARIO`/`UI_VIEWPORT` take comma-separated lists; an unknown token fails loudly | covered | `run.test.ts` list, whitespace, duplicate, empty-entry and unknown-token suites |
+| FR-4 | Browser jobs skip a documentation-only diff (as amended 2026-12-03); `Verify` still runs on every PR | covered (shape) | docs-only deny-list in both browser jobs; `Verify` keeps its own conductor-only predicate, now pinned; `workflow.test.ts` covers both |
+| FR-5 | Each browser job uploads its own per-shard failure artifact | covered (shape) | `ui-regression-failure-<scenario>`, `ui-regression-mature-failure-<viewport>`, `fail-fast: false`, `if: failure()` |
+| FR-6 | `workflow.test.ts` pins jobs, matrix, triggers, skip rule and pins; no `paths-ignore`, no `needs:` on Verify | covered | red 34/18 then green 55/0; `paths-ignore` and `needs`-on-Verify assertions |
+| FR-7 | `--tier smoke\|pr\|mature\|all` (default `all`), the three smoke cells, three `test:ui:*` scripts | covered | `run.test.ts` tier suites, `parseTierArgv` (both spellings), `package.json`, measured smoke |
+| NFR-1 | Slowest PR browser job <= 10 min from measured cell costs | covered | worst recorded shard 458.2 s + ~65 s overhead ≈ 8.7 min |
+| NFR-2 | Mature trio <= 60 min on `main`, every viewport covered per run | covered | worst recorded viewport 3006.8 s + ~65 s ≈ 51.2 min; three jobs cover all viewports |
+| NFR-3 | No change to cell coverage, assertions or report schema; bare `test:ui` runs all 15 | covered | `report.ts` untouched, cell count asserted at 15, `test:ui` unchanged |
+| NFR-4 | No new dependencies; Bun and browser pins preserved | covered | `package.json` has no new dependency; Bun `1.4.4` and `@playwright/cli@0.1.22` pinned in all three browser jobs |
+| NFR-5 | `test:ui:smoke` <= 3 min on the 20-core / 32 GB workstation, cold build | covered | 147.9 s measured (`phase-3-timings.log`) |
+| AC-1 | A PR run shows 4 browser jobs, 12 non-mature cells, no mature cell | **provisional** | workflow shape pinned; needs one real PR run |
+| AC-2 | A `main` push or nightly run shows 3 mature jobs, one per viewport | **provisional** | shape pinned; needs one real `push`/schedule run |
+| AC-3 | `UI_SCENARIO=ranch-accordion,modal-focus bun run test:ui` runs 6 cells; unknown token fails all | covered | `run.test.ts` six-cell intersection and unknown-token cases |
+| AC-4 | A documentation-only PR skips the browser jobs and still runs `Verify` | **provisional** | both predicates pinned in `workflow.test.ts`; needs one real docs-only PR run |
+| AC-5 | A forced failure in one shard uploads only that shard's artifact | **provisional** | per-shard names + `fail-fast: false`; needs one real failing run |
+| AC-6 | `bun test scripts/deploy/workflow.test.ts` fails if a job, matrix entry, trigger or skip rule is removed | covered | red run 34 pass / 18 fail against the old workflow, green 55 / 0 after |
+| AC-7 | `test:ui:smoke` runs exactly the three named cells, exits 0, under 3 minutes | covered | `RESULT pass 3/3` at 147.9 s |
 
-AC-1, AC-2, AC-4 and AC-5 are workflow-shape proofs until GitHub runs the new
-jobs; `ci.yml` has never been executed. They are recorded as provisional rather
-than claimed, and the PR's own checks are the first real observation.
-
+Amendments recorded during implementation (both approved by the spec's own
+rebalance/assumption notes, and both reflected in `spec.md`): FR-1/AC-1 changed
+from 3 jobs of 4 cells to 4 scenario jobs of 3 cells because the specified third
+job summed to 568.5 s on the runner and would have breached NFR-1; FR-4's skip
+clause was written as the documentation-only deny-list actually shipped.
 ## Scope audit
 
 `git diff --stat 08475fcd..HEAD` — 16 files, +1845/−158. Outside `conductor/`

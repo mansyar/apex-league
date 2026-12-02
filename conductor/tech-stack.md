@@ -948,7 +948,7 @@
   single `ui-regression` job described here was tiered and sharded on
   `2026-12-03`; that entry supersedes this job shape. Consecutive in-game days and
   whole cups are batched per browser round trip; measured runtime in the single
-  full job was ~36 min for all 15 cells (`mature-ranch` ~9-10 min per viewport)
+  full job was ~36 min for all 15 cells locally (`mature-ranch` ~9-10 min per viewport on the workstation)
   and up to ~55 min when the
   weekly cups go badly, recorded as an NFR-4 deviation rather than hidden by
   weaker assertions. Weekly league cups only pay on a win, so the mature cell is
@@ -967,7 +967,7 @@
   split that merged them would sit on the edge of the 10-minute target, while
   four shards keep the worst at ~7.6 min of cell time. The 3 mature cells run
   one job per viewport on `push: main` and the nightly `23 3 * * *` schedule,
-  never on a pull request (worst recorded viewport 3006.8 s ~ 50.1 min, under
+  never on a pull request (on the standard GitHub runner the worst recorded viewport is 3006.8 s ~ 50.1 min, under
   the 60-minute bound). `UI regression (browser matrix)` stays the
   branch-protection context via the `ui-regression-summary` aggregator,
   because a bare matrix reports numbered jobs and would leave the required

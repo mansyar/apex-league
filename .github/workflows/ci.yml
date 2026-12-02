@@ -78,16 +78,20 @@ jobs:
             echo "code=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # Only a clean exit status of 1 ("every path is documentation") may
+          # Only a clean exit status of 1 ("every path is under conductor/") may
           # skip. `grep -q` would exit on the first match and let `printf` die of
           # SIGPIPE, which under `pipefail` reads as "no match" - a code PR
           # silently skipping the gate. So drain the pipe, and treat a grep error
           # (status 2) or any other status as "run".
+          #
+          # This gate stays narrower than the browser jobs on purpose: `Verify`
+          # is cheap, it is the required context every pull request is judged on,
+          # and a documentation change can still break a docs test or the build.
           status=0
-          printf '%s\n' "$files" | grep -v -e '^conductor/' -e '^docs/' -e '^[^/]*\.md$' > /dev/null || status=$?
+          printf '%s\n' "$files" | grep -v '^conductor/' > /dev/null || status=$?
           if [ "$status" -eq 1 ]; then
             echo "code=false" >> "$GITHUB_OUTPUT"
-            echo "Documentation-only change — the code gate does not apply." >> "$GITHUB_STEP_SUMMARY"
+            echo "Conductor-only change - the code gate does not apply." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "code=true" >> "$GITHUB_OUTPUT"
           fi
@@ -336,27 +340,40 @@ jobs:
 
   # Branch protection requires the context `UI regression (browser matrix)`.
   # A matrix job reports one context per shard, so the required name lives here,
-  # on a job that always reaches a conclusion. It does no work of its own: it
-  # fails only when the shards concluded with something that is not a pass
-  # (`skipped` is a pass - a documentation-only diff skips the work by design).
+  # on a job that always reaches a conclusion. It does no work of its own.
+  #
+  # It needs BOTH browser jobs, not just the pull-request one: on a push, the
+  # nightly schedule and a manual dispatch the pull-request job is skipped by its
+  # own `if`, so a check that only read that result would pass while a mature
+  # shard was red. `skipped` is a pass for the job that does not belong to the
+  # event (mature never runs on a pull request), and for nothing else - a
+  # cancelled or failed shard fails the required check.
+  #
   # Renaming this job silently unprotects the merge.
   ui-regression-summary:
     name: UI regression (browser matrix)
-    needs: ui-regression
+    needs: [ui-regression, ui-regression-mature]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Require every shard to pass or be skipped
         env:
-          RESULT: ${{ needs.ui-regression.result }}
+          PULL_REQUEST_RESULT: ${{ needs.ui-regression.result }}
+          MATURE_RESULT: ${{ needs.ui-regression-mature.result }}
         run: |
           set -euo pipefail
-          case "$RESULT" in
-            success|skipped)
-              echo "UI regression concluded $RESULT; the required check passes." >> "$GITHUB_STEP_SUMMARY"
-              ;;
-            *)
-              echo "UI regression concluded $RESULT; the required check fails." >> "$GITHUB_STEP_SUMMARY"
-              exit 1
-              ;;
-          esac
+          status=0
+          for pair in "pr:$PULL_REQUEST_RESULT" "mature:$MATURE_RESULT"; do
+            job="${pair%%:*}"
+            result="${pair#*:}"
+            case "$result" in
+              success|skipped)
+                echo "UI regression ($job) concluded $result; a pass." >> "$GITHUB_STEP_SUMMARY"
+                ;;
+              *)
+                echo "UI regression ($job) concluded $result; the required check fails." >> "$GITHUB_STEP_SUMMARY"
+                status=1
+                ;;
+            esac
+          done
+          exit "$status"

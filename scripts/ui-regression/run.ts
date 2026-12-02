@@ -540,11 +540,20 @@ export const TIERS: Record<
   })),
 }
 
-/** Read `--tier <value>`; an absent flag keeps the full matrix. */
+/** Read `--tier <value>` or `--tier=<value>`; an absent flag keeps all cells. */
 export function parseTierArgv(argv: readonly string[]): TierName {
+  let value: string | undefined
   const at = argv.indexOf("--tier")
-  if (at === -1) return "all"
-  const value = argv[at + 1]
+  if (at !== -1) {
+    value = argv[at + 1]
+  } else {
+    // `--tier=smoke` is the other spelling people type. Ignoring it would run
+    // all 15 cells while the caller believes the tier applied, so it is read and
+    // validated exactly like the spaced form.
+    const joined = argv.find((entry) => entry.startsWith("--tier="))
+    if (joined === undefined) return "all"
+    value = joined.slice("--tier=".length)
+  }
   if (value === undefined) {
     throw new Error(
       `--tier needs a value; expected one of ${TIER_NAMES.join(", ")}`,

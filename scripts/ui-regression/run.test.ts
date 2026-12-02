@@ -305,6 +305,17 @@ describe("tier flag", () => {
     expect(parseTierArgv(["--tier", "mature"])).toBe("mature")
   })
 
+  test("reads the --tier=<value> spelling too", () => {
+    // The joined spelling must not fall through to `all`: a caller who typed it
+    // asked for a tier, and silently running 15 cells is the widening this flag
+    // exists to prevent.
+    expect(parseTierArgv(["--tier=smoke"])).toBe("smoke")
+    expect(parseTierArgv(["--tier=pr"])).toBe("pr")
+    expect(() => parseTierArgv(["--tier=fast"])).toThrow(
+      /unknown --tier "fast"; expected one of smoke, pr, mature, all/,
+    )
+  })
+
   test("rejects an unknown tier naming the accepted values", () => {
     expect(() => parseTierArgv(["--tier", "fast"])).toThrow(
       /unknown --tier "fast"; expected one of smoke, pr, mature, all/,

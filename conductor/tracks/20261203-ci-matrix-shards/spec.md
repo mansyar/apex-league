@@ -54,10 +54,10 @@ inner loop, so developers either skip it or run nothing.
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| FR-1 | A pull request runs exactly the 12 non-mature cells, split into 3 jobs of 4 cells (starter-ranch ×3 + accordion desktop; accordion portrait + landscape + modal desktop; modal portrait + landscape + spar ×3), each on its own runner. | must |
+| FR-1 | A pull request runs exactly the 12 non-mature cells, split into 4 jobs of 3 cells, one per scenario (`starter-ranch`, `ranch-accordion`, `modal-focus`, `spar-arena`), each on its own runner. Rebalanced on 2026-12-03 from the original 3 jobs of 4 cells: the specified third job summed to 568.5 s on the runner, over NFR-1's bound, while scenario shards peak at 458.2 s. | must |
 | FR-2 | The 3 mature cells run on pushes to `main` and on a nightly schedule, one job per viewport, and never on pull requests. | must |
 | FR-3 | `UI_SCENARIO` and `UI_VIEWPORT` accept comma-separated lists; an unknown token still fails every selected cell loudly and exits 1. | must |
-| FR-4 | Browser jobs are skipped when the diff touches nothing under `apps/`, `packages/`, or `scripts/`; `Verify` still runs on every pull request. | must |
+| FR-4 | Browser jobs are skipped when every changed path is `conductor/**`, `docs/**` or a top-level `*.md` (stricter than "nothing under `apps/`, `packages/`, `scripts/`" so a workflow or script change always runs them); `Verify` still runs on every pull request. | must |
 | FR-5 | Each browser job uploads its own failure artifact (report JSON, screenshots, generated actions) named per shard. | must |
 | FR-6 | `scripts/deploy/workflow.test.ts` pins the job names, matrix dimensions, tier triggers, skip rule, and the Bun/browser pins; no `paths-ignore`, no `needs:` on `Verify`. | must |
 | FR-7 | `scripts/ui-regression/run.ts` accepts `--tier smoke \| pr \| mature \| all` (default `all`); `smoke` is exactly `starter-ranch/desktop`, `ranch-accordion/phone-portrait`, `spar-arena/phone-portrait`; `package.json` exposes `test:ui:smoke`, `test:ui:pr`, `test:ui:mature`. | must |
@@ -76,7 +76,7 @@ inner loop, so developers either skip it or run nothing.
 
 | ID | Criterion | Verifies |
 | --- | --- | --- |
-| AC-1 | A pull-request run shows 3 browser jobs totalling the 12 non-mature cells and no mature cell. | FR-1 |
+| AC-1 | A pull-request run shows 4 browser jobs, one per scenario, totalling the 12 non-mature cells and no mature cell. | FR-1 |
 | AC-2 | A push to `main` or a nightly run shows 3 mature jobs, one per viewport. | FR-2 |
 | AC-3 | `UI_SCENARIO=ranch-accordion,modal-focus bun run test:ui` runs 6 cells; an unknown token inside a list fails all cells and exits 1. | FR-3 |
 | AC-4 | A documentation-only pull request skips the browser jobs and still runs `Verify`. | FR-4 |

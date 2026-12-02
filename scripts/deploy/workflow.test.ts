@@ -253,9 +253,9 @@ describe("the CI gate always reports", () => {
   })
 
   test("runs the mature tier on pushes to main and on one nightly schedule", () => {
-    // A merge does not re-run Verify for new information - the pull request
-    // already proved that tree - but it does run the three mature cells, which
-    // no pull request exercises. The nightly cron is that tier's safety net.
+    // A merge re-runs Verify on the merged tree (cheap, and it catches a
+    // merge-commit-only break) and it runs the three mature cells, which no
+    // pull request exercises. The nightly cron is that tier's safety net.
     expect(ci).toMatch(/^ {2}push:\s*\n {4}branches:\s*\[main\]$/m)
     expect(ci).toMatch(/^ {2}schedule:\s*$/m)
     const crons = ci.match(/^\s+- cron:\s*.+$/gm) ?? []
@@ -345,9 +345,12 @@ describe("the pull-request matrix is one job per scenario shard", () => {
 
   test("runs the pr tier with the scenario filter", () => {
     // The intersection lives in `resolveSelection`; the job narrows the tier
-    // with `UI_SCENARIO` and never reimplements the filter inline.
+    // with `UI_SCENARIO` and never reimplements the filter inline. The viewport
+    // filter must stay out of this job: adding it would run one cell per shard
+    // and still leave every contract green.
     expect(ui).toMatch(/^\s+run: bun run test:ui:pr$/m)
     expect(ui).toContain("UI_SCENARIO: ${{ matrix.scenario }}")
+    expect(ui).not.toContain("UI_VIEWPORT")
     expect(ui).not.toContain("test:ui:mature")
   })
 
@@ -380,6 +383,9 @@ describe("the mature matrix runs on main and nightly", () => {
   test("runs the mature tier with the viewport filter", () => {
     expect(mature).toMatch(/^\s+run: bun run test:ui:mature$/m)
     expect(mature).toContain("UI_VIEWPORT: ${{ matrix.viewport }}")
+    // The scenario filter would narrow each job to a single cell and leave the
+    // other two viewports of that cell unrun, with every contract still green.
+    expect(mature).not.toContain("UI_SCENARIO")
     expect(mature).not.toContain("test:ui:pr")
   })
 
@@ -403,7 +409,9 @@ describe("the required check name is an aggregator", () => {
 
   test("carries the branch-protection context on an always() job", () => {
     expect(summary).toContain("name: UI regression (browser matrix)")
-    expect(summary).toMatch(/^\s+needs: ui-regression$/m)
+    expect(summary).toMatch(
+      /^\s+needs: \[ui-regression, ui-regression-mature\]$/m,
+    )
     expect(summary).toMatch(/^\s+if: always\(\)$/m)
   })
 
@@ -415,13 +423,25 @@ describe("the required check name is an aggregator", () => {
   })
 
   test("fails when a shard is neither successful nor skipped", () => {
-    // Skipped is a pass: a documentation-only diff skips every shard (FR-4),
-    // and the required check still has to conclude green. Cancelled, failed
-    // and anything else must fail - a cancelled coverage run is not a pass.
+    // Both browser jobs are read, because on a push or the nightly schedule the
+    // pull-request job is skipped by its `if` - a check that only read that
+    // result would pass while a mature shard was red. `skipped` is a pass only
+    // for the job that does not belong to the event; cancelled and failed are
+    // not passes. The arm is pinned exactly, so widening it to
+    // `success|skipped|failure` cannot slip through.
     const step = stepsOf(summary)[0] ?? ""
     expect(step).toContain("needs.ui-regression.result")
-    expect(step).toContain("success|skipped")
-    expect(step).toContain("exit 1")
+    expect(step).toContain("needs.ui-regression-mature.result")
+    expect(step).toMatch(/^\s+success\|skipped\)$/m)
+    expect(step).not.toMatch(/success\|skipped\|/)
+    expect(step).toContain("exit")
+  })
+
+  test("cannot be softened with continue-on-error", () => {
+    // The failure this check exists to catch is a green required context on a
+    // red shard; `continue-on-error` (here or on a browser job) is the shortest
+    // way to produce exactly that.
+    expect(ci).not.toContain("continue-on-error")
   })
 
   test("never checks out or runs the harness itself", () => {
@@ -458,6 +478,27 @@ describe("the skip rule is docs-only and job-local", () => {
     const greps = scope.split("\n").filter((line) => line.includes("grep"))
     expect(greps.length).toBe(1)
     expect(scope).not.toContain("grep -q")
+  })
+
+  test("keeps Verify's own gate running for a documentation change", () => {
+    // FR-4: `Verify` still runs on every pull request. It is cheap, it is the
+    // context every pull request is judged on, and a docs change can still
+    // break a docs test or the build. Its predicate is therefore narrower than
+    // the browser jobs' and is pinned, so widening it later cannot pass unseen.
+    const verify = jobs.get("verify") ?? ""
+    const scope = scopeOf(verify)
+    // The comments in this step quote `grep -q` to explain why it is banned, so
+    // the assertions look at the script lines only.
+    const code = scope
+      .split("\n")
+      .filter((line) => !line.trim().startsWith("#"))
+      .join("\n")
+    expect(code).toContain("grep -v '^conductor/'")
+    expect(code).not.toContain("docs/")
+    expect(code).not.toContain("grep -q")
+    expect(
+      code.split("\n").filter((line) => line.includes("grep")).length,
+    ).toBe(1)
   })
 
   test("the pull-request job diffs from the pull request base", () => {

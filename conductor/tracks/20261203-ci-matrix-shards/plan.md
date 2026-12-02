@@ -87,9 +87,29 @@ slip through the narrower reading.
 **Checkpoint:** 8f1d1dec
 **Evidence:** conductor/tracks/20261203-ci-matrix-shards/verification/phase-3.md, scripts/ui-regression/README.md, conductor/tech-stack.md
 
-<!--
-The primary appends after acceptance:
+
+## Phase R1: Review fixes after round 1
+
+- **Goal:** close the review's High finding (the aggregator ignored the mature
+  job) and its contract, spec-drift and CLI-spelling findings without weakening
+  any assertion.
+- **Depends on:** Phase 3
+- **Covers:** FR-1, FR-4, FR-6, FR-7, AC-4, AC-6
+- **Touches:** `.github/workflows/ci.yml`, `scripts/deploy/workflow.test.ts`,
+  `scripts/ui-regression/run.ts`, `scripts/ui-regression/run.test.ts`,
+  `conductor/tracks/20261203-ci-matrix-shards/spec.md`,
+  `conductor/tracks/20261203-ci-matrix-shards/verification/`,
+  `conductor/tech-stack.md`
+- **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/deploy/workflow.test.ts scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts`
+- **Status:** verified
+
+- [x] **R1.T1: Make the required context read both browser jobs** - covers: AC-2
+- [x] **R1.T2: Restore Verify's own gate for documentation changes** - covers: FR-4, AC-4
+- [x] **R1.T3: Tighten the aggregator and shard contracts** - covers: FR-6, AC-6
+- [x] **R1.T4: Parse the `--tier=<value>` spelling** - covers: FR-7
+- [x] **R1.T5: Amend the spec and the integrated evidence table** - covers: AC-1
+- [x] **R1.T6: Correct the stale comment and the machine labels** - covers: none, docs
+
 **Result:** verified
-**Checkpoint:** <short-sha>
-**Evidence:** conductor/tracks/<track-id>/verification/phase-1.md
--->
+**Checkpoint:** see the acceptance commit
+**Evidence:** conductor/tracks/20261203-ci-matrix-shards/verification/phase-R1.md
