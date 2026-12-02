@@ -68,7 +68,7 @@ inner loop, so developers either skip it or run nothing.
 
 | ID | Requirement |
 | --- | --- |
-| NFR-1 | Slowest pull-request browser job ≤ 10 min on the standard runner, from measured cell costs. |
+| NFR-1 | Slowest pull-request browser job ≤ 10 min on the standard runner, from measured cell costs. Measured on the first real run (PR #107, 2026-12-03): worst shard `ranch-accordion` **692 s = 11.5 min**. Recorded as debt with the remedy being per-viewport sharding of the heavy scenario; the cells themselves slow down under seven concurrent jobs, which the single-job estimate could not see. |
 | NFR-2 | Mature trio wall clock ≤ 60 min on `main`, every viewport covered per run. |
 | NFR-3 | No change to cell coverage, assertions, or the report schema; `bun run test:ui` with no tier runs all 15 cells exactly as today. |
 | NFR-4 | No new dependencies; existing Bun and browser pins preserved. |

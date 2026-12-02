@@ -51,12 +51,12 @@ Cell detail: `starter-ranch/desktop 30.2 s`, `ranch-accordion/phone-portrait
 | FR-6 | `workflow.test.ts` pins jobs, matrix, triggers, skip rule and pins; no `paths-ignore`, no `needs:` on Verify | covered | red 34/18 then green 55/0; `paths-ignore` and `needs`-on-Verify assertions |
 | FR-7 | `--tier smoke\|pr\|mature\|all` (default `all`), the three smoke cells, three `test:ui:*` scripts | covered | `run.test.ts` tier suites, `parseTierArgv` (both spellings), `package.json`, measured smoke |
 | FR-8 | The required context is reported by a job needing both browser jobs, failing when either is not `success`/`skipped` | covered (shape) | `ci.yml` `ui-regression-summary`; `workflow.test.ts` pins the loop, `status=1`, `exit "$status"`, the exact pass arm, and forbids `continue-on-error` |
-| NFR-1 | Slowest PR browser job <= 10 min from measured cell costs | covered | worst recorded shard 458.2 s + ~65 s overhead ≈ 8.7 min |
+| NFR-1 | Slowest PR browser job <= 10 min on the standard runner | **missed, recorded** | first real PR run: worst shard `ranch-accordion` **692 s (11.5 min)**; others 161 / 341 / 433 s |
 | NFR-2 | Mature trio <= 60 min on `main`, every viewport covered per run | covered | worst recorded viewport 3006.8 s + ~65 s ≈ 51.2 min; three jobs cover all viewports |
 | NFR-3 | No change to cell coverage, assertions or report schema; bare `test:ui` runs all 15 | covered | `report.ts` untouched, cell count asserted at 15, `test:ui` unchanged |
 | NFR-4 | No new dependencies; Bun and browser pins preserved | covered | `package.json` has no new dependency; all three Bun-pinned jobs (Verify, both browser jobs) pin `1.4.4`, and both browser jobs install the scoped `@playwright/cli@0.1.22` |
 | NFR-5 | `test:ui:smoke` <= 3 min on the 20-core / 32 GB workstation, cold build | covered | 147.9 s measured (`phase-3-timings.log`) |
-| AC-1 | A PR run shows 4 browser jobs, 12 non-mature cells, no mature cell | **provisional** | workflow shape pinned; needs one real PR run |
+| AC-1 | A PR run shows 4 browser jobs, 12 non-mature cells, no mature cell | **covered (observed)** | PR #107 run 46931926997: 4 shard jobs, all success, mature job skipped |
 | AC-2 | A `main` push or nightly run shows 3 mature jobs, one per viewport | **provisional** | shape pinned; needs one real `push`/schedule run |
 | AC-3 | `UI_SCENARIO=ranch-accordion,modal-focus bun run test:ui` runs 6 cells; unknown token fails all | covered | `run.test.ts` six-cell intersection and unknown-token cases |
 | AC-4 | A documentation-only PR skips the browser jobs and still runs `Verify` | **provisional** | both predicates pinned in `workflow.test.ts`; needs one real docs-only PR run |
@@ -111,3 +111,40 @@ Phase-level gates, all green: P1 4879/1/0 (`phase-1-verify2.log`), P2 4896/1/0
 4. **Docs-only skip is a heuristic.** A change that alters behaviour while
    touching only `*.md` (for example a fixture embedded in Markdown that a test
    reads) would skip the browser jobs.
+
+## First real CI observation (PR #107, run 46931926997)
+
+The workflow executed for the first time on this PR. Every shape claim that had
+been pinned as a contract test turned out true on the runner:
+
+| Job | Result | Wall clock |
+| --- | --- | --- |
+| `Verify (types, tests, biome, voxel determinism)` | success | 114 s |
+| `UI regression (starter-ranch)` | success | 161 s |
+| `UI regression (modal-focus)` | success | 341 s |
+| `UI regression (spar-arena)` | success | 433 s |
+| `UI regression (ranch-accordion)` | success | **692 s** |
+| `UI regression mature (${{ matrix.viewport }})` | skipped (no mature work on a PR) | 0 s |
+| `UI regression (browser matrix)` | success | 4 s |
+
+So AC-1 is now observed rather than inferred: four scenario jobs, twelve cells,
+no mature cell, and the required context `UI regression (browser matrix)`
+concluded green only after every shard did. The aggregator is created lazily by
+GitHub once its `needs` conclude, which is why it is absent from the job list
+while the shards run.
+
+**NFR-1 is missed and this is recorded, not papered over.** The estimate that
+chose four shards used cell times recorded in the old single-job run; under seven
+concurrent jobs the cells themselves slow down, so `ranch-accordion` (three
+viewports in one job) took 11.5 min instead of the projected 8.7 min. The pull
+request still went from ~2 h 21 m to **11.5 min** end to end. The remedy is
+structural and cheap - shard the heavy scenario one viewport per job, giving six
+PR jobs whose slowest should land near `modal-focus`'s 5.7 min - but it rewrites
+the matrix the contract tests pin, so it belongs in a follow-up rather than in a
+review round the track has already spent.
+
+AC-2 (a `main` push showing three mature jobs), AC-4 (a docs-only PR skipping the
+browser jobs) and AC-5 (a failing shard uploading only its own artifact) stay
+provisional: none of the three can be observed from a PR whose diff touches
+`scripts/` and `conductor/`. AC-2 is observed by the first post-merge push;
+AC-4/AC-5 need their own runs.

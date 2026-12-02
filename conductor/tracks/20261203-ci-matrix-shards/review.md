@@ -56,9 +56,17 @@ on the runner, over NFR-1's bound, while the scenario shards peak at 458.2 s.
 
 ## Debt and residual risk
 
-- AC-1, AC-2, AC-4 and AC-5 remain workflow-shape proofs until GitHub runs the
-  new jobs for real (`ci.yml` has never executed; the workspace has no YAML
-  parser). The PR's own checks are the first observation.
+- **AC-1 is now observed** (PR #107, run 46931926997): four scenario jobs all
+  green, the mature job skipped, and `UI regression (browser matrix)` concluding
+  success only after them. AC-2, AC-4 and AC-5 stay workflow-shape proofs: a
+  `main` push, a docs-only PR and a failing shard each need their own run, and
+  none can be produced from a PR whose diff touches `scripts/`.
+- **NFR-1 is missed: 11.5 min, recorded not hidden.** The first real run put
+  `ranch-accordion` at 692 s against a <=10 min target. The four-shard estimate
+  used cell times from the old single-job run, where the cells did not compete
+  with six other jobs for a two-core runner. The pull request still went from
+  ~2 h 21 m to 11.5 min. Remedy for a follow-up: shard the heavy scenario one
+  viewport per job (six PR jobs, slowest then about `modal-focus`'s 5.7 min).
 - The required context depends on `ui-regression-summary` keeping its name.
   Documented in the workflow, the README and the integrated report; not
   enforceable from inside the repository.
