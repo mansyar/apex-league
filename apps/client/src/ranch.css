@@ -1522,6 +1522,11 @@
     position: absolute;
     inset: 0;
     display: grid;
+    /* One column, floored at zero: an implicit `auto` track takes its width
+       from the widest child's min-content, and a wider fallback face (Linux
+       CI, no Segoe UI) then pushes the whole column past the padding - the
+       plates inherit that width and hang over the right edge. */
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto auto minmax(0, 1fr);
     grid-template-areas:
       "motion"
