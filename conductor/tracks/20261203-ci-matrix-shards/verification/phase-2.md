@@ -206,6 +206,29 @@ are recorded because they are not spelled out in the brief:
   GitHub Actions. AC-1, AC-2, AC-4 and AC-5 prove the workflow's shape and the
   tier→cell mapping; they stay provisional until the primary watches the PR
   run (and one `main`/nightly run for AC-2).
+
+## Primary verification
+
+| Layer | Command | Exit | Summary |
+| --- | --- | --- | --- |
+| Scoped unit | `bun test --check --parallel=4 --timeout 120000 scripts/deploy/workflow.test.ts` | 0 | 53 pass / 0 fail / 178 expect() calls |
+| Static | `bunx biome check scripts/deploy/workflow.test.ts` | 0 | `Checked 1 file ... No fixes applied.` (6 `noTemplateCurlyInString` warnings, all on the deliberate literal `${{ ... }}` assertions) |
+| Full gate | `bun run verify` | 0 | 4896 pass / 1 skip / 0 fail / 686336 expect(), 4897 tests across 453 files, Biome `Checked 1086 files ... No fixes applied.`, determinism OK |
+| Build | `bun run build` | 0 | 444 modules, pre-existing >500 kB advisory only |
+
+Primary-owned corrections before acceptance (both outside the subagent's
+permissions, neither behavioural beyond what it states):
+
+1. `bunx biome check --write scripts/deploy/workflow.test.ts` fixed one
+   formatter diff in the new contract tests; the re-check is clean.
+2. The workflow header claimed "a merge does not re-run Verify for new
+   information", but `push: main` does create the `Verify` job, so the comment
+   now states that Verify does re-run on the merged tree, and why that is
+   wanted: it catches a merge-commit-only break. The job itself is unchanged.
+
+The blocker above is closed by these runs. Log `phase-2-verify.log` (green);
+checkpoint after the corrections is `d63f4928`.
+
 - The aggregator passes on `skipped` on purpose: on a push or the nightly
   schedule `ui-regression` is skipped by its job-level `if:`, so the required
   context concludes green while `ui-regression-mature` does the work.

@@ -45,18 +45,28 @@
 - **Covers:** FR-1, FR-2, FR-4, FR-5, FR-6, NFR-1, NFR-2, NFR-4, AC-1, AC-2, AC-4, AC-5, AC-6
 - **Touches:** `.github/workflows/ci.yml`, `scripts/deploy/workflow.test.ts`
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/deploy/workflow.test.ts`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P2.T1: Write the workflow contract tests first** - covers: FR-6, AC-6
-  - [ ] **P2.T1.1: Pin job names, matrix entries and the tier→cell mapping**
-  - [ ] **P2.T1.2: Pin triggers (pull request vs `push: main` + `schedule`), the skip rule, artifact names, Bun and browser pins, no `paths-ignore`, no `needs:`**
-  - [ ] **P2.T1.3: Confirm the new tests fail against the current single-job workflow**
-- [ ] **P2.T2: Split the workflow into tiers** - covers: FR-1, FR-2, FR-4, FR-5
-  - [ ] **P2.T2.1: Replace `ui-regression` with a matrix job running `--tier pr` shards**
-  - [ ] **P2.T2.2: Add the mature job for `main` and nightly, one viewport per job**
-  - [ ] **P2.T2.3: Derive the skip flag from the diff against `apps/`, `packages/`, `scripts/` and upload per-shard artifacts**
-- [ ] **P2.T3: Check the split against measured cost** - covers: NFR-1, NFR-2
-  - [ ] **P2.T3.1: Confirm no pull-request shard exceeds 10 min and no mature job exceeds 60 min from the recorded timings**
+- [x] **P2.T1: Write the workflow contract tests first** - covers: FR-6, AC-6
+  - [x] **P2.T1.1: Pin job names, matrix entries and the tier→cell mapping**
+  - [x] **P2.T1.2: Pin triggers (pull request vs `push: main` + `schedule`), the skip rule, artifact names, Bun and browser pins, no `paths-ignore`, no `needs:`**
+  - [x] **P2.T1.3: Confirm the new tests fail against the current single-job workflow**
+- [x] **P2.T2: Split the workflow into tiers** - covers: FR-1, FR-2, FR-4, FR-5
+  - [x] **P2.T2.1: Replace `ui-regression` with a matrix job running `--tier pr` shards**
+  - [x] **P2.T2.2: Add the mature job for `main` and nightly, one viewport per job**
+  - [x] **P2.T2.3: Derive the skip flag from the diff against `apps/`, `packages/`, `scripts/` and upload per-shard artifacts**
+- [x] **P2.T3: Check the split against measured cost** - covers: NFR-1, NFR-2
+  - [x] **P2.T3.1: Confirm no pull-request shard exceeds 10 min and no mature job exceeds 60 min from the recorded timings**
+
+**Result:** verified
+**Checkpoint:** d63f4928
+**Evidence:** conductor/tracks/20261203-ci-matrix-shards/verification/phase-2.md
+
+Note on P2.T2.3: the skip flag is derived as "documentation-only" (every
+changed path matches `conductor/**`, `docs/**` or a top-level `*.md`), which is
+stricter than the plan's "nothing under `apps/`, `packages/`, `scripts/`"
+phrasing — a workflow or config change must still run the matrix rather than
+slip through the narrower reading.
 
 ## Phase 3: Measured proof and documentation
 
