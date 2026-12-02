@@ -195,6 +195,7 @@ tables); no application source changed at any point.
 | 5 | PASS WITH FINDINGS | No technical finding; four Lows, all evidence/state only, fixed before the PR |
 | 6 | PASS WITH FINDINGS | One Medium (speed-tap parity) and two Lows, all fixed in `379d6614`; verdict PASS with the fixes recorded |
 | 7 | PASS (no product finding) | Harness-only races found by four real CI runs (F1–F6 above), fixed in `f6172e3c`, `391b1986`, `691ee2b1`; runtime debt carried by RM-23 |
+| 8 | PASS WITH FINDINGS (scope amendment) | Fifth CI run found one real product defect — focus recovery bailed when a slow device had already moved focus to `<body>` — plus one harness timing race. Both fixed in `dcfb3836`, which adds `apps/client/src/hud/focus-rescue.ts` and a small `shell.ts` wiring change, outside this track's original `scripts/`+CI scope; flagged here and in the PR |
 
 
 ## Doc sync

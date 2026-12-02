@@ -470,3 +470,61 @@ Scoped suites `137 pass / 0 fail / 560 expect()`; Biome clean.
 At CI speed the three `mature-ranch` cells alone are 175 min of a 204 min job,
 so the matrix cannot become a per-PR gate in this shape. Captured as RM-23
 (shard the matrix, tier it for pull requests, skip conductor-only pushes).
+
+## Fifth real CI run — 13/15, and a real focus-recovery gap
+
+CI run `46801338490` at `891752b3`: `Verify` ✓ 1 m 45 s, matrix
+`ui: RESULT fail 13/15` after 2 h 16 m.
+
+```
+starter-ranch      41.5 /  47.8 /  49.4 s    pass
+mature-ranch     1660.8 / 2718.6 / 2496.5 s  pass
+ranch-accordion    84.7 / 291.9 / 163.1 s    fail desktop + portrait
+modal-focus        59.5 /  79.8 /  79.2 s    pass
+spar-arena         78.9 / 120.2 / 137.4 s    pass
+```
+
+`mature-ranch` passed at all three viewports again, and the CLI budget, the
+spar pill and the cup CTA retries all held. Two failures remained, and only one
+of them was a harness problem.
+
+**`ranch-accordion/desktop` — a real defect, not a flake.**
+`focus fell back to the document body after the tier round trip`. On the runner
+the browser hides the focused rename control (the 393 px tier drops the plate)
+*before* the media-change handler runs, so `document.activeElement` is already
+`<body>`; the app's rescue deliberately bailed on that case
+(`if (!active || active === document.body) return`). The result is a keyboard
+user with no focus at all — exactly the class of defect the earlier HUD tracks
+fixed for the fast path, still reachable on a slow device.
+
+**`ranch-accordion/phone-portrait` — harness timing.**
+`creature panel is offscreen` six times: the panel-entry wait accepted a rect
+that was already horizontally inside the viewport but still travelling, so the
+step observation sampled it mid-slide.
+
+### Scope amendment (flagged for review)
+
+This track declared `scripts/` and CI only. The harness has now found a product
+defect, and shipping a red job instead of a fix would be the worse trade, so the
+repair is included and called out:
+
+- **new `apps/client/src/hud/focus-rescue.ts`** — `rescueFocus(surfaces,
+  panelJustClosed)`: prefers an open surface, falls back to any laid-out
+  control, and recovers when focus has already dropped to `<body>`.
+- **`apps/client/src/hud/shell.ts`** — `transition()` reports whether a panel
+  just closed and `onViewportChange()` reports a tier change, so a hidden caret
+  is recovered in both cases; the inline rescue moved out to keep the module
+  under the 12 KB cap (`shell.ts` 12 066 B, `focus-rescue.ts` 1 426 B).
+- **`shell.test.ts`** — the F1/F2 source seams now assert against
+  `focus-rescue.ts`, plus a pin for the body-recovery branch.
+- **`ranch.ts`** — the panel-entry wait requires the same rect on two
+  consecutive frames.
+
+Local proof on `dcfb3836`: `ranch-accordion` desktop, portrait and landscape each
+`RESULT pass 1/1`, `exit=0`; scoped suites `159 pass / 0 fail / 640 expect()`;
+module cap green.
+
+Gate on the same head: `4859 pass / 1 skip / 0 fail / 686250 expect()` across
+4860 tests in 453 files, Biome `Checked 1085 files ... No fixes applied.`,
+`verify-exit=0`, `build-exit=0`
+(`.conductor/evidence/20261130-responsive-ui-regression/phase-R3-verify-round8.log`).
