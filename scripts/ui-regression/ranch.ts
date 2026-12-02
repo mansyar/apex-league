@@ -168,7 +168,11 @@ export function panelStepViolations(
     target.rect.top < -1 ||
     target.rect.right > width + 1
   ) {
-    found.push(`${state.target} panel is offscreen`)
+    const { left, top, right, bottom } = target.rect
+    found.push(
+      `${state.target} panel is offscreen (${left.toFixed(1)},${top.toFixed(1)}` +
+        ` → ${right.toFixed(1)},${bottom.toFixed(1)} in ${width}x${state.viewport.height})`,
+    )
   }
   if (mobile && (target.rect.width < 40 || target.rect.height < 40)) {
     found.push(`${state.target} panel is too small for touch`)

@@ -194,6 +194,10 @@ jobs:
 
       - name: Run the responsive harness
         if: steps.scope.outputs.code == 'true'
+        env:
+          # TEMP diagnostic: one slow cell, to read its geometry on this runner.
+          UI_SCENARIO: ranch-accordion
+          UI_VIEWPORT: phone-portrait
         run: bun run test:ui
 
       # AC-9/FR-13: the report and the per-cell screenshots are what make a
