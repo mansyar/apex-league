@@ -18,19 +18,23 @@
 - **Touches:** `scripts/ui-regression/run.ts`, `scripts/ui-regression/run.test.ts`,
   `scripts/ui-regression/README.md`, `package.json`
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P1.T1: Parse list filters and the tier flag** - covers: FR-3, FR-7
-  - [ ] **P1.T1.1: Split, trim and de-duplicate `UI_SCENARIO` / `UI_VIEWPORT` lists**
-  - [ ] **P1.T1.2: Add `--tier smoke|pr|mature|all` with one exported tier table**
-  - [ ] **P1.T1.3: Intersect tier with list filters; reject unknown tier, empty entries and unknown tokens with the accepted values named**
-- [ ] **P1.T2: Pin the selection contract in tests** - covers: AC-3, AC-7
-  - [ ] **P1.T2.1: Cover `smoke` (exactly three named cells), `pr` (12), `mature` (3), `all` (15)**
-  - [ ] **P1.T2.2: Cover whitespace, duplicates, empty entry, unknown token in a list, unknown tier, tier∩filter intersection**
-  - [ ] **P1.T2.3: Keep the existing unknown-value and `UI_FORCE_FAIL` failure messages intact**
-- [ ] **P1.T3: Expose the local scripts and document them** - covers: FR-7
-  - [ ] **P1.T3.1: Add `test:ui:smoke`, `test:ui:pr`, `test:ui:mature` to `package.json`**
-  - [ ] **P1.T3.2: Document tiers, filters and the smoke's coverage in the README**
+- [x] **P1.T1: Parse list filters and the tier flag** - covers: FR-3, FR-7
+  - [x] **P1.T1.1: Split, trim and de-duplicate `UI_SCENARIO` / `UI_VIEWPORT` lists**
+  - [x] **P1.T1.2: Add `--tier smoke|pr|mature|all` with one exported tier table**
+  - [x] **P1.T1.3: Intersect tier with list filters; reject unknown tier, empty entries and unknown tokens with the accepted values named**
+- [x] **P1.T2: Pin the selection contract in tests** - covers: AC-3, AC-7
+  - [x] **P1.T2.1: Cover `smoke` (exactly three named cells), `pr` (12), `mature` (3), `all` (15)**
+  - [x] **P1.T2.2: Cover whitespace, duplicates, empty entry, unknown token in a list, unknown tier, tier∩filter intersection**
+  - [x] **P1.T2.3: Keep the existing unknown-value and `UI_FORCE_FAIL` failure messages intact**
+- [x] **P1.T3: Expose the local scripts and document them** - covers: FR-7
+  - [x] **P1.T3.1: Add `test:ui:smoke`, `test:ui:pr`, `test:ui:mature` to `package.json`**
+  - [x] **P1.T3.2: Document tiers, filters and the smoke's coverage in the README**
+
+**Result:** verified
+**Checkpoint:** d0ce8cf6
+**Evidence:** conductor/tracks/20261203-ci-matrix-shards/verification/phase-1.md
 
 ## Phase 2: Tiered workflow jobs
 

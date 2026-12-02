@@ -119,3 +119,22 @@ None. Only the four `Touches` files were modified.
   the wall-clock numbers and the tech-stack update.
 - Retries: none required. The red run is the mandated failing-first run, not a
   failed verification attempt; the green run passed on the first implementation.
+
+## Primary verification
+
+| Layer | Command | Exit | Summary |
+| --- | --- | --- | --- |
+| Phase | un test --check --parallel=4 --timeout 120000 scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts | 0 | 62 pass / 0 fail / 111 expects |
+| Full gate | un run verify | 0 | 4879 pass / 1 skip / 0 fail / 686279 expects, 4880 tests across 453 files; Biome 1086 files clean |
+| Build | un run build | 0 | 444 modules, pre-existing >500 kB advisory only |
+
+The first gate attempt failed on a Biome formatter diff in un.test.ts
+(the `.toThrow(...)` wrap); it was fixed mechanically with
+`bunx biome check --write` and the gate re-ran green at d0ce8cf6.
+Logs: `.conductor/evidence/20261203-ci-matrix-shards/phase-1-verify.log`
+(the red attempt) and `phase-1-verify2.log` (green).
+
+Squash guard: the range `a737f4da..HEAD` holds the reported task commit
+`f525fa55`, the evidence commit `9dbe40ce` and the mechanical formatting
+commit `d0ce8cf6`; no merge commit and no user commit, so the commits were
+kept rather than squashed.
