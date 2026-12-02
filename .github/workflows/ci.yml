@@ -5,10 +5,10 @@
 # Triggers are split by tier on purpose:
 #   - pull_request -> main: Verify, plus the 12 non-mature browser cells sharded
 #     one job per scenario (4 jobs x 3 viewports).
-#   - push -> main and the nightly schedule: the 3 mature-ranch cells, one job
-#     per viewport. A merge does not re-run Verify for new information - the
-#     pull request already proved that tree - but it does run the only cells a
-#     pull request never runs, and the schedule is their maturity safety net.
+#   - push -> main and the nightly schedule: Verify again on the merged tree
+#     (cheap, and it catches a merge-commit-only break) plus the 3 mature-ranch
+#     cells, one job per viewport: the only cells a pull request never runs,
+#     with the schedule as their maturity safety net.
 #
 # There is no `paths-ignore` anywhere on purpose. A workflow-level path filter
 # makes GitHub create no run at all for a filtered commit - so the required

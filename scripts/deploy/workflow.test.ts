@@ -551,9 +551,7 @@ describe("the browser jobs keep the shared pins", () => {
     // not exist, so the browser would never install.
     for (const name of ["ui-regression", "ui-regression-mature"]) {
       const job = jobs.get(name) ?? ""
-      expect(job, name).toContain(
-        "bun install --global @playwright/cli@0.1.22",
-      )
+      expect(job, name).toContain("bun install --global @playwright/cli@0.1.22")
       expect(job, name).not.toMatch(/bun install --global playwright-cli@/)
       expect(job, name).toContain(
         "playwright-cli install-browser chromium --with-deps",
