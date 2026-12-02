@@ -502,7 +502,32 @@ fixed for the fast path, still reachable on a slow device.
 that was already horizontally inside the viewport but still travelling, so the
 step observation sampled it mid-slide.
 
-### Scope amendment (flagged for review)
+### The portrait overhang, measured
+
+The remaining failure was platform-specific: the same cell passes on Windows, even
+under a 16-way CPU load (`pass 136.1 s`). Rather than guess, the violation message
+was widened to carry the geometry and the CI job was temporarily narrowed to that
+one cell (env block marked `TEMP diagnostic`, removed again in `7d6c922f`).
+
+```
+creature panel is offscreen (13.0,581.0 → 406.0,838.0 in 393x852)   x6
+```
+
+The plate was 393 px wide starting 13 px in: a full-viewport box inside a column
+that begins at the padding edge. Cause: the phone `.hud-ranch` grid declares
+`grid-template-rows` but no column template, so the implicit column is `auto` and
+takes its width from the widest child's min-content — 393 px under Linux's
+fallback face (no Segoe UI on the runner), 365 px on Windows.
+
+Two fixes, both kept:
+
+- `7d6c922f` — `.hud-ranch { grid-template-columns: minmax(0, 1fr) }`: the
+  container sets the width, not the content. This is the one that moved the number.
+- `da71c177` — `min-width: 0; max-width: 100%` on the phone plates: a floor for
+  any future child with a wide min-content.
+
+Proof on the runner: the one-cell diagnostic run at `7d6c922f` passed
+(`watch-exit=0`).
 
 This track declared `scripts/` and CI only. The harness has now found a product
 defect, and shipping a red job instead of a fix would be the worse trade, so the
