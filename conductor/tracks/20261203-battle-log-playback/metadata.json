@@ -2,7 +2,7 @@
   "id": "20261203-battle-log-playback",
   "title": "Battle log noise and pause/replay controls",
   "type": "feature",
-  "status": "new",
+  "status": "in_progress",
   "priority": "medium",
   "depends_on": [],
   "created_at": "2026-12-03T10:29:08.7563241+11:00",
