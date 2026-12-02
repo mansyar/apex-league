@@ -77,11 +77,15 @@ slip through the narrower reading.
 - **Touches:** `conductor/tech-stack.md`, `scripts/ui-regression/README.md`,
   `conductor/tracks/20261203-ci-matrix-shards/verification/`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P3.T1: Time the local smoke from a cold build** - covers: NFR-5, AC-7
-- [ ] **P3.T2: Time one pull-request shard and one mature viewport through their exact filters** - covers: NFR-1, NFR-2
-- [ ] **P3.T3: Record the tier table, the skip rule and the limits in the README and tech stack** - covers: NFR-5
+- [x] **P3.T1: Time the local smoke from a cold build** - covers: NFR-5, AC-7
+- [x] **P3.T2: Time one pull-request shard and one mature viewport through their exact filters** - covers: NFR-1, NFR-2
+- [x] **P3.T3: Record the tier table, the skip rule and the limits in the README and tech stack** - covers: NFR-5
+
+**Result:** verified
+**Checkpoint:** 8f1d1dec
+**Evidence:** conductor/tracks/20261203-ci-matrix-shards/verification/phase-3.md, scripts/ui-regression/README.md, conductor/tech-stack.md
 
 <!--
 The primary appends after acceptance:

@@ -195,3 +195,22 @@ Both commands run in this phase, after the README change:
   which is the Phase 2 note carried forward.
 - Per-shard ceilings use the runner's recorded cells, not the workstation's
   faster local run, so the NFR-1/NFR-2 argument is the conservative one.
+
+## Primary verification
+
+The one blocked Touches file was applied by the primary, since `edit` on
+`conductor/tech-stack.md` was denied to the subagent: the `2026-12-01` entry now
+says CI runs the harness separately from `Verify` with a documentation-only
+scope decision and names this track as superseding its single-job shape, and a
+new `2026-12-03` entry records the tiers, the 4-shard split and its reason, the
+mature placement, the aggregator's required-name role, the docs-only skip rule
+and the measured local costs (`8f1d1dec`).
+
+| Layer | Command | Exit | Summary |
+| --- | --- | --- | --- |
+| Full gate | `bun run verify` | 0 | 4896 pass / 1 skip / 0 fail / 686336 expect(), 4897 tests across 453 files, Biome `Checked 1086 files ... No fixes applied.`, determinism OK |
+| Build | `bun run build` | 0 | 445 modules, pre-existing >500 kB advisory only |
+
+Timings quoted in this report and in the README are the primary's measured runs
+(`phase-3-timings.log`, `p3-smoke.log`, `p3-pr-shard.log`,
+`p3-mature-desktop.log`), not the subagent's. Phase checkpoint: `8f1d1dec`.
