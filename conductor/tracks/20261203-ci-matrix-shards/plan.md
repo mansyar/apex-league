@@ -1,0 +1,77 @@
+# Shard and tier the UI regression matrix so pull requests get fast feedback - Implementation Plan
+
+> **Branch:** `chore/20261203-ci-matrix-shards`
+> **Base:** `main` @ `08475fcd5f183542f2a7c688b3749acb0c2cdd52`
+>
+> Phase states are `pending`, `in_progress`, `verified`, `failed`, or `blocked`.
+> Only the primary agent writes this file. Phase subagents report results and the
+> primary records them. Acceptance for every phase is
+> `bun run verify && bun run build`; the per-phase command below narrows the
+> implementation loop.
+
+## Phase 1: Tier selector and filter lists
+
+- **Goal:** `run.ts` selects cells by tier and by comma-separated lists, and the
+  three local scripts exist, with zero-cell and unknown-value paths still failing.
+- **Depends on:** none
+- **Covers:** FR-3, FR-7, NFR-3, AC-3, AC-7
+- **Touches:** `scripts/ui-regression/run.ts`, `scripts/ui-regression/run.test.ts`,
+  `scripts/ui-regression/README.md`, `package.json`
+- **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts`
+- **Status:** pending
+
+- [ ] **P1.T1: Parse list filters and the tier flag** - covers: FR-3, FR-7
+  - [ ] **P1.T1.1: Split, trim and de-duplicate `UI_SCENARIO` / `UI_VIEWPORT` lists**
+  - [ ] **P1.T1.2: Add `--tier smoke|pr|mature|all` with one exported tier table**
+  - [ ] **P1.T1.3: Intersect tier with list filters; reject unknown tier, empty entries and unknown tokens with the accepted values named**
+- [ ] **P1.T2: Pin the selection contract in tests** - covers: AC-3, AC-7
+  - [ ] **P1.T2.1: Cover `smoke` (exactly three named cells), `pr` (12), `mature` (3), `all` (15)**
+  - [ ] **P1.T2.2: Cover whitespace, duplicates, empty entry, unknown token in a list, unknown tier, tier∩filter intersection**
+  - [ ] **P1.T2.3: Keep the existing unknown-value and `UI_FORCE_FAIL` failure messages intact**
+- [ ] **P1.T3: Expose the local scripts and document them** - covers: FR-7
+  - [ ] **P1.T3.1: Add `test:ui:smoke`, `test:ui:pr`, `test:ui:mature` to `package.json`**
+  - [ ] **P1.T3.2: Document tiers, filters and the smoke's coverage in the README**
+
+## Phase 2: Tiered workflow jobs
+
+- **Goal:** CI runs the 12 non-mature cells in three parallel jobs on pull
+  requests, the 3 mature cells in three jobs on `main` and nightly, and skips
+  browsers for diffs that touch no code path.
+- **Depends on:** Phase 1
+- **Covers:** FR-1, FR-2, FR-4, FR-5, FR-6, NFR-1, NFR-2, NFR-4, AC-1, AC-2, AC-4, AC-5, AC-6
+- **Touches:** `.github/workflows/ci.yml`, `scripts/deploy/workflow.test.ts`
+- **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/deploy/workflow.test.ts`
+- **Status:** pending
+
+- [ ] **P2.T1: Write the workflow contract tests first** - covers: FR-6, AC-6
+  - [ ] **P2.T1.1: Pin job names, matrix entries and the tier→cell mapping**
+  - [ ] **P2.T1.2: Pin triggers (pull request vs `push: main` + `schedule`), the skip rule, artifact names, Bun and browser pins, no `paths-ignore`, no `needs:`**
+  - [ ] **P2.T1.3: Confirm the new tests fail against the current single-job workflow**
+- [ ] **P2.T2: Split the workflow into tiers** - covers: FR-1, FR-2, FR-4, FR-5
+  - [ ] **P2.T2.1: Replace `ui-regression` with a matrix job running `--tier pr` shards**
+  - [ ] **P2.T2.2: Add the mature job for `main` and nightly, one viewport per job**
+  - [ ] **P2.T2.3: Derive the skip flag from the diff against `apps/`, `packages/`, `scripts/` and upload per-shard artifacts**
+- [ ] **P2.T3: Check the split against measured cost** - covers: NFR-1, NFR-2
+  - [ ] **P2.T3.1: Confirm no pull-request shard exceeds 10 min and no mature job exceeds 60 min from the recorded timings**
+
+## Phase 3: Measured proof and documentation
+
+- **Goal:** the tiers are fast in fact, with timings recorded for the smoke, the
+  pull-request shards and the mature jobs.
+- **Depends on:** Phase 2
+- **Covers:** NFR-5, AC-7
+- **Touches:** `conductor/tech-stack.md`, `scripts/ui-regression/README.md`,
+  `conductor/tracks/20261203-ci-matrix-shards/verification/`
+- **Verification:** `bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **P3.T1: Time the local smoke from a cold build** - covers: NFR-5, AC-7
+- [ ] **P3.T2: Time one pull-request shard and one mature viewport through their exact filters** - covers: NFR-1, NFR-2
+- [ ] **P3.T3: Record the tier table, the skip rule and the limits in the README and tech stack** - covers: NFR-5
+
+<!--
+The primary appends after acceptance:
+**Result:** verified
+**Checkpoint:** <short-sha>
+**Evidence:** conductor/tracks/<track-id>/verification/phase-1.md
+-->
