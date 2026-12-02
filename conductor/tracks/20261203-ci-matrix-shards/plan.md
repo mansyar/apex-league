@@ -77,7 +77,7 @@ slip through the narrower reading.
 - **Touches:** `conductor/tech-stack.md`, `scripts/ui-regression/README.md`,
   `conductor/tracks/20261203-ci-matrix-shards/verification/`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P3.T1: Time the local smoke from a cold build** - covers: NFR-5, AC-7
 - [ ] **P3.T2: Time one pull-request shard and one mature viewport through their exact filters** - covers: NFR-1, NFR-2
