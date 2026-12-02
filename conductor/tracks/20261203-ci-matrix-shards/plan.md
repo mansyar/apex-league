@@ -18,7 +18,7 @@
 - **Touches:** `scripts/ui-regression/run.ts`, `scripts/ui-regression/run.test.ts`,
   `scripts/ui-regression/README.md`, `package.json`
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/ui-regression/run.test.ts scripts/ui-regression/report.test.ts`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P1.T1: Parse list filters and the tier flag** - covers: FR-3, FR-7
   - [ ] **P1.T1.1: Split, trim and de-duplicate `UI_SCENARIO` / `UI_VIEWPORT` lists**
