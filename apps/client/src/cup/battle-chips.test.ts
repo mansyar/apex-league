@@ -118,8 +118,12 @@ describe("cup battle chrome (FR-1, FR-2)", () => {
     expect(row.children).toContain(pause)
     expect(row.children).toContain(speed)
     expect(row.children).toContain(replay)
-    expect(row.children.indexOf(pause)).toBeLessThan(row.children.indexOf(speed))
-    expect(row.children.indexOf(speed)).toBeLessThan(row.children.indexOf(replay))
+    expect(row.children.indexOf(pause)).toBeLessThan(
+      row.children.indexOf(speed),
+    )
+    expect(row.children.indexOf(speed)).toBeLessThan(
+      row.children.indexOf(replay),
+    )
   })
 
   test("the pause path holds and resumes the shared session", () => {
