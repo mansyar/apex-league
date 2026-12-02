@@ -5,6 +5,7 @@ import { buildPrefCluster, buildSettingsModal } from "../settings-modal"
 import { buildStableChip, buildStableModal } from "../stable"
 import { buildCommandDock } from "./dock"
 import { createDockCollapseSession } from "./dock-collapse"
+import { rescueFocus } from "./focus-rescue"
 import {
   assembleOverflow,
   buildOverflow,
@@ -220,41 +221,33 @@ export function createHudShell(
   }
 
   // Closed panel hid the caret? Focus a survivor, else its own toggle (FR-3).
-  function keepFocusVisible(): void {
-    const active = document.activeElement
-    if (!active || active === document.body) return
-    // Exempt the control only while it is laid out and visible; a
-    // phone-hidden plate's toggle stays stranded (F1/F2).
-    const visibleControl = (control: Element): boolean =>
-      control.getClientRects().length > 0 &&
-      getComputedStyle(control).visibility !== "hidden"
-    const surfaces = [
-      { node: cluster, open: view.dockOpen, control: dockHead },
-      { node: lowerThird, open: view.creatureOpen, control: collapseButton },
-      {
-        node: overflow.panel,
-        open: view.overflowOpen,
-        control: overflow.toggle,
-      },
-    ]
-    const stranded = surfaces.find(
-      (surface) =>
-        !surface.open &&
-        surface.node.contains(active) &&
-        !(active === surface.control && visibleControl(surface.control)),
+  function keepFocusVisible(panelJustClosed = false): void {
+    rescueFocus(
+      [
+        { node: cluster, open: view.dockOpen, control: dockHead },
+        { node: lowerThird, open: view.creatureOpen, control: collapseButton },
+        {
+          node: overflow.panel,
+          open: view.overflowOpen,
+          control: overflow.toggle,
+        },
+      ],
+      panelJustClosed,
     )
-    if (!stranded) return
-    const survivor = surfaces.find((surface) => surface.open) ?? stranded
-    survivor.control.focus()
   }
 
   /** Controller → session → DOM → focus → paint. */
   function transition(change: () => void, focusPanel = false): void {
     const dockWasOpen = view.dockOpen
+    const openBefore = [view.dockOpen, view.creatureOpen, view.overflowOpen]
     change()
+    const openAfter = [view.dockOpen, view.creatureOpen, view.overflowOpen]
+    const closedOne = openBefore.some(
+      (wasOpen, index) => wasOpen && !openAfter[index],
+    )
     alignDockSession(dockWasOpen)
     syncDom(focusPanel)
-    keepFocusVisible()
+    keepFocusVisible(closedOne)
     if (view.current) shell.render(view.current)
   }
 
@@ -349,9 +342,12 @@ export function createHudShell(
         else accordion.close("dock")
       }
     }
+    const tierChanged = previousTier !== nextTier
     previousTier = nextTier
     syncDom(false)
-    keepFocusVisible()
+    // A tier change can hide the focused control outright, and a slow device
+    // may already have moved focus to <body> by the time this runs.
+    keepFocusVisible(tierChanged)
     if (view.current) shell.render(view.current)
   }
   const tabletQuery = window.matchMedia("(max-width: 1023.98px)")

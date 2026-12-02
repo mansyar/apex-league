@@ -12,6 +12,7 @@ import { join } from "node:path"
 const style = readFileSync(join(import.meta.dir, "..", "ranch.css"), "utf8")
 const dock = readFileSync(join(import.meta.dir, "dock.ts"), "utf8")
 const shell = readFileSync(join(import.meta.dir, "shell.ts"), "utf8")
+const rescue = readFileSync(join(import.meta.dir, "focus-rescue.ts"), "utf8")
 const overflowSource = readFileSync(
   join(import.meta.dir, "overflow.ts"),
   "utf8",
@@ -113,22 +114,19 @@ describe("HUD accordion shell integration (FR-1..FR-5)", () => {
     expect(shell).toContain("overflowController.apply(focusPanel)")
     expect(shell).toContain("overflow.toggle.focus()")
     expect(shell).toContain("function keepFocusVisible")
-    expect(shell).toContain("document.activeElement")
-    expect(shell.match(/keepFocusVisible\(\)/g)?.length).toBeGreaterThanOrEqual(
-      2,
-    )
+    expect(shell).toContain("rescueFocus(")
+    expect(rescue).toContain("document.activeElement")
+    expect(shell.match(/keepFocusVisible\(/g)?.length).toBeGreaterThanOrEqual(2)
   })
 
   test("visible panel controls keep focus when their own panel closes (F1)", () => {
     // A collapse head stays visible at desktop widths; moving focus off it
     // would strand keyboard users on a control they did not activate.
-    expect(shell).toContain(
-      "active === surface.control && visibleControl(surface.control)",
+    expect(rescue).toContain(
+      "active === surface.control && isVisible(surface.control)",
     )
-    expect(shell).toContain("if (!stranded) return")
-    expect(shell).toContain(
-      "const survivor = surfaces.find((surface) => surface.open) ?? stranded",
-    )
+    expect(rescue).toContain("if (stranded)")
+    expect(rescue).toContain("(survivor ?? stranded).control.focus()")
   })
 
   test("hidden panel controls are not exempt from focus recovery (F2)", () => {
@@ -136,17 +134,15 @@ describe("HUD accordion shell integration (FR-1..FR-5)", () => {
     // layout and is not CSS-hidden after reconciliation. A collapse control
     // inside a display:none creature plate must stay stranded so the survivor
     // fallback moves focus out of the hidden subtree (FR-3/AC-3).
-    const focusFn = shell.slice(
-      shell.indexOf("function keepFocusVisible"),
-      shell.indexOf("function transition"),
-    )
-    expect(focusFn).toContain("getClientRects().length")
-    expect(focusFn).toContain(
+    expect(rescue).toContain("getClientRects().length")
+    expect(rescue).toContain(
       'getComputedStyle(control).visibility !== "hidden"',
     )
-    expect(focusFn).toContain(
-      "!(active === surface.control && visibleControl(surface.control))",
+    expect(rescue).toContain(
+      "!(active === surface.control && isVisible(surface.control))",
     )
+    // A slow device can drop focus to <body> before the close handler runs.
+    expect(rescue).toContain("if (panelJustClosed) survivor?.control.focus()")
   })
 
   test("viewport sync watches width tiers and short landscape", () => {

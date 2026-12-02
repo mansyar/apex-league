@@ -992,7 +992,21 @@ const ACCORDION_ORDERS = `async (page) => {
           const root = document.querySelector(args.root)
           if (!root) return false
           const rect = root.getBoundingClientRect()
-          return rect.left >= -1 && rect.top >= -1 && rect.right <= window.innerWidth + 1
+          const inside = rect.left >= -1 && rect.top >= -1 &&
+            rect.right <= window.innerWidth + 1
+          if (!inside) return false
+          // aria-expanded flips at the start of the slide, so require the same
+          // rect on two consecutive frames: a panel still travelling is not
+          // yet the panel the step is asserting.
+          const key = [
+            Math.round(rect.left),
+            Math.round(rect.top),
+            Math.round(rect.right),
+            Math.round(rect.bottom),
+          ].join(",")
+          const settled = window.__panelRect === key
+          window.__panelRect = key
+          return settled
         }, { toggle: toggles[key], root: roots[key] }, { timeout: 20000 })
         .then(() => true)
         .catch(() => false)
