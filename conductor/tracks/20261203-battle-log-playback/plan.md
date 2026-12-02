@@ -1,0 +1,127 @@
+# Battle log noise and pause/replay controls — Implementation Plan
+
+> **For the implementing agent:** Execute the phases in order. Each phase has a
+> bounded goal, a file scope, and a verification command. Do not begin a phase
+> until the previous one is verified. `Touches` is a contract, not a suggestion:
+> if a phase needs a file outside it, stop and report instead of widening scope
+> silently.
+
+## Phase 1: Pure log model (collapse, noise, cap)
+
+- **Goal:** A DOM-free model turns a stream of log lines into rows where
+  consecutive repeats are one expandable count row, no-state-change lines are
+  dropped, and the list is capped with an "earlier lines" row.
+- **Depends on:** none
+- **Covers:** FR-5, FR-6, FR-7, NFR-4
+- **Touches:** `apps/client/src/spar/log-model.ts`,
+  `apps/client/src/spar/log-model.test.ts`
+- **Verification:** `bun test --check --parallel=4 --timeout 120000 apps/client/src/spar/log-model.test.ts apps/client/src/spar/log.test.ts`
+- **Status:** pending
+- **Result:** —
+- **Checkpoint:** —
+- **Evidence:** —
+
+- [ ] **P1.T1: Model the row stream** — covers: FR-5, FR-6
+  - [ ] **P1.T1.1:** Write failing tests first for: three identical consecutive
+        lines → one row with count 3; the same line split by a different line →
+        two rows; a no-state-change line dropped while neighbouring damage and
+        status lines survive; a single line → one row.
+  - [ ] **P1.T1.2:** Implement the pure reducer so the failing tests pass, with
+        the noise rule expressed as a predicate over a line's state effect rather
+        than a hard-coded list of strings where possible.
+  - [ ] **P1.T1.3:** Expose expand/collapse as pure state (`expanded` per row id)
+        so the DOM layer never owns the truth.
+- [ ] **P1.T2: Cap the list** — covers: FR-7
+  - [ ] **P1.T2.1:** Failing test: feeding cap+5 lines yields exactly cap rows of
+        content plus one `5 earlier lines` row; feeding cap-1 yields no such row.
+  - [ ] **P1.T2.2:** Implement trimming that keeps the newest entries and folds
+        the trimmed count into the earlier-lines row.
+  - [ ] **P1.T2.3:** Failing test: trimming while a count row is visible keeps the
+        count row's own count intact (trimming removes whole rows, never partial
+        groups).
+- [ ] **P1.T3: Keep the module inside the cap** — covers: NFR-4
+  - [ ] **P1.T3.1:** Confirm `bun test --check --timeout 120000 apps/client/src/module-size.test.ts`
+        still passes, and that the new module is pure (no DOM import).
+
+## Phase 2: Pause and replay on both battle chromes
+
+- **Goal:** One pause pill and one replay control, on the spar chrome and the cup
+  chrome, driving the single shared session; pause clears at verdict and no-ops
+  in an instant dump.
+- **Depends on:** Phase 1
+- **Covers:** FR-1, FR-2, FR-3, FR-4, FR-8, NFR-1, NFR-2
+- **Touches:** `apps/client/src/battleUI.ts`,
+  `apps/client/src/cup/screens/battle-chips.ts`, `apps/client/src/spar/panel.ts`,
+  `apps/client/src/spar.ts`, `apps/client/src/cup.ts`,
+  `apps/client/src/spar.css`, `apps/client/src/cup.css`,
+  `apps/client/src/battleUI.test.ts`, `apps/client/src/spar/panel.test.ts`
+- **Verification:** `bun test --check --parallel=4 --timeout 120000 apps/client/src/battleUI.test.ts apps/client/src/spar/panel.test.ts apps/client/src/battle-session.test.ts`
+- **Status:** pending
+- **Result:** —
+- **Checkpoint:** —
+- **Evidence:** —
+
+- [ ] **P2.T1: Shared pause/replay presenter** — covers: FR-2, FR-3
+  - [ ] **P2.T1.1:** Failing test: the presenter maps a session state to exactly
+        one button view (`Pause` + `aria-pressed=false` while running, `Resume` +
+        `true` while held, disabled at verdict, hidden for an instant dump).
+  - [ ] **P2.T1.2:** Implement it beside `renderSpeedButton` so both shells reuse
+        one mapping instead of duplicating labels.
+- [ ] **P2.T2: Wire the spar chrome** — covers: FR-1, FR-4, FR-8
+  - [ ] **P2.T2.1:** Failing test: the spar chrome builds a pause pill and a
+        replay control, and the replay control is no longer reduced-motion-only.
+  - [ ] **P2.T2.2:** Bind both to the session (`setPaused`, `replay`), and make
+        teardown resume before stopping so a closed panel cannot leave the shared
+        session held.
+- [ ] **P2.T3: Wire the cup chrome** — covers: FR-1, FR-2, FR-4
+  - [ ] **P2.T3.1:** Failing test: the cup chrome builds the same two controls
+        using the shared presenter, and its pause path calls
+        `shared.battle.setPaused`.
+  - [ ] **P2.T3.2:** Bind replay for a finished cup bout, including a bout that
+        ended by forfeit or elimination.
+- [ ] **P2.T4: Layout and focus** — covers: NFR-1, NFR-2
+  - [ ] **P2.T4.1:** Chrome CSS keeps both pills inside the existing bar at
+        `393×852` and `852×393` with no horizontal scroll.
+  - [ ] **P2.T4.2:** Both controls are Tab-reachable with the existing focus
+        treatment and `aria-pressed` state; no new keyboard shortcut.
+
+## Phase 3: Log rendering, integration proof and the full gate
+
+- **Goal:** The spar log renders through the Phase 1 model with a working
+  expand/collapse interaction, and the whole gate plus a browser matrix proves
+  the track end to end.
+- **Depends on:** Phase 1, Phase 2
+- **Covers:** FR-5, FR-6, FR-7, NFR-1, NFR-2, NFR-3, AC-5, AC-6, AC-7, AC-9
+- **Touches:** `apps/client/src/spar.ts`, `apps/client/src/spar.css`,
+  `apps/client/src/spar/panel.test.ts`,
+  `conductor/tracks/20261203-battle-log-playback/verification/`,
+  `conductor/tech-stack.md`
+- **Verification:** `bun run verify && bun run build`
+- **Status:** pending
+- **Result:** —
+- **Checkpoint:** —
+- **Evidence:** —
+
+- [ ] **P3.T1: Render the log through the model** — covers: FR-5, FR-6, FR-7
+  - [ ] **P3.T1.1:** Replace the per-beat append with a model-driven render that
+        rebuilds or patches rows, keeping autoscroll only when the reader is
+        already at the bottom.
+  - [ ] **P3.T1.2:** Make the count row a real button with `aria-expanded`, and
+        keep the expanded originals in the DOM so they are reachable without
+        losing the count.
+  - [ ] **P3.T1.3:** Prove the interaction with a test, including a repeat that
+        arrives after a row was expanded.
+- [ ] **P3.T2: Browser proof** — covers: AC-9, NFR-1
+  - [ ] **P3.T2.1:** At `1440×900`, `393×852` and `852×393`: pause and resume a
+        live spar, pause and resume a live cup bout, replay a finished bout on
+        both shells, expand a count row, and confirm no horizontal scroll and a
+        clean console.
+  - [ ] **P3.T2.2:** Record the evidence file with the exact commands and the
+        observed numbers.
+- [ ] **P3.T3: Gate and docs** — covers: NFR-3
+  - [ ] **P3.T3.1:** Run the full gate and record the totals in the phase
+        evidence.
+  - [ ] **P3.T3.2:** Add the dated `conductor/tech-stack.md` entry describing the
+        pause/replay contract and the log model.
+  - [ ] **P3.T3.3:** Confirm no `packages/**`, save-format or dependency change
+        appears in the track diff.
