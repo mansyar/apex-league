@@ -1464,6 +1464,11 @@
   .command-dock {
     position: static;
     width: auto;
+    /* A wider fallback face (Linux CI, no Segoe UI) can push a child's
+       min-content past the column, and an auto-min grid item then overflows
+       the viewport by that difference. Floors, not widths: the column wins. */
+    min-width: 0;
+    max-width: 100%;
   }
 
   /* The plate keeps its size so its own numbers stay put; the dock is the
