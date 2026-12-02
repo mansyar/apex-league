@@ -1135,6 +1135,22 @@ async function driveCell(
         // focus a control the phone tier hides (the plate's rename button),
         // shrink, then grow back, so setTier and keepFocusVisible have to rescue
         // focus for real.
+        // A loaded runner can move focus a frame after the resize lands, so give
+        // the rescue a bounded window before judging; if it never arrives the
+        // verdict below is unchanged.
+        const settleFocus = async () => {
+          const deadline = Date.now() + 20_000
+          while (Date.now() < deadline) {
+            const probe = ranchProbe()
+            if (
+              !probe.focusOnBody &&
+              probe.focusFocusable &&
+              probe.focusVisible
+            )
+              return
+            await new Promise((done) => setTimeout(done, POLL_INTERVAL_MS))
+          }
+        }
         const hiddenFocus = runAction("focus-hidden-control")
         if (!hiddenFocus.focused || !hiddenFocus.visible) {
           scenarioFound.push(
@@ -1147,6 +1163,7 @@ async function driveCell(
           DRAFT_TIMEOUT_MS,
           async () => ranchProbe().viewport.width === 393,
         )
+        await settleFocus()
         const shrunk = ranchProbe()
         scenarioFound.push(...foldViolations(shrunk.panels.creature))
         scenarioFound.push(
@@ -1166,6 +1183,7 @@ async function driveCell(
           DRAFT_TIMEOUT_MS,
           async () => ranchProbe().viewport.width === spec.width,
         )
+        await settleFocus()
         const restored = ranchProbe()
         scenarioFound.push(
           ...tierRoundTripViolations({

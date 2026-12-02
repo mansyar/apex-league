@@ -8,12 +8,12 @@
 
 /**
  * One CLI call may outlive a slow cold boot on a CI runner, and a batched
- * action (several real in-game days, or a whole cup) legitimately takes
- * minutes on a two-core runner — `(no output)` in the CI log is this budget
- * expiring, not a product failure. Locally the same work finishes inside
- * 120 s.
+ * action (several real in-game days, a whole cup, or the six-order accordion
+ * matrix) legitimately takes minutes on a two-core runner — `(no output)` in
+ * the CI log is this budget expiring, not a product failure. Locally the same
+ * work finishes inside 120 s; on CI the accordion batch alone has taken 340 s.
  */
-export const CLI_TIMEOUT_MS = 300_000
+export const CLI_TIMEOUT_MS = 600_000
 const VERSION_TIMEOUT_MS = 30_000
 
 /** Raised for a missing binary or a failed CLI command. */

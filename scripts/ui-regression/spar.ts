@@ -332,7 +332,17 @@ const SPAR_SPEED = `async (page) => {
   if ((await fast.count()) === 0 || !(await fast.isVisible())) {
     return { clicked: false, reason: "the fast-forward control is not visible" }
   }
-  if ((await fast.getAttribute("aria-pressed")) !== "true") await fast.click()
+  try {
+    if (
+      (await fast.getAttribute("aria-pressed", { timeout: 2000 })) !== "true"
+    ) {
+      await fast.click({ timeout: 5000 })
+    }
+  } catch {
+    // The pill re-renders as the bout advances; a miss only leaves the bout
+    // paced, which the run still finishes, so it must not fail the cell.
+    return { clicked: false, reason: "the fast-forward control did not settle" }
+  }
   return { clicked: true, label: (await fast.innerText()).trim() }
 }
 
