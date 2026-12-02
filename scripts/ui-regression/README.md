@@ -63,6 +63,29 @@ The smoke tier is a fast proxy for end-to-end health, not exhaustive coverage:
 three cells finish in minutes, where the full matrix takes tens of minutes. It
 is not a release gate; the full matrix stays the pre-merge check on `main`.
 
+Measured on a 20-core / 32 GB workstation at `c8b293f5`, after killing stale
+Playwright processes: the smoke tier ran its three cells in **147.9 s
+(2 min 28 s)** including a cold client build; one `--tier pr` shard
+(`UI_SCENARIO=modal-focus`) ran its three cells in **179.8 s (3 min 0 s)**; and
+one mature viewport (`UI_VIEWPORT=desktop`) ran its one cell in **710.5 s
+(11 min 51 s)**. The smoke figure includes the client build; the mature cell's
+eleven minutes are what the tier split exists to keep off a pull request.
+
+CI splits the tiers across jobs instead of running the matrix as one job:
+
+- **Pull request** — the 12 non-mature cells as four scenario shards
+  (`starter-ranch`, `ranch-accordion`, `modal-focus`, `spar-arena`), one job
+  each, `bun run test:ui:pr` plus `UI_SCENARIO`.
+- **`push: main` and the nightly schedule** — the 3 mature cells as three
+  viewport shards, one job each, `bun run test:ui:mature` plus `UI_VIEWPORT`.
+- **`UI regression (browser matrix)`** — an aggregator job that keeps the
+  branch-protection check name. A bare matrix reports `... (1)`, `... (2)` and
+  so on, which would leave the required context unsatisfied forever.
+
+The browser jobs are skipped only when every changed path is `conductor/**`,
+`docs/**` or a top-level `*.md`; any other path — including a workflow or script
+change — runs the matrix. `Verify` runs on every pull request either way.
+
 `UI_SCENARIO` and `UI_VIEWPORT` accept comma-separated lists. Each entry is
 trimmed, duplicates are dropped, and the selection is always the tier's cells
 intersected with the selected scenarios and viewports: a filter can narrow a
@@ -123,9 +146,11 @@ viewport, ~33 minutes total — because it needs a real Silver league played
 through the in-game controls. The other four scenarios total about ten minutes
 across all three viewports.
 
-The track's ten-minute target (NFR-4, on the GitHub Actions runner) is **not
-met**; the measured deviation is recorded in the track's phase evidence rather
-than bought by weakening an assertion or skipping cells. For that reason CI runs
-this as its own `ui-regression` job, separate from `Verify`: a long browser
-matrix must never delay the fast type/test gate, and a failing `Verify` must not
-hide the browser result.
+Running all 15 cells in one job does not meet a ten-minute target on the
+GitHub Actions runner; the measured deviation is recorded in that track's phase
+evidence rather than bought by weakening an assertion or skipping cells. The
+tier split above is the answer: no pull-request shard carries a mature cell, so
+the slowest shard stays under ten minutes from the recorded cell times. The
+browser jobs remain separate from `Verify` regardless: a long browser matrix
+must never delay the fast type/test gate, and a failing `Verify` must not hide
+the browser result.
