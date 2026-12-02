@@ -54,9 +54,10 @@
   `apps/client/src/cup/screens/battle-chips.ts`, `apps/client/src/spar/panel.ts`,
   `apps/client/src/spar.ts`, `apps/client/src/cup.ts`,
   `apps/client/src/spar.css`, `apps/client/src/cup.css`,
-  `apps/client/src/battleUI.test.ts`, `apps/client/src/spar/panel.test.ts`
-- **Verification:** `bun test --check --parallel=4 --timeout 120000 apps/client/src/battleUI.test.ts apps/client/src/spar/panel.test.ts apps/client/src/battle-session.test.ts`
-- **Status:** pending
+  `apps/client/src/battleUI.test.ts`, `apps/client/src/spar/panel.test.ts`,
+  `apps/client/src/cup/battle-chips.test.ts`
+- **Verification:** `bun test --check --parallel=4 --timeout 120000 apps/client/src/battleUI.test.ts apps/client/src/spar/panel.test.ts apps/client/src/cup/battle-chips.test.ts apps/client/src/battle-session.test.ts`
+- **Status:** in_progress
 - **Result:** —
 - **Checkpoint:** —
 - **Evidence:** —
