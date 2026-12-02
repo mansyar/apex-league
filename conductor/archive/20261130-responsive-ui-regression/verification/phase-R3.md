@@ -553,3 +553,22 @@ Gate on the same head: `4859 pass / 1 skip / 0 fail / 686250 expect()` across
 4860 tests in 453 files, Biome `Checked 1085 files ... No fixes applied.`,
 `verify-exit=0`, `build-exit=0`
 (`.conductor/evidence/20261130-responsive-ui-regression/phase-R3-verify-round8.log`).
+
+### The matrix is green on the runner
+
+CI run `46849768013` at `57c72fbc`: **both jobs `success`**, conclusion
+`success` after 2 h 21 m.
+
+```
+starter-ranch      44.0 /   53.5 /   52.0 s   pass
+mature-ranch     1488.9 / 3006.8 / 2733.0 s   pass
+ranch-accordion    69.9 /  200.4 /  187.9 s   pass
+modal-focus        63.3 /   88.2 /   87.1 s   pass
+spar-arena         89.8 /  151.2 /  152.2 s   pass
+ui: RESULT pass 15/15
+Verify (types, tests, biome, voxel determinism)  2 m 17 s
+```
+
+Every failure from runs 1-7 was fixed at its cause, and the two product defects
+the harness exposed (focus stranded on `<body>`; a 13 px phone overhang on Linux)
+are repaired and proven on the same platform that found them.

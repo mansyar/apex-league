@@ -196,6 +196,7 @@ tables); no application source changed at any point.
 | 6 | PASS WITH FINDINGS | One Medium (speed-tap parity) and two Lows, all fixed in `379d6614`; verdict PASS with the fixes recorded |
 | 7 | PASS (no product finding) | Harness-only races found by four real CI runs (F1–F6 above), fixed in `f6172e3c`, `391b1986`, `691ee2b1`; runtime debt carried by RM-23 |
 | 8 | PASS WITH FINDINGS (scope amendment) | Fifth CI run found one real product defect — focus recovery bailed when a slow device had already moved focus to `<body>` — plus one harness timing race, both fixed in `dcfb3836`. Sixth/seventh runs isolated a second real defect: the phone `.hud-ranch` implicit grid column sized to min-content, so sheets overhung the right edge by 13 px on Linux; fixed in `7d6c922f` and `da71c177` and proved by a one-cell run on the runner. Both changes sit outside the original `scripts/`+CI scope; flagged here and in the PR |
+| — | CI green | Run `46849768013` at `57c72fbc`: `Verify` ✓ 2 m 17 s and `UI regression` ✓ `RESULT pass 15/15` (2 h 21 m), job conclusion `success`. The matrix is green on the platform that found the defects |
 
 
 ## Doc sync
