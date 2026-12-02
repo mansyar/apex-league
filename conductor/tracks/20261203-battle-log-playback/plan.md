@@ -16,7 +16,7 @@
 - **Touches:** `apps/client/src/spar/log-model.ts`,
   `apps/client/src/spar/log-model.test.ts`
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 apps/client/src/spar/log-model.test.ts apps/client/src/spar/log.test.ts`
-- **Status:** pending
+- **Status:** in_progress
 - **Result:** —
 - **Checkpoint:** —
 - **Evidence:** —
