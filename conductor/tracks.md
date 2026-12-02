@@ -77,3 +77,4 @@
 - [x] **Track: Rework mobile ranch hierarchy and make action state, costs, and disabled reasons explicit** — [20261128-ranch-hierarchy](./archive/20261128-ranch-hierarchy/index.md) — refactor — high
 - [x] **Track: Make mobile ranch panels mutually exclusive** — [20261128-ranch-overflow-dock](./archive/20261128-ranch-overflow-dock/index.md) — bug — medium
 - [x] **Track: Responsive UI Regression Coverage** - [20261130-responsive-ui-regression](./archive/20261130-responsive-ui-regression/index.md) - chore - medium
+- [x] **Track: Shard and tier the UI regression matrix so pull requests get fast feedback** - [20261203-ci-matrix-shards](./archive/20261203-ci-matrix-shards/index.md) - chore - medium

@@ -24,7 +24,6 @@
 | RM-17 | Reduce repetitive battle-log noise and add pause/replay playback controls | feature | medium | — | — | user |
 | RM-18 | Correct training, move-list, Stable, and Hall of Fame copy inconsistencies | bug | medium | — | — | user |
 | RM-19 | Improve secondary-text contrast, long-form navigation, and modal accessibility | refactor | medium | RM-13 | - | user |
-| RM-23 | Shard and tier the UI regression matrix so pull requests get fast feedback | chore | medium | 20261130-responsive-ui-regression | - | conductor-implement:20261130-responsive-ui-regression |
 
 ## Later
 

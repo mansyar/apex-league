@@ -1,0 +1,31 @@
+{
+  "id": "20261203-ci-matrix-shards",
+  "title": "Shard and tier the UI regression matrix so pull requests get fast feedback",
+  "type": "chore",
+  "status": "complete",
+  "priority": "medium",
+  "depends_on": ["20261130-responsive-ui-regression"],
+  "created_at": "2026-12-03T00:00:00+11:00",
+  "updated_at": "2026-12-03T04:23:52.8351726+11:00",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "chore/20261203-ci-matrix-shards",
+  "base_branch": "main",
+  "base_sha": "08475fcd5f183542f2a7c688b3749acb0c2cdd52",
+  "progress": {
+    "phases_total": 3,
+    "phases_verified": 3,
+    "tasks_total": 8,
+    "tasks_done": 8
+  },
+  "last_checkpoint": "5c542f34",
+  "review_verdict": "PASS",
+  "review_rounds": 3,
+  "doc_sync": "complete",
+  "pr_url": "https://github.com/mansyar/apex-league/pull/107",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-03T04:23:52.8281476+11:00",
+  "archive_path": "conductor/archive/20261203-ci-matrix-shards"
+}

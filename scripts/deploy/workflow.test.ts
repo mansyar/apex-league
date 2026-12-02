@@ -15,6 +15,7 @@
 import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
+import { TIERS, VIEWPORTS } from "../ui-regression/run"
 
 const workflow = readFileSync(
   join(import.meta.dir, "../../.github/workflows/deploy.yml"),
@@ -199,6 +200,38 @@ function stepsOf(job: string): string[] {
   )
 }
 
+/** The keys directly under `on:`, in file order. */
+function triggerKeys(source: string): string[] {
+  const lines = source.split("\n")
+  const root = lines.findIndex((line) => /^on:\s*$/.test(line))
+  if (root === -1) return []
+  const keys: string[] = []
+  for (let index = root + 1; index < lines.length; index++) {
+    const line = lines[index] ?? ""
+    // A top-level key after `on:` ends the section.
+    if (/^\S/.test(line)) break
+    const match = /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(line)
+    if (match?.[1]) keys.push(match[1])
+  }
+  return keys
+}
+
+/** The `- item` entries of `strategy.matrix.<key>`, in file order. */
+function matrixList(job: string, key: string): string[] {
+  const lines = job.split("\n")
+  const at = lines.findIndex((line) =>
+    new RegExp(`^ {8}${key}:\\s*$`).test(line),
+  )
+  if (at === -1) return []
+  const items: string[] = []
+  for (let index = at + 1; index < lines.length; index++) {
+    const item = /^ {10}- (.+?)\s*$/.exec(lines[index] ?? "")
+    if (!item?.[1]) break
+    items.push(item[1])
+  }
+  return items
+}
+
 describe("the CI gate always reports", () => {
   // `conductor/**` in a `paths-ignore` filter makes GitHub create no run at all
   // for a conductor-only PR, so the required check never exists and the PR can
@@ -212,18 +245,32 @@ describe("the CI gate always reports", () => {
     expect(/^\s+paths-ignore:/m.test(ci)).toBe(false)
   })
 
-  test("has no duplicate push trigger", () => {
-    // Every merge re-ran the same gate on a tree the pull request had already
-    // verified. `nightly.yml` covers determinism and fuzz on main.
-    expect(/^\s{2}push:/m.test(ci)).toBe(false)
-  })
-
-  test("triggers on pull requests to main and on demand", () => {
+  test("runs the pull-request matrix only on pull requests to main", () => {
     // FR-14: the browser job must exist on every PR. Dropping the PR trigger,
     // or narrowing it to another branch, would leave main's checks with no
     // UI-regression run at all.
     expect(ci).toMatch(/^ {2}pull_request:\s*\n {4}branches:\s*\[main\]$/m)
-    expect(/^ {2}workflow_dispatch:\s*$/m.test(ci)).toBe(true)
+  })
+
+  test("runs the mature tier on pushes to main and on one nightly schedule", () => {
+    // A merge re-runs Verify on the merged tree (cheap, and it catches a
+    // merge-commit-only break) and it runs the three mature cells, which no
+    // pull request exercises. The nightly cron is that tier's safety net.
+    expect(ci).toMatch(/^ {2}push:\s*\n {4}branches:\s*\[main\]$/m)
+    expect(ci).toMatch(/^ {2}schedule:\s*$/m)
+    const crons = ci.match(/^\s+- cron:\s*.+$/gm) ?? []
+    expect(crons.length).toBe(1)
+  })
+
+  test("keeps the manual trigger and no fifth trigger", () => {
+    // `workflow_dispatch` keeps a full on-demand run available. The exact key
+    // list is pinned so a new trigger cannot quietly re-run the 2-hour matrix.
+    expect(triggerKeys(ci)).toEqual([
+      "pull_request",
+      "push",
+      "schedule",
+      "workflow_dispatch",
+    ])
   })
 
   test("gates every heavy step on its own job's scope decision", () => {
@@ -231,9 +278,11 @@ describe("the CI gate always reports", () => {
     // gates everything else on that job's output. A job that reused another
     // job's `steps.scope` would silently run everything (the context is empty),
     // so the gate is asserted per job rather than once for the whole file.
+    // The aggregator has no checkout and no heavy step, so it is covered by
+    // its own suite below.
     const gate = "steps.scope.outputs.code == 'true'"
     const jobs = jobsOf(ci)
-    for (const name of ["verify", "ui-regression"]) {
+    for (const name of ["verify", "ui-regression", "ui-regression-mature"]) {
       const job = jobs.get(name)
       expect(job, `no ${name} job`).toBeDefined()
       const steps = stepsOf(job ?? "")
@@ -256,68 +305,315 @@ describe("the CI gate always reports", () => {
   })
 })
 
-describe("the ui-regression job is a separate check", () => {
-  // FR-14/FR-15: the browser matrix is its own job. It is deliberately not
-  // `needs: verify`: making it depend on the fast gate would delete the check
-  // from the run whenever Verify fails, and the browser result is independent
-  // evidence, not a consequence of the type/test gate.
+describe("the pull-request matrix is one job per scenario shard", () => {
+  // FR-1/FR-6: a pull request runs all 12 non-mature cells on parallel runners.
+  // The 4-way split is measured, not arbitrary: sharding by scenario keeps the
+  // slowest shard well under the 10-minute target, while a 3-way split that
+  // merged starter-ranch and ranch-accordion would sit on the edge.
+  const PR_SHARDS = [
+    "starter-ranch",
+    "ranch-accordion",
+    "modal-focus",
+    "spar-arena",
+  ]
   const jobs = jobsOf(ci)
   const ui = jobs.get("ui-regression") ?? ""
 
   test("is a distinct job that does not depend on Verify", () => {
+    // Same rationale as before: the browser result is independent evidence,
+    // and a failing type check must not delete it from the run.
     expect(jobs.has("verify")).toBe(true)
     expect(jobs.has("ui-regression")).toBe(true)
     expect(ui).not.toMatch(/^\s+needs:/m)
   })
 
-  test("pins Bun 1.4.4 and installs the frozen lockfile", () => {
-    // `bun check` requires 1.4.3+; the harness also needs the same install
-    // graph Verify used, so the pin and the frozen install are both contract.
-    expect(ui).toContain("oven-sh/setup-bun@v2")
-    expect(ui).toMatch(/bun-version:\s*1\.4\.4/)
-    expect(ui).toContain("bun install --frozen-lockfile")
+  test("shards the four non-mature scenarios", () => {
+    expect(matrixList(ui, "scenario")).toEqual(PR_SHARDS)
+    // The required branch-protection name must not be reported per shard:
+    // GitHub would make it `... (1)`, `... (2)` and never satisfy it.
+    expect(ui).toContain("name: UI regression (${{ matrix.scenario }})")
   })
 
-  test("installs the scoped browser package and its Chromium", () => {
-    // The command is `playwright-cli`; the package is `@playwright/cli`. The
-    // unscoped name is an unrelated 2020 prototype whose pinned version does
-    // not exist, so the browser would never install.
-    expect(ui).toContain("bun install --global @playwright/cli@0.1.22")
-    expect(ui).not.toMatch(/bun install --global playwright-cli@/)
-    expect(ui).toContain("playwright-cli install-browser chromium --with-deps")
-  })
-
-  test("runs the committed harness", () => {
-    // One command owns build + serve + matrix; the job must call it rather
-    // than reimplement any of it inline.
-    expect(ui).toMatch(/^\s+run: bun run test:ui$/m)
-  })
-
-  test("skips heavy work only for a conductor-only diff", () => {
-    // FR-15: the skip is a job-local decision. `grep -q` would exit on the
-    // first match and let `printf` die of SIGPIPE, which under `pipefail` reads
-    // as "no match" - a code PR silently skipping the browser matrix. The
-    // drain-the-pipe `grep -v` form is the only accepted one.
-    const scope = stepsOf(ui).find((step) => step.startsWith("id: scope"))
-    expect(scope).toBeDefined()
-    expect(scope).toContain("grep -v '^conductor/'")
-    expect(scope).not.toContain("grep -q")
-    expect(scope).toContain('echo "code=false"')
-    expect(scope).toContain('echo "code=true"')
-  })
-
-  test("uploads failure reports and screenshots", () => {
-    // AC-9/FR-13: a failing matrix must leave the report and the per-cell
-    // screenshots behind, under a bounded, stable name.
-    const upload = stepsOf(ui).find((step) =>
-      step.includes("actions/upload-artifact@v4"),
+  test("never runs on a push or the nightly schedule", () => {
+    // The 12 non-mature cells are pull-request feedback. A merge or a nightly
+    // run must not pay for them again; `workflow_dispatch` keeps the old
+    // full on-demand run available.
+    expect(ui).toContain(
+      "if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'",
     )
-    expect(upload).toBeDefined()
-    expect(upload).toContain("if: failure()")
+  })
+
+  test("runs the pr tier with the scenario filter", () => {
+    // The intersection lives in `resolveSelection`; the job narrows the tier
+    // with `UI_SCENARIO` and never reimplements the filter inline. The viewport
+    // filter must stay out of this job: adding it would run one cell per shard
+    // and still leave every contract green.
+    expect(ui).toMatch(/^\s+run: bun run test:ui:pr$/m)
+    expect(ui).toContain("UI_SCENARIO: ${{ matrix.scenario }}")
+    expect(ui).not.toContain("UI_VIEWPORT")
+    expect(ui).not.toContain("test:ui:mature")
+  })
+
+  test("the four shards are exactly the 12 pr-tier cells", () => {
+    const sharded = PR_SHARDS.flatMap((scenario) =>
+      VIEWPORTS.map((spec) => `${scenario}/${spec.name}`),
+    )
+    const tier = TIERS.pr.map((cell) => `${cell.scenario}/${cell.viewport}`)
+    expect(new Set(sharded)).toEqual(new Set(tier))
+    expect(sharded.length).toBe(12)
+    expect(tier.some((cell) => cell.startsWith("mature-ranch/"))).toBe(false)
+  })
+})
+
+describe("the mature matrix runs on main and nightly", () => {
+  // FR-2/FR-6: the three mature cells are the only ones a pull request never
+  // runs, so they get their own job, one viewport per runner, and are excluded
+  // from pull requests entirely.
+  const MATURE_VIEWPORTS = ["desktop", "phone-portrait", "phone-landscape"]
+  const mature = jobsOf(ci).get("ui-regression-mature") ?? ""
+
+  test("is one job per viewport and never runs on a pull request", () => {
+    expect(matrixList(mature, "viewport")).toEqual(MATURE_VIEWPORTS)
+    expect(mature).toContain(
+      "name: UI regression mature (${{ matrix.viewport }})",
+    )
+    expect(mature).toContain("if: github.event_name != 'pull_request'")
+  })
+
+  test("runs the mature tier with the viewport filter", () => {
+    expect(mature).toMatch(/^\s+run: bun run test:ui:mature$/m)
+    expect(mature).toContain("UI_VIEWPORT: ${{ matrix.viewport }}")
+    // The scenario filter would narrow each job to a single cell and leave the
+    // other two viewports of that cell unrun, with every contract still green.
+    expect(mature).not.toContain("UI_SCENARIO")
+    expect(mature).not.toContain("test:ui:pr")
+  })
+
+  test("covers exactly the three mature cells", () => {
+    const matureCells = MATURE_VIEWPORTS.map(
+      (viewport) => `mature-ranch/${viewport}`,
+    )
+    const tier = TIERS.mature.map((cell) => `${cell.scenario}/${cell.viewport}`)
+    expect(new Set(matureCells)).toEqual(new Set(tier))
+  })
+})
+
+describe("the required check name is an aggregator", () => {
+  // `UI regression (browser matrix)` is the branch-protection context. A bare
+  // matrix job reports `... (1)`, `... (2)` and so on, which would leave the
+  // required context unsatisfied forever. The exact name therefore lives on a
+  // job that always reaches a conclusion. Renaming or removing it silently
+  // unprotects the merge, so every part of that shape is pinned here.
+  const jobs = jobsOf(ci)
+  const summary = jobs.get("ui-regression-summary") ?? ""
+
+  test("carries the branch-protection context on an always() job", () => {
+    expect(summary).toContain("name: UI regression (browser matrix)")
+    expect(summary).toMatch(
+      /^\s+needs: \[ui-regression, ui-regression-mature\]$/m,
+    )
+    expect(summary).toMatch(/^\s+if: always\(\)$/m)
+  })
+
+  test("is the only job that depends on another job", () => {
+    const withNeeds = [...jobs.entries()]
+      .filter(([, job]) => /^\s+needs:/m.test(job))
+      .map(([name]) => name)
+    expect(withNeeds).toEqual(["ui-regression-summary"])
+  })
+
+  test("fails when a shard is neither successful nor skipped", () => {
+    // Both browser jobs are read, because on a push or the nightly schedule the
+    // pull-request job is skipped by its `if` - a check that only read that
+    // result would pass while a mature shard was red. `skipped` is a pass only
+    // for the job that does not belong to the event; cancelled and failed are
+    // not passes.
+    //
+    // These pin the evaluation, not the declaration: an env var that is declared
+    // but never read, a failure arm that sets `status=0`, or a final `exit 0`
+    // all keep `toContain("needs.ui-regression.result")` and `exit` true while
+    // turning the required check green on a red shard. Each assertion below
+    // fails against that regression.
+    const step = stepsOf(summary)[0] ?? ""
+    expect(step).toContain("needs.ui-regression.result")
+    expect(step).toContain("needs.ui-regression-mature.result")
+    expect(step).toContain(
+      'for pair in "pr:$PULL_REQUEST_RESULT" "mature:$MATURE_RESULT"',
+    )
+    expect(step).toMatch(/^\s+success\|skipped\)$/m)
+    expect(step).not.toMatch(/success\|skipped\|/)
+    expect(step).toMatch(/^\s+status=1$/m)
+    expect(step).toContain('exit "$status"')
+    expect(step).not.toMatch(/exit 0(?!"?\$)/)
+  })
+
+  test("cannot be softened with continue-on-error", () => {
+    // The failure this check exists to catch is a green required context on a
+    // red shard; `continue-on-error` (here or on a browser job) is the shortest
+    // way to produce exactly that.
+    expect(ci).not.toContain("continue-on-error")
+  })
+
+  test("never checks out or runs the harness itself", () => {
+    // The aggregator is the check's name, not a second copy of the work.
+    expect(summary).not.toContain("actions/checkout")
+    expect(summary).not.toContain("bun run test:ui")
+  })
+
+  test("the matrix job does not claim the required name", () => {
+    const ui = jobs.get("ui-regression") ?? ""
+    expect(ui).not.toContain("name: UI regression (browser matrix)")
+  })
+})
+
+describe("the skip rule is docs-only and job-local", () => {
+  // FR-4: the saving belongs inside each job, and "nothing relevant" means a
+  // diff of `conductor/**`, `docs/**` and top-level `*.md` only. A workflow,
+  // script or source change must still run the matrix - an allow-list of
+  // `apps/` would quietly stop testing the harness and the workflow itself.
+  const DOCS_ONLY = "grep -v -e '^conductor/' -e '^docs/' -e '^[^/]*\\.md$'"
+  const jobs = jobsOf(ci)
+  const ui = jobs.get("ui-regression") ?? ""
+  const mature = jobs.get("ui-regression-mature") ?? ""
+
+  function scopeOf(job: string): string {
+    return stepsOf(job).find((step) => step.startsWith("id: scope")) ?? ""
+  }
+
+  test("skips only paths under conductor, docs, or a top-level markdown file", () => {
+    const scope = scopeOf(ui)
+    expect(scope).toContain(DOCS_ONLY)
+    // One grep, and it is the deny-list: an extra allow-list or a `grep -q`
+    // shortcut would change what may skip.
+    const greps = scope.split("\n").filter((line) => line.includes("grep"))
+    expect(greps.length).toBe(1)
+    expect(scope).not.toContain("grep -q")
+  })
+
+  test("keeps Verify's own gate running for a documentation change", () => {
+    // FR-4: `Verify` still runs on every pull request. It is cheap, it is the
+    // context every pull request is judged on, and a docs change can still
+    // break a docs test or the build. Its predicate is therefore narrower than
+    // the browser jobs' and is pinned, so widening it later cannot pass unseen.
+    const verify = jobs.get("verify") ?? ""
+    const scope = scopeOf(verify)
+    // The comments in this step quote `grep -q` to explain why it is banned, so
+    // the assertions look at the script lines only.
+    const code = scope
+      .split("\n")
+      .filter((line) => !line.trim().startsWith("#"))
+      .join("\n")
+    expect(code).toContain("grep -v '^conductor/'")
+    expect(code).not.toContain("docs/")
+    expect(code).not.toContain("grep -q")
+    expect(
+      code.split("\n").filter((line) => line.includes("grep")).length,
+    ).toBe(1)
+  })
+
+  test("the pull-request job diffs from the pull request base", () => {
+    const scope = scopeOf(ui)
+    expect(scope).toContain('base="${{ github.event.pull_request.base.sha }}"')
+    expect(scope).not.toContain("github.event.before")
+  })
+
+  test("the mature job diffs from the push's before commit", () => {
+    const scope = scopeOf(mature)
+    expect(scope).toContain('base="${{ github.event.before }}"')
+    expect(scope).not.toContain("github.event.pull_request.base.sha")
+    // A schedule or a new branch has no usable `before`; that must run
+    // everything, never skip. All zeros is how GitHub spells "no parent".
+    expect(scope).toContain("0000000000000000000000000000000000000000")
+  })
+
+  test("an empty or failed diff still runs everything", () => {
+    for (const [name, job] of [
+      ["ui-regression", ui],
+      ["ui-regression-mature", mature],
+    ] as const) {
+      const scope = scopeOf(job)
+      expect(scope, name).toContain('echo "code=true"')
+      expect(scope, name).toContain('echo "code=false"')
+    }
+  })
+})
+
+describe("each shard uploads its own failure evidence", () => {
+  // AC-5/FR-5: a 4-way split must not collide on one artifact name, and only
+  // the failing shard's evidence is uploaded.
+  const jobs = jobsOf(ci)
+  const ui = jobs.get("ui-regression") ?? ""
+  const mature = jobs.get("ui-regression-mature") ?? ""
+
+  function uploadOf(job: string): string {
+    return (
+      stepsOf(job).find((step) =>
+        step.includes("actions/upload-artifact@v4"),
+      ) ?? ""
+    )
+  }
+
+  test("the pull-request shard names the artifact per scenario", () => {
+    const upload = uploadOf(ui)
+    expect(upload).toMatch(
+      /^\s+name: ui-regression-failure-\$\{\{ matrix\.scenario \}\}$/m,
+    )
+    expect(upload).toContain(
+      "if: failure() && steps.scope.outputs.code == 'true'",
+    )
     expect(upload).toContain(
       ".conductor/evidence/20261130-responsive-ui-regression",
     )
-    expect(upload).toMatch(/^\s+name: ui-regression-failure$/m)
+    expect(upload).toContain("retention-days: 7")
+  })
+
+  test("the mature shard names the artifact per viewport", () => {
+    const upload = uploadOf(mature)
+    expect(upload).toMatch(
+      /^\s+name: ui-regression-mature-failure-\$\{\{ matrix\.viewport \}\}$/m,
+    )
+    expect(upload).toContain(
+      "if: failure() && steps.scope.outputs.code == 'true'",
+    )
+    expect(upload).toContain(
+      ".conductor/evidence/20261130-responsive-ui-regression",
+    )
+    expect(upload).toContain("retention-days: 7")
+  })
+})
+
+describe("the browser jobs keep the shared pins", () => {
+  // NFR-4: no new dependencies, and both jobs must keep the pins the harness
+  // and the browser install depend on.
+  const jobs = jobsOf(ci)
+
+  test("both jobs pin Bun 1.4.4 and install the frozen lockfile", () => {
+    for (const name of ["ui-regression", "ui-regression-mature"]) {
+      const job = jobs.get(name) ?? ""
+      expect(job, name).toContain("oven-sh/setup-bun@v2")
+      expect(job, name).toMatch(/bun-version:\s*1\.4\.4/)
+      expect(job, name).toContain("bun install --frozen-lockfile")
+    }
+  })
+
+  test("both jobs install the scoped browser package and its Chromium", () => {
+    // The command is `playwright-cli`; the package is `@playwright/cli`. The
+    // unscoped name is an unrelated 2020 prototype whose pinned version does
+    // not exist, so the browser would never install.
+    for (const name of ["ui-regression", "ui-regression-mature"]) {
+      const job = jobs.get(name) ?? ""
+      expect(job, name).toContain("bun install --global @playwright/cli@0.1.22")
+      expect(job, name).not.toMatch(/bun install --global playwright-cli@/)
+      expect(job, name).toContain(
+        "playwright-cli install-browser chromium --with-deps",
+      )
+    }
+  })
+
+  test("never reaches for an admin merge or an auto-merge", () => {
+    // The branch-protection bypass this project forbids, pinned as absent.
+    expect(ci).not.toContain("--admin")
+    expect(ci).not.toContain("--auto")
   })
 })
 
