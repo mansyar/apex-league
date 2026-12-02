@@ -259,8 +259,8 @@ describe("controlled failure fixture", () => {
 })
 
 function cellNames(selection: Selection): string[] {
-  return selection.cells.map(({ scenario, viewport }) =>
-    `${scenario}/${viewport.name}`,
+  return selection.cells.map(
+    ({ scenario, viewport }) => `${scenario}/${viewport.name}`,
   )
 }
 
@@ -446,10 +446,7 @@ describe("list filters", () => {
     )
     expect(selection.cells.length).toBe(10)
     const viewportNames = selection.cells.map((cell) => cell.viewport.name)
-    expect([...new Set(viewportNames)]).toEqual([
-      "desktop",
-      "phone-landscape",
-    ])
+    expect([...new Set(viewportNames)]).toEqual(["desktop", "phone-landscape"])
   })
 
   test("rejects an empty entry in a list, naming it", () => {
@@ -543,9 +540,7 @@ describe("tier and filter intersection", () => {
     const matureDesktop = { scenario: "mature-ranch", viewport: "desktop" }
     expect(() =>
       resolveSelection(undefined, undefined, matureDesktop, "smoke"),
-    ).toThrow(
-      /UI_FORCE_FAIL "mature-ranch\/desktop" is not part of this run/,
-    )
+    ).toThrow(/UI_FORCE_FAIL "mature-ranch\/desktop" is not part of this run/)
   })
 })
 
