@@ -16,31 +16,31 @@
 - **Touches:** `apps/client/src/spar/log-model.ts`,
   `apps/client/src/spar/log-model.test.ts`
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 apps/client/src/spar/log-model.test.ts apps/client/src/spar/log.test.ts`
-- **Status:** in_progress
-- **Result:** —
-- **Checkpoint:** —
-- **Evidence:** —
+- **Status:** verified
+- **Result:** Accepted after 1 rework. The pure model collapses consecutive identical beats into one row with a count, drops only the hold beat (the one no-op line kind the simulator emits), keeps damage/status/position/special/KO/verdict lines, and caps at `LOG_CAP` 120 with a single `N earlier lines` row, trimming whole runs only. Scoped 26 pass / 0 fail / 71 expect; module-size 5/0; Biome clean; full gate 4923 pass / 1 skip / 0 fail, build exit 0.
+- **Checkpoint:** 2cbf0776
+- **Evidence:** verification/phase-1.md
 
-- [ ] **P1.T1: Model the row stream** — covers: FR-5, FR-6
-  - [ ] **P1.T1.1:** Write failing tests first for: three identical consecutive
+- [x] **P1.T1: Model the row stream** — covers: FR-5, FR-6
+  - [x] **P1.T1.1:** Write failing tests first for: three identical consecutive
         lines → one row with count 3; the same line split by a different line →
         two rows; a no-state-change line dropped while neighbouring damage and
         status lines survive; a single line → one row.
-  - [ ] **P1.T1.2:** Implement the pure reducer so the failing tests pass, with
+  - [x] **P1.T1.2:** Implement the pure reducer so the failing tests pass, with
         the noise rule expressed as a predicate over a line's state effect rather
         than a hard-coded list of strings where possible.
-  - [ ] **P1.T1.3:** Expose expand/collapse as pure state (`expanded` per row id)
+  - [x] **P1.T1.3:** Expose expand/collapse as pure state (`expanded` per row id)
         so the DOM layer never owns the truth.
-- [ ] **P1.T2: Cap the list** — covers: FR-7
-  - [ ] **P1.T2.1:** Failing test: feeding cap+5 lines yields exactly cap rows of
+- [x] **P1.T2: Cap the list** — covers: FR-7
+  - [x] **P1.T2.1:** Failing test: feeding cap+5 lines yields exactly cap rows of
         content plus one `5 earlier lines` row; feeding cap-1 yields no such row.
-  - [ ] **P1.T2.2:** Implement trimming that keeps the newest entries and folds
+  - [x] **P1.T2.2:** Implement trimming that keeps the newest entries and folds
         the trimmed count into the earlier-lines row.
-  - [ ] **P1.T2.3:** Failing test: trimming while a count row is visible keeps the
+  - [x] **P1.T2.3:** Failing test: trimming while a count row is visible keeps the
         count row's own count intact (trimming removes whole rows, never partial
         groups).
-- [ ] **P1.T3: Keep the module inside the cap** — covers: NFR-4
-  - [ ] **P1.T3.1:** Confirm `bun test --check --timeout 120000 apps/client/src/module-size.test.ts`
+- [x] **P1.T3: Keep the module inside the cap** — covers: NFR-4
+  - [x] **P1.T3.1:** Confirm `bun test --check --timeout 120000 apps/client/src/module-size.test.ts`
         still passes, and that the new module is pure (no DOM import).
 
 ## Phase 2: Pause and replay on both battle chromes

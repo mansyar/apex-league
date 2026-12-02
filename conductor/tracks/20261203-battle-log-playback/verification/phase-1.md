@@ -136,3 +136,25 @@ bring it to 26.)
   (` hesitates\.$`) — so `closes in.` and `looses a …!` survive.
 - Confirm the Phase 3 renderer feeds `onLine` sentences straight into
   `buildLogModel` and keeps `expanded` in `toggleRow`, not in DOM state.
+
+## 6. Primary verification (accepted)
+
+- Rework 1 of 2: the first pass dropped four line shapes from the log; the
+  simulator templates show only the hold beat changes nothing. `closes in.`
+  (position) and `looses a <special>!` (special activation) were being
+  discarded, which FR-6 forbids. The rule was narrowed to the single hold
+  template and the fixtures were rewritten to the real sim copy
+  (`packages/sim/src/battle/clock/engine.ts`, `hits.ts`).
+- `bunx biome check apps/client/src/spar/log-model.ts apps/client/src/spar/log-model.test.ts`
+  -> `Checked 2 files in 18ms. No fixes applied.` (one mechanical import-order
+  fix applied first as `2cbf0776`).
+- `bun test --check --parallel=4 --timeout 120000 apps/client/src/spar/log-model.test.ts apps/client/src/spar/log.test.ts`
+  -> 26 pass / 0 fail / 71 expect() calls.
+- `bun test --check --timeout 120000 apps/client/src/module-size.test.ts`
+  -> 5 pass / 0 fail / 15 expect() calls.
+- Full gate `bun run verify && bun run build` -> 4923 pass / 1 skip / 0 fail,
+  686420 expect() calls, 4924 tests across 454 files; Biome 1089 files clean;
+  `verify-exit=0`, `build-exit=0`
+  (`.conductor/evidence/20261203-battle-log-playback/phase-1-verify.log`).
+- Diff `5963f92d..HEAD` touches only the two module files and this evidence
+  file; no Conductor state, no application wiring yet (that is Phase 2/3).
