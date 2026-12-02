@@ -39,26 +39,44 @@ shell already receives from `BattleSession`'s `onLine(text: string)` /
 straight in. The module has no timers, randomness or `Date.now()`; rebuilding
 the same stream with the same `expanded` map yields the same model.
 
-Noise rule: bookkeeping beats change no state, so they are dropped. Because the
-stream is plain text, the rule is one documented constant,
-`BOOKKEEPING_LINES` — the footwork/wind-up templates the sim actually emits:
+Noise rule (corrected): only one beat changes nothing — a `hold`, where the
+fighter does nothing. Because the stream is plain text, the rule is one
+documented constant, `NO_STATE_CHANGE_LINES`, holding the single template the
+sim actually emits for a hold: `${actor.name} hesitates.`
+(`packages/sim/src/battle/clock/engine.ts:202`). `BattleEvent.kind` never
+reaches the renderer, so the sentence is the only signal available.
 
-- `X closes the gap.` / `X closes in.` (`close`)
-- `X holds.` / `X hesitates.` (`hold`)
-- `X looses <move>.` / `X looses a <move>!` (`launch`)
+Everything else is kept, because every other template changes damage, status,
+position, KO or verdict:
 
-Damage (`strikes`/`lands`/`hits`), misses, status (`reels — guard broken`),
-position (`is knocked back`), KO (`is down!`/`goes down.`) and verdict
-(`Time's up. …`) lines all survive, as does any line the catalogue does not
-know. Collapsing runs on the filtered stream, so a dropped bookkeeping beat
-between two identical beats does not split the run.
+- `X closes in.` (`close`) — a **position** change, kept
+- `X looses a <move>!` (`special`/`launch`) — the special activation that sets
+  up the damage, kept
+- `X reels from the blow.` (`stagger`) — status, kept
+- `X strikes Y for N.` / `<move> hits Y for N.` — damage, kept
+- `<move> misses Y.` — a resolved state change, kept
+- `Y is knocked back.` — position, kept
+- `Y is down!` / `Y goes down.` — KO, kept
+- `Time's up. …` — verdict, kept
+
+An earlier revision also dropped `closes in.` and `looses a X!`; that was a
+correctness defect in FR-6 and is fixed here, pinned by the tests below against
+the real templates with concrete names. Collapsing runs on the filtered stream,
+so a dropped hold line between two identical beats does not split the run.
 
 Collapse key: exact sentence text. Near-identical damage lines differ in the
 number the row exists to show, so they are not the same beat.
 
 ## 2. Red → green
 
-RED (tests written first, module absent), verbatim tail:
+**Correction cycle (FR-6 noise rule).** This is the review rework: the noise
+constant was narrowed to the hold template and the fixtures rewritten to the
+real simulator templates. Per the rework instruction the original RED was not
+recreated; the first cycle's RED stands as recorded below. Only the noise rule
+and its fixtures changed — collapse, expansion, cap, ids and trimming are
+untouched.
+
+RED (first cycle, tests written first, module absent), verbatim tail:
 
 ```text
 bun test v1.4.5 (a7733435c) 4x PARALLEL
@@ -73,16 +91,19 @@ Exit code: 1
 (One assertion in the id-stability test was itself wrong on first green attempt —
 it expected the trimmed row's id to survive; corrected the test, not the model.)
 
-GREEN:
+GREEN (correction cycle, after the FR-6 fix):
 
 ```text
 bun test v1.4.5 (a7733435c) 4x PARALLEL
 
- 21 pass
+ 26 pass
  0 fail
- 63 expect() calls
-Ran 21 tests across 2 files. [248.00ms]
+ 71 expect() calls
+Ran 26 tests across 2 files. [333.00ms]
 ```
+
+(First cycle was `21 pass, 0 fail, 63 expect() calls`; the five new FR-6 tests
+bring it to 26.)
 
 ## 3. Coverage → test names
 
@@ -90,7 +111,7 @@ Ran 21 tests across 2 files. [248.00ms]
 | --- | --- |
 | FR-5 / AC-5 (collapse + count) | `three identical consecutive lines collapse into one row with count 3`; `a different line between two identical ones breaks the run into two rows`; `a single line is one row with count 1`; `a bookkeeping line between two identical beats does not break the run`; `members keep every original line for the expanded view` |
 | FR-5 (pure expansion) | `toggleRow flips one row's pure state and leaves every other row alone`; `expanding yields the original member lines`; `a repeat arriving after expansion keeps the row expanded and its count true`; `rows keep their ids when a line is appended` (`appending a line does not renumber the rows already on screen`, `a repeat extends the same row instead of creating a new id`, `trimming shifts no surviving id`) |
-| FR-6 / AC-6 (noise) | `drops a bookkeeping line while damage and status lines around it survive`; `keeps KO and verdict lines`; `isBookkeepingLine names only footwork and wind-up beats` |
+| FR-6 / AC-6 (noise) | `drops the hold line while the damage and status lines around it survive`; `a position change survives: Bolt closes in.`; `a special activation survives: Bolt looses a Blaze Bolt!`; `a knockback survives: Reed is knocked back.`; `a stagger survives: Reed reels from the blow.`; `keeps KO and verdict lines`; `a real-template stream keeps every line except the hold, in order`; `isBookkeepingLine names only the hold beat` |
 | FR-7 / AC-7 (cap) | `more than the cap keeps exactly the cap of newest rows plus one earlier row`; `cap-1 lines produce no earlier row`; `exactly at the cap there is nothing to stand in for`; `trimming removes whole rows, never part of a collapsed group`; `the earlier row counts the lines behind a trimmed collapsed group` |
 | NFR-4 (pure, DOM-free, size) | no imports at all in `log-model.ts`; module-size suite below; `apps/client/src/spar/log.test.ts` still green |
 
@@ -100,9 +121,9 @@ Ran 21 tests across 2 files. [248.00ms]
   **PASS** (`5 pass, 0 fail`). `log-model.ts` is well under the 12 KB cap
   (the suite walks every non-test module and reports any offender).
 - `bunx biome check apps/client/src/spar/log-model.ts apps/client/src/spar/log-model.test.ts`
-  — **not-run**: the shell policy refused the command
-  (`{"error":{"type":"permission.rejected","message":"Permission denied: shell"}}`).
-  No substitute command was run. The files were hand-wrapped to the repo's
+  — **not-run**: the shell policy refused the command again in the correction
+  cycle (`{"error":{"type":"permission.rejected","message":"Permission denied: shell"}}`).
+  No substitute command was run. The files are hand-wrapped to the repo's
   80-column, double-quote, no-semicolon style, but Biome itself has not
   confirmed it.
 
@@ -111,5 +132,7 @@ Ran 21 tests across 2 files. [248.00ms]
 - Run `bunx biome check apps/client/src/spar/log-model.ts apps/client/src/spar/log-model.test.ts`
   and apply `biome check --write` if it reports formatting; that is the only
   refused check in this phase.
+- Confirm the FR-6 rule is exactly one template — the hold line
+  (` hesitates\.$`) — so `closes in.` and `looses a …!` survive.
 - Confirm the Phase 3 renderer feeds `onLine` sentences straight into
   `buildLogModel` and keeps `expanded` in `toggleRow`, not in DOM state.

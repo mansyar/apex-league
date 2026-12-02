@@ -60,13 +60,14 @@ describe("buildLogModel — consecutive repeats (FR-5, AC-5)", () => {
 
   test("members keep every original line for the expanded view", () => {
     const model = buildLogModel([
-      "Reed holds.",
+      "Reed reels from the blow.",
       "Reed is down!",
       "Reed is down!",
       "Reed is down!",
     ])
-    expect(model.rows).toHaveLength(1)
-    expect(model.rows[0]?.lines).toEqual([
+    expect(model.rows).toHaveLength(2)
+    expect(model.rows[0]?.text).toBe("Reed reels from the blow.")
+    expect(model.rows[1]?.lines).toEqual([
       "Reed is down!",
       "Reed is down!",
       "Reed is down!",
@@ -75,44 +76,94 @@ describe("buildLogModel — consecutive repeats (FR-5, AC-5)", () => {
 })
 
 describe("buildLogModel — noise (FR-6, AC-6)", () => {
-  test("drops a bookkeeping line while damage and status lines around it survive", () => {
+  test("drops the hold line while the damage and status lines around it survive", () => {
     const model = buildLogModel([
       "Bolt hesitates.",
       "Bolt strikes Reed for 12.",
       "Bolt looses a Blaze Bolt!",
       "Blaze Bolt hits Reed for 48.",
-      "Reed reels — guard broken.",
-      "Reed closes in.",
+      "Reed reels from the blow.",
     ])
     expect(model.rows.map((row) => row.text)).toEqual([
       "Bolt strikes Reed for 12.",
+      "Bolt looses a Blaze Bolt!",
       "Blaze Bolt hits Reed for 48.",
-      "Reed reels — guard broken.",
+      "Reed reels from the blow.",
     ])
+  })
+
+  test("a position change survives: Bolt closes in.", () => {
+    const model = buildLogModel(["Bolt closes in."])
+    expect(model.rows).toHaveLength(1)
+    expect(model.rows[0]?.text).toBe("Bolt closes in.")
+  })
+
+  test("a special activation survives: Bolt looses a Blaze Bolt!", () => {
+    const model = buildLogModel(["Bolt looses a Blaze Bolt!"])
+    expect(model.rows).toHaveLength(1)
+    expect(model.rows[0]?.text).toBe("Bolt looses a Blaze Bolt!")
+  })
+
+  test("a knockback survives: Reed is knocked back.", () => {
+    const model = buildLogModel(["Reed is knocked back."])
+    expect(model.rows).toHaveLength(1)
+    expect(model.rows[0]?.text).toBe("Reed is knocked back.")
+  })
+
+  test("a stagger survives: Reed reels from the blow.", () => {
+    const model = buildLogModel(["Reed reels from the blow."])
+    expect(model.rows).toHaveLength(1)
+    expect(model.rows[0]?.text).toBe("Reed reels from the blow.")
   })
 
   test("keeps KO and verdict lines", () => {
     const model = buildLogModel([
       "Reed goes down.",
+      "Reed is down!",
       "Time's up. Bolt is still standing.",
     ])
     expect(model.rows.map((row) => row.text)).toEqual([
       "Reed goes down.",
+      "Reed is down!",
       "Time's up. Bolt is still standing.",
     ])
   })
 
-  test("isBookkeepingLine names only footwork and wind-up beats", () => {
-    expect(isBookkeepingLine("Bolt closes the gap.")).toBe(true)
-    expect(isBookkeepingLine("Bolt closes in.")).toBe(true)
-    expect(isBookkeepingLine("Bolt holds.")).toBe(true)
-    expect(isBookkeepingLine("Bolt hesitates.")).toBe(true)
-    expect(isBookkeepingLine("Bolt looses a Blaze Bolt!")).toBe(true)
-    expect(isBookkeepingLine("Bolt looses Blaze Bolt.")).toBe(true)
+  test("a real-template stream keeps every line except the hold, in order", () => {
+    const model = buildLogModel([
+      "Bolt closes in.",
+      "Bolt hesitates.",
+      "Bolt strikes Reed for 12.",
+      "Bolt looses a Blaze Bolt!",
+      "Blaze Bolt misses Reed.",
+      "Blaze Bolt hits Reed for 48.",
+      "Reed reels from the blow.",
+      "Reed is knocked back.",
+      "Reed is down!",
+      "Time's up. Bolt is still standing.",
+    ])
+    expect(model.rows.map((row) => row.text)).toEqual([
+      "Bolt closes in.",
+      "Bolt strikes Reed for 12.",
+      "Bolt looses a Blaze Bolt!",
+      "Blaze Bolt misses Reed.",
+      "Blaze Bolt hits Reed for 48.",
+      "Reed reels from the blow.",
+      "Reed is knocked back.",
+      "Reed is down!",
+      "Time's up. Bolt is still standing.",
+    ])
+  })
 
+  test("isBookkeepingLine names only the hold beat", () => {
+    expect(isBookkeepingLine("Bolt hesitates.")).toBe(true)
+
+    expect(isBookkeepingLine("Bolt closes in.")).toBe(false)
+    expect(isBookkeepingLine("Bolt looses a Blaze Bolt!")).toBe(false)
     expect(isBookkeepingLine("Bolt strikes Reed for 12.")).toBe(false)
     expect(isBookkeepingLine("Blaze Bolt hits Reed for 48.")).toBe(false)
-    expect(isBookkeepingLine("Bolt's Blaze Bolt goes wide.")).toBe(false)
+    expect(isBookkeepingLine("Blaze Bolt misses Reed.")).toBe(false)
+    expect(isBookkeepingLine("Reed reels from the blow.")).toBe(false)
     expect(isBookkeepingLine("Reed is knocked back.")).toBe(false)
     expect(isBookkeepingLine("Reed is down!")).toBe(false)
     expect(isBookkeepingLine("Time's up. Bolt is still standing.")).toBe(false)
