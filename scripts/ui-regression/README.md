@@ -47,18 +47,40 @@ Five scenarios × three viewports = 15 cells.
 | `phone-portrait` | 393×852  | yes   |
 | `phone-landscape`| 852×393  | yes   |
 
-## Narrowing a run
+## Tiers and filters
 
-All filters are exact-name matches. An unknown `UI_SCENARIO`/`UI_VIEWPORT`, or a
-`UI_FORCE_FAIL` target outside the selected matrix, is a **setup error**: the
-run fails every cell with the accepted values named and exits 1. It never
-reports `pass 0/0`, and the matrix can never be empty.
+`--tier <name>` selects a named cell set, and the three local scripts wrap the
+common ones (each builds the client first, like `test:ui`):
+
+| Tier             | Cells                                                                                          | Use                                              |
+| ---------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `smoke`          | 3: `starter-ranch/desktop`, `ranch-accordion/phone-portrait`, `spar-arena/phone-portrait`       | inner loop, `bun run test:ui:smoke`              |
+| `pr`             | 12: every scenario except `mature-ranch`, in all three viewports                                | pull-request CI, `bun run test:ui:pr`            |
+| `mature`         | 3: `mature-ranch` in all three viewports                                                        | `main` and nightly, `bun run test:ui:mature`     |
+| `all` (default)  | 15: the full matrix                                                                             | pre-merge, `bun run test:ui`                     |
+
+The smoke tier is a fast proxy for end-to-end health, not exhaustive coverage:
+three cells finish in minutes, where the full matrix takes tens of minutes. It
+is not a release gate; the full matrix stays the pre-merge check on `main`.
+
+`UI_SCENARIO` and `UI_VIEWPORT` accept comma-separated lists. Each entry is
+trimmed, duplicates are dropped, and the selection is always the tier's cells
+intersected with the selected scenarios and viewports: a filter can narrow a
+tier, never widen it. Order in the report stays scenario-major, then the
+viewport order above.
 
 ```sh
-UI_SCENARIO=modal-focus bun run test:ui
-UI_VIEWPORT=phone-portrait bun run test:ui
-UI_SCENARIO=modal-focus UI_VIEWPORT=phone-portrait bun run test:ui
+UI_SCENARIO=modal-focus,spar-arena bun run test:ui
+UI_VIEWPORT=desktop,phone-portrait bun run test:ui
+UI_SCENARIO=ranch-accordion,modal-focus bun run test:ui:pr
 ```
+
+An unknown `--tier`, an unknown list token, or an empty list entry (`"a,,b"`,
+`","`, `" "`) is a **setup error**: the run fails every cell with the accepted
+values named and exits 1. A tier/filter intersection that selects no cells is
+also an error naming the tier and both filters, and a `UI_FORCE_FAIL` target
+outside the final selection is rejected the same way. A run never reports
+`pass 0/0`, and the matrix can never be empty.
 
 `UI_FORCE_FAIL=<scenario>/<viewport>` marks one cell failed without breaking it,
 to prove the failure path (report entry, screenshot and CI artifact upload)

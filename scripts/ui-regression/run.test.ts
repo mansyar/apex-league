@@ -9,9 +9,12 @@ import {
   foldViolations,
   layoutViolations,
   parseForceFail,
+  parseTierArgv,
   pickerViolations,
   resolveSelection,
+  type Selection,
   swapViolations,
+  TIERS,
   tierRoundTripViolations,
   type UiProbe,
   VIEWPORTS,
@@ -255,48 +258,294 @@ describe("controlled failure fixture", () => {
   })
 })
 
-describe("resolveSelection", () => {
-  test("covers the full matrix when no filter is set", () => {
-    const selection = resolveSelection(undefined, undefined, null)
-    expect(selection.scenarios.length).toBe(5)
-    expect(selection.viewports.length).toBe(3)
+function cellNames(selection: Selection): string[] {
+  return selection.cells.map(({ scenario, viewport }) =>
+    `${scenario}/${viewport.name}`,
+  )
+}
+
+describe("tier table", () => {
+  test("smoke is exactly the three named cells", () => {
+    expect(TIERS.smoke).toEqual([
+      { scenario: "starter-ranch", viewport: "desktop" },
+      { scenario: "ranch-accordion", viewport: "phone-portrait" },
+      { scenario: "spar-arena", viewport: "phone-portrait" },
+    ])
   })
 
-  test("narrows to one scenario and one viewport", () => {
-    const selection = resolveSelection("modal-focus", "phone-portrait", null)
-    expect(selection.scenarios).toEqual(["modal-focus"])
-    expect(selection.viewports.map((spec) => spec.name)).toEqual([
+  test("pr is every scenario except mature-ranch in all three viewports", () => {
+    expect(TIERS.pr.length).toBe(12)
+    expect(TIERS.pr.some((cell) => cell.scenario === "mature-ranch")).toBe(
+      false,
+    )
+    expect([...new Set(TIERS.pr.map((cell) => cell.viewport))].sort()).toEqual([
+      "desktop",
+      "phone-landscape",
       "phone-portrait",
     ])
   })
 
-  test("rejects an unknown scenario instead of returning no cells", () => {
-    expect(() => resolveSelection("modal-focusx", undefined, null)).toThrow(
-      /unknown UI_SCENARIO "modal-focusx"/,
+  test("mature is mature-ranch in all three viewports", () => {
+    expect(TIERS.mature).toEqual([
+      { scenario: "mature-ranch", viewport: "desktop" },
+      { scenario: "mature-ranch", viewport: "phone-portrait" },
+      { scenario: "mature-ranch", viewport: "phone-landscape" },
+    ])
+  })
+})
+
+describe("tier flag", () => {
+  test("defaults to all when --tier is absent", () => {
+    expect(parseTierArgv([])).toBe("all")
+    expect(parseTierArgv(["--something-else"])).toBe("all")
+  })
+
+  test("reads the value after --tier", () => {
+    expect(parseTierArgv(["--tier", "smoke"])).toBe("smoke")
+    expect(parseTierArgv(["--tier", "mature"])).toBe("mature")
+  })
+
+  test("rejects an unknown tier naming the accepted values", () => {
+    expect(() => parseTierArgv(["--tier", "fast"])).toThrow(
+      /unknown --tier "fast"; expected one of smoke, pr, mature, all/,
     )
   })
 
+  test("rejects --tier with no value", () => {
+    expect(() => parseTierArgv(["--tier"])).toThrow(
+      /--tier needs a value; expected one of smoke, pr, mature, all/,
+    )
+  })
+})
+
+describe("resolveSelection", () => {
+  test("covers the full matrix when no filter is set", () => {
+    const selection = resolveSelection(undefined, undefined, null, "all")
+    expect(selection.cells.length).toBe(15)
+    expect(new Set(selection.cells.map((cell) => cell.scenario)).size).toBe(5)
+    const viewportNames = selection.cells.map((cell) => cell.viewport.name)
+    expect(new Set(viewportNames).size).toBe(3)
+  })
+
+  test("selects each tier's cells in matrix order", () => {
+    expect(
+      cellNames(resolveSelection(undefined, undefined, null, "smoke")),
+    ).toEqual([
+      "starter-ranch/desktop",
+      "ranch-accordion/phone-portrait",
+      "spar-arena/phone-portrait",
+    ])
+    const prCells = cellNames(
+      resolveSelection(undefined, undefined, null, "pr"),
+    )
+    expect(prCells).toEqual([
+      "starter-ranch/desktop",
+      "starter-ranch/phone-portrait",
+      "starter-ranch/phone-landscape",
+      "ranch-accordion/desktop",
+      "ranch-accordion/phone-portrait",
+      "ranch-accordion/phone-landscape",
+      "modal-focus/desktop",
+      "modal-focus/phone-portrait",
+      "modal-focus/phone-landscape",
+      "spar-arena/desktop",
+      "spar-arena/phone-portrait",
+      "spar-arena/phone-landscape",
+    ])
+    expect(
+      cellNames(resolveSelection(undefined, undefined, null, "mature")),
+    ).toEqual([
+      "mature-ranch/desktop",
+      "mature-ranch/phone-portrait",
+      "mature-ranch/phone-landscape",
+    ])
+  })
+
+  test("narrows to one scenario and one viewport", () => {
+    const selection = resolveSelection(
+      "modal-focus",
+      "phone-portrait",
+      null,
+      "all",
+    )
+    expect(cellNames(selection)).toEqual(["modal-focus/phone-portrait"])
+  })
+
+  test("rejects an unknown scenario instead of returning no cells", () => {
+    expect(() =>
+      resolveSelection("modal-focusx", undefined, null, "all"),
+    ).toThrow(/unknown UI_SCENARIO "modal-focusx"/)
+  })
+
   test("rejects an unknown viewport instead of returning no cells", () => {
-    expect(() => resolveSelection(undefined, "phone", null)).toThrow(
+    expect(() => resolveSelection(undefined, "phone", null, "all")).toThrow(
       /unknown UI_VIEWPORT "phone"/,
     )
   })
 
   test("rejects a forced target outside the selected matrix", () => {
+    const outside = { scenario: "spar-arena", viewport: "desktop" }
     expect(() =>
-      resolveSelection("modal-focus", "desktop", {
-        scenario: "spar-arena",
-        viewport: "desktop",
-      }),
+      resolveSelection("modal-focus", "desktop", outside, "all"),
     ).toThrow(/UI_FORCE_FAIL "spar-arena\/desktop" is not part of this run/)
   })
 
   test("accepts a forced target inside the selected matrix", () => {
-    const selection = resolveSelection("spar-arena", "phone-portrait", {
-      scenario: "spar-arena",
-      viewport: "phone-portrait",
-    })
-    expect(selection.scenarios).toEqual(["spar-arena"])
+    const inside = { scenario: "spar-arena", viewport: "phone-portrait" }
+    const selection = resolveSelection(
+      "spar-arena",
+      "phone-portrait",
+      inside,
+      "all",
+    )
+    expect(cellNames(selection)).toEqual(["spar-arena/phone-portrait"])
+  })
+})
+
+describe("list filters", () => {
+  test("runs the six cells AC-3 names from a two-scenario list", () => {
+    const selection = resolveSelection(
+      "ranch-accordion,modal-focus",
+      undefined,
+      null,
+      "all",
+    )
+    expect(cellNames(selection)).toEqual([
+      "ranch-accordion/desktop",
+      "ranch-accordion/phone-portrait",
+      "ranch-accordion/phone-landscape",
+      "modal-focus/desktop",
+      "modal-focus/phone-portrait",
+      "modal-focus/phone-landscape",
+    ])
+  })
+
+  test("splits, trims and de-duplicates a scenario list", () => {
+    const selection = resolveSelection(
+      " modal-focus , spar-arena , modal-focus ",
+      undefined,
+      null,
+      "all",
+    )
+    expect(cellNames(selection)).toEqual([
+      "modal-focus/desktop",
+      "modal-focus/phone-portrait",
+      "modal-focus/phone-landscape",
+      "spar-arena/desktop",
+      "spar-arena/phone-portrait",
+      "spar-arena/phone-landscape",
+    ])
+  })
+
+  test("splits, trims and de-duplicates a viewport list", () => {
+    const selection = resolveSelection(
+      undefined,
+      " phone-landscape , desktop , phone-landscape ",
+      null,
+      "all",
+    )
+    expect(selection.cells.length).toBe(10)
+    const viewportNames = selection.cells.map((cell) => cell.viewport.name)
+    expect([...new Set(viewportNames)]).toEqual([
+      "desktop",
+      "phone-landscape",
+    ])
+  })
+
+  test("rejects an empty entry in a list, naming it", () => {
+    expect(() =>
+      resolveSelection("modal-focus,,spar-arena", undefined, null, "all"),
+    ).toThrow(/UI_SCENARIO "modal-focus,,spar-arena" has an empty entry/)
+    expect(() => resolveSelection(",", undefined, null, "all")).toThrow(
+      /UI_SCENARIO "," has an empty entry/,
+    )
+    expect(() => resolveSelection(undefined, " ", null, "all")).toThrow(
+      /UI_VIEWPORT " " has an empty entry/,
+    )
+  })
+
+  test("reports every unknown scenario token", () => {
+    expect(() =>
+      resolveSelection("modal-focus,modal-focusx,nope", undefined, null, "all"),
+    ).toThrow(
+      /unknown UI_SCENARIO "modal-focusx", "nope"; expected one of starter-ranch, mature-ranch, ranch-accordion, modal-focus, spar-arena/,
+    )
+  })
+
+  test("reports every unknown viewport token", () => {
+    expect(() =>
+      resolveSelection(undefined, "desktop,phone,tablet", null, "all"),
+    ).toThrow(
+      /unknown UI_VIEWPORT "phone", "tablet"; expected one of desktop, phone-portrait, phone-landscape/,
+    )
+  })
+})
+
+describe("tier and filter intersection", () => {
+  test("intersects the smoke tier with a scenario filter", () => {
+    const selection = resolveSelection(
+      "ranch-accordion,spar-arena",
+      undefined,
+      null,
+      "smoke",
+    )
+    expect(cellNames(selection)).toEqual([
+      "ranch-accordion/phone-portrait",
+      "spar-arena/phone-portrait",
+    ])
+  })
+
+  test("intersects the smoke tier with a viewport filter", () => {
+    const selection = resolveSelection(
+      undefined,
+      "phone-portrait",
+      null,
+      "smoke",
+    )
+    expect(cellNames(selection)).toEqual([
+      "ranch-accordion/phone-portrait",
+      "spar-arena/phone-portrait",
+    ])
+  })
+
+  test("intersects the pr tier with both filters", () => {
+    const selection = resolveSelection(
+      "starter-ranch,modal-focus",
+      "desktop",
+      null,
+      "pr",
+    )
+    expect(cellNames(selection)).toEqual([
+      "starter-ranch/desktop",
+      "modal-focus/desktop",
+    ])
+  })
+
+  test("never widens the smoke tier", () => {
+    const selection = resolveSelection(
+      "starter-ranch",
+      undefined,
+      null,
+      "smoke",
+    )
+    expect(cellNames(selection)).toEqual(["starter-ranch/desktop"])
+  })
+
+  test("rejects a zero-cell intersection naming both filters", () => {
+    expect(() =>
+      resolveSelection("starter-ranch", "phone-landscape", null, "smoke"),
+    ).toThrow(
+      /tier "smoke" with UI_SCENARIO "starter-ranch" and UI_VIEWPORT "phone-landscape" selected no cells/,
+    )
+  })
+
+  test("rejects a forced target the tier does not cover", () => {
+    const matureDesktop = { scenario: "mature-ranch", viewport: "desktop" }
+    expect(() =>
+      resolveSelection(undefined, undefined, matureDesktop, "smoke"),
+    ).toThrow(
+      /UI_FORCE_FAIL "mature-ranch\/desktop" is not part of this run/,
+    )
   })
 })
 

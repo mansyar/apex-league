@@ -8,8 +8,11 @@
  * mid-flow stills, and contributes one entry to the JSON report under
  * `.conductor/evidence/`, so no run can inherit a previous one's state.
  *
- * Exit 0: every cell passed. Exit 1: any cell, an unknown selection value, or
- * the build setup failed.
+ * `--tier smoke|pr|mature|all` narrows that matrix to a named cell set, and
+ * `UI_SCENARIO`/`UI_VIEWPORT` accept comma-separated lists that intersect it.
+ *
+ * Exit 0: every cell passed. Exit 1: any cell, an unknown selection value, an
+ * empty filter entry, an unknown tier, or the build setup failed.
  */
 
 import { mkdirSync, writeFileSync } from "node:fs"
@@ -497,49 +500,154 @@ export interface ForceFailTarget {
   readonly viewport: string
 }
 
+export interface SelectedCell {
+  readonly scenario: string
+  readonly viewport: ViewportSpec
+}
+
 export interface Selection {
-  readonly scenarios: readonly string[]
-  readonly viewports: readonly ViewportSpec[]
+  readonly cells: readonly SelectedCell[]
+}
+
+export type TierName = "smoke" | "pr" | "mature" | "all"
+
+const TIER_NAMES: readonly TierName[] = ["smoke", "pr", "mature", "all"]
+
+/**
+ * The named cell sets the local scripts and CI shards share. `all` is not a
+ * table: it means no tier restriction, so the full cartesian product stays the
+ * default and `bun run test:ui` keeps covering every cell.
+ *
+ * The smoke tier is deliberately not a rectangle: its three cells span three
+ * scenarios and two viewports, which no scenario x viewport cross product can
+ * express. That is why a selection is a list of cells rather than two filters.
+ */
+export const TIERS: Record<
+  "smoke" | "pr" | "mature",
+  readonly { scenario: string; viewport: string }[]
+> = {
+  smoke: [
+    { scenario: "starter-ranch", viewport: "desktop" },
+    { scenario: "ranch-accordion", viewport: "phone-portrait" },
+    { scenario: "spar-arena", viewport: "phone-portrait" },
+  ],
+  pr: SCENARIO_ORDER.filter((scenario) => scenario !== "mature-ranch").flatMap(
+    (scenario) => VIEWPORTS.map((spec) => ({ scenario, viewport: spec.name })),
+  ),
+  mature: VIEWPORTS.map((spec) => ({
+    scenario: "mature-ranch",
+    viewport: spec.name,
+  })),
+}
+
+/** Read `--tier <value>`; an absent flag keeps the full matrix. */
+export function parseTierArgv(argv: readonly string[]): TierName {
+  const at = argv.indexOf("--tier")
+  if (at === -1) return "all"
+  const value = argv[at + 1]
+  if (value === undefined) {
+    throw new Error(
+      `--tier needs a value; expected one of ${TIER_NAMES.join(", ")}`,
+    )
+  }
+  const tier = TIER_NAMES.find((name) => name === value)
+  if (tier === undefined) {
+    throw new Error(
+      `unknown --tier "${value}"; expected one of ${TIER_NAMES.join(", ")}`,
+    )
+  }
+  return tier
 }
 
 /**
- * The matrix a run covers. An unknown filter value is a setup error, not an
- * empty matrix: a zero-cell run used to report `pass 0/0` and exit 0, which
+ * A comma-separated filter. `undefined` means no filter; an empty entry is a
+ * setup error rather than a silently ignored token, so `"a,,b"` cannot widen
+ * into something the caller did not ask for.
+ */
+function parseList(
+  value: string | undefined,
+  label: string,
+): string[] | undefined {
+  if (value === undefined) return undefined
+  const entries = value.split(",").map((entry) => entry.trim())
+  if (entries.some((entry) => entry.length === 0)) {
+    throw new Error(
+      `${label} "${value}" has an empty entry; expected a comma-separated list of names`,
+    )
+  }
+  return [...new Set(entries)]
+}
+
+/** Reject every unknown token at once, naming the accepted values. */
+function rejectUnknown(
+  label: string,
+  tokens: readonly string[],
+  accepted: readonly string[],
+): void {
+  const unknown = tokens.filter((token) => !accepted.includes(token))
+  if (unknown.length === 0) return
+  throw new Error(
+    `unknown ${label} ${unknown.map((token) => `"${token}"`).join(", ")}; expected one of ${accepted.join(", ")}`,
+  )
+}
+
+function filterName(filter: readonly string[] | undefined): string {
+  if (filter === undefined) return '"any"'
+  return filter.map((name) => `"${name}"`).join(", ")
+}
+
+/**
+ * The cells a run covers: the tier set intersected with the scenario and
+ * viewport filters, in matrix order. A zero-cell result is a setup error, not
+ * an empty matrix: a zero-cell run used to report `pass 0/0` and exit 0, which
  * made a mistyped filter or forced target look like evidence of a pass.
  */
 export function resolveSelection(
   onlyScenario: string | undefined,
   onlyViewport: string | undefined,
   forceFail: ForceFailTarget | null,
+  tier: TierName,
 ): Selection {
-  const scenarios =
-    onlyScenario === undefined
-      ? SCENARIO_ORDER
-      : SCENARIO_ORDER.filter((name) => name === onlyScenario)
-  if (scenarios.length === 0) {
-    throw new Error(
-      `unknown UI_SCENARIO "${onlyScenario}"; expected one of ${SCENARIO_ORDER.join(", ")}`,
-    )
+  const scenarioFilter = parseList(onlyScenario, "UI_SCENARIO")
+  const viewportFilter = parseList(onlyViewport, "UI_VIEWPORT")
+  rejectUnknown("UI_SCENARIO", scenarioFilter ?? [], SCENARIO_ORDER)
+  rejectUnknown(
+    "UI_VIEWPORT",
+    viewportFilter ?? [],
+    VIEWPORTS.map((spec) => spec.name),
+  )
+
+  const tierCells =
+    tier === "all"
+      ? null
+      : new Set(TIERS[tier].map((cell) => `${cell.scenario}/${cell.viewport}`))
+  const cells: SelectedCell[] = []
+  for (const scenario of SCENARIO_ORDER) {
+    if (scenarioFilter && !scenarioFilter.includes(scenario)) continue
+    for (const spec of VIEWPORTS) {
+      if (viewportFilter && !viewportFilter.includes(spec.name)) continue
+      if (tierCells && !tierCells.has(`${scenario}/${spec.name}`)) continue
+      cells.push({ scenario, viewport: spec })
+    }
   }
-  const viewports =
-    onlyViewport === undefined
-      ? VIEWPORTS
-      : VIEWPORTS.filter((spec) => spec.name === onlyViewport)
-  if (viewports.length === 0) {
+  if (cells.length === 0) {
     throw new Error(
-      `unknown UI_VIEWPORT "${onlyViewport}"; expected one of ${VIEWPORTS.map((spec) => spec.name).join(", ")}`,
+      `tier "${tier}" with UI_SCENARIO ${filterName(scenarioFilter)} and UI_VIEWPORT ${filterName(viewportFilter)} selected no cells; the matrix is never empty`,
     )
   }
   if (
     forceFail &&
-    (!scenarios.includes(forceFail.scenario) ||
-      !viewports.some((spec) => spec.name === forceFail.viewport))
+    !cells.some(
+      (cell) =>
+        cell.scenario === forceFail.scenario &&
+        cell.viewport.name === forceFail.viewport,
+    )
   ) {
     throw new Error(
       `UI_FORCE_FAIL "${forceFail.scenario}/${forceFail.viewport}" is not part of this run`,
     )
   }
-  return { scenarios, viewports }
+  return { cells }
 }
 
 /** A phone panel swap must not keep focus inside the panel it just hid. */
@@ -1479,6 +1587,7 @@ export async function main(): Promise<number> {
       process.env.UI_SCENARIO,
       process.env.UI_VIEWPORT,
       forceFailTarget,
+      parseTierArgv(process.argv.slice(2)),
     )
   } catch (error) {
     selectionError = messageOf(error)
@@ -1491,10 +1600,7 @@ export async function main(): Promise<number> {
       if (forceFail) {
         log(`forcing failure for ${forceFail.scenario}/${forceFail.viewport}`)
       }
-      const { scenarios, viewports } = selection
-      const cells = scenarios.flatMap((scenario) =>
-        viewports.map((spec) => ({ scenario, spec })),
-      )
+      const cells = selection.cells
       const ordered: RunResult[] = new Array(cells.length)
       let next = 0
       const worker = async (): Promise<void> => {
@@ -1504,7 +1610,7 @@ export async function main(): Promise<number> {
           if (index >= cells.length) return
           const cell = cells[index]
           if (!cell) return
-          const { scenario, spec } = cell
+          const { scenario, viewport: spec } = cell
           const cellStarted = Date.now()
           const session = `ui-${scenario}-${spec.name}-${Date.now().toString(36)}-${index}`
           const result = applyForcedFailure(
