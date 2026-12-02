@@ -57,10 +57,11 @@ inner loop, so developers either skip it or run nothing.
 | FR-1 | A pull request runs exactly the 12 non-mature cells, split into 4 jobs of 3 cells, one per scenario (`starter-ranch`, `ranch-accordion`, `modal-focus`, `spar-arena`), each on its own runner. Rebalanced on 2026-12-03 from the original 3 jobs of 4 cells: the specified third job summed to 568.5 s on the runner, over NFR-1's bound, while scenario shards peak at 458.2 s. | must |
 | FR-2 | The 3 mature cells run on pushes to `main` and on a nightly schedule, one job per viewport, and never on pull requests. | must |
 | FR-3 | `UI_SCENARIO` and `UI_VIEWPORT` accept comma-separated lists; an unknown token still fails every selected cell loudly and exits 1. | must |
-| FR-4 | Browser jobs are skipped when every changed path is `conductor/**`, `docs/**` or a top-level `*.md` (stricter than "nothing under `apps/`, `packages/`, `scripts/`" so a workflow or script change always runs them); `Verify` still runs on every pull request. | must |
+| FR-4 | Browser jobs are skipped when every changed path is `conductor/**`, `docs/**` or a top-level `*.md` (stricter than "nothing under `apps/`, `packages/`, `scripts/`" so a workflow or script change always runs them); `Verify` keeps its pre-existing conductor-only carve-out, so it runs on every pull request that touches a path outside `conductor/`. | must |
 | FR-5 | Each browser job uploads its own failure artifact (report JSON, screenshots, generated actions) named per shard. | must |
 | FR-6 | `scripts/deploy/workflow.test.ts` pins the job names, matrix dimensions, tier triggers, skip rule, and the Bun/browser pins; no `paths-ignore`, no `needs:` on `Verify`. | must |
 | FR-7 | `scripts/ui-regression/run.ts` accepts `--tier smoke \| pr \| mature \| all` (default `all`); `smoke` is exactly `starter-ranch/desktop`, `ranch-accordion/phone-portrait`, `spar-arena/phone-portrait`; `package.json` exposes `test:ui:smoke`, `test:ui:pr`, `test:ui:mature`. | must |
+| FR-8 | The branch-protection context `UI regression (browser matrix)` is reported by a job that needs both browser jobs and fails whenever either result is not `success` or `skipped` (2026-12-03, after review found the required check went green while a mature shard was red). | must |
 
 ## Non-Functional Requirements
 
@@ -83,6 +84,7 @@ inner loop, so developers either skip it or run nothing.
 | AC-5 | A deliberately forced failure in one shard uploads only that shard's artifact. | FR-5 |
 | AC-6 | `bun test scripts/deploy/workflow.test.ts` fails if a job, matrix entry, trigger, or skip rule is removed. | FR-6 |
 | AC-7 | `bun run test:ui:smoke` runs exactly the three named cells, exits 0, and finishes within 3 minutes locally. | FR-7 |
+| AC-8 | Deleting either the pull-request job or the mature job from that aggregator's `needs`, or widening its pass arm beyond `success\|skipped`, fails `scripts/deploy/workflow.test.ts`. | FR-8 |
 
 ## Edge Cases
 

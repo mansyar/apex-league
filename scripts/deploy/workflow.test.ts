@@ -427,14 +427,24 @@ describe("the required check name is an aggregator", () => {
     // pull-request job is skipped by its `if` - a check that only read that
     // result would pass while a mature shard was red. `skipped` is a pass only
     // for the job that does not belong to the event; cancelled and failed are
-    // not passes. The arm is pinned exactly, so widening it to
-    // `success|skipped|failure` cannot slip through.
+    // not passes.
+    //
+    // These pin the evaluation, not the declaration: an env var that is declared
+    // but never read, a failure arm that sets `status=0`, or a final `exit 0`
+    // all keep `toContain("needs.ui-regression.result")` and `exit` true while
+    // turning the required check green on a red shard. Each assertion below
+    // fails against that regression.
     const step = stepsOf(summary)[0] ?? ""
     expect(step).toContain("needs.ui-regression.result")
     expect(step).toContain("needs.ui-regression-mature.result")
+    expect(step).toContain(
+      'for pair in "pr:$PULL_REQUEST_RESULT" "mature:$MATURE_RESULT"',
+    )
     expect(step).toMatch(/^\s+success\|skipped\)$/m)
     expect(step).not.toMatch(/success\|skipped\|/)
-    expect(step).toContain("exit")
+    expect(step).toMatch(/^\s+status=1$/m)
+    expect(step).toContain('exit "$status"')
+    expect(step).not.toMatch(/exit 0(?!"?\$)/)
   })
 
   test("cannot be softened with continue-on-error", () => {

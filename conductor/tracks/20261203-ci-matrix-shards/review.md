@@ -65,9 +65,30 @@ on the runner, over NFR-1's bound, while the scenario shards peak at 458.2 s.
 | Round | Verdict | Findings |
 | --- | --- | --- |
 | 1 | BLOCK (strict) | F1 High (aggregator ignored mature on push/schedule), F2/F3/F4/F5 Medium, F6/F7 Low |
+| 2 | PASS WITH FINDINGS | Round 1 High closed in behaviour; one Medium aggregator-test gap and four Low drifts, all fixed in the R2 commit |
 
 ## Doc sync
 
 `conductor/tech-stack.md` carries the `2026-12-03` tiering entry and the corrected
 `2026-12-01` job-shape wording; `scripts/ui-regression/README.md` carries the
 tier table, the CI shape, the skip rule and the measured costs.
+
+## Round 2 (confirmation of the Round 1 fixes) — PASS WITH FINDINGS
+
+Reviewed `b83767dd..e27c7a1a`. The required context is closed in behaviour: on
+`pull_request` the mature job is `skipped` and the PR shards decide; on
+`push`, `schedule` and `dispatch` the PR job is `skipped` and the mature shards
+decide (or both decide, on a dispatch); `cancelled`/`failure`/empty fall to the
+failure arm. No trigger leaves both jobs skipped, there is no `needs` cycle.
+
+| ID | Severity | Finding | Disposition |
+| --- | --- | --- | --- |
+| R2-F1 | Medium | The aggregator test could not distinguish an evaluated result from a declared one: deleting `"pr:$PULL_REQUEST_RESULT"` from the loop or flipping `status=1` to `status=0` kept it green | Fixed: loop list, `status=1`, `exit "$status"` and a hard-coded-success negative are pinned (190 expects) |
+| R2-F2 | Low | `plan.md` Phase 2 still said three jobs | Fixed: four scenario jobs + dated rebalance note |
+| R2-F3 | Low | `integrated.md` NFR-4 claimed three browser jobs | Fixed: two browser jobs, three Bun-pinned jobs |
+| R2-F4 | Low | FR-4 promised `Verify` on every PR while its predicate keeps a conductor-only carve-out | Fixed: requirement states the carve-out (docs/markdown still run `Verify`) |
+| R2-F5 | Low | No FR/AC covered the aggregator semantics | Fixed: added FR-8/AC-8 and mapped them |
+
+Round 1 disposition after Round 2: F1 closed, F2 closed, F3 closed (arm) and
+closed for the loop/failure path by R2-F1's repair, F4 closed, F5 closed, F6
+closed, F7 closed, F8 closed.

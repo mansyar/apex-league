@@ -38,9 +38,12 @@
 
 ## Phase 2: Tiered workflow jobs
 
-- **Goal:** CI runs the 12 non-mature cells in three parallel jobs on pull
-  requests, the 3 mature cells in three jobs on `main` and nightly, and skips
-  browsers for diffs that touch no code path.
+- **Goal:** CI runs the 12 non-mature cells in four scenario jobs of three cells
+  on pull requests, the 3 mature cells in three viewport jobs on `main` and
+  nightly, and skips browsers for diffs that touch no code path. (The approved
+  spec said three jobs of four cells; rebalanced to 4x3 on 2026-12-03 because the
+  specified third job summed to 568.5 s on the runner, over NFR-1 - see the
+  FR-1/AC-1 amendment in `spec.md`.)
 - **Depends on:** Phase 1
 - **Covers:** FR-1, FR-2, FR-4, FR-5, FR-6, NFR-1, NFR-2, NFR-4, AC-1, AC-2, AC-4, AC-5, AC-6
 - **Touches:** `.github/workflows/ci.yml`, `scripts/deploy/workflow.test.ts`
@@ -113,3 +116,27 @@ slip through the narrower reading.
 **Result:** verified
 **Checkpoint:** see the acceptance commit
 **Evidence:** conductor/tracks/20261203-ci-matrix-shards/verification/phase-R1.md
+
+## Phase R2: Close the confirmation round's findings
+
+- **Goal:** Make the aggregator's contract test fail if the required context
+  could go green on a red shard again, and bring the plan, spec and evidence back
+  into agreement with the shipped four-shard workflow.
+- **Depends on:** Phase R1
+- **Covers:** FR-4, FR-6, FR-8, AC-1, AC-8, NFR-4
+- **Touches:** `scripts/deploy/workflow.test.ts`, `conductor/tracks/20261203-ci-matrix-shards/spec.md`, `plan.md`, `verification/integrated.md`, `verification/phase-R2.md`
+- **Verification:** `bun test --check --parallel=4 --timeout 120000 scripts/deploy/workflow.test.ts`
+- **Status:** verified
+
+- [x] **R2.T1:** Pin the aggregator's evaluation, not its declarations — covers: FR-8, AC-8
+  - [x] R2.T1.1: Assert the literal loop list, `status=1` and `exit "$status"`
+  - [x] R2.T1.2: Forbid a hard-coded success exit
+- [x] **R2.T2:** Correct the plan, spec and evidence drifts — covers: FR-4, AC-1, NFR-4
+  - [x] R2.T2.1: Phase 2 goal and the dated rebalance note
+  - [x] R2.T2.2: FR-4 states the conductor carve-out; FR-8/AC-8 added
+  - [x] R2.T2.3: NFR-4 and FR-8/AC-8 rows in `integrated.md`
+- [x] **R2.T3:** Re-run the contract suite and the full gate — covers: FR-6
+
+**Result:** verified
+**Checkpoint:** the R2 fix commit
+**Evidence:** conductor/tracks/20261203-ci-matrix-shards/verification/phase-R2.md

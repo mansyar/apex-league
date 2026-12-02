@@ -50,10 +50,11 @@ Cell detail: `starter-ranch/desktop 30.2 s`, `ranch-accordion/phone-portrait
 | FR-5 | Each browser job uploads its own per-shard failure artifact | covered (shape) | `ui-regression-failure-<scenario>`, `ui-regression-mature-failure-<viewport>`, `fail-fast: false`, `if: failure()` |
 | FR-6 | `workflow.test.ts` pins jobs, matrix, triggers, skip rule and pins; no `paths-ignore`, no `needs:` on Verify | covered | red 34/18 then green 55/0; `paths-ignore` and `needs`-on-Verify assertions |
 | FR-7 | `--tier smoke\|pr\|mature\|all` (default `all`), the three smoke cells, three `test:ui:*` scripts | covered | `run.test.ts` tier suites, `parseTierArgv` (both spellings), `package.json`, measured smoke |
+| FR-8 | The required context is reported by a job needing both browser jobs, failing when either is not `success`/`skipped` | covered (shape) | `ci.yml` `ui-regression-summary`; `workflow.test.ts` pins the loop, `status=1`, `exit "$status"`, the exact pass arm, and forbids `continue-on-error` |
 | NFR-1 | Slowest PR browser job <= 10 min from measured cell costs | covered | worst recorded shard 458.2 s + ~65 s overhead ≈ 8.7 min |
 | NFR-2 | Mature trio <= 60 min on `main`, every viewport covered per run | covered | worst recorded viewport 3006.8 s + ~65 s ≈ 51.2 min; three jobs cover all viewports |
 | NFR-3 | No change to cell coverage, assertions or report schema; bare `test:ui` runs all 15 | covered | `report.ts` untouched, cell count asserted at 15, `test:ui` unchanged |
-| NFR-4 | No new dependencies; Bun and browser pins preserved | covered | `package.json` has no new dependency; Bun `1.4.4` and `@playwright/cli@0.1.22` pinned in all three browser jobs |
+| NFR-4 | No new dependencies; Bun and browser pins preserved | covered | `package.json` has no new dependency; all three Bun-pinned jobs (Verify, both browser jobs) pin `1.4.4`, and both browser jobs install the scoped `@playwright/cli@0.1.22` |
 | NFR-5 | `test:ui:smoke` <= 3 min on the 20-core / 32 GB workstation, cold build | covered | 147.9 s measured (`phase-3-timings.log`) |
 | AC-1 | A PR run shows 4 browser jobs, 12 non-mature cells, no mature cell | **provisional** | workflow shape pinned; needs one real PR run |
 | AC-2 | A `main` push or nightly run shows 3 mature jobs, one per viewport | **provisional** | shape pinned; needs one real `push`/schedule run |
@@ -62,6 +63,7 @@ Cell detail: `starter-ranch/desktop 30.2 s`, `ranch-accordion/phone-portrait
 | AC-5 | A forced failure in one shard uploads only that shard's artifact | **provisional** | per-shard names + `fail-fast: false`; needs one real failing run |
 | AC-6 | `bun test scripts/deploy/workflow.test.ts` fails if a job, matrix entry, trigger or skip rule is removed | covered | red run 34 pass / 18 fail against the old workflow, green 55 / 0 after |
 | AC-7 | `test:ui:smoke` runs exactly the three named cells, exits 0, under 3 minutes | covered | `RESULT pass 3/3` at 147.9 s |
+| AC-8 | Dropping either job from the aggregator's `needs`, or widening its pass arm, fails the contract suite | covered | `workflow.test.ts` aggregator suite (loop, `status=1`, `exit "$status"`, exact arm) |
 
 Amendments recorded during implementation (both approved by the spec's own
 rebalance/assumption notes, and both reflected in `spec.md`): FR-1/AC-1 changed
