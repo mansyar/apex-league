@@ -9,8 +9,9 @@
 The responsive harness runs fifteen cells (five scenarios × three viewports)
 serially in one CI job that takes 2 h 21 m, of which 85% is `mature-ranch`
 (1488.9 + 3006.8 + 2733.0 s on run `46849768013`). This track splits that work
-into tiers: a pull request runs the twelve non-mature cells across three parallel
-jobs, `mature-ranch` runs on `main` and nightly one job per viewport, and a
+into tiers: a pull request runs the twelve non-mature cells across four scenario
+jobs of three cells (rebalanced from three of four on 2026-12-03 - see FR-1),
+`mature-ranch` runs on `main` and nightly one job per viewport, and a
 developer gets a three-cell end-to-end smoke in minutes instead of half an hour.
 Diff-aware skipping stops documentation-only pull requests from paying anything.
 
@@ -80,7 +81,7 @@ inner loop, so developers either skip it or run nothing.
 | AC-1 | A pull-request run shows 4 browser jobs, one per scenario, totalling the 12 non-mature cells and no mature cell. | FR-1 |
 | AC-2 | A push to `main` or a nightly run shows 3 mature jobs, one per viewport. | FR-2 |
 | AC-3 | `UI_SCENARIO=ranch-accordion,modal-focus bun run test:ui` runs 6 cells; an unknown token inside a list fails all cells and exits 1. | FR-3 |
-| AC-4 | A documentation-only pull request skips the browser jobs and still runs `Verify`. | FR-4 |
+| AC-4 | A `docs/**` or top-level-`*.md` pull request skips the browser jobs and still runs `Verify`; a conductor-only pull request skips both browser jobs and `Verify`'s gate steps, while both jobs still conclude. | FR-4 |
 | AC-5 | A deliberately forced failure in one shard uploads only that shard's artifact. | FR-5 |
 | AC-6 | `bun test scripts/deploy/workflow.test.ts` fails if a job, matrix entry, trigger, or skip rule is removed. | FR-6 |
 | AC-7 | `bun run test:ui:smoke` runs exactly the three named cells, exits 0, and finishes within 3 minutes locally. | FR-7 |
@@ -107,8 +108,10 @@ inner loop, so developers either skip it or run nothing.
 
 ## Open Questions & Assumptions
 
-- **Assumption:** the 4/4/4 pull-request split is sized from measured cells; if a
-  real run shows one shard dominated by `spar-arena`, the split may be rebalanced
+- **Assumption:** the pull-request split is sized from measured cells. It was
+  originally specified as 4/4/4 and shipped as 4x3 on 2026-12-03 because the
+  third group summed to 568.5 s (FR-1 amendment); if a real run shows one shard
+  dominated by `spar-arena`, the split may be rebalanced again
   without changing any criterion.
 - **Assumption:** a nightly schedule is an acceptable maturity safety net; this
   repository has no merge queue.

@@ -973,7 +973,7 @@
   because a bare matrix reports numbered jobs and would leave the required
   check unsatisfied. Browser jobs are skipped only when every changed path is
   `conductor/**`, `docs/**` or a top-level `*.md`; there is no `paths-ignore`,
-  so the check is always created and `Verify` always runs. Measured locally on
+  so the check is always created and `Verify` runs on every pull request outside `conductor/`. Measured locally on
   a 20-core / 32 GB workstation at `c8b293f5`: smoke 147.9 s with a cold build
   (NFR-5 <= 3 min), one PR shard (`modal-focus`) 179.8 s, one mature viewport
   (`desktop`) 710.5 s.

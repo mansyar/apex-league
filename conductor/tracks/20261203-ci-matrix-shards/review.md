@@ -3,21 +3,28 @@
 Track: `20261203-ci-matrix-shards` — Shard and tier the UI regression matrix so
 pull requests get fast feedback
 Reviewer: `conductor-reviewer` (read-only subagent), strict mode
-Range reviewed: `08475fcd5f183542f2a7c688b3749acb0c2cdd52..b83767dd`
+Range reviewed: `08475fcd5f183542f2a7c688b3749acb0c2cdd52..2d88164a`
+(three rounds: `..b83767dd`, `b83767dd..e27c7a1a`, `e27c7a1a..2d88164a`)
 
 ## Verdict
 
-**Round 1: BLOCK.** One High and four Medium findings, plus two Low. All seven
-were fixed in Phase R1 (`verification/phase-R1.md`) and re-reviewed in Round 2.
+**PASS** after three rounds. Round 1 returned BLOCK (one High, four Medium, two
+Low); every finding was fixed and re-reviewed. Round 2 returned PASS WITH
+FINDINGS (one Medium, four Low) and Round 3 confirmed the required context is
+closed on all four events, leaving two Low doc drifts that were closed immediately
+with the reviewer's prescribed wording.
 
 ## Summary
 
 The tier selector, list filters and the shard layout are correct, and no filter
-can widen a selection into a pull request. The High finding was in the
-aggregator: `ui-regression-summary` read only the pull-request job's result, so
-on `push`, `schedule` and `workflow_dispatch` — where that job is skipped by its
-own `if` — the required context `UI regression (browser matrix)` reported green
-without ever looking at the mature shards.
+can widen a selection into a pull request. Round 1's High was in the aggregator:
+`ui-regression-summary` read only the pull-request job's result, so on `push`,
+`schedule` and `workflow_dispatch` - where that job is skipped by its own `if` -
+the required context `UI regression (browser matrix)` reported green without ever
+looking at the mature shards. It now needs both browser jobs, and the contract
+suite fails if either job is dropped from `needs`, the pass arm is widened, the
+failure arm is softened, or the exit is hard-coded to success (each proven by
+mutating the workflow and watching the suite go red).
 
 ## Verification recorded at review time
 
@@ -66,6 +73,7 @@ on the runner, over NFR-1's bound, while the scenario shards peak at 458.2 s.
 | --- | --- | --- |
 | 1 | BLOCK (strict) | F1 High (aggregator ignored mature on push/schedule), F2/F3/F4/F5 Medium, F6/F7 Low |
 | 2 | PASS WITH FINDINGS | Round 1 High closed in behaviour; one Medium aggregator-test gap and four Low drifts, all fixed in the R2 commit |
+| 3 | PASS WITH FINDINGS | Required context proven closed on all four events; two Low doc drifts, closed with the prescribed wording |
 
 ## Doc sync
 
@@ -92,3 +100,20 @@ failure arm. No trigger leaves both jobs skipped, there is no `needs` cycle.
 Round 1 disposition after Round 2: F1 closed, F2 closed, F3 closed (arm) and
 closed for the loop/failure path by R2-F1's repair, F4 closed, F5 closed, F6
 closed, F7 closed, F8 closed.
+
+### Round 3 (final) — PASS WITH FINDINGS
+
+Reviewed `e27c7a1a..2d88164a`. The required context cannot report success on a
+failed shard on any trigger, and Round 2's Medium and three of its four Lows are
+closed. Two Low doc drifts remained, both closed immediately after this round
+with the reviewer's prescribed wording (no executable behaviour changed, so no
+fourth review round):
+
+| ID | Severity | Finding | Disposition |
+| --- | --- | --- | --- |
+| R3-F1 | Low | AC-4, the README and `tech-stack.md` still promised `Verify` for a conductor-only PR | Closed: AC-4 now splits the two path classes; README and tech-stack state the `conductor/` carve-out |
+| R3-F2 | Low | The spec Overview and the 4/4/4 assumption still described three jobs | Closed: Overview says four scenario jobs of three cells; the assumption records the 2026-12-03 rebalance |
+
+**Final verdict: PASS** — FR-1..FR-8 and NFR-1..NFR-5 covered; AC-1/AC-2/AC-4/AC-5
+are workflow-shape proofs that a real GitHub run confirms after merge (recorded as
+a residual risk, not a gap).

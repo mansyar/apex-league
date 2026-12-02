@@ -84,7 +84,9 @@ CI splits the tiers across jobs instead of running the matrix as one job:
 
 The browser jobs are skipped only when every changed path is `conductor/**`,
 `docs/**` or a top-level `*.md`; any other path — including a workflow or script
-change — runs the matrix. `Verify` runs on every pull request either way.
+change - runs the matrix. `Verify` runs on every pull request that touches a path
+outside `conductor/`; a conductor-only pull request skips its gate steps while the
+job still concludes.
 
 `UI_SCENARIO` and `UI_VIEWPORT` accept comma-separated lists. Each entry is
 trimmed, duplicates are dropped, and the selection is always the tier's cells

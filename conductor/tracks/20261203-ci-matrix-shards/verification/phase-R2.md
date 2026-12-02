@@ -63,3 +63,13 @@ pass arm, fails the contract suite), and mapped both in `integrated.md`.
 | Biome on the changed test | clean apart from the six deliberate `noTemplateCurlyInString` warnings on `${{ }}` assertions |
 
 Log: `.conductor/evidence/20261203-ci-matrix-shards/phase-R2-verify.log`.
+
+## Falsification of the new pins
+
+Each Round 1 regression shape was reintroduced in the real workflow and the suite
+was run against it, then the file was restored with `git checkout --`:
+
+| Mutation of `.github/workflows/ci.yml` | Result |
+| --- | --- |
+| `status=1` -> `status=0` in the failure arm | **54 pass / 1 fail** on `expect(step).toMatch(/^\s+status=1$/m)` |
+| `"pr:$PULL_REQUEST_RESULT"` deleted from the `for` list (the env declaration kept) | **54 pass / 1 fail** on the loop-list assertion; the received text shows `for pair in "mature:$MATURE_RESULT"` only |
