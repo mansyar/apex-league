@@ -943,14 +943,40 @@
   path with `UI_FORCE_FAIL=<scenario>/<viewport>`. `scripts/browser/cli.ts`
   wraps the scoped `@playwright/cli@0.1.22`, `scripts/ui-regression/server.ts`
   serves the build from a child process (a same-process server deadlocks
-  `Bun.spawnSync`), and CI runs it as its own `ui-regression` job with a
-  job-local conductor-only scope decision and failure-artifact upload, so the
-  long matrix never delays the fast `Verify` gate. Consecutive in-game days and
-  whole cups are batched per browser round trip; measured runtime is ~36 min per
-  15 cells (`mature-ranch` ~9-10 min per viewport) and up to ~55 min when the
+  `Bun.spawnSync`), and CI runs it separately from the fast `Verify` gate with a
+  job-local documentation-only scope decision and failure-artifact upload. The
+  single `ui-regression` job described here was tiered and sharded on
+  `2026-12-03`; that entry supersedes this job shape. Consecutive in-game days and
+  whole cups are batched per browser round trip; measured runtime in the single
+  full job was ~36 min for all 15 cells (`mature-ranch` ~9-10 min per viewport)
+  and up to ~55 min when the
   weekly cups go badly, recorded as an NFR-4 deviation rather than hidden by
   weaker assertions. Weekly league cups only pay on a win, so the mature cell is
   allowed up to 16 cycles and stops the moment the Silver gift appears.
+
+- `2026-12-03` - **Tiered, sharded UI regression matrix**
+  (`20261203-ci-matrix-shards`): the 15-cell matrix is now selected by
+  `--tier smoke|pr|mature|all` (default `all`; `test:ui` still runs all 15),
+  and `UI_SCENARIO`/`UI_VIEWPORT` take comma-separated lists that intersect
+  the tier rather than widening it; `package.json` exposes `test:ui:smoke`,
+  `test:ui:pr` and `test:ui:mature`. The smoke tier is exactly
+  `starter-ranch/desktop`, `ranch-accordion/phone-portrait` and
+  `spar-arena/phone-portrait`. CI shards the 12 non-mature cells into four
+  scenario jobs, not three: the recorded runner cell times put
+  `starter-ranch` at 149.5 s and `ranch-accordion` at 458.2 s, so a three-way
+  split that merged them would sit on the edge of the 10-minute target, while
+  four shards keep the worst at ~7.6 min of cell time. The 3 mature cells run
+  one job per viewport on `push: main` and the nightly `23 3 * * *` schedule,
+  never on a pull request (worst recorded viewport 3006.8 s ~ 50.1 min, under
+  the 60-minute bound). `UI regression (browser matrix)` stays the
+  branch-protection context via the `ui-regression-summary` aggregator,
+  because a bare matrix reports numbered jobs and would leave the required
+  check unsatisfied. Browser jobs are skipped only when every changed path is
+  `conductor/**`, `docs/**` or a top-level `*.md`; there is no `paths-ignore`,
+  so the check is always created and `Verify` always runs. Measured locally on
+  a 20-core / 32 GB workstation at `c8b293f5`: smoke 147.9 s with a cold build
+  (NFR-5 <= 3 min), one PR shard (`modal-focus`) 179.8 s, one mature viewport
+  (`desktop`) 710.5 s.
 
 ## Quality Gates
 - `bun check` clean, `biome check` clean, `bun test` green — required before
