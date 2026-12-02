@@ -20,12 +20,20 @@
 
 import { mkdirSync, readFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
+import {
+  CliError,
+  cli as callCli,
+  resolveCli as findCli,
+  resultText,
+} from "../browser/cli"
+
+// Smoke's public surface keeps the helper it has always exported.
+export { resultText }
 
 /** Boot fetches and parses the bundle; be generous on a cold CI runner. */
 const BOOT_TIMEOUT_MS = 60_000
 const DRAFT_TIMEOUT_MS = 30_000
 const POLL_INTERVAL_MS = 250
-const CLI_TIMEOUT_MS = 120_000
 
 /** Asset kinds AC-3 names. A 404 on any of them fails the run. */
 export const ASSET_EXTENSIONS = [
@@ -120,28 +128,6 @@ function log(message: string): void {
  */
 const PROBE_FILE = resolve(import.meta.dir, "probe.js")
 
-/** The CLI prints JSON for most commands, sometimes wrapped in other lines. */
-function parseJson(text: string): unknown {
-  const start = text.indexOf("{")
-  const end = text.lastIndexOf("}")
-  if (start === -1 || end <= start) return null
-  try {
-    return JSON.parse(text.slice(start, end + 1))
-  } catch {
-    return null
-  }
-}
-
-/** `{"result": "..."}` → the string; anything else → the text as printed. */
-export function resultText(text: string): string {
-  const parsed = parseJson(text)
-  if (parsed && typeof parsed === "object" && "result" in parsed) {
-    const result = (parsed as { result: unknown }).result
-    return typeof result === "string" ? result : JSON.stringify(result)
-  }
-  return text
-}
-
 /** `Total messages: 3 (Errors: 1, Warnings: 1)` plus the `[ERROR]` lines. */
 export function parseConsoleReport(text: string): ConsoleReport {
   const body = resultText(text)
@@ -198,7 +184,7 @@ export function statusOk(status: string): boolean {
 /** Every rule this run has to satisfy. Empty means the build is sound. */
 export function violations(result: RunResult): string[] {
   const found: string[] = []
-  const { probe, console: report, requests } = result
+  const { probe } = result
 
   if (probe.bootPlate) found.push("the boot plate never went away")
   if (probe.starterOverlay) {
@@ -215,6 +201,18 @@ export function violations(result: RunResult): string[] {
   if (!probe.hudStack || probe.hudNodes === 0) {
     found.push("no HUD element rendered inside .hud-stack")
   }
+  found.push(...transportViolations(result))
+  return found
+}
+
+/**
+ * The console and request half of `violations`. These rules still describe a
+ * cell that died while another screen owned the app (a running cup hides the
+ * ranch HUD on purpose), so they are kept when the ranch rules are dropped.
+ */
+export function transportViolations(result: RunResult): string[] {
+  const found: string[] = []
+  const { console: report, requests } = result
   if (report.errors > 0) found.push(`${report.errors} console error(s)`)
   if (report.appWarnings > 0) {
     found.push(`${report.appWarnings} console warning(s)`)
@@ -260,41 +258,26 @@ export function targetUrl(
   return url.replace(/\/$/, "")
 }
 
-function cli(binary: string, args: string[]): string {
-  const proc = Bun.spawnSync([binary, ...args], {
-    stdout: "pipe",
-    stderr: "pipe",
-    timeout: CLI_TIMEOUT_MS,
-  })
-  const stdout = proc.stdout.toString()
-  const stderr = proc.stderr.toString()
-  if (proc.exitCode !== 0) {
-    // A failed command still prints a JSON envelope, and the reason is in
-    // `result.error`. Falling back to the first line of raw output reports a
-    // bare `{`, which is how a 404 turns into an unreadable failure.
-    const envelope = parseJson(stdout) as {
-      result?: { error?: unknown }
-    } | null
-    const reported = envelope?.result?.error
-    const detail =
-      typeof reported === "string"
-        ? reported.split("\n")[0]
-        : (stderr.trim() || stdout.trim() || "(no output)").split("\n")[0]
-    fail(`playwright-cli ${args[1] ?? args[0]} failed: ${detail}`)
+/**
+ * The CLI seam is shared with the UI-regression harness. Translate its error
+ * back into SmokeError so the deploy smoke's public failure type is unchanged.
+ */
+function cli(binary: string, args: readonly string[]): string {
+  try {
+    return callCli(binary, args)
+  } catch (error) {
+    if (error instanceof CliError) fail(error.message)
+    throw error
   }
-  return stdout
 }
 
 function resolveCli(): string {
-  for (const name of ["playwright-cli", "playwright-cli.cmd"]) {
-    const probe = Bun.spawnSync([name, "--version"], {
-      stdout: "ignore",
-      stderr: "ignore",
-      timeout: 30_000,
-    })
-    if (probe.exitCode === 0) return name
+  try {
+    return findCli()
+  } catch (error) {
+    if (error instanceof CliError) fail(error.message)
+    throw error
   }
-  return fail("playwright-cli is not on PATH")
 }
 
 function sleep(ms: number): Promise<void> {
