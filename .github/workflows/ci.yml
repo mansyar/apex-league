@@ -1,32 +1,50 @@
-# CI gate for pull requests — mirrors the local pre-commit gate exactly.
+# CI gate for pull requests, plus the maturity net on main and nightly.
 # `bun run verify` = workspace type checks + typed bun test + Biome + the
 # voxel determinism gate (generated GLBs must be byte-identical).
 #
-# This workflow must trigger on every pull request targeting main, with no
-# `paths-ignore` filter. The jobs below are required checks, and a workflow-level
-# path filter makes GitHub create no run at all for a filtered commit — so the
-# required check is never created, and a conductor-only PR waits at
-# "Expected — waiting" until it merges with an admin bypass this project
-# forbids. The saving belongs inside the job instead: the `scope` step diffs the
-# branch against its base and the heavy steps are skipped when nothing outside
-# `conductor/**` changed. Do not put a path filter back.
+# Triggers are split by tier on purpose:
+#   - pull_request -> main: Verify, plus the 12 non-mature browser cells sharded
+#     one job per scenario (4 jobs x 3 viewports).
+#   - push -> main and the nightly schedule: the 3 mature-ranch cells, one job
+#     per viewport. A merge does not re-run Verify for new information - the
+#     pull request already proved that tree - but it does run the only cells a
+#     pull request never runs, and the schedule is their maturity safety net.
 #
-# There is deliberately no `push` trigger: every merge re-ran this same gate on
-# a tree the pull request had already verified. `nightly.yml` covers
-# determinism and fuzz on main, and `workflow_dispatch` keeps a full on-demand
-# run available.
+# There is no `paths-ignore` anywhere on purpose. A workflow-level path filter
+# makes GitHub create no run at all for a filtered commit - so the required
+# check is never created, and a docs-only PR waits at "Expected - waiting"
+# until it merges with an admin bypass this project forbids. The saving belongs
+# inside each job instead: its `scope` step diffs the branch and the heavy steps
+# are skipped when the diff touches nothing but `conductor/**`, `docs/**` or a
+# top-level `*.md`. Do not put a path filter back.
+#
+# `UI regression (browser matrix)` is the branch-protection context and must
+# keep that exact name. A bare matrix job reports `... (1)`, `... (2)` and so
+# on, which would leave the required context unsatisfied forever, so that name
+# lives on the `ui-regression-summary` aggregator, which always concludes.
+# Renaming it silently unprotects the merge.
 name: CI
 
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    # The maturity net: the mature-ranch cells play a real league and are the
+    # only cells a pull request never runs, so they get a daily run even when
+    # main has not moved.
+    - cron: "23 3 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# The event is part of the key so a 03:23 push cannot cancel that night's
+# maturity run, while a new push on the same pull request still cancels its
+# previous shard set.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -50,8 +68,8 @@ jobs:
           set -euo pipefail
           base="${{ github.event.pull_request.base.sha }}"
           if [ -z "$base" ]; then
-            # Not a pull request (workflow_dispatch), so there is no diff to
-            # trust. Run everything.
+            # Not a pull request (workflow_dispatch, push, schedule), so there
+            # is no diff to trust. Run everything.
             echo "code=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -60,16 +78,16 @@ jobs:
             echo "code=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # Only a clean exit status of 1 ("every path is under conductor/") may
+          # Only a clean exit status of 1 ("every path is documentation") may
           # skip. `grep -q` would exit on the first match and let `printf` die of
           # SIGPIPE, which under `pipefail` reads as "no match" - a code PR
           # silently skipping the gate. So drain the pipe, and treat a grep error
           # (status 2) or any other status as "run".
           status=0
-          printf '%s\n' "$files" | grep -v '^conductor/' > /dev/null || status=$?
+          printf '%s\n' "$files" | grep -v -e '^conductor/' -e '^docs/' -e '^[^/]*\.md$' > /dev/null || status=$?
           if [ "$status" -eq 1 ]; then
             echo "code=false" >> "$GITHUB_OUTPUT"
-            echo "Conductor-only change — the code gate does not apply." >> "$GITHUB_STEP_SUMMARY"
+            echo "Documentation-only change — the code gate does not apply." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "code=true" >> "$GITHUB_OUTPUT"
           fi
@@ -110,19 +128,31 @@ jobs:
         run: bun run telemetry
 
   # The responsive harness is a separate check, not a step of `verify`. The
-  # matrix takes tens of minutes — the mature-ranch cells play a real Silver
-  # league through the in-game controls — so folding it into Verify would delay
+  # pull-request matrix takes minutes per shard - the mature-ranch cells, which
+  # run elsewhere, take tens of minutes - so folding it into Verify would delay
   # the fast type/test gate every code PR waits on. It is also not
   # `needs: verify`: the browser result is independent evidence, and a failing
   # type check must not delete it from the run.
   #
-  # Like Verify, this job always runs its checkout and scope step so the
-  # required check always reaches a conclusion, and the heavy steps are skipped
-  # only for a conductor-only diff. The decision is job-local: `steps.scope` is
-  # empty in another job's context, and an empty context would run everything.
+  # One job per scenario shard: sharding by scenario keeps the slowest shard
+  # under the 10-minute target from the recorded cell times (starter 44-54 s,
+  # accordion 70-200 s, modal 63-88 s, spar 90-152 s), where a 3-way split that
+  # merged starter with accordion would sit on the edge.
   ui-regression:
-    name: UI regression (browser matrix)
+    name: UI regression (${{ matrix.scenario }})
+    # Pull requests get the fast 12-cell tier; a push or the nightly schedule
+    # belongs to the mature job. A manual dispatch keeps the full on-demand run.
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    strategy:
+      # Every shard reports its own evidence even when a sibling fails.
+      fail-fast: false
+      matrix:
+        scenario:
+          - starter-ranch
+          - ranch-accordion
+          - modal-focus
+          - spar-arena
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -131,10 +161,11 @@ jobs:
           # locally with full history.
           fetch-depth: 0
 
-      # Same drain-the-pipe decision as Verify: only a clean exit status of 1
-      # ("every path is under conductor/") may skip. `grep -q` exits on the
+      # Job-local decision: `steps.scope` is empty in another job's context,
+      # and an empty context would run everything. Only a clean exit status of
+      # 1 ("every path is documentation") may skip. `grep -q` exits on the
       # first match and lets `printf` die of SIGPIPE, which under `pipefail`
-      # reads as "no match" — a code PR silently skipping the matrix.
+      # reads as "no match" - a code PR silently skipping the matrix.
       - id: scope
         name: Decide whether the browser matrix applies
         run: |
@@ -152,10 +183,10 @@ jobs:
             exit 0
           fi
           status=0
-          printf '%s\n' "$files" | grep -v '^conductor/' > /dev/null || status=$?
+          printf '%s\n' "$files" | grep -v -e '^conductor/' -e '^docs/' -e '^[^/]*\.md$' > /dev/null || status=$?
           if [ "$status" -eq 1 ]; then
             echo "code=false" >> "$GITHUB_OUTPUT"
-            echo "Conductor-only change — the browser matrix does not apply." >> "$GITHUB_STEP_SUMMARY"
+            echo "Documentation-only change — the browser matrix does not apply." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "code=true" >> "$GITHUB_OUTPUT"
           fi
@@ -164,7 +195,7 @@ jobs:
         if: steps.scope.outputs.code == 'true'
         uses: oven-sh/setup-bun@v2
         with:
-          # Same pin as Verify, for the same reason: `bun run test:ui` runs
+          # Same pin as Verify, for the same reason: `bun run test:ui:pr` runs
           # `bun run --filter @apex/client build`, and `bun check` is the type
           # checker. Never move this below the harness step.
           bun-version: 1.4.4
@@ -192,18 +223,140 @@ jobs:
           bun install --global @playwright/cli@0.1.22
           playwright-cli install-browser chromium --with-deps
 
-      - name: Run the responsive harness
+      # The tier and the shard are both applied by the harness: `--tier pr`
+      # intersects with `UI_SCENARIO`, so the job cannot widen the selection.
+      - name: Run the responsive harness (pr tier)
         if: steps.scope.outputs.code == 'true'
-        run: bun run test:ui
+        env:
+          UI_SCENARIO: ${{ matrix.scenario }}
+        run: bun run test:ui:pr
 
-      # AC-9/FR-13: the report and the per-cell screenshots are what make a
-      # failing cell actionable, so they survive the failed job. The scope gate
-      # is repeated because a skipped job has no artifacts to upload.
+      # The report and the per-cell screenshots are what make a failing cell
+      # actionable, so they survive the failed job. The name carries the shard
+      # so four jobs on one SHA cannot collide. The scope gate is repeated
+      # because a skipped job has no artifacts to upload.
       - name: Upload failure reports and screenshots
         if: failure() && steps.scope.outputs.code == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: ui-regression-failure
+          name: ui-regression-failure-${{ matrix.scenario }}
           path: .conductor/evidence/20261130-responsive-ui-regression
           if-no-files-found: ignore
           retention-days: 7
+
+  # The mature tier never runs on a pull request: its three cells simulate
+  # ~56 in-game days and take 25-50 minutes each. One viewport per job keeps the
+  # worst job under the 60-minute bound from the recorded 1488.9/3006.8/2733.0 s.
+  ui-regression-mature:
+    name: UI regression mature (${{ matrix.viewport }})
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        viewport:
+          - desktop
+          - phone-portrait
+          - phone-landscape
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          # The scope step diffs against the pushed-from commit, which only
+          # exists locally with full history.
+          fetch-depth: 0
+
+      # There is no `pull_request` context on a push or a schedule, so the base
+      # is `github.event.before`. An empty value (schedule, dispatch) or all
+      # zeros (new branch) means there is no diff to trust: run everything.
+      # Only a clean status of 1 ("every path is documentation") may skip.
+      - id: scope
+        name: Decide whether the mature matrix applies
+        run: |
+          set -euo pipefail
+          base="${{ github.event.before }}"
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! files="$(git diff --name-only "$base"...HEAD)"; then
+            # A failed diff must never be read as "nothing to verify".
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          status=0
+          printf '%s\n' "$files" | grep -v -e '^conductor/' -e '^docs/' -e '^[^/]*\.md$' > /dev/null || status=$?
+          if [ "$status" -eq 1 ]; then
+            echo "code=false" >> "$GITHUB_OUTPUT"
+            echo "Documentation-only change — the mature matrix does not apply." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Bun
+        if: steps.scope.outputs.code == 'true'
+        uses: oven-sh/setup-bun@v2
+        with:
+          # Same pin as Verify and the pull-request shards.
+          bun-version: 1.4.4
+
+      - name: Restore Bun package cache
+        if: steps.scope.outputs.code == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install dependencies
+        if: steps.scope.outputs.code == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Install the Chromium browser
+        if: steps.scope.outputs.code == 'true'
+        run: |
+          bun install --global @playwright/cli@0.1.22
+          playwright-cli install-browser chromium --with-deps
+
+      - name: Run the responsive harness (mature tier)
+        if: steps.scope.outputs.code == 'true'
+        env:
+          UI_VIEWPORT: ${{ matrix.viewport }}
+        run: bun run test:ui:mature
+
+      - name: Upload failure reports and screenshots
+        if: failure() && steps.scope.outputs.code == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-regression-mature-failure-${{ matrix.viewport }}
+          path: .conductor/evidence/20261130-responsive-ui-regression
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Branch protection requires the context `UI regression (browser matrix)`.
+  # A matrix job reports one context per shard, so the required name lives here,
+  # on a job that always reaches a conclusion. It does no work of its own: it
+  # fails only when the shards concluded with something that is not a pass
+  # (`skipped` is a pass - a documentation-only diff skips the work by design).
+  # Renaming this job silently unprotects the merge.
+  ui-regression-summary:
+    name: UI regression (browser matrix)
+    needs: ui-regression
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every shard to pass or be skipped
+        env:
+          RESULT: ${{ needs.ui-regression.result }}
+        run: |
+          set -euo pipefail
+          case "$RESULT" in
+            success|skipped)
+              echo "UI regression concluded $RESULT; the required check passes." >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            *)
+              echo "UI regression concluded $RESULT; the required check fails." >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+              ;;
+          esac
