@@ -425,3 +425,48 @@ Both bounds are pinned in `ranch.test.ts` (`const deadline = Date.now() + 30000`
 `while (Date.now() < deadline)`, `{ timeout: 20000 }`), so a future tightening
 has to be deliberate. Scoped suites `137 pass / 0 fail / 560 expect()`, Biome
 clean.
+
+## Fourth real CI run — 12/15, and the mature cells finally pass
+
+CI run `46773016652` at `0e97d2c2`: `Verify` ✓ in 2 m 51 s, matrix
+`ui: RESULT fail 12/15` after 3 h 24 m.
+
+```
+starter-ranch      48.5 / 70.0 / 69.6 s        pass
+mature-ranch     2031.8 / 4419.8 / 4021.1 s    PASS  ← 34 / 74 / 67 min
+ranch-accordion    87.4 / 340.5 / 282.3 s      fail desktop + portrait
+modal-focus        87.9 / 118.1 / 117.5 s      pass
+spar-arena        127.8 / 185.5 / 191.8 s      fail portrait
+```
+
+The deadline fix worked: all three `mature-ranch` cells — the expensive ones —
+now pass on the runner, including the Silver hatch at both phone orientations.
+
+The three remaining failures are the same class, on slower paths:
+
+- `ranch-accordion/desktop`: `focus fell back to the document body after the
+  tier round trip` — the app's rescue lands a frame after the resize, and the
+  probe was read before it arrived.
+- `ranch-accordion/phone-portrait`: `playwright-cli run-code failed: timed out
+  after 300000 ms` — the six-order batch took 340 s on CI (282 s on landscape),
+  past the 300 s CLI budget.
+- `spar-arena/phone-portrait`: `locator.click: Timeout 30000ms exceeded` on
+  `.spar-fast` — the cosmetic speed pill re-rendered during the click.
+
+Fixes in `691ee2b1 fix(ui): let focus settle and stop treating a slow runner as a failure`:
+
+- `settleFocus()` polls (bounded 20 s) for focus to land on a visible focusable
+  control **before** the tier verdict is read; if the rescue never happens the
+  same two violations still fire, so the falsifiability is unchanged.
+- `CLI_TIMEOUT_MS` is 600 s, with the observed 340 s batch named in the comment.
+- The `.spar-fast` click is bounded (2 s read, 5 s click) and a miss returns
+  `clicked: false` with a reason instead of throwing; the bout still finishes
+  paced, so a cosmetic control cannot fail the cell.
+
+Scoped suites `137 pass / 0 fail / 560 expect()`; Biome clean.
+
+### Runtime is now the load-bearing problem
+
+At CI speed the three `mature-ranch` cells alone are 175 min of a 204 min job,
+so the matrix cannot become a per-PR gate in this shape. Captured as RM-23
+(shard the matrix, tier it for pull requests, skip conductor-only pushes).

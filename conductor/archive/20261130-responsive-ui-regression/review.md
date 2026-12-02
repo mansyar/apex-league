@@ -140,6 +140,26 @@ click that moves focus.
 | F4 | Low | `scripts/ui-regression/run.ts` mature flow | `stableBefore` was read before the stable ever painted, so the hatch delta was structurally zero. | closed |
 | F5 | Low | `scripts/ui-regression/run.ts` header comments | Header claimed a per-cell probe log; `CELL_CONCURRENCY` comment contradicted the code. | closed |
 
+### Round 7 — the real CI runs (harness only, no product finding)
+
+The new job ran four times on GitHub's 2-core runner and each run exposed
+harness assumptions calibrated to a fast machine. Every fix below raises a
+wait or converts a forced count into a state check; none weakens an assertion,
+and `force: true` stays banned.
+
+| ID | Where | Issue | Fix |
+| --- | --- | --- | --- |
+| F1 | `scripts/ui-regression/ranch.ts` `PLAY_CUP` | A 30 s `getAttribute` on a pill that re-renders became a cell failure; a 5 s occlusion wait aborted when the previous cup screen was still dismissing. | Bounded `pressed()` read; occlusion retried while the cover is inside `.cup-overlay` (`f6172e3c`). |
+| F2 | `scripts/ui-regression/ranch.ts` `ACCORDION_ORDERS` | The panel was sampled at the start of its CSS slide. | Wait (bounded 20 s) for the opened panel's rect to enter the viewport (`f6172e3c`, `391b1986`). |
+| F3 | `scripts/ui-regression/ranch.ts` `PLAY_CUP` | The click retried three frames, then reported a settling control as a defect. | Retry against a 30 s deadline; `never settled for a click` only after it expires (`391b1986`). |
+| F4 | `scripts/ui-regression/run.ts` tier round trip | The probe was read before the app's focus rescue landed a frame later. | `settleFocus()` polls (bounded 20 s) before judging; the two violations still fire if the rescue never happens (`691ee2b1`). |
+| F5 | `scripts/ui-regression/spar.ts` `SPAR_SPEED` | A cosmetic speed pill could throw a 30 s timeout and fail the cell. | Bounded read and click, miss returns `clicked: false` (`691ee2b1`). |
+| F6 | `scripts/browser/cli.ts` | The 300 s CLI budget expired on a 340 s batched accordion action. | `CLI_TIMEOUT_MS = 600_000`, with the observed time named in the comment (`691ee2b1`). |
+
+Runtime is recorded as debt, not hidden: at CI speed the three `mature-ranch`
+cells are 175 min of a 204 min job. RM-23 carries sharding, PR tiering and the
+conductor-only skip.
+
 ## Plan compliance
 
 Four phases, 12 tasks, all delivered as planned. Phase 2 and Phase 3 needed
@@ -174,6 +194,7 @@ tables); no application source changed at any point.
 | 4 | PASS WITH FINDINGS | Round-3 F1 closed; F1/F2/F3 Low, all fixed in `bd0107c6` |
 | 5 | PASS WITH FINDINGS | No technical finding; four Lows, all evidence/state only, fixed before the PR |
 | 6 | PASS WITH FINDINGS | One Medium (speed-tap parity) and two Lows, all fixed in `379d6614`; verdict PASS with the fixes recorded |
+| 7 | PASS (no product finding) | Harness-only races found by four real CI runs (F1–F6 above), fixed in `f6172e3c`, `391b1986`, `691ee2b1`; runtime debt carried by RM-23 |
 
 
 ## Doc sync
