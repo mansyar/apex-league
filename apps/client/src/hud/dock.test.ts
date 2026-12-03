@@ -15,6 +15,7 @@ import {
   trainButtonLabel,
 } from "./copy-care"
 import { buildCommandDock, careButtonLine, trainButtonState } from "./dock"
+import { paintTrainControl } from "./update"
 
 const fresh = createCreature("fire_drake", 42)
 
@@ -162,6 +163,12 @@ class FakeElement {
     add: (...names: string[]) => {
       for (const name of names) this.classSet.add(name)
     },
+    toggle: (name: string, force?: boolean) => {
+      const on = force ?? !this.classSet.has(name)
+      if (on) this.classSet.add(name)
+      else this.classSet.delete(name)
+      return on
+    },
   }
 
   constructor(tag = "div") {
@@ -258,5 +265,53 @@ describe("the dock's AP badges", () => {
     expect(train.querySelector(".kit-button-name")?.textContent).toBe(
       TRAINING_UNASSIGNED,
     )
+  })
+})
+
+describe("the rendered train control's accessible name", () => {
+  const realDocument = globalThis.document
+
+  beforeAll(() => {
+    globalThis.document = {
+      createElement: (tag: string) => new FakeElement(tag),
+    } as unknown as Document
+  })
+
+  afterAll(() => {
+    globalThis.document = realDocument
+  })
+
+  /** Build the dock, paint one state through the update pass's paint, read it. */
+  function painted(creature: Creature): {
+    name: string | undefined
+    visible: string
+  } {
+    const refs = buildCommandDock({
+      onCare: () => {},
+      onTrain: () => {},
+      onClosePicker: () => {},
+      onAdvanceDay: () => {},
+      onGraduate: () => {},
+    })
+    paintTrainControl(refs, trainButtonState(creature, 3))
+    const button = refs.trainButton as unknown as FakeElement
+    return {
+      name: button.attributes["aria-label"],
+      visible: button.querySelector(".kit-button-name")?.textContent ?? "",
+    }
+  }
+
+  test("unassigned: the rendered name contains the visible label", () => {
+    const { name, visible } = painted(fresh)
+    expect(visible).toBe(TRAINING_UNASSIGNED)
+    expect(name).toContain(visible)
+    expect(name).toContain(TRAIN_CONTROL_ACTION)
+  })
+
+  test("assigned: the rendered name contains the visible label", () => {
+    const { name, visible } = painted(assigned("power"))
+    expect(visible).toBe("Training: Power Lifting")
+    expect(name).toContain(visible)
+    expect(name).toContain(TRAIN_CONTROL_ACTION)
   })
 })

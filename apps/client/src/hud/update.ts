@@ -12,7 +12,12 @@ import {
   stageLabel,
 } from "./copy"
 import { trainButtonAriaLabel } from "./copy-care"
-import { careButtonLine, trainButtonState } from "./dock"
+import {
+  type CommandDockRefs,
+  careButtonLine,
+  type TrainButtonState,
+  trainButtonState,
+} from "./dock"
 import { seatOverflowBelow, seatRanchFlow } from "./overflow"
 import { conditionDelta, paintLineage, statCell } from "./plates"
 import { paintBranchBadge, paintCrest, paintFormChip } from "./plates-creature"
@@ -20,6 +25,37 @@ import { paintScoreBug, type ScoreBugPaint } from "./plates-score"
 import { programRows, rovingRow } from "./programs"
 import { capturePrefChips } from "./settings"
 import type { HudHints, HudShell } from "./types"
+
+/**
+ * Paint one train-button state into the dock: the visible label, its accessible
+ * name, the AP badge, the inline line, and availability. The update pass and
+ * the dock test drive this same paint, so the rendered name is what is asserted.
+ */
+export function paintTrainControl(
+  refs: Pick<
+    CommandDockRefs,
+    "trainButton" | "trainName" | "trainCost" | "trainState"
+  >,
+  train: TrainButtonState,
+): void {
+  refs.trainButton.disabled = train.disabled
+  refs.trainButton.classList.toggle("is-disabled", train.disabled)
+  if (train.reason === null) {
+    delete refs.trainButton.dataset.reason
+  } else {
+    refs.trainButton.dataset.reason = train.reason
+  }
+  if (refs.trainName) refs.trainName.textContent = train.label
+  // The accessible name is written with the visible label, so it always
+  // contains what the button says (WCAG 2.5.3) and still names the action.
+  refs.trainButton.setAttribute("aria-label", trainButtonAriaLabel(train.label))
+  if (refs.trainCost) {
+    refs.trainCost.textContent = train.cost ?? ""
+    refs.trainCost.style.display = train.cost === null ? "none" : ""
+  }
+  refs.trainState.textContent = train.line
+  refs.trainButton.classList.toggle("is-focus", train.focus)
+}
 
 /**
  * The HUD's update pass: one routine paint of the current state into the
@@ -62,10 +98,6 @@ export function createHudUpdate(
     dockRow,
     actionButtons,
     dockTrain,
-    trainButton,
-    trainName,
-    trainCost,
-    trainState,
     picker,
     pickerRows,
     advanceLabel,
@@ -174,26 +206,9 @@ export function createHudUpdate(
     // Train control: disabled only when nothing is possible. Its label names
     // the assigned program, and its AP badge drops once a program is set —
     // a same-day re-point is free, so the button must not imply a cost.
-    const train = trainButtonState(creature, state.actionPoints)
-    trainButton.disabled = train.disabled
-    trainButton.classList.toggle("is-disabled", train.disabled)
-    if (train.reason === null) {
-      delete trainButton.dataset.reason
-    } else {
-      trainButton.dataset.reason = train.reason
-    }
-    if (trainName) trainName.textContent = train.label
-    // The accessible name is written with the visible label, so it always
-    // contains what the button says (WCAG 2.5.3) and still names the action.
-    trainButton.setAttribute("aria-label", trainButtonAriaLabel(train.label))
-    if (trainCost) {
-      trainCost.textContent = train.cost ?? ""
-      trainCost.style.display = train.cost === null ? "none" : ""
-    }
+    paintTrainControl(dock, trainButtonState(creature, state.actionPoints))
     // The inline line carries the state even when the AP badge is gone: a
     // same-day re-point reads "Free re-point", a block reads its reason.
-    trainState.textContent = train.line
-    trainButton.classList.toggle("is-focus", train.focus)
     dockHeadMeta.textContent = dockHeadTraining(creature.trainingProgram)
 
     // Program rows: the tradeoff in plain words, tonight's projection (or
