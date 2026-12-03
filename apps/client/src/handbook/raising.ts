@@ -77,7 +77,7 @@ function buildForm(panel: HTMLElement): void {
   }
   panel.append(
     ruleRow(
-      "Sick",
+      "Unwell",
       `A partner under ${SICK_HEALTH} Health is Sluggish whatever its mood.`,
     ),
   )

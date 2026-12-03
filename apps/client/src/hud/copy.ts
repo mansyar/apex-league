@@ -32,12 +32,15 @@ export {
   spendFlashIndex,
   statLabel,
   statusLine,
+  TRAIN_CONTROL_ACTION,
   TRAINING_EMPTY,
   TRAINING_EMPTY_POINTER,
   TRAINING_TAB_HEADINGS,
+  TRAINING_UNASSIGNED,
   tonightLine,
   trainButtonLabel,
   trainingStatus,
+  trickleLine,
 } from "./copy-care"
 export { type HudHint, ladderTeaser, selectHint } from "./copy-cup"
 export {

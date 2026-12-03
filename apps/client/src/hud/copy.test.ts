@@ -46,9 +46,11 @@ import {
   TRAINING_EMPTY,
   TRAINING_EMPTY_POINTER,
   TRAINING_TAB_HEADINGS,
+  TRAINING_UNASSIGNED,
   tonightLine,
   trainButtonLabel,
   trainingStatus,
+  trickleLine,
   unlockCallout,
 } from "./copy"
 import {
@@ -316,8 +318,9 @@ describe("statLabel", () => {
 describe("previewNote", () => {
   test("golden: exact per-preview notes", () => {
     expect(previewNote("gained")).toBe("+1 tonight")
-    expect(previewNote("sick")).toBe("no gain — unwell")
-    expect(previewNote("hungry")).toBe("no gain — hungry")
+    expect(previewNote("sick")).toBe("Unwell — no gain tonight")
+    expect(previewNote("hungry")).toBe("Hungry — no gain tonight")
+    expect(previewNote("exhausted")).toBe("Too tired — no gain tonight")
   })
 })
 
@@ -745,10 +748,10 @@ describe("training copy (2026-10-20)", () => {
 
   test("tonight's line prefers the reason over an empty payout", () => {
     expect(tonightLine({ result: "sick", gains: {} })).toBe(
-      "Sick — no gain tonight",
+      "Unwell — no gain tonight",
     )
     expect(tonightLine({ result: "exhausted", gains: {} })).toBe(
-      "Too tired to gain tonight",
+      "Too tired — no gain tonight",
     )
     expect(tonightLine({ result: "hungry", gains: {} })).toBe(
       "Hungry — no gain tonight",
@@ -763,15 +766,27 @@ describe("training copy (2026-10-20)", () => {
     ).toBe("+1 ATK · +5 MOOD")
     // A night that pays nothing never advertises the extras.
     expect(tonightLine({ result: "sick", gains: {} }, "+5 MOOD")).toBe(
-      "Sick — no gain tonight",
+      "Unwell — no gain tonight",
     )
   })
 
   test("the train button and the dock head name the program", () => {
-    expect(trainButtonLabel(null)).toBe("Choose tonight's training")
+    expect(trainButtonLabel(null)).toBe("No program assigned")
     expect(trainButtonLabel("power")).toBe("Training: Power Lifting")
-    expect(dockHeadTraining(null)).toBe("No training set")
+    expect(dockHeadTraining(null)).toBe("No program assigned")
     expect(dockHeadTraining("endurance")).toBe("Endurance Circuit")
+  })
+
+  test("every training surface reads the shared constants", () => {
+    expect(TRAINING_EMPTY).toBe(TRAINING_UNASSIGNED)
+    expect(trainButtonLabel(null)).toBe(TRAINING_UNASSIGNED)
+    expect(dockHeadTraining(null)).toBe(TRAINING_UNASSIGNED)
+    expect(previewNote("sick")).toBe(NO_GAIN_TONIGHT.sick)
+    expect(previewNote("hungry")).toBe(NO_GAIN_TONIGHT.hungry)
+    expect(previewNote("exhausted")).toBe(NO_GAIN_TONIGHT.exhausted)
+    expect(programTradeoff("power")).toBe(
+      `ATK +1/night — ${trickleLine("DEF")}`,
+    )
   })
 
   test("the form delta is spelled out for every tier", () => {

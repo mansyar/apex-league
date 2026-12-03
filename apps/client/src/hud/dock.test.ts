@@ -8,6 +8,7 @@ import {
   type TrainingProgram,
 } from "@apex/sim"
 import { REJECTION_COPY } from "./copy"
+import { TRAIN_CONTROL_ACTION, TRAINING_UNASSIGNED } from "./copy-care"
 import { buildCommandDock, careButtonLine, trainButtonState } from "./dock"
 
 const fresh = createCreature("fire_drake", 42)
@@ -54,7 +55,7 @@ describe("the train control", () => {
     expect(trainButtonState(fresh, 3)).toEqual({
       disabled: false,
       reason: null,
-      label: "Choose tonight's training",
+      label: "No program assigned",
       cost: "1 AP",
       focus: false,
       line: "Ready · 1 AP",
@@ -85,7 +86,7 @@ describe("the train control", () => {
     expect(trainButtonState(fresh, 0)).toEqual({
       disabled: true,
       reason: REJECTION_COPY["no-ap"],
-      label: "Choose tonight's training",
+      label: "No program assigned",
       cost: null,
       focus: false,
       line: "Unavailable · 1 AP · No AP left today.",
@@ -102,7 +103,7 @@ describe("the train control", () => {
     expect(trainButtonState(capped, 3)).toEqual({
       disabled: true,
       reason: "Nothing left to train for now.",
-      label: "Choose tonight's training",
+      label: "No program assigned",
       cost: null,
       focus: false,
       line: "Unavailable · 1 AP · Nothing left to train for now.",
@@ -214,5 +215,20 @@ describe("the dock's AP badges", () => {
     expect(
       refs.trainButton.querySelector(".kit-button-cost")?.textContent,
     ).toBe(cost)
+  })
+
+  test("names the train action while the visible label states the assignment", () => {
+    const refs = buildCommandDock({
+      onCare: () => {},
+      onTrain: () => {},
+      onClosePicker: () => {},
+      onAdvanceDay: () => {},
+      onGraduate: () => {},
+    })
+    const train = refs.trainButton as unknown as FakeElement
+    expect(train.attributes["aria-label"]).toBe(TRAIN_CONTROL_ACTION)
+    expect(train.querySelector(".kit-button-name")?.textContent).toBe(
+      TRAINING_UNASSIGNED,
+    )
   })
 })

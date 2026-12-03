@@ -632,7 +632,7 @@ describe("the detail modal's pages", () => {
     const trainingPage = roleNamed(root, "tabpanel")[2]
     if (!trainingPage) throw new Error("no Training page")
     const text = textOf(trainingPage)
-    expect(text).toContain("Nothing assigned tonight.")
+    expect(text).toContain("No program assigned")
     expect(text).toContain("Pick a program in the ranch dock to start.")
     expect(classNamed(trainingPage, "detail-program-tonight")).toHaveLength(0)
   })

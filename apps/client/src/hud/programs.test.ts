@@ -111,10 +111,10 @@ describe("the program picker rows", () => {
 
   test("says why a night will not pay instead of showing a gain", () => {
     expect(programRow(condition({ health: 50 }), "power").tonight).toBe(
-      "Sick — no gain tonight",
+      "Unwell — no gain tonight",
     )
     expect(programRow(condition({ energy: 10 }), "sprint").tonight).toBe(
-      "Too tired to gain tonight",
+      "Too tired — no gain tonight",
     )
     expect(programRow(condition({ hunger: 0 }), "endurance").tonight).toBe(
       "Hungry — no gain tonight",
