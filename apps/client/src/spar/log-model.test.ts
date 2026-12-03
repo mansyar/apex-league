@@ -129,6 +129,26 @@ describe("buildLogModel — noise (FR-6, AC-6)", () => {
     ])
   })
 
+  test("a real continuous-engine stream drops holds and keeps the rest", () => {
+    const model = buildLogModel([
+      "Ember Drake closes the gap.",
+      "Ember Drake holds.",
+      "Ember Drake holds.",
+      "Ember Drake looses Cinder Shot.",
+      "Ember Drake's Cinder Shot hits.",
+      "Pondskipper Grub holds.",
+      "Pondskipper Grub closes the gap.",
+      "Ember Drake's Spark hits.",
+    ])
+    expect(model.rows.map((row) => row.text)).toEqual([
+      "Ember Drake closes the gap.",
+      "Ember Drake looses Cinder Shot.",
+      "Ember Drake's Cinder Shot hits.",
+      "Pondskipper Grub closes the gap.",
+      "Ember Drake's Spark hits.",
+    ])
+  })
+
   test("a real-template stream keeps every line except the hold, in order", () => {
     const model = buildLogModel([
       "Bolt closes in.",
@@ -157,7 +177,10 @@ describe("buildLogModel — noise (FR-6, AC-6)", () => {
 
   test("isBookkeepingLine names only the hold beat", () => {
     expect(isBookkeepingLine("Bolt hesitates.")).toBe(true)
+    // The continuous engine (spar and cup) spells the same hold `holds.`
+    expect(isBookkeepingLine("Ember Drake holds.")).toBe(true)
 
+    expect(isBookkeepingLine("Ember Drake closes the gap.")).toBe(false)
     expect(isBookkeepingLine("Bolt closes in.")).toBe(false)
     expect(isBookkeepingLine("Bolt looses a Blaze Bolt!")).toBe(false)
     expect(isBookkeepingLine("Bolt strikes Reed for 12.")).toBe(false)

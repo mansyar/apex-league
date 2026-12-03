@@ -38,18 +38,21 @@ export interface LogModel {
 }
 
 /**
- * The one beat that changes no state (FR-6): a `hold` — the fighter does
- * nothing, so the log would repeat a non-event. Position changes (`closes
- * in.`), special activation (`looses a X!`), damage, status, KO and verdict
- * must all survive, so only the hold template is listed.
+ * The beats that change no state (FR-6): a `hold`, where the fighter does not
+ * close the gap. Both engines spell it differently — the continuous one used by
+ * spar and cup emits `${actor.name} holds.` for its `hold` kind, the clock
+ * engine emits `${actor.name} hesitates.` — and no other line in either engine
+ * is a no-op. Position changes (`closes in.` / `closes the gap.`), special
+ * activation (`looses a X!`), damage, status, KO and verdict must all survive,
+ * so only the two hold templates are listed.
  *
- * The stream is plain text (`onLine(text: string)`), so this template — the
- * hold line the sim actually emits, `${actor.name} hesitates.` — is the only
- * signal available; `BattleEvent.kind` never reaches the renderer. One
+ * The stream is plain text (`onLine(text: string)`), so these templates are the
+ * only signal available; `BattleEvent.kind` never reaches the renderer. One
  * documented constant, not scattered string checks.
  */
 const NO_STATE_CHANGE_LINES: readonly RegExp[] = Object.freeze([
   / hesitates\.$/,
+  / holds\.$/,
 ])
 
 /** True when the line reports no state change (see `NO_STATE_CHANGE_LINES`). */
