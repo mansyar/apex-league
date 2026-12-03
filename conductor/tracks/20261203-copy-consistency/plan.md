@@ -64,7 +64,7 @@
 - **Covers:** FR-2, FR-5, FR-6, AC-4, AC-9, AC-10
 - **Touches:** `apps/client/src/spar/loadout-vm.ts`, `apps/client/src/spar/copy.ts`, `apps/client/src/spar.ts`, `apps/client/src/handbook/moves.ts`, `apps/client/src/cup/coach-room.ts`, `apps/client/src/detail/kit-rows.ts`, `apps/client/src/**/*.test.ts`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P3.T1: Pin the verb and noun** - covers: FR-2, AC-4
   - [ ] **P3.T1.1: Export the choice verb, the noun, and the four-of-six phrasing from `spar/loadout-vm.ts`**
