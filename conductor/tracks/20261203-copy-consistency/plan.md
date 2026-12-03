@@ -151,7 +151,7 @@
 - **Covers:** F1, F2, F3, F4, F5
 - **Touches:** `apps/client/src/hud/dock.ts`, `apps/client/src/hud/update.ts`, `apps/client/src/hud/dock.test.ts`, `apps/client/src/hud/copy-care.ts`, `apps/client/src/hud/copy.test.ts`, `apps/client/src/handbook/raising.ts`, `apps/client/src/hud/plates-lineage.ts`, `apps/client/src/graduation/copy-contract.test.ts`, `apps/client/src/spar/loadout-vm.test.ts`, `conductor/tracks/20261203-copy-consistency/verification/`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **R1.T1: Make the train control's accessible name track its state** - covers: F1
   - [ ] **R1.T1.1: Move the label write into `hud/update.ts` and drop the build-time static attribute**
