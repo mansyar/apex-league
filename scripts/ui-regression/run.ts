@@ -29,6 +29,7 @@ import {
   transportViolations,
   violations,
 } from "../smoke/smoke"
+import { A11Y_SCHEMA, type A11yCell, type A11yPair } from "./a11y-report"
 import {
   type ActionName,
   actionSource,
@@ -100,6 +101,7 @@ const EVIDENCE_DIR = resolve(
   "../../.conductor/evidence/20261130-responsive-ui-regression",
 )
 const PROBE_FILE = resolve(import.meta.dir, "probe.js")
+const A11Y_PROBE_FILE = resolve(import.meta.dir, "a11y-probe.js")
 const RANCH_PROBE_FILE = resolve(import.meta.dir, "ranch-probe.js")
 const SPAR_PROBE_FILE = resolve(import.meta.dir, "spar-probe.js")
 const ACTION_FILE = resolve(EVIDENCE_DIR, "care-action.js")
@@ -148,6 +150,7 @@ const SPAR_ACTION_FILES: Record<SparActionName, string> = {
   "spar-exit": resolve(EVIDENCE_DIR, "spar-exit.js"),
 }
 const REPORT_FILE = resolve(EVIDENCE_DIR, "report.json")
+const A11Y_FILE = resolve(EVIDENCE_DIR, "a11y.json")
 
 /**
  * The care action is run through `run-code --filename` rather than an inline
@@ -234,6 +237,16 @@ interface Gathered {
   readonly ranch: RanchProbe
   readonly console: ConsoleReport
   readonly requests: RequestLine[]
+}
+
+export interface A11yProbe {
+  readonly pairs: readonly A11yPair[]
+  readonly skippedRules: readonly string[]
+}
+
+interface CellRun {
+  readonly result: RunResult
+  readonly a11y: A11yProbe
 }
 
 export interface ActionOutcome {
@@ -837,7 +850,7 @@ async function driveCell(
   spec: ViewportSpec,
   scenario: string,
   session: string,
-): Promise<RunResult> {
+): Promise<CellRun> {
   const call = (...args: string[]) => cli(binary, [`-s=${session}`, ...args])
   const probe = (): UiProbe => {
     const out = call("run-code", `--filename=${PROBE_FILE}`, "--json")
@@ -885,6 +898,25 @@ async function driveCell(
     console: parseConsoleReport(call("console", "--json")),
     requests: parseRequests(call("requests", "--static", "--json")),
   })
+  /**
+   * Measurement data never affects this cell's verdict. A probe failure is
+   * logged and the cell reports no pairs; Phase 5 owns the assertion.
+   */
+  const readA11y = (): A11yProbe => {
+    try {
+      const out = call("run-code", `--filename=${A11Y_PROBE_FILE}`, "--json")
+      const parsed = JSON.parse(resultText(out)) as Partial<A11yProbe>
+      return {
+        pairs: Array.isArray(parsed.pairs) ? parsed.pairs : [],
+        skippedRules: Array.isArray(parsed.skippedRules)
+          ? parsed.skippedRules
+          : [],
+      }
+    } catch (error) {
+      log(`${scenario}/${spec.name}: a11y probe failed: ${messageOf(error)}`)
+      return { pairs: [], skippedRules: [] }
+    }
+  }
 
   // The onboarding callout is a real overlay that intercepts taps. All
   // generated actions tap its Got it button first; direct CLI gestures need
@@ -902,6 +934,7 @@ async function driveCell(
 
   let opened = false
   let last: Gathered | null = null
+  let a11y: A11yProbe = { pairs: [], skippedRules: [] }
   let reason: string | null = null
   const scenarioFound: string[] = []
   let screenshot: string | null = null
@@ -1483,6 +1516,7 @@ async function driveCell(
     }
 
     last = gather()
+    a11y = readA11y()
     shoot()
     hints.push({
       stage: "final",
@@ -1550,13 +1584,16 @@ async function driveCell(
     },
     requests: [],
   }
-  return toResult(
-    spec,
-    scenario,
-    gathered,
-    reason === null ? [] : [reason],
-    screenshot,
-  )
+  return {
+    result: toResult(
+      spec,
+      scenario,
+      gathered,
+      reason === null ? [] : [reason],
+      screenshot,
+    ),
+    a11y,
+  }
 }
 
 export async function main(): Promise<number> {
@@ -1602,6 +1639,8 @@ export async function main(): Promise<number> {
     selectionError = messageOf(error)
   }
 
+  const a11yOrdered: (A11yCell | undefined)[] = []
+  const skippedRules = new Set<string>()
   try {
     if (setupError === null && binary !== null && selection !== null) {
       const command = binary
@@ -1622,11 +1661,15 @@ export async function main(): Promise<number> {
           const { scenario, viewport: spec } = cell
           const cellStarted = Date.now()
           const session = `ui-${scenario}-${spec.name}-${Date.now().toString(36)}-${index}`
-          const result = applyForcedFailure(
-            await driveCell(command, url, spec, scenario, session),
-            forceFail,
-          )
+          const cellRun = await driveCell(command, url, spec, scenario, session)
+          const result = applyForcedFailure(cellRun.result, forceFail)
           ordered[index] = result
+          a11yOrdered[index] = {
+            scenario,
+            viewport: spec.name,
+            pairs: cellRun.a11y.pairs,
+          }
+          for (const rule of cellRun.a11y.skippedRules) skippedRules.add(rule)
           log(
             `${scenario}/${spec.name}: ${result.pass ? "pass" : "fail"} ` +
               `${((Date.now() - cellStarted) / 1000).toFixed(1)}s`,
@@ -1651,6 +1694,18 @@ export async function main(): Promise<number> {
 
   const report = buildReport(results)
   writeFileSync(REPORT_FILE, `${JSON.stringify(report, null, 2)}\n`)
+  const a11y = {
+    schema: A11Y_SCHEMA,
+    results: a11yOrdered.filter(
+      (entry): entry is A11yCell => entry !== undefined,
+    ),
+    skippedRules: [...skippedRules].sort(),
+  }
+  writeFileSync(A11Y_FILE, `${JSON.stringify(a11y, null, 2)}\n`)
+  log(
+    `a11y ${a11y.results.length} cells, ` +
+      `${a11y.results.reduce((total, entry) => total + entry.pairs.length, 0)} pairs`,
+  )
   log(`target ${url}`)
   log(
     `RESULT ${report.status} ${report.summary.passed}/${report.summary.total}`,
