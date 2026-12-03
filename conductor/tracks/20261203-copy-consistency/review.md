@@ -159,7 +159,7 @@ None.
 
 ## Doc sync
 
-pending
+none - the track changes no behaviour, contract, command or dependency. The vocabulary decisions are enforced in code and tests and recorded in the archived copy audit; no product, guideline or tech-stack statement needed a change.
 
 ## Round 2 — dispositions and new findings
 
