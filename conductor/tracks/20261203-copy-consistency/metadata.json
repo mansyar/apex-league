@@ -6,7 +6,7 @@
   "priority": "medium",
   "depends_on": [],
   "created_at": "2026-12-03T02:26:58Z",
-  "updated_at": "2026-12-03T04:04:44Z",
+  "updated_at": "2026-12-03T04:25:35Z",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "fix/20261203-copy-consistency",
@@ -14,11 +14,11 @@
   "base_sha": "c943879bebcddf64512f05971a0a28ed5ce1880b",
   "progress": {
     "phases_total": 6,
-    "phases_verified": 4,
+    "phases_verified": 5,
     "tasks_total": 76,
-    "tasks_done": 30
+    "tasks_done": 37
   },
-  "last_checkpoint": "738c0ccf",
+  "last_checkpoint": "3b21fa40",
   "review_verdict": null,
   "review_rounds": 0,
   "doc_sync": "pending",

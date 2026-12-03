@@ -107,15 +107,19 @@
 - **Covers:** FR-2, FR-3, FR-4, AC-6, AC-7, AC-8
 - **Touches:** `apps/client/src/graduation/copy.ts`, `apps/client/src/graduation/flow.ts`, `apps/client/src/graduation/hall.ts`, `apps/client/src/graduation/nursery.ts`, `apps/client/src/hud/copy-cup.ts`, `apps/client/src/hud/copy-growth.ts`, `apps/client/src/hud/dock.ts`, `apps/client/src/handbook/raising.ts`, `apps/client/src/**/*.test.ts`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P5.T1: Retire everywhere** - covers: FR-3, AC-6, AC-7
-  - [ ] **P5.T1.1: Export the retirement verb and the confirm sentence from `graduation/copy.ts`**
-  - [ ] **P5.T1.2: Rewire the confirm button, dock action, cup hint, growth callout, and Hall empty state**
-  - [ ] **P5.T1.3: Prove no player-facing "Graduate" remains in the four domains while internal identifiers are untouched**
-- [ ] **P5.T2: Hall of Fame is never abbreviated** - covers: FR-4, AC-8
-  - [ ] **P5.T2.1: Fix the Nursery prompt and export the full term for reuse**
-  - [ ] **P5.T2.2: Sweep the four domains for any other abbreviation and record the result**
+- [x] **P5.T1: Retire everywhere** - covers: FR-3, AC-6, AC-7
+  - [x] **P5.T1.1: Export the retirement verb and the confirm sentence from `graduation/copy.ts`**
+  - [x] **P5.T1.2: Rewire the confirm button, dock action, cup hint, growth callout, and Hall empty state**
+  - [x] **P5.T1.3: Prove no player-facing "Graduate" remains in the four domains while internal identifiers are untouched**
+- [x] **P5.T2: Hall of Fame is never abbreviated** - covers: FR-4, AC-8
+  - [x] **P5.T2.1: Fix the Nursery prompt and export the full term for reuse**
+  - [x] **P5.T2.2: Sweep the four domains for any other abbreviation and record the result**
+
+**Result:** verified
+**Checkpoint:** 3b21fa40
+**Evidence:** conductor/tracks/20261203-copy-consistency/verification/phase-5.md
 
 ## Phase 6: Enforcement, evidence, and the visual matrix
 
