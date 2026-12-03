@@ -55,35 +55,35 @@
   `apps/client/src/spar.ts`, `apps/client/src/cup.ts`,
   `apps/client/src/spar.css`, `apps/client/src/cup.css`,
   `apps/client/src/battleUI.test.ts`, `apps/client/src/spar/panel.test.ts`,
-  `apps/client/src/cup/battle-chips.test.ts`
+  `apps/client/src/cup/battle-chips.test.ts`, `apps/client/src/base.css`
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 apps/client/src/battleUI.test.ts apps/client/src/spar/panel.test.ts apps/client/src/cup/battle-chips.test.ts apps/client/src/battle-session.test.ts`
-- **Status:** in_progress
-- **Result:** —
-- **Checkpoint:** —
-- **Evidence:** —
+- **Status:** verified
+- **Result:** Accepted with one primary-side fix. One shared presenter (`battlePause.ts`, re-exported from `battleUI.ts`) drives Pause/Resume on both shells; the spar and cup chromes each bind it to the single shared session, replay is offered on every finished bout on both surfaces, teardown resumes before stopping, the verdict disables pause and an instant dump hides it. Fix: `base.css` was missing `.spar-pause` in the phone 44 px tap-target floor, so the new pill measured 22 px next to 44 px siblings; one line added and re-measured at 44 px. Scoped 82 pass / 0 fail / 229 expect; Biome clean on 11 files; full gate 4945 pass / 1 skip / 0 fail, build exit 0; browser proof on spar 393x852 and 852x393 plus cup 393x852 and 852x393 (pause freezes the log, Resume/aria-pressed, verdict disabled, replay works, instant hides pause, no overflow, no application console errors).
+- **Checkpoint:** aaa917ea
+- **Evidence:** verification/phase-2.md, verification/phase-2-*.png
 
-- [ ] **P2.T1: Shared pause/replay presenter** — covers: FR-2, FR-3
-  - [ ] **P2.T1.1:** Failing test: the presenter maps a session state to exactly
+- [x] **P2.T1: Shared pause/replay presenter** — covers: FR-2, FR-3
+  - [x] **P2.T1.1:** Failing test: the presenter maps a session state to exactly
         one button view (`Pause` + `aria-pressed=false` while running, `Resume` +
         `true` while held, disabled at verdict, hidden for an instant dump).
-  - [ ] **P2.T1.2:** Implement it beside `renderSpeedButton` so both shells reuse
+  - [x] **P2.T1.2:** Implement it beside `renderSpeedButton` so both shells reuse
         one mapping instead of duplicating labels.
-- [ ] **P2.T2: Wire the spar chrome** — covers: FR-1, FR-4, FR-8
-  - [ ] **P2.T2.1:** Failing test: the spar chrome builds a pause pill and a
+- [x] **P2.T2: Wire the spar chrome** — covers: FR-1, FR-4, FR-8
+  - [x] **P2.T2.1:** Failing test: the spar chrome builds a pause pill and a
         replay control, and the replay control is no longer reduced-motion-only.
-  - [ ] **P2.T2.2:** Bind both to the session (`setPaused`, `replay`), and make
+  - [x] **P2.T2.2:** Bind both to the session (`setPaused`, `replay`), and make
         teardown resume before stopping so a closed panel cannot leave the shared
         session held.
-- [ ] **P2.T3: Wire the cup chrome** — covers: FR-1, FR-2, FR-4
-  - [ ] **P2.T3.1:** Failing test: the cup chrome builds the same two controls
+- [x] **P2.T3: Wire the cup chrome** — covers: FR-1, FR-2, FR-4
+  - [x] **P2.T3.1:** Failing test: the cup chrome builds the same two controls
         using the shared presenter, and its pause path calls
         `shared.battle.setPaused`.
-  - [ ] **P2.T3.2:** Bind replay for a finished cup bout, including a bout that
+  - [x] **P2.T3.2:** Bind replay for a finished cup bout, including a bout that
         ended by forfeit or elimination.
-- [ ] **P2.T4: Layout and focus** — covers: NFR-1, NFR-2
-  - [ ] **P2.T4.1:** Chrome CSS keeps both pills inside the existing bar at
+- [x] **P2.T4: Layout and focus** — covers: NFR-1, NFR-2
+  - [x] **P2.T4.1:** Chrome CSS keeps both pills inside the existing bar at
         `393×852` and `852×393` with no horizontal scroll.
-  - [ ] **P2.T4.2:** Both controls are Tab-reachable with the existing focus
+  - [x] **P2.T4.2:** Both controls are Tab-reachable with the existing focus
         treatment and `aria-pressed` state; no new keyboard shortcut.
 
 ## Phase 3: Log rendering, integration proof and the full gate

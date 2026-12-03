@@ -148,3 +148,43 @@ bunx biome check apps/client/src/battleUI.ts apps/client/src/battlePause.ts apps
 - Note the deviation: new module `apps/client/src/battlePause.ts` (cap split,
   re-exported from `battleUI.ts`); `cup/arena.ts` was not touched — the cup
   verdict choreography is wrapped from `cup.ts`.
+
+## Primary verification (accepted, 1 primary-side fix)
+
+- `bunx biome check` on the 11 touched files: clean after one mechanical fix
+  (an unused binding in `cup/battle-chips.test.ts`, `aaa917ea`).
+- Full gate `bun run verify && bun run build`: 4945 pass / 1 skip / 0 fail,
+  686510 expect(), 4946 tests across 455 files; Biome 1091 files clean;
+  `verify-exit=0`, `build-exit=0`
+  (`.conductor/evidence/20261203-battle-log-playback/phase-2-verify.log`).
+
+### Fix the subagent could not see: the phone tap-target floor
+
+Measured in the browser at 393x852 the new pause pill was **22 px tall** while
+its two neighbours were 44 px, because `base.css` lists the phone-tier
+`min-height: 44px` floor per control and `.spar-pause` did not exist when that
+list was audited (F8, 2026-10). One line added to the list (and `base.css` added
+to this phase's Touches) — re-measured 44 px with the same box, no overflow.
+
+### Browser proof (AC-1..AC-4, AC-8)
+
+| Shell / viewport | Pause | Held | Frozen | Verdict | Replay | Instant |
+| --- | --- | --- | --- | --- | --- | --- |
+| spar 393x852 | `Pause`, pressed=false, 57x44 at x316..373, hit self | `Resume`, pressed=true, 67x44 | log 13 -> 13 over 900 ms | pause disabled | visible, enabled; clicking it re-enables pause, disables replay, log 12 | pause hidden (no box), replay offered |
+| spar 852x393 | `Pause` 57x22 at x775..832, hit self | `Resume` 67x22 | log 9 -> 9 over 900 ms | pause disabled | visible, enabled, same reset | pause hidden |
+| cup 393x852 | `Pause` 61x28 at x213..274, speed 101x28 | `Resume`, pressed=true | — | pause disabled | visible 65x28 at x316..381 | n/a (paced seed) |
+| cup 852x393 | `Pause` 61x28 at x672..733, speed to x840 | `Resume`, pressed=true | — | pause disabled | visible at x775..840 | n/a |
+
+- Zero console errors and zero page errors on both cup runs and the portrait
+  spar run; `scrollWidth === innerWidth` at all four configurations.
+- The landscape spar run reported only Vite HMR websocket failures
+  (`ws://localhost:5173` vs the `:5174` server) because two dev servers were
+  alive at once; that is dev-infrastructure noise, not an application error,
+  and the Phase 3 matrix runs against a single server.
+- Cup chrome height stays 28 px, matching the pre-existing `.cup-speed` pill on
+  that surface rather than the spar panel's 44 px floor; the pills sit inside
+  the top-right corner and do not overlap each other or the scene action area.
+- Stills: `phase-2-spar-finished-393x852.png`,
+  `phase-2-spar-instant-393x852.png`, `phase-2-cup-finished-393x852.png`,
+  `phase-2-cup-finished-852x393.png` (scratch capture scripts stay gitignored
+  under `.conductor/evidence/`).
