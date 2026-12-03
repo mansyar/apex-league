@@ -150,3 +150,20 @@
 - **Result:** Accepted. F1 (instant cup replay) re-armed before the run and proven in the browser on a reduced-motion seeded cup; F2 wires a manual pause to scene and staging from ScreenDeps; F3 restores focus to the rebuilt count row; F4 adds behavioural createLogView tests. Scoped 99 pass / 0 fail / 311 expect; module-size 5/0; Biome clean on 11 files; full gate 4963 pass / 1 skip / 0 fail, build exit 0.
 - **Checkpoint:** 72269f5e
 - **Evidence:** verification/phase-R1.md, verification/phase-R1-cup-instant-393x852.png
+
+## Phase R2: Review round 2 fixes
+
+- **Goal:** Close the confirmation round's remaining Medium (the F1 fix was not
+  regression-locked) and its two Lows (focus negatives, a stale spec sentence).
+- **Depends on:** Phase R1
+- **Covers:** FR-4, FR-8, AC-4, AC-8, NFR-2
+- **Touches:** `apps/client/src/cup.ts`,
+  `apps/client/src/cup/screens/battle-chips.ts`, `apps/client/src/cup-screens.ts`,
+  `apps/client/src/cup/battle-chips.test.ts`,
+  `apps/client/src/spar/panel.test.ts`,
+  `conductor/tracks/20261203-battle-log-playback/verification/phase-R2.md`
+- **Verification:** `bun test --check --parallel=4 --timeout 120000 apps/client/src/battleUI.test.ts apps/client/src/spar/panel.test.ts apps/client/src/cup/battle-chips.test.ts apps/client/src/battle-session.test.ts`
+- **Status:** verified
+- **Result:** Accepted. `beginWithChrome` is now the production path and is pinned by two order tests plus a source seam that forbids a hand-rolled wrapper again; falsified by reverting the wrapper (13 pass / 1 fail). Two negative focus tests added; the spec's last "single shared session" phrase corrected. Scoped 104 pass / 0 fail / 321 expect; module-size 5/0; Biome clean; full gate 4968 pass / 1 skip / 0 fail, build exit 0.
+- **Checkpoint:** 862a5118
+- **Evidence:** verification/phase-R2.md
