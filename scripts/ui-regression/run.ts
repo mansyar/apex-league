@@ -1106,7 +1106,6 @@ async function driveCell(
       await clearCallouts("training")
       let cupCycles = 0
       let cupEntered = false
-      let cupSampled = false
       let giftObserved = false
       let hatchClicked = false
       let stableBefore = 0
@@ -1164,12 +1163,6 @@ async function driveCell(
       }
 
       const playOneCup = async (): Promise<void> => {
-        // The bracket only exists inside the batched cup, so enter it once by
-        // hand and sample it before the batch plays through.
-        if (!cupSampled && runAction("enter-cup").clicked) {
-          sampleA11y()
-          cupSampled = true
-        }
         const cup = runAction("play-full-cup")
         if (!cup.played) {
           throw new Error(
