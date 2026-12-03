@@ -14,7 +14,7 @@
 - **Covers:** FR-1, AC-1, AC-3
 - **Touches:** `scripts/ui-regression/**`, `conductor/tracks/20261203-accessibility-baseline/a11y-audit.md`, `conductor/tracks/20261203-accessibility-baseline/verification/phase-1.md`
 - **Verification:** `bun test scripts/ui-regression --timeout 120000 && bun run test:ui`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P1.T1: Pure contrast math** — covers: FR-1
   - [ ] **P1.T1.1:** Parse `rgb()`/`rgba()`/hex, composite alpha over a background, and compute WCAG relative luminance and ratio.
