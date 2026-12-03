@@ -54,6 +54,12 @@ export interface CupHandlers {
    * Optional — callers without session persistence may omit it.
    */
   onSession?: (session: CupSession | null) => void
+  /**
+   * The shared battle is held or resumed: the host also holds the scene and
+   * staging (FR-1). Optional; the visibility path in runtime.ts already
+   * drives them, and both sides are idempotent.
+   */
+  onPause?: (paused: boolean) => void
 }
 
 /** Match ids come from the bracket plan (qf1..f1). */

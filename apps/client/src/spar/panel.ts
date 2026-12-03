@@ -10,6 +10,7 @@ import { RULE_IDS, RULE_LABELS } from "@apex/sim"
 import {
   buildChoiceRow,
   buildDoctrineRow,
+  buildPlaybackPill,
   type ChoiceButton,
   renderSpeedButton,
 } from "../battleUI"
@@ -80,6 +81,7 @@ export interface SparPanelSetupRefs extends SparPanelRefs {
   syncStartFooter: () => void
   /** The chip's inline state/reason line (FR-4). */
   sparState: HTMLElement
+  pauseButton: HTMLButtonElement
 }
 
 /** Build the spar's DOM and hand back its writable surfaces. */
@@ -230,12 +232,11 @@ export function buildSparPanel(
   renderSpeedButton(fastButton, "paced")
   fastButton.style.display = "none"
 
-  // Reduced-motion pill: replays the finished fight as a text-only stepped
-  // log so those users get agency instead of a wall of text (2026-10-10).
-  const replayButton = document.createElement("button")
-  replayButton.className = "spar-replay kit-line"
-  replayButton.type = "button"
-  replayButton.textContent = "Replay slowly"
+  // The shared pause pill (FR-1); spar.ts binds it to the session presenter.
+  const pauseButton = buildPlaybackPill("Pause", "spar-pause kit-line")
+
+  // One general replay control: the reduced-motion slow pass for every finish.
+  const replayButton = buildPlaybackPill("Replay", "spar-replay kit-line")
   replayButton.style.display = "none"
 
   // Secondary log (Phase D): the battle-HUD announcer carries the live
@@ -288,7 +289,7 @@ export function buildSparPanel(
   const chips = document.createElement("div")
   chips.className = "spar-chips"
   chips.style.display = "none"
-  chips.append(fastButton, replayButton, logBox, close)
+  chips.append(pauseButton, fastButton, replayButton, logBox, close)
   overlay.append(chips)
   root.append(overlay)
 
@@ -313,6 +314,7 @@ export function buildSparPanel(
     doctrineButtons,
     fastButton,
     replayButton,
+    pauseButton,
     logBox,
     logToggle,
     log,

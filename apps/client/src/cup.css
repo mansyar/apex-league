@@ -848,7 +848,11 @@
   top: 3cqw;
   right: 3cqw;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 1cqw;
+  /* Three pills must never push the page wide (NFR-1). */
+  max-width: calc(100vw - 6cqw);
 }
 
 /* Cup chrome visibility (ui_cleanliness_20261027 Phase 2): the bracket,
@@ -863,7 +867,9 @@
   display: none;
 }
 
-.cup-speed {
+.cup-pause,
+.cup-speed,
+.cup-replay {
   padding: 0.6cqw 1.2cqw;
   color: var(--ink);
   font-size: 1cqw;
@@ -872,8 +878,16 @@
   cursor: pointer;
 }
 
-.cup-speed:hover {
+.cup-pause:hover,
+.cup-speed:hover,
+.cup-replay:hover {
   border-color: var(--accent);
+}
+
+.cup-pause:disabled,
+.cup-replay:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .cup-close {
@@ -1238,7 +1252,9 @@
     gap: 6px;
   }
 
-  .cup-speed {
+  .cup-pause,
+  .cup-speed,
+  .cup-replay {
     padding: 7px 11px;
     font-size: 11px;
   }

@@ -449,6 +449,20 @@
   PR GIF document the result; transient lunge-beat fighter stacking and the
   landscape HUD line-box metric remain recorded visual findings.*
 
+- 2026-12-03 - Battle log playback (track `20261203-battle-log-playback`):
+  one shared pause presenter (`battlePause.ts`, re-exported by `battleUI.ts`)
+  drives both battle chromes off the single `BattleSession`; its label and
+  `aria-pressed` flip together, the verdict disables it, and a reduced-motion
+  instant dump hides it. Every finished bout, spar or cup, offers `Replay`,
+  which restarts the run (and its log) in a running, pausable state. The spar
+  log renders `spar/log-model.ts`'s pure rows through `spar/log-view.ts`:
+  consecutive identical lines collapse into an `xN` `<button aria-expanded>`
+  whose expanded members stay in the DOM, hold-only lines (`hesitates.`) are
+  dropped, and the list is capped at 120 rows with one `N earlier lines`
+  stand-in; autoscroll follows only a reader already at the bottom. Client-only
+  presentation; no sim, save-schema, determinism, dependency or generated-file
+  change.
+
 ## Server
 - **Framework**: ElysiaJS on Bun, in `apps/server` (endpoints: trainer
   identity, save sync, leaderboards, ghost data — the last two landed
