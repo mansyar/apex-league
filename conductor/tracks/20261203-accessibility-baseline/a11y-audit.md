@@ -95,7 +95,7 @@ They are **not** claimed as rendered; each is covered by a DOM/source test:
 | Replace save | needs the file picker | `save-transfer.test.ts` |
 | Live invite | needs a live server/socket | `live/panel.test.ts` |
 | Board panel | `VITE_API_ORIGIN` unset in the harness build | `board/panel.test.ts` |
-| Trainer cloud | same build-time gate | **no dedicated test** — recorded as a follow-up |
+| Trainer cloud | same build-time gate | `cloud/panel.test.ts` |
 
 The cup bracket is not sampled separately: the batched cup flow owns the
 transition, and a direct `.cup-button` click at 852×393 is not actionable before
