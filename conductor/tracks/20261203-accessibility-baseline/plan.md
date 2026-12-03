@@ -94,7 +94,7 @@
 - **Covers:** FR-5, AC-6
 - **Touches:** `apps/client/src/handbook.ts`, `apps/client/src/ui/tabs.ts`, `apps/client/src/ranch.css`, `apps/client/src/**/*.test.ts`
 - **Verification:** `bun test apps/client/src/handbook.test.ts apps/client/src/ui --timeout 120000 && bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P4.T1: Tab-panel behaviour** — covers: FR-5
   - [ ] **P4.T1.1:** Make focus position on tab change explicit (panel or tab, consistently) and predictable by keyboard.
