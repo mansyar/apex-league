@@ -16,7 +16,7 @@
 - **Covers:** FR-1, AC-1
 - **Touches:** `conductor/tracks/20261203-copy-consistency/copy-audit.md`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P1.T1: Enumerate training and move-list conflicts** - covers: FR-1
   - [ ] **P1.T1.1: Sweep `hud/copy-care.ts`, `hud/copy.ts`, `hud/programs.ts`, `detail/training-tab.ts`, `hud/dock.ts` for one-fact-two-words conflicts**
