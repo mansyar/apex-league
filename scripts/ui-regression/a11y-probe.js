@@ -160,6 +160,26 @@ async (page) => {
       return value
     }
 
+    /**
+     * The standard visually-hidden recipe (`.ui-announcer`, `.kit-sr-only`):
+     * out of layout, clipped, still in the accessibility tree. WCAG treats that
+     * text as not presented visually, so measuring its colour would invent a
+     * contrast failure. The clip requirement keeps ordinary absolutely
+     * positioned text in scope.
+     */
+    function visuallyHidden(style) {
+      if (style.position !== "absolute") return false
+      const width = Number.parseFloat(style.width)
+      const height = Number.parseFloat(style.height)
+      if (!Number.isFinite(width) || !Number.isFinite(height)) return false
+      if (width > 1 || height > 1) return false
+      if (style.overflow !== "hidden") return false
+      const clipped =
+        (style.clipPath && style.clipPath !== "none") ||
+        (style.clip && style.clip !== "auto")
+      return Boolean(clipped)
+    }
+
     function visibleTextNode(node) {
       const element = node.parentElement
       if (!element) return false
@@ -182,6 +202,7 @@ async (page) => {
         if (style.display === "none") return false
         if (style.contentVisibility === "hidden") return false
         if (Number.parseFloat(style.opacity) === 0) return false
+        if (visuallyHidden(style)) return false
         ancestor = ancestor.parentElement
       }
       const range = document.createRange()
