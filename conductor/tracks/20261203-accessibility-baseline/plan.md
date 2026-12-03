@@ -154,3 +154,31 @@
 **Result:** verified
 **Checkpoint:** 555d3545
 **Evidence:** conductor/tracks/20261203-accessibility-baseline/verification/phase-6.md
+
+## Phase R1: Review Fixes
+
+- **Goal:** Resolve F1-F5: make the state collector real, sample dialogs while open, composite kit-plate backgrounds, fail on probe errors, and correct the isolation comment.
+- **Depends on:** Phase 6
+- **Covers:** F1, F2, F3, F4, F5
+- **Touches:** `scripts/ui-regression/**`, `apps/client/src/ui/modal.ts`, `apps/client/src/**/*.css`, `conductor/tracks/20261203-accessibility-baseline/a11y-audit.md`, `conductor/tracks/20261203-accessibility-baseline/verification/phase-R1.md`
+- **Verification:** `bun test scripts/ui-regression --timeout 120000 && bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **R1.T1: Fix the state collector (F1)** — covers: F1
+  - [ ] **R1.T1.1:** Handle `selectorText`/`style` before recursing; recurse only for grouping rules or a non-empty `cssRules`.
+  - [ ] **R1.T1.2:** Prove hover/focus rows appear on the live page and that an unresolvable `:not()` rule lands in `skippedRules`.
+- [ ] **R1.T2: Sample dialogs while open (F2)** — covers: F2
+  - [ ] **R1.T2.1:** Accumulate a11y samples per cell instead of overwriting at the end.
+  - [ ] **R1.T2.2:** Sample Spar, Stable, gift, cup entry and Hall at their existing open points; add Settings, reset and Handbook to `modal-focus`.
+  - [ ] **R1.T2.3:** Record the roots still unreachable (champion/network) with their reason in the audit.
+- [ ] **R1.T3: Composite plate backgrounds (F3)** — covers: F3
+  - [ ] **R1.T3.1:** Read flat `linear-gradient` colour stops and `color-mix`; keep the worst scene candidate.
+  - [ ] **R1.T3.2:** Re-measure and fix any non-exempt pair the corrected background exposes.
+- [ ] **R1.T4: Fail on a probe error (F4)** — covers: F4
+  - [ ] **R1.T4.1:** Return an error sentinel from `readA11y` and fail the cell while still writing the empty list.
+  - [ ] **R1.T4.2:** Test the sentinel path.
+- [ ] **R1.T5: Correct the isolation comment (F5)** — covers: F5
+  - [ ] **R1.T5.1:** Say the sibling list is captured once at open.
+- [ ] **R1.T6: Re-measure and update evidence** — covers: F1, F2, F3
+  - [ ] **R1.T6.1:** Re-run the audit (matrix + manual) and update `a11y-audit.md` with the honest rendered-root table.
+  - [ ] **R1.T6.2:** Record the new pair counts, state rows and any new failures in `verification/phase-R1.md`.
