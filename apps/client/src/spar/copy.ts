@@ -4,6 +4,7 @@
  */
 
 import type { DoctrineId, SpeciesDef, Tactic } from "@apex/sim"
+import { CHOICE_VERB_SENTENCE, FOUR_OF_SIX } from "./loadout-vm"
 
 /** FR6 temperament lines, coach-side. */
 export const TEMPERAMENT_LINES: Record<SpeciesDef["temperament"], string> = {
@@ -52,3 +53,9 @@ export const DOCTRINE_PREVIEWS: Record<DoctrineId, string> = {
 export function ghostBoutIntro(champion: string): string {
   return `${champion} answers from the board. A free bout — nothing saved.`
 }
+
+/**
+ * The setup prompt for a fresh spar (C-6): the four-of-six choice in the move
+ * list's own verb and noun, so the Handbook and the spar read alike.
+ */
+export const SPAR_SETUP_INTRO = `${CHOICE_VERB_SENTENCE} ${FOUR_OF_SIX}, then set the tactic. No AP, nothing saved.`

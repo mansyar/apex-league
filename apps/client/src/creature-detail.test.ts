@@ -653,9 +653,9 @@ describe("the detail modal's pages", () => {
     const states = classNamed(kit, "detail-kit-state").map(
       (node) => node.textContent,
     )
-    expect(states.filter((state) => state === "In kit").length).toBeGreaterThan(
-      0,
-    )
+    expect(
+      states.filter((state) => state === "Equipped").length,
+    ).toBeGreaterThan(0)
   })
 
   test("closing from Moves and reopening lands on Stats", () => {

@@ -24,12 +24,13 @@ import { createBattleSession, sparStampTitle } from "./battle-session"
 import { createBattleHud } from "./battleHud"
 import { createPausePresenter, renderSpeedButton } from "./battleUI"
 import { castingFor, fightNowFor } from "./spar/casting"
-import { ghostBoutIntro } from "./spar/copy"
+import { ghostBoutIntro, SPAR_SETUP_INTRO } from "./spar/copy"
 import {
   type GhostContender,
   ghostSparSetup,
   readGhostContender,
 } from "./spar/ghost"
+import { kitHintMessage } from "./spar/loadout-vm"
 import { logToggleLabel } from "./spar/log"
 import { createLogView } from "./spar/log-view"
 import { buildSparPanel, sparModalBackground } from "./spar/panel"
@@ -258,7 +259,7 @@ export function createSpar(
     presentSetup(
       creature,
       makeExhibition(creature, "balanced", battleSeed, "press"),
-      "Pick how your partner fights. No AP, nothing saved.",
+      SPAR_SETUP_INTRO,
     )
   }
 
@@ -291,8 +292,7 @@ export function createSpar(
       // null = back to the default slicing (clearLoadout in the sim).
       handlers.onSetLoadout?.(null)
     } catch (error) {
-      kitHint.textContent =
-        error instanceof Error ? error.message : "That kit is not allowed"
+      kitHint.textContent = kitHintMessage(error)
     }
   })
   logToggle.addEventListener("click", () => {

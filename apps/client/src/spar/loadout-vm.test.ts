@@ -1,9 +1,15 @@
 import { describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { createCreature, defaultLoadout, getSpecies } from "@apex/sim"
+import { SPAR_SETUP_INTRO } from "./copy"
 import {
+  CHOICE_VERB_SENTENCE,
+  FOUR_OF_SIX,
   kitHintMessage,
   kitProgress,
   loadoutOf,
+  MOVE_NOUN,
   statLine,
   toggleKit,
 } from "./loadout-vm"
@@ -85,8 +91,8 @@ describe("kitHintMessage", () => {
   })
 
   test("golden: anything else falls back to the coach line", () => {
-    expect(kitHintMessage("nope")).toBe("That kit is not allowed")
-    expect(kitHintMessage(undefined)).toBe("That kit is not allowed")
+    expect(kitHintMessage("nope")).toBe(`Those ${MOVE_NOUN} are not allowed.`)
+    expect(kitHintMessage(undefined)).toBe(kitHintMessage("nope"))
   })
 })
 
@@ -101,5 +107,44 @@ describe("loadoutOf", () => {
     expect(loadoutOf(drake, drakeSpecies)).toEqual(
       defaultLoadout(drake, drakeSpecies),
     )
+  })
+})
+
+describe("move-list vocabulary", () => {
+  const surface = (path: string): string =>
+    readFileSync(join(import.meta.dir, path), "utf8")
+
+  test("golden: the spar prompt opens with the shared verb and noun", () => {
+    expect(SPAR_SETUP_INTRO).toBe(
+      `${CHOICE_VERB_SENTENCE} ${FOUR_OF_SIX}, then set the tactic. No AP, nothing saved.`,
+    )
+  })
+
+  test("every move-list surface reads the shared terms", () => {
+    const spar = surface("../spar.ts")
+    expect(spar).toContain("SPAR_SETUP_INTRO")
+    expect(spar).not.toContain("That kit is not allowed")
+
+    const copy = surface("./copy.ts")
+    expect(copy).toContain("CHOICE_VERB_SENTENCE")
+    expect(copy).toContain("FOUR_OF_SIX")
+
+    const coach = surface("../cup/coach-room.ts")
+    expect(coach).toContain('from "../spar/loadout-vm"')
+    expect(coach).toContain("CHOICE_VERB_THIRD")
+    expect(coach).toContain("MOVE_NOUN")
+    expect(coach).not.toContain("Fields four of these six")
+    expect(coach).not.toContain("Your kit")
+
+    const moves = surface("../handbook/moves.ts")
+    expect(moves).toContain('from "../spar/loadout-vm"')
+    expect(moves).toContain("CHOICE_VERB")
+    expect(moves).toContain("MOVE_NOUN")
+    expect(moves).not.toContain("six moves and can equip")
+
+    const rows = surface("../detail/kit-rows.ts")
+    expect(rows).toContain('from "../spar/loadout-vm"')
+    expect(rows).toContain("EQUIPPED_LABEL")
+    expect(rows).not.toContain('"In kit"')
   })
 })
