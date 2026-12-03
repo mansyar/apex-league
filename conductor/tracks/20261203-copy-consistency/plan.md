@@ -1,0 +1,122 @@
+# Copy Consistency Across Training, Moves, Stable, and the Hall of Fame - Implementation Plan
+
+> **Branch:** `fix/20261203-copy-consistency`
+> **Base:** `main` @ `<recorded at branch creation>`
+>
+> Phase states are `pending`, `in_progress`, `verified`, `failed`, or `blocked`.
+> Only the primary agent writes this file. Phase subagents report results and the
+> primary records them.
+
+## Phase 1: Copy audit across the four domains
+
+- **Goal:** A reviewed `copy-audit.md` lists every confirmed conflict in the four
+  domains — one row per conflict with surface, current string, corrected string,
+  conflict class, and affected files — with no product string changed yet.
+- **Depends on:** none
+- **Covers:** FR-1, AC-1
+- **Touches:** `conductor/tracks/20261203-copy-consistency/copy-audit.md`
+- **Verification:** `bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **P1.T1: Enumerate training and move-list conflicts** - covers: FR-1
+  - [ ] **P1.T1.1: Sweep `hud/copy-care.ts`, `hud/copy.ts`, `hud/programs.ts`, `detail/training-tab.ts`, `hud/dock.ts` for one-fact-two-words conflicts**
+  - [ ] **P1.T1.2: Sweep `spar/loadout-vm.ts`, `spar/copy.ts`, `handbook/moves.ts`, `cup/coach-room.ts` for verb/noun conflicts (equip / field / pick, moves / kit)**
+- [ ] **P1.T2: Enumerate Stable and Hall of Fame conflicts** - covers: FR-1
+  - [ ] **P1.T2.1: Sweep `stable.ts`, `stable-rename.ts` and the lineage plate for the bring-forward action and perk-name casing**
+  - [ ] **P1.T2.2: Sweep `graduation/copy.ts`, `graduation/{hall,nursery,flow}.ts`, `hud/{copy-cup,copy-growth,plates-lineage}.ts` for retire/graduate and Hall of Fame / Hall**
+- [ ] **P1.T3: Write and present the conflict table** - covers: FR-1
+  - [ ] **P1.T3.1: Record every row with the five required fields and a conflict class; mark each row's owning phase**
+  - [ ] **P1.T3.2: Mark every audited-but-clean surface as checked, so silence is distinguishable from a gap**
+
+## Phase 2: Training domain
+
+- **Goal:** The unassigned-training state and the sickness/no-gain vocabulary each
+  read one way across the dock, the train control, the status line, and the
+  Training tab.
+- **Depends on:** Phase 1
+- **Covers:** FR-2, FR-5, FR-7, AC-2, AC-3, AC-9
+- **Touches:** `apps/client/src/hud/copy-care.ts`, `apps/client/src/hud/copy.ts`, `apps/client/src/hud/programs.ts`, `apps/client/src/hud/dock.ts`, `apps/client/src/detail/training-tab.ts`, `apps/client/src/**/*.test.ts`
+- **Verification:** `bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **P2.T1: One canonical unassigned-state string** - covers: FR-2, AC-2
+  - [ ] **P2.T1.1: Export the label and hint from `hud/copy-care.ts`; make the dock head, train control, and Training tab import them**
+  - [ ] **P2.T1.2: Update the affected assertions to the canonical wording**
+- [ ] **P2.T2: One sickness and no-gain vocabulary** - covers: FR-2, AC-3
+  - [ ] **P2.T2.1: Choose one word for the condition and one grammar for "no gain", and export both from `hud/copy-care.ts`**
+  - [ ] **P2.T2.2: Rewire `previewNote`, `NO_GAIN_TONIGHT`, `trainingStatus`, and `REJECTION_COPY` to the shared terms; keep each line within the tone rules**
+- [ ] **P2.T3: Ground the command-phase copies in the shared constant** - covers: FR-5, AC-9
+  - [ ] **P2.T3.1: Route every `copy.ts`/`training-tab.ts` read through the exported term rather than a literal**
+
+## Phase 3: Move-list domain
+
+- **Goal:** Choosing four of six moves uses one verb and one noun across the
+  Handbook, the cup coach room, the spar setup, and the illegal-kit error.
+- **Depends on:** Phase 2
+- **Covers:** FR-2, FR-5, FR-6, AC-4, AC-9, AC-10
+- **Touches:** `apps/client/src/spar/loadout-vm.ts`, `apps/client/src/spar/copy.ts`, `apps/client/src/handbook/moves.ts`, `apps/client/src/cup/coach-room.ts`, `apps/client/src/**/*.test.ts`
+- **Verification:** `bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **P3.T1: Pin the verb and noun** - covers: FR-2, AC-4
+  - [ ] **P3.T1.1: Export the choice verb, the noun, and the four-of-six phrasing from `spar/loadout-vm.ts`**
+  - [ ] **P3.T1.2: Rewire the Handbook rule line, the coach-room kit heading, and the spar setup prompt to them**
+- [ ] **P3.T2: Make refusals speak the surface's language** - covers: FR-6, AC-10
+  - [ ] **P3.T2.1: Rewrite `kitHintMessage`'s fallback and the progress line to the shared noun**
+  - [ ] **P3.T2.2: Keep the error meaningful for a real failure, not just renamed**
+- [ ] **P3.T3: Regression-lock the domain** - covers: FR-5, AC-9
+  - [ ] **P3.T3.1: Add the import-identity assertions for each rewritten surface**
+
+## Phase 4: Stable domain
+
+- **Goal:** The Stable's intro and its row action name the same action with the
+  same verb, and perk-name casing is consistent.
+- **Depends on:** Phase 3
+- **Covers:** FR-2, FR-5, AC-5, AC-9
+- **Touches:** `apps/client/src/stable.ts`, `apps/client/src/stable-rename.ts`, `apps/client/src/graduation/copy.ts`, `apps/client/src/**/*.test.ts`
+- **Verification:** `bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **P4.T1: One bring-forward verb** - covers: FR-2, AC-5
+  - [ ] **P4.T1.1: Export the action label and the intro sentence from `stable.ts` so they cannot disagree**
+  - [ ] **P4.T1.2: Keep the per-pet `aria-label` complete while the visible label shortens or stays**
+- [ ] **P4.T2: Perk-name casing** - covers: FR-2, AC-5
+  - [ ] **P4.T2.1: Align "Champion Stable" between the Handbook and the graduation perk labels**
+
+## Phase 5: Hall of Fame domain
+
+- **Goal:** The retirement event is named "Retire" on every player-facing surface,
+  and the term "Hall of Fame" is never abbreviated.
+- **Depends on:** Phase 4
+- **Covers:** FR-2, FR-3, FR-4, AC-6, AC-7, AC-8
+- **Touches:** `apps/client/src/graduation/copy.ts`, `apps/client/src/graduation/flow.ts`, `apps/client/src/graduation/hall.ts`, `apps/client/src/graduation/nursery.ts`, `apps/client/src/hud/copy-cup.ts`, `apps/client/src/hud/copy-growth.ts`, `apps/client/src/hud/dock.ts`, `apps/client/src/**/*.test.ts`
+- **Verification:** `bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **P5.T1: Retire everywhere** - covers: FR-3, AC-6, AC-7
+  - [ ] **P5.T1.1: Export the retirement verb and the confirm sentence from `graduation/copy.ts`**
+  - [ ] **P5.T1.2: Rewire the confirm button, dock action, cup hint, growth callout, and Hall empty state**
+  - [ ] **P5.T1.3: Prove no player-facing "Graduate" remains in the four domains while internal identifiers are untouched**
+- [ ] **P5.T2: Hall of Fame is never abbreviated** - covers: FR-4, AC-8
+  - [ ] **P5.T2.1: Fix the Nursery prompt and export the full term for reuse**
+  - [ ] **P5.T2.2: Sweep the four domains for any other abbreviation and record the result**
+
+## Phase 6: Enforcement, evidence, and the visual matrix
+
+- **Goal:** The shared-constant contract is test-enforced and the four domains are
+  recorded at desktop and phone widths with no overflow or new console errors.
+- **Depends on:** Phase 5
+- **Covers:** FR-5, NFR-1, NFR-4, NFR-5, AC-9, AC-11, AC-12
+- **Touches:** `apps/client/src/**/*.test.ts`, `conductor/tracks/20261203-copy-consistency/verification/`
+- **Verification:** `bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **P6.T1: Prove the contract, not just the strings** - covers: FR-5, AC-9
+  - [ ] **P6.T1.1: Add a test that fails when a surface re-types a shared term instead of importing it**
+  - [ ] **P6.T1.2: Falsify each guard once (change a literal back) and record the failure**
+- [ ] **P6.T2: Record the browser matrix** - covers: NFR-1, NFR-4, NFR-5, AC-11
+  - [ ] **P6.T2.1: Capture the ranch dock, Training tab, spar setup, Stable modal, graduation confirm, and Nursery at 390 / 768 / 1280**
+  - [ ] **P6.T2.2: Check console errors and horizontal overflow on each; confirm the graduation confirm path is exercised in a real run, not by reading source**
+- [ ] **P6.T3: Confirm the diff is wording-only** - covers: NFR-1, NFR-2, NFR-3, AC-12
+  - [ ] **P6.T3.1: Prove no `packages/**`, save-schema, dependency, lockfile, generated-artifact, or CSS change**
+  - [ ] **P6.T3.2: Confirm no assertion was deleted or loosened**
