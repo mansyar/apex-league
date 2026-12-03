@@ -45,3 +45,14 @@ None. All changes are within `scripts/ui-regression/**`; no dependency, scenario
 - Collection runs only on a cell's successful path, so a failed cell contributes no pairs. A probe failure is logged and does not fail the cell: a11y data does not affect `pass`/`fail` in this phase.
 - The probe's runtime behaviour is unexercised until the primary runs `bun run test:ui`; its unit-tested maths and the report tests are green.
 - `a11y-audit.md` was **not** created by this agent; it is primary-owned.
+
+## Primary verification
+
+| Check | Result |
+| --- | --- |
+| Files in range vs Touches | 6 script/test files + evidence; no app code |
+| `bun test scripts/ui-regression --timeout 120000` | exit 0 — 136 passed, 0 failed |
+| `bun run test:ui` | exit 0 — 15/15 cells, 558 rendered pairs, 0 console/overflow failures |
+| Manual pass | 8 surfaces, 605 pairs, 0 skipped rules |
+| Merged audit | 1,163 pairs: 1,097 pass, 1 failure (`.ui-announcer`, 3 cells), 63 exempt, 0 unmeasured |
+| Audit approval | owner approved A11Y-1…7 on 2026-12-03 |

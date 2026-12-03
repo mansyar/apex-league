@@ -14,25 +14,29 @@
 - **Covers:** FR-1, AC-1, AC-3
 - **Touches:** `scripts/ui-regression/**`, `conductor/tracks/20261203-accessibility-baseline/a11y-audit.md`, `conductor/tracks/20261203-accessibility-baseline/verification/phase-1.md`
 - **Verification:** `bun test scripts/ui-regression --timeout 120000 && bun run test:ui`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P1.T1: Pure contrast math** — covers: FR-1
-  - [ ] **P1.T1.1:** Parse `rgb()`/`rgba()`/hex, composite alpha over a background, and compute WCAG relative luminance and ratio.
-  - [ ] **P1.T1.2:** Encode the AA thresholds (4.5 body, 3.0 large/UI) and the large-text rule (≥24px, or ≥18.66px and bold).
-  - [ ] **P1.T1.3:** Unit-test known pairs, including a translucent foreground and a translucent panel over a scene colour.
-- [ ] **P1.T2: Rendered collector** — covers: FR-1
-  - [ ] **P1.T2.1:** Walk every visible text node in the live page, read its computed colour, size, weight and effective background chain.
-  - [ ] **P1.T2.2:** Classify state (default/hover/focus/selected/disabled) and record viewport and scenario.
-  - [ ] **P1.T2.3:** Emit JSON with no screenshots and no pass/fail judgement — measurement only.
-- [ ] **P1.T3: Dialog inventory** — covers: FR-1
-  - [ ] **P1.T3.1:** Enumerate every `role="dialog"`/`aria-modal` root and its owning module.
-  - [ ] **P1.T3.2:** Record accessible name, description, focus target, trap owner, Escape policy, return-focus and background isolation per root; mark unproven.
-- [ ] **P1.T4: Long-surface inventory** — covers: FR-1
-  - [ ] **P1.T4.1:** List every surface longer than one viewport (handbook panels, Hall, Stable, move list, breeding pickers).
-  - [ ] **P1.T4.2:** Record heading structure, focus order, scroll behaviour on tab/section change, and any skip/link path.
-- [ ] **P1.T5: Audit artifact** — covers: FR-1, AC-1
-  - [ ] **P1.T5.1:** Write `a11y-audit.md` as three tables (text pairs, dialogs, long surfaces) with exemptions named by WCAG reason.
-  - [ ] **P1.T5.2:** Present the tables for owner approval; the phase is not verified until the audit is approved.
+- [x] **P1.T1: Pure contrast math** — covers: FR-1
+  - [x] **P1.T1.1:** Parse `rgb()`/`rgba()`/hex, composite alpha over a background, and compute WCAG relative luminance and ratio.
+  - [x] **P1.T1.2:** Encode the AA thresholds (4.5 body, 3.0 large/UI) and the large-text rule (≥24px, or ≥18.66px and bold).
+  - [x] **P1.T1.3:** Unit-test known pairs, including a translucent foreground and a translucent panel over a scene colour.
+- [x] **P1.T2: Rendered collector** — covers: FR-1
+  - [x] **P1.T2.1:** Walk every visible text node in the live page, read its computed colour, size, weight and effective background chain.
+  - [x] **P1.T2.2:** Classify state (default/hover/focus/selected/disabled) and record viewport and scenario.
+  - [x] **P1.T2.3:** Emit JSON with no screenshots and no pass/fail judgement — measurement only.
+- [x] **P1.T3: Dialog inventory** — covers: FR-1
+  - [x] **P1.T3.1:** Enumerate every `role="dialog"`/`aria-modal` root and its owning module.
+  - [x] **P1.T3.2:** Record accessible name, description, focus target, trap owner, Escape policy, return-focus and background isolation per root; mark unproven.
+- [x] **P1.T4: Long-surface inventory** — covers: FR-1
+  - [x] **P1.T4.1:** List every surface longer than one viewport (handbook panels, Hall, Stable, move list, breeding pickers).
+  - [x] **P1.T4.2:** Record heading structure, focus order, scroll behaviour on tab/section change, and any skip/link path.
+- [x] **P1.T5: Audit artifact** — covers: FR-1, AC-1
+  - [x] **P1.T5.1:** Write `a11y-audit.md` as three tables (text pairs, dialogs, long surfaces) with exemptions named by WCAG reason.
+  - [x] **P1.T5.2:** Present the tables for owner approval; the phase is not verified until the audit is approved.
+
+**Result:** verified
+**Checkpoint:** abfb7593
+**Evidence:** conductor/tracks/20261203-accessibility-baseline/verification/phase-1.md
 
 ## Phase 2: Contrast
 
