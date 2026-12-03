@@ -62,7 +62,7 @@ describe("the program section", () => {
 
   test("points back at the dock when nothing is assigned", () => {
     expect(trainingView(fresh).program).toEqual({
-      label: "Nothing assigned tonight.",
+      label: "No program assigned",
       blurb: "Pick a program in the ranch dock to start.",
       empty: true,
     })
@@ -105,7 +105,7 @@ describe("the form section", () => {
     expect(form.label).toBe("Sluggish")
     expect(form.delta).toBe("ATK -2")
     expect(form.sickNote).toBe(
-      "Sick, so form is pinned to Sluggish — medicine would help.",
+      "Unwell, so form is pinned to Sluggish — medicine would help.",
     )
   })
 

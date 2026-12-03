@@ -6,6 +6,7 @@ import {
   TRAINING_PROGRAMS,
   type TrainingProgram,
 } from "@apex/sim"
+import { RETIRE_VERB } from "../graduation/copy"
 import { icons } from "../ui/icons"
 import { button, cta, plate } from "../ui/kit"
 import { REJECTION_COPY, trainButtonLabel } from "./copy"
@@ -236,6 +237,8 @@ export function buildCommandDock(handlers: {
     cost: AP_COST_LINE,
     tag: "",
   })
+  // The visible label and the accessible name are written together in the
+  // update pass (hud/update), so the name always contains the label (NFR-5).
   const trainName = trainButton.querySelector<HTMLElement>(".kit-button-name")
   const trainCost = trainButton.querySelector<HTMLElement>(".kit-button-cost")
   const trainState = buttonStateLine()
@@ -284,7 +287,7 @@ export function buildCommandDock(handlers: {
   dockGraduate.className = "dock-graduate"
   dockGraduate.hidden = true
   const graduateChip = button({
-    label: "Graduate",
+    label: RETIRE_VERB,
     tag: "",
     onClick: () => handlers.onGraduate(),
   })

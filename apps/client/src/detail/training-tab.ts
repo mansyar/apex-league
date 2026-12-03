@@ -26,6 +26,7 @@ import {
   TRAINING_EMPTY,
   TRAINING_EMPTY_POINTER,
   TRAINING_TAB_HEADINGS,
+  trickleLine,
 } from "../hud/copy-care"
 
 /** One program-table row: label, the two stats it develops, tonight's mark. */
@@ -172,7 +173,7 @@ export function trainingSection(view: TrainingView): HTMLElement {
     stats.className = "detail-program-chips"
     stats.append(
       text("detail-stat-chip", row.primary),
-      text("detail-stat-chip", `${row.trickle} on breakthroughs`),
+      text("detail-stat-chip", trickleLine(row.trickle)),
     )
     node.append(
       text("detail-program-name", row.label),

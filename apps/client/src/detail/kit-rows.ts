@@ -1,7 +1,7 @@
 /**
  * The Moves page's six pool rows for the creature-detail modal (moved out of
  * creature-detail.ts to keep that module under the 12,288 B cap): equipped
- * moves read "In kit", known moves read "Learned", and locked ones carry
+ * moves read "Equipped", known moves read "Learned", and locked ones carry
  * their gate. The gate copy is the same language the picker uses so a coach
  * can map one to the other.
  */
@@ -13,6 +13,7 @@ import {
   knownMoves,
   requiredTierDays,
 } from "@apex/sim"
+import { EQUIPPED_LABEL } from "../spar/loadout-vm"
 
 export function kitRows(creature: Creature): HTMLElement[] {
   const species = getSpecies(creature.speciesId)
@@ -30,7 +31,7 @@ export function kitRows(creature: Creature): HTMLElement[] {
     const state = document.createElement("span")
     state.className = "detail-kit-state"
     if (equipped.has(id)) {
-      state.textContent = "In kit"
+      state.textContent = EQUIPPED_LABEL
       state.dataset.state = "equipped"
     } else if (known.has(id)) {
       state.textContent = "Learned"

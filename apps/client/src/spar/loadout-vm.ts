@@ -8,6 +8,25 @@ import {
   type SpeciesDef,
 } from "@apex/sim"
 
+/**
+ * The move list's shared vocabulary (FR-5). The Handbook states the rule —
+ * each partner knows six moves and can equip four of them — so its wording is
+ * canonical: the player equips moves, never a kit or a field.
+ */
+export const CHOICE_VERB = "equip"
+/** The same verb opening a sentence. */
+export const CHOICE_VERB_SENTENCE = "Equip"
+/** The same verb describing a rival's choice. */
+export const CHOICE_VERB_THIRD = "Equips"
+/** The noun for the four chosen moves. */
+export const MOVE_NOUN = "moves"
+/** One move, for the tier-unlock line. */
+export const MOVE_NOUN_ONE = "move"
+/** The state label for a move already chosen. */
+export const EQUIPPED_LABEL = "Equipped"
+/** The four-of-six choice, phrased once for every surface that explains it. */
+export const FOUR_OF_SIX = `four of six ${MOVE_NOUN}`
+
 /** Bigger stat label for readability on the card line. */
 const STAT_KEYS = ["hp", "atk", "def", "spd"] as const
 
@@ -45,8 +64,8 @@ export function kitProgress(creature: Creature, species: SpeciesDef): string {
   const evolvedUnlock =
     creature.stage !== "baby" && creature.trainingDays < MOVE_TIER3_DAYS
   return evolvedUnlock
-    ? `Evolution unlocked move 3 — train ${remaining} more ${plural} for ${displayName}.`
-    : `Unlocked ${nextIndex} of ${species.kit.length} moves — train ${remaining} more ${plural} for ${displayName}.`
+    ? `Evolution unlocked ${MOVE_NOUN_ONE} 3 — train ${remaining} more ${plural} for ${displayName}.`
+    : `Unlocked ${nextIndex} of ${species.kit.length} ${MOVE_NOUN} — train ${remaining} more ${plural} for ${displayName}.`
 }
 
 /** The chosen kit: the saved loadout, else the default slicing (FR5). */
@@ -67,5 +86,7 @@ export function toggleKit(
 
 /** The picker's failure line: the sim's message, or the coach fallback. */
 export function kitHintMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "That kit is not allowed"
+  return error instanceof Error
+    ? error.message
+    : `Those ${MOVE_NOUN} are not allowed.`
 }

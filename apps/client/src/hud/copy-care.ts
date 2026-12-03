@@ -28,12 +28,18 @@ import {
  * (state → string) functions — no DOM, no wiring.
  */
 
+/** The one condition word: row labels and sentence start. */
+export const CONDITION_UNWELL = "Unwell"
+
+/** The same word mid-sentence. */
+export const CONDITION_UNWELL_LOWER = CONDITION_UNWELL.toLowerCase()
+
 /** Coach-voice copy for disabled actions (≤ 2 sentences, never punishing). */
 export const REJECTION_COPY: Record<CareRejection, string> = {
   "no-creature": "No partner yet.",
   "no-ap": "No AP left today.",
-  "not-sick": "Not sick — save the medicine.",
-  "too-sick": "Too sick to play today.",
+  "not-sick": `Not ${CONDITION_UNWELL_LOWER} — save the medicine.`,
+  "too-sick": `Too ${CONDITION_UNWELL_LOWER} to play today.`,
   "too-tired": "Too tired to play.",
 }
 
@@ -50,25 +56,31 @@ export function statLabel(key: StatKey): string {
   return STATS.find((s) => s.key === key)?.label ?? key
 }
 
-/** The short parenthetical note for what tonight's rest would do. */
-export function previewNote(
-  preview: "gained" | "sick" | "hungry" | "exhausted",
-): string {
-  if (preview === "gained") return "+1 tonight"
-  if (preview === "sick") return "no gain — unwell"
-  if (preview === "exhausted") return "no gain — too tired"
-  return "no gain — hungry"
-}
-
 /** Why tonight's program cannot pay, in the row's own voice (≤ 1 sentence). */
 export const NO_GAIN_TONIGHT = {
-  sick: "Sick — no gain tonight",
+  sick: `${CONDITION_UNWELL} — no gain tonight`,
   hungry: "Hungry — no gain tonight",
-  exhausted: "Too tired to gain tonight",
+  exhausted: "Too tired — no gain tonight",
 } as const
 
 /** The fallback line for a night with nothing to pay for another reason. */
 export const NO_GAIN_TONIGHT_FALLBACK = "No gain tonight"
+
+/**
+ * The short note for what tonight's rest would do. It returns the row's own
+ * no-gain labels, so the preview and the program row can never disagree.
+ */
+export function previewNote(
+  preview: "gained" | "sick" | "hungry" | "exhausted",
+): string {
+  if (preview === "gained") return "+1 tonight"
+  return NO_GAIN_TONIGHT[preview]
+}
+
+/** "{stat} on breakthrough nights" — the trickle half of a program row. */
+export function trickleLine(stat: string): string {
+  return `${stat} on breakthrough nights`
+}
 
 /**
  * A program's primary/trickle tradeoff in plain words, e.g. "ATK +1/night —
@@ -78,8 +90,8 @@ export const NO_GAIN_TONIGHT_FALLBACK = "No gain tonight"
 export function programTradeoff(program: TrainingProgram): string {
   const def = getTrainingProgram(program)
   const primary = statLabel(def.primary)
-  const trickle = statLabel(def.trickle)
-  return `${primary} +1/night — ${trickle} on breakthrough nights`
+  const trickle = trickleLine(statLabel(def.trickle))
+  return `${primary} +1/night — ${trickle}`
 }
 
 /** The cap note a picker row reads once its primary cannot grow. */
@@ -107,17 +119,31 @@ export function tonightLine(preview: TrainingPreview, extra = ""): string {
   return extra === "" ? gains : `${gains} · ${extra}`
 }
 
-/** The train control's label: the assigned program, or the invitation. */
+/** The one name for the unassigned training state, wherever it appears. */
+export const TRAINING_UNASSIGNED = "No program assigned"
+
+/** The train control's action, kept as its accessible name (NFR-5). */
+export const TRAIN_CONTROL_ACTION = "Choose tonight's training"
+
+/** The train control's label: the assigned program, or the unassigned state. */
 export function trainButtonLabel(program: TrainingProgram | null): string {
   return program === null
-    ? "Choose tonight's training"
+    ? TRAINING_UNASSIGNED
     : `Training: ${getTrainingProgram(program).label}`
+}
+
+/**
+ * The train control's accessible name: the visible label first, then the
+ * action, so the name always contains what the button says (WCAG 2.5.3).
+ */
+export function trainButtonAriaLabel(label: string): string {
+  return `${label} — ${TRAIN_CONTROL_ACTION}`
 }
 
 /** The collapsed dock head's one-fact training read. */
 export function dockHeadTraining(program: TrainingProgram | null): string {
   return program === null
-    ? "No training set"
+    ? TRAINING_UNASSIGNED
     : getTrainingProgram(program).label
 }
 
@@ -173,12 +199,11 @@ export function formRead(creature: Creature): FormRead {
   }
 }
 
-/** Why a sick creature reads Sluggish whatever its mood. */
-export const FORM_SICK_NOTE =
-  "Sick, so form is pinned to Sluggish — medicine would help."
+/** Why an unwell creature reads Sluggish whatever its mood. */
+export const FORM_SICK_NOTE = `${CONDITION_UNWELL}, so form is pinned to Sluggish — medicine would help.`
 
 /** The Training tab's empty program state and its pointer to the dock. */
-export const TRAINING_EMPTY = "Nothing assigned tonight."
+export const TRAINING_EMPTY = TRAINING_UNASSIGNED
 export const TRAINING_EMPTY_POINTER =
   "Pick a program in the ranch dock to start."
 
@@ -200,7 +225,7 @@ export function coachVoice(
   name: string,
 ): string {
   if (conditions.health < SICK_HEALTH) {
-    return `${name} seems unwell — medicine would help.`
+    return `${name} seems ${CONDITION_UNWELL_LOWER} — medicine would help.`
   }
   if (conditions.energy <= EXHAUSTED_ENERGY) {
     return `${name} seems sluggish today…`
@@ -236,7 +261,7 @@ export function trainingStatus(
       return `A full night's rest will sharpen ${stat}.`
     }
     if (preview === "sick") {
-      return "Too unwell to gain from training — medicine would help."
+      return `Too ${CONDITION_UNWELL_LOWER} to gain from training — medicine would help.`
     }
     if (preview === "exhausted") {
       return "Too tired to gain from tonight's training."
@@ -251,7 +276,7 @@ export function trainingStatus(
           )}.`
         : "A night of rest paid off in training."
     case "sick":
-      return `${creature.name} was too unwell to gain from training.`
+      return `${creature.name} was too ${CONDITION_UNWELL_LOWER} to gain from training.`
     case "hungry":
       return `${creature.name} was too hungry to gain from training.`
     case "exhausted":

@@ -1,0 +1,31 @@
+{
+  "id": "20261203-copy-consistency",
+  "title": "Copy Consistency Across Training, Moves, Stable, and the Hall of Fame",
+  "type": "bug",
+  "status": "complete",
+  "priority": "medium",
+  "depends_on": [],
+  "created_at": "2026-12-03T02:26:58Z",
+  "updated_at": "2026-12-03T06:59:08Z",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "fix/20261203-copy-consistency",
+  "base_branch": "main",
+  "base_sha": "c943879bebcddf64512f05971a0a28ed5ce1880b",
+  "progress": {
+    "phases_total": 6,
+    "phases_verified": 6,
+    "tasks_total": 46,
+    "tasks_done": 46
+  },
+  "last_checkpoint": "e2842a97",
+  "review_verdict": "PASS",
+  "review_rounds": 3,
+  "doc_sync": "none",
+  "pr_url": "https://github.com/mansyar/apex-league/pull/109",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-03T06:59:08Z",
+  "archive_path": "conductor/archive/20261203-copy-consistency"
+}

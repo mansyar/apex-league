@@ -632,7 +632,7 @@ describe("the detail modal's pages", () => {
     const trainingPage = roleNamed(root, "tabpanel")[2]
     if (!trainingPage) throw new Error("no Training page")
     const text = textOf(trainingPage)
-    expect(text).toContain("Nothing assigned tonight.")
+    expect(text).toContain("No program assigned")
     expect(text).toContain("Pick a program in the ranch dock to start.")
     expect(classNamed(trainingPage, "detail-program-tonight")).toHaveLength(0)
   })
@@ -653,9 +653,9 @@ describe("the detail modal's pages", () => {
     const states = classNamed(kit, "detail-kit-state").map(
       (node) => node.textContent,
     )
-    expect(states.filter((state) => state === "In kit").length).toBeGreaterThan(
-      0,
-    )
+    expect(
+      states.filter((state) => state === "Equipped").length,
+    ).toBeGreaterThan(0)
   })
 
   test("closing from Moves and reopening lands on Stats", () => {

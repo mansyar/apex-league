@@ -6,6 +6,7 @@
  */
 
 import { ALL_SPECIES, getMove, requiredTierDays } from "@apex/sim"
+import { CHOICE_VERB, MOVE_NOUN } from "../spar/loadout-vm"
 import { ELEMENT_LABELS, tip } from "./common"
 
 /** What opens a move: the gate is the sim's, phrased for a coach. */
@@ -19,7 +20,7 @@ function gateCopy(index: number): string {
 export function buildMoves(panel: HTMLElement): void {
   panel.append(
     tip(
-      "Each partner knows six moves and can equip four of them. Swapping is free and legal any time outside a cup match.",
+      `Each partner knows six ${MOVE_NOUN} and can ${CHOICE_VERB} four of them. Swapping is free and legal any time outside a cup match.`,
     ),
   )
   for (const species of ALL_SPECIES) {

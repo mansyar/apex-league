@@ -5,6 +5,7 @@ import {
   PRESTIGE_ESTABLISHED_LINE,
   PRESTIGE_WARM_BLOODLINE,
 } from "@apex/sim"
+import { RETIREMENT_OFFER } from "../graduation/copy"
 
 /**
  * The cup/ladder half of the HUD's copy engine: the onboarding callout
@@ -89,7 +90,7 @@ const HINTS: Array<HudHint & { when: (state: GameState) => boolean }> = [
     // Legacy (v10): the send-off unlocks — teach what graduating does.
     id: "graduation-ready",
     when: (s) => canGraduate(s).eligible,
-    text: "A full career. Graduating retires this champion to the Hall of Fame and passes a stat floor to the next egg.",
+    text: `A full career. ${RETIREMENT_OFFER}`,
   },
   {
     // Legacy prestige milestones (v10): teach each perk the first time it

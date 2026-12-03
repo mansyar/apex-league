@@ -6,7 +6,13 @@
 
 import { BOSSES, type GameState, getSpecies } from "@apex/sim"
 import { crest } from "../ui/kit"
-import { hallEntryLabel, hallEntryMeta } from "./copy"
+import {
+  HALL_OF_FAME,
+  hallEntryLabel,
+  hallEntryMeta,
+  RETIRE_ACTION,
+  RETIRE_PAST,
+} from "./copy"
 import { modalShell } from "./modal"
 
 /** The Hall modal's DOM and the lists its update fills in. */
@@ -23,7 +29,7 @@ export interface HallView {
 /** Build the Hall of Fame modal (hidden) with both ledgers in place. */
 export function buildHall(): HallView {
   const shell = modalShell()
-  shell.title.textContent = "Hall of Fame"
+  shell.title.textContent = HALL_OF_FAME
   const list = document.createElement("ul")
   list.className = "hall-list"
   shell.box.append(list)
@@ -61,8 +67,7 @@ export function renderHall(view: HallView, state: GameState): void {
   if (records.length === 0) {
     const empty = document.createElement("li")
     empty.className = "hall-entry is-empty"
-    empty.textContent =
-      "No retired champions yet — graduate one to begin the line."
+    empty.textContent = `No ${RETIRE_PAST} champions yet — ${RETIRE_ACTION} one to begin the line.`
     view.list.append(empty)
   }
   // Scalps: the boss ledger, in defeat order, resolved through the

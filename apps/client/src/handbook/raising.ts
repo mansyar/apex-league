@@ -18,7 +18,8 @@ import {
   TRAINING_ENERGY_COST,
   TRAINING_PROGRAMS,
 } from "@apex/sim"
-import { statLabel } from "../hud/copy-care"
+import { RETIRE_PAST } from "../graduation/copy"
+import { CONDITION_UNWELL, statLabel } from "../hud/copy-care"
 import { ruleRow, subhead, tip } from "./common"
 import { buildDiscovery } from "./discovery"
 
@@ -26,7 +27,7 @@ import { buildDiscovery } from "./discovery"
 const RAISING_GUIDANCE: ReadonlyArray<string> = [
   "A healthy partner trains better — watch Energy and Health before a session.",
   "Training adds up: every session leaves a mark your partner keeps for life.",
-  "Strong bonds carry on — a graduated partner leaves an inheritance floor for the next egg.",
+  `Strong bonds carry on — a ${RETIRE_PAST} partner leaves an inheritance floor for the next egg.`,
   "Evolution comes with time and cups. Watch for the coach's hints.",
 ]
 
@@ -77,7 +78,7 @@ function buildForm(panel: HTMLElement): void {
   }
   panel.append(
     ruleRow(
-      "Sick",
+      CONDITION_UNWELL,
       `A partner under ${SICK_HEALTH} Health is Sluggish whatever its mood.`,
     ),
   )

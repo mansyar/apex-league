@@ -12,6 +12,7 @@ import { elementHue } from "../element"
 import { ELEMENT_LABELS } from "../handbook/common"
 import { chip, crest, cta, tab } from "../ui/kit"
 import { closeModal, openModal } from "../ui/modal"
+import { HALL_OF_FAME } from "./copy"
 import {
   chooseSpecies,
   createNurseryState,
@@ -192,7 +193,7 @@ export function createNursery(handlers: NurseryHandlers): NurserySurface {
       status.classList.add("is-warn")
       status.textContent = "A pair takes two — deselect one first."
     } else if (vm.selected.length === 0) {
-      status.textContent = "Pick two parents from the Hall."
+      status.textContent = `Pick two parents from the ${HALL_OF_FAME}.`
     } else if (vm.selected.length === 1) {
       status.textContent = "One parent chosen — pick the second."
     } else if (!vm.speciesId) {

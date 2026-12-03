@@ -33,10 +33,8 @@ export interface StablePetRow {
   /** The pet's own name ("Rolo"). */
   name: string
   /**
-   * The species' display name ("Storm Hound"), or null when the pet's own
-   * name already says it. A default name IS the species name, so printing
-   * both reads as a stutter; a renamed pet ("Rolo") still needs to say what
-   * it is.
+   * The species' display name ("Storm Hound"), or null when the pet's name
+   * already says it; a renamed pet ("Rolo") still needs to say what it is.
    */
   species: string | null
   /** The life-stage label ("Baby"). */
@@ -69,8 +67,7 @@ export function stableRow(pet: Creature, index: number): StablePetRow {
   return {
     id: stablePetId(index),
     name: pet.name,
-    // The species only earns its place when it says something the pet's own
-    // name does not.
+    // Only when it says something the pet's own name does not.
     species: saysSame(species, pet.name) ? null : species,
     stage: stageLabel(pet.stage),
     age: ageLabel(pet.ageDays),
@@ -80,9 +77,8 @@ export function stableRow(pet: Creature, index: number): StablePetRow {
 }
 
 /**
- * The meta line a waiting pet reads as: the species (only when it adds
- * something), the stage and the pet's own age. Both surfaces print the same
- * line, so the decision lives here and nowhere else.
+ * The meta line a waiting pet reads as: species (when it adds something),
+ * stage and its own age. Both surfaces print this line, so it lives here.
  */
 export function stableMeta(row: StablePetRow): string {
   const parts: string[] = []
@@ -99,6 +95,21 @@ export function stableRows(state: GameState): StablePetRow[] {
 /** The stable's empty state — an open modal, never a blank panel. */
 export const STABLE_EMPTY_COPY =
   "No pets in the stable yet — every pet you own but the one in the ranch waits here."
+
+/** The swap's verb pair (C-8): the intro and the row read the same two words. */
+const BRING = "Bring"
+const FORWARD = "forward"
+
+/** The row action's name for the swap. */
+export const STABLE_ACTION_LABEL = `${BRING} ${FORWARD}`
+
+/** The intro's promise, which the row action matches. */
+export const STABLE_INTRO = `Every pet you own but the one in the ranch waits here, frozen until you ${BRING.toLowerCase()} it ${FORWARD}.`
+
+/** The accessible name still says which pet (NFR-5). */
+export function stableActionAriaLabel(name: string): string {
+  return `${BRING} ${name} ${FORWARD}`
+}
 
 /**
  * The chip is always there (FR-9): the stable is a place the player can look
@@ -201,10 +212,7 @@ export interface StableModalOptions {
   onSwapped: () => void
 }
 
-/**
- * Build the stable modal: every pet waiting there, with the swap that brings
- * one of them to the ranch.
- */
+/** Build the stable modal: every waiting pet and its bring-forward swap. */
 export function buildStableModal(options: StableModalOptions): StableModal {
   const root = document.createElement("div")
   root.className = "kit-modal stable-modal"
@@ -225,8 +233,7 @@ export function buildStableModal(options: StableModalOptions): StableModal {
 
   const intro = document.createElement("p")
   intro.className = "stable-intro"
-  intro.textContent =
-    "Every pet you own but the one in the ranch waits here, frozen until you bring it forward."
+  intro.textContent = STABLE_INTRO
 
   const list = document.createElement("div")
   list.className = "stable-list"
@@ -302,9 +309,9 @@ export function buildStableModal(options: StableModalOptions): StableModal {
     const action = document.createElement("button")
     action.className = "kit-button stable-pet-action"
     action.type = "button"
-    action.textContent = "Bring to the ranch"
+    action.textContent = STABLE_ACTION_LABEL
     // The visible label stays short; the accessible name says which pet.
-    action.setAttribute("aria-label", `Bring ${row.name} to the ranch`)
+    action.setAttribute("aria-label", stableActionAriaLabel(row.name))
     action.addEventListener("click", () => bring(row.id))
 
     item.append(crestEl, body, action)

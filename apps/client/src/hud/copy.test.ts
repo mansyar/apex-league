@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import {
   type Creature,
   type CreatureConditions,
@@ -46,9 +48,11 @@ import {
   TRAINING_EMPTY,
   TRAINING_EMPTY_POINTER,
   TRAINING_TAB_HEADINGS,
+  TRAINING_UNASSIGNED,
   tonightLine,
   trainButtonLabel,
   trainingStatus,
+  trickleLine,
   unlockCallout,
 } from "./copy"
 import {
@@ -295,7 +299,7 @@ describe("graduationCallout", () => {
 
   test("golden: exact send-off line", () => {
     expect(graduationCallout("Ember Drake", "Bramble Ox", 1)).toBe(
-      "Ember Drake graduated to the Hall of Fame — generation 1 begins with Bramble Ox.",
+      "Ember Drake retired to the Hall of Fame — generation 1 begins with Bramble Ox.",
     )
   })
 })
@@ -316,8 +320,9 @@ describe("statLabel", () => {
 describe("previewNote", () => {
   test("golden: exact per-preview notes", () => {
     expect(previewNote("gained")).toBe("+1 tonight")
-    expect(previewNote("sick")).toBe("no gain — unwell")
-    expect(previewNote("hungry")).toBe("no gain — hungry")
+    expect(previewNote("sick")).toBe("Unwell — no gain tonight")
+    expect(previewNote("hungry")).toBe("Hungry — no gain tonight")
+    expect(previewNote("exhausted")).toBe("Too tired — no gain tonight")
   })
 })
 
@@ -470,7 +475,7 @@ describe("golden exact callout strings", () => {
   test("graduationHint: exact send-off teaser", () => {
     const champion = { ...drake, stage: "champion" as const }
     expect(graduationHint(atAge(champion, 55))).toBe(
-      "Ember Drake has had a full career — graduating passes a stat floor to the next egg.",
+      "Ember Drake has had a full career — retiring passes a stat floor to the next egg.",
     )
   })
 
@@ -745,10 +750,10 @@ describe("training copy (2026-10-20)", () => {
 
   test("tonight's line prefers the reason over an empty payout", () => {
     expect(tonightLine({ result: "sick", gains: {} })).toBe(
-      "Sick — no gain tonight",
+      "Unwell — no gain tonight",
     )
     expect(tonightLine({ result: "exhausted", gains: {} })).toBe(
-      "Too tired to gain tonight",
+      "Too tired — no gain tonight",
     )
     expect(tonightLine({ result: "hungry", gains: {} })).toBe(
       "Hungry — no gain tonight",
@@ -763,15 +768,27 @@ describe("training copy (2026-10-20)", () => {
     ).toBe("+1 ATK · +5 MOOD")
     // A night that pays nothing never advertises the extras.
     expect(tonightLine({ result: "sick", gains: {} }, "+5 MOOD")).toBe(
-      "Sick — no gain tonight",
+      "Unwell — no gain tonight",
     )
   })
 
   test("the train button and the dock head name the program", () => {
-    expect(trainButtonLabel(null)).toBe("Choose tonight's training")
+    expect(trainButtonLabel(null)).toBe("No program assigned")
     expect(trainButtonLabel("power")).toBe("Training: Power Lifting")
-    expect(dockHeadTraining(null)).toBe("No training set")
+    expect(dockHeadTraining(null)).toBe("No program assigned")
     expect(dockHeadTraining("endurance")).toBe("Endurance Circuit")
+  })
+
+  test("every training surface reads the shared constants", () => {
+    expect(TRAINING_EMPTY).toBe(TRAINING_UNASSIGNED)
+    expect(trainButtonLabel(null)).toBe(TRAINING_UNASSIGNED)
+    expect(dockHeadTraining(null)).toBe(TRAINING_UNASSIGNED)
+    expect(previewNote("sick")).toBe(NO_GAIN_TONIGHT.sick)
+    expect(previewNote("hungry")).toBe(NO_GAIN_TONIGHT.hungry)
+    expect(previewNote("exhausted")).toBe(NO_GAIN_TONIGHT.exhausted)
+    expect(programTradeoff("power")).toBe(
+      `ATK +1/night — ${trickleLine("DEF")}`,
+    )
   })
 
   test("the form delta is spelled out for every tier", () => {
@@ -819,7 +836,69 @@ describe("training copy (2026-10-20)", () => {
   })
 })
 
-describe("driftCallout — the drifted-hatch announcement (FR-6)", () => {
+describe("training copy seam (FR-5, AC-9)", () => {
+  const surface = (path: string): string =>
+    readFileSync(join(import.meta.dir, path), "utf8")
+
+  test("the dock reads the train label and the tradeoff, never a frozen name", () => {
+    const dock = surface("./dock.ts")
+    expect(dock).toContain('from "./copy"')
+    expect(dock).toContain("trainButtonLabel(")
+    expect(dock).toContain('from "./copy-care"')
+    expect(dock).toContain("programTradeoff(")
+    // The accessible name is written with the visible label in the update
+    // pass (WCAG 2.5.3), so the dock must not freeze one at build time.
+    expect(dock).not.toContain("TRAIN_CONTROL_ACTION")
+    expect(dock).not.toContain("trainButton.setAttribute")
+    // The retired one-state wording cannot come back as a literal at the seam.
+    expect(dock).not.toContain("No training set")
+    expect(dock).not.toContain("Choose tonight's training")
+  })
+
+  test("the train control writes its accessible name with its label", () => {
+    const update = surface("./update.ts")
+    expect(update).toContain("trainButtonAriaLabel(train.label)")
+    expect(update).toContain('setAttribute("aria-label"')
+  })
+
+  test("the Handbook reads the condition word from copy-care", () => {
+    const handbook = surface("../handbook/raising.ts")
+    expect(handbook).toContain("CONDITION_UNWELL")
+    // The Form row label cannot be re-typed as a bare literal.
+    expect(handbook).not.toContain('"Unwell"')
+  })
+
+  test("the Training tab reads the empty state from copy-care", () => {
+    const tab = surface("../detail/training-tab.ts")
+    expect(tab).toContain('from "../hud/copy-care"')
+    expect(tab).toContain("TRAINING_EMPTY")
+    expect(tab).toContain("TRAINING_EMPTY_POINTER")
+    expect(tab).toContain("FORM_SICK_NOTE")
+    expect(tab).not.toContain("Nothing assigned tonight")
+    expect(tab).not.toContain("Pick a program in the ranch dock")
+  })
+
+  test("the program picker reads tonight's line and the tradeoff", () => {
+    const rows = surface("./programs.ts")
+    expect(rows).toContain('from "./copy-care"')
+    expect(rows).toContain("tonightLine(")
+    expect(rows).toContain("programTradeoff(")
+    // The retired no-gain grammars cannot come back at the seam.
+    expect(rows).not.toContain("no gain — unwell")
+    expect(rows).not.toContain("Too tired to gain tonight")
+    expect(rows).not.toContain("on breakthroughs")
+  })
+  test("the eve-of-advance summary reads the same unassigned state", () => {
+    // Found in the phase 6 browser pass: the dock's advance summary carried a
+    // fifth spelling the audit had missed. The seam guard now covers it.
+    const screen = surface("../app/hud-screen.ts")
+    expect(screen).toContain('from "../hud/copy-care"')
+    expect(screen).toContain("TRAINING_UNASSIGNED")
+    expect(screen).not.toContain("No training assigned")
+  })
+})
+
+describe("driftCallout - the drifted-hatch announcement (FR-6)", () => {
   const hallRecord = (retiredOnDay: number): RetiredRecord => ({
     name: "Rolo",
     speciesId: "fire_drake",

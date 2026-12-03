@@ -8,7 +8,12 @@
 import type { GameState } from "@apex/sim"
 import { chip } from "../ui/kit"
 import { closeModal, openModal } from "../ui/modal"
-import { confirmCopy, confirmLabel, hatchFailureCopy } from "./copy"
+import {
+  confirmCopy,
+  confirmLabel,
+  hatchFailureCopy,
+  RETIRE_VERB,
+} from "./copy"
 import { buildEgg, renderEgg } from "./egg"
 import { buildHall, renderHall } from "./hall"
 import { modalShell } from "./modal"
@@ -88,7 +93,7 @@ export function createGraduation(
       if (!creature) return
       confirm.title.textContent = confirmLabel(creature.name)
       confirm.text.textContent = confirmCopy(creature.name)
-      confirmButton.textContent = "Graduate"
+      confirmButton.textContent = RETIRE_VERB
       confirmButton.onclick = () => {
         // A commit: the egg screen takes focus next, so no handoff here.
         closeModal(confirm.root, { returnFocus: false })

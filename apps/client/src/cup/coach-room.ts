@@ -21,6 +21,7 @@ import {
 } from "../battleUI"
 import { formRead } from "../hud/copy-care"
 import { DOCTRINE_LABELS } from "../spar/copy"
+import { CHOICE_VERB_THIRD, MOVE_NOUN } from "../spar/loadout-vm"
 import type { CupShared } from "./shared"
 import { coachTabLabel, initialPicks } from "./view-models"
 
@@ -152,15 +153,14 @@ export function createCoachRoom(shared: CupShared): {
     }
     const rTactic = document.createElement("div")
     rTactic.className = "cup-tactic-unknown"
-    rTactic.textContent =
-      "Fields four of these six — tactic unknown, watch the first exchanges."
+    rTactic.textContent = `${CHOICE_VERB_THIRD} four of these six — tactic unknown, watch the first exchanges.`
     rivalCard.append(rKit, rTactic)
 
-    // Your kit card: picker + tactic call.
+    // Your moves card: picker + tactic call.
     kitCard.replaceChildren()
     const kHead = document.createElement("div")
     kHead.className = "cup-card-title"
-    kHead.textContent = "Your kit"
+    kHead.textContent = `Your ${MOVE_NOUN}`
     kitCard.append(kHead)
     const kitRows: HTMLElement[] = []
     const renderKit = (): void => {
