@@ -94,17 +94,21 @@
 - **Covers:** FR-5, AC-6
 - **Touches:** `apps/client/src/handbook.ts`, `apps/client/src/ui/tabs.ts`, `apps/client/src/ranch.css`, `apps/client/src/**/*.test.ts`
 - **Verification:** `bun test apps/client/src/handbook.test.ts apps/client/src/ui --timeout 120000 && bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P4.T1: Tab-panel behaviour** — covers: FR-5
-  - [ ] **P4.T1.1:** Make focus position on tab change explicit (panel or tab, consistently) and predictable by keyboard.
-  - [ ] **P4.T1.2:** Reset or preserve panel scroll deliberately instead of inheriting the previous tab's offset.
-- [ ] **P4.T2: Structure findings** — covers: FR-5
-  - [ ] **P4.T2.1:** Fix only the heading, landmark or skip-link gaps the audit records.
-  - [ ] **P4.T2.2:** Fix only the long-list focus findings the audit records.
-- [ ] **P4.T3: Keyboard-only proof** — covers: AC-6
-  - [ ] **P4.T3.1:** Walk every approved surface with Tab/Shift+Tab/arrows only and record the path.
-  - [ ] **P4.T3.2:** Record any split-out finding with owner approval and its own roadmap ID.
+- [x] **P4.T1: Tab-panel behaviour** — covers: FR-5
+  - [x] **P4.T1.1:** Make focus position on tab change explicit (panel or tab, consistently) and predictable by keyboard.
+  - [x] **P4.T1.2:** Reset or preserve panel scroll deliberately instead of inheriting the previous tab's offset.
+- [x] **P4.T2: Structure findings** — covers: FR-5
+  - [x] **P4.T2.1:** Fix only the heading, landmark or skip-link gaps the audit records.
+  - [x] **P4.T2.2:** Fix only the long-list focus findings the audit records.
+- [x] **P4.T3: Keyboard-only proof** — covers: AC-6
+  - [x] **P4.T3.1:** Walk every approved surface with Tab/Shift+Tab/arrows only and record the path.
+  - [x] **P4.T3.2:** Record any split-out finding with owner approval and its own roadmap ID.
+
+**Result:** verified
+**Checkpoint:** b777affd
+**Evidence:** conductor/tracks/20261203-accessibility-baseline/verification/phase-4.md
 
 ## Phase 5: Guard
 

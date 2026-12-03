@@ -166,3 +166,15 @@ evidence file.
   app state.
 - `bun run verify` re-reported the same seven pre-existing Biome warnings Phase
   3 documented; none is in a file this track edits.
+
+## Primary verification
+
+| Check | Result |
+| --- | --- |
+| Files in range vs Touches | evidence only — no app, CSS, test or copy change |
+| Targeted suites | 98 pass / 0 fail |
+| `bun run verify` | exit 0 — 5,035 pass / 1 skip / 0 fail |
+| `bun run build` | exit 0 |
+| Live keyboard path | confirmed by the phase walk: focus on "Back to the ranch", Tab to the strip, ArrowLeft/Right wrap, Home/End, Tab/Shift+Tab across panel, Escape returns focus to `.handbook-chip` |
+| Scroll | 600 px offset preserved across a Paths tab round trip; no app code writes `scrollTop` |
+| Long lists | not live-walked (need a mature save); covered by the audit's source evidence, the mature matrix cell and Phase 6 |
