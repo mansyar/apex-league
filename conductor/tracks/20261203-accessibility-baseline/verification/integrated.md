@@ -14,14 +14,15 @@
 | unit | `bun test --timeout 120000` | 0 | 5,050 pass / 1 skip / 0 fail |
 | build | `bun run build` | 0 | client bundle built |
 | determinism | `bun run gate:determinism` | 0 | 18 GLBs + 5 props byte-identical |
-| visual | `bun run test:ui` | 0 | **15/15 cells**, 1,107 rendered pairs, 0 contrast failures |
+| visual | `bun run test:ui` | 0 | **15/15 cells**, 1,260 rendered pairs, 0 contrast failures |
 
 ## Merged audit
 
-1,217 pairs (matrix + five handbook tabs): **1,130 pass, 0 fail**, 87 exempt
+1,370 pairs (matrix + five handbook tabs): **1,283 pass, 0 fail**, 87 exempt
 (WCAG 1.4.3 disabled), 0 unmeasured, 10 skipped rows (5 named rules × both
-evidence files). States: 1,200 default / 6 hover / 11 selected. 480 rows were
-measured inside open dialogs, including Partner details (114 `.detail-*` rows).
+evidence files). States: 1,344 default / 6 hover / 20 selected. 633 rows were
+measured inside open dialogs, including all four Partner-details tabs
+(`.detail-kit` 36, `.detail-growth` 24, `.detail-training` 81, `.detail-stat` 102).
 
 ## What the integrated run proves
 

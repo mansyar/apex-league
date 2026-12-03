@@ -7,7 +7,7 @@
 | Branch | `refactor/20261203-accessibility-baseline` |
 | Range | `34b72649..HEAD` (`-- . ':!conductor'`) |
 | Date | 2026-12-03 |
-| Verdict | **PASS WITH FINDINGS** — round 3: 1 Medium, 2 Low remain |
+| Verdict | **PASS** — round 4: F9–F11 fixed; F12 fixed in-line |
 
 ## Summary
 
@@ -128,6 +128,17 @@ closes it.
 F6/F7 are fixed as specified. The round-3 verdict is **PASS WITH FINDINGS**;
 strict mode requires F9–F11 to be fixed or explicitly overridden.
 
+### Round 4 — final confirmation
+
+F9, F10 and F11 are confirmed fixed: all four Partner-details tabs sampled
+(`.detail-kit` 36, `.detail-growth` 24, `.detail-training` 81, `.detail-stat`
+102; `.detail-path` 0 is the expected day-1 null), 13 named skipped rules with
+no silent drops, and zero mojibake in the UTF-8 manual evidence.
+
+| ID | Sev | Finding | Disposition |
+| --- | --- | --- | --- |
+| F12 | Low | The audit summary still said 10 skipped rules while its own list and JSON name 13. | **Fixed in-line** — the summary now says 13 rules (25 matrix + manual rows). |
+
 ## Plan compliance
 
 All six phases have checkpoints and evidence. The Phase 6 probe fix is a
@@ -145,6 +156,7 @@ None deferred. Strict mode.
 | 2 | BLOCK | F1/F3/F4/F5 fixed; F2 partial; F6 High, F7/F8 Low |
 | R2 | BLOCK→fix | F6/F7 fixed; F8 partial; F9 Medium, F10/F11 Low opened |
 | 3 | PASS WITH FINDINGS | F6/F7 fixed; F9/F10/F11 open (non-blocking) |
+| 4 | PASS | F9–F11 fixed; F12 Low fixed in-line |
 
 ## Doc sync
 

@@ -994,8 +994,11 @@
 
 - `2026-12-03` - **Rendered accessibility baseline**
   (`20261203-accessibility-baseline`): the UI regression harness collects every
-  visible text node's composited foreground/background pair per cell and fails a
-  cell when a non-exempt pair is under WCAG AA (4.5:1 body, 3:1 large). Disabled
+  visible text node's composited foreground/background pair per cell — including
+  `:hover`/`:focus-visible` rules, kit-plate gradient fills and the modal scrim —
+  and fails a cell when a non-exempt pair is under WCAG AA (4.5:1 body, 3:1
+  large). Samples accumulate across a cell so open dialogs are measured, not just
+  the final ranch; Partner details is sampled on all four tabs. Disabled
   controls are the named 1.4.3 exemption, and the standard visually-hidden
   pattern (1px, clipped, overflow hidden) is skipped rather than measured.
   `ui/modal.ts` exports `modalBackground(overlay)`, which isolates only visible

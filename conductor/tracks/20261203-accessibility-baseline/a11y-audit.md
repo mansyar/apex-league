@@ -34,7 +34,7 @@
 | Fail | **0** |
 | Exempt — disabled (WCAG 1.4.3) | 87 |
 | Unmeasured | 0 |
-| Skipped pseudo-state rules | 10 |
+| Skipped pseudo-state rules | 13 (25 matrix + manual rows) |
 
 State coverage: **1,344 default / 6 hover / 20 selected**. Matrix pairs inside
 dialogs: **633**.
