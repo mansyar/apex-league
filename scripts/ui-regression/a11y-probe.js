@@ -577,7 +577,10 @@ async (page) => {
           (countByElement.get(element) || 0) > 0
             ? sampleByElement.get(element) || ""
             : ""
-        if (!ownText) continue
+        if (!ownText) {
+          skipRule(selector, "hover colour inherited by descendants")
+          continue
+        }
         const color = rawColor ? resolveColor(element, rawColor) : ""
         const background = rawBackground
           ? resolveValue(element, rawBackground)

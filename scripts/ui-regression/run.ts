@@ -1551,6 +1551,12 @@ async function driveCell(
         async () => ranchProbe().modal.open,
       )
       sampleA11y()
+      // Partner details has four tabs; the dialog opens on Stats, so sample
+      // Growth, Training and Moves before closing it.
+      for (const tab of ["#detail-tab-1", "#detail-tab-2", "#detail-tab-3"]) {
+        call("click", tab)
+        sampleA11y()
+      }
       call("press", "Escape")
       await waitFor(
         "the partner details to close",
