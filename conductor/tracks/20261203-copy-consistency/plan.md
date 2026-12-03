@@ -16,17 +16,21 @@
 - **Covers:** FR-1, AC-1
 - **Touches:** `conductor/tracks/20261203-copy-consistency/copy-audit.md`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P1.T1: Enumerate training and move-list conflicts** - covers: FR-1
-  - [ ] **P1.T1.1: Sweep `hud/copy-care.ts`, `hud/copy.ts`, `hud/programs.ts`, `detail/training-tab.ts`, `hud/dock.ts` for one-fact-two-words conflicts**
-  - [ ] **P1.T1.2: Sweep `spar/loadout-vm.ts`, `spar/copy.ts`, `handbook/moves.ts`, `cup/coach-room.ts` for verb/noun conflicts (equip / field / pick, moves / kit)**
-- [ ] **P1.T2: Enumerate Stable and Hall of Fame conflicts** - covers: FR-1
-  - [ ] **P1.T2.1: Sweep `stable.ts`, `stable-rename.ts` and the lineage plate for the bring-forward action and perk-name casing**
-  - [ ] **P1.T2.2: Sweep `graduation/copy.ts`, `graduation/{hall,nursery,flow}.ts`, `hud/{copy-cup,copy-growth,plates-lineage}.ts` for retire/graduate and Hall of Fame / Hall**
-- [ ] **P1.T3: Write and present the conflict table** - covers: FR-1
-  - [ ] **P1.T3.1: Record every row with the five required fields and a conflict class; mark each row's owning phase**
-  - [ ] **P1.T3.2: Mark every audited-but-clean surface as checked, so silence is distinguishable from a gap**
+- [x] **P1.T1: Enumerate training and move-list conflicts** - covers: FR-1
+  - [x] **P1.T1.1: Sweep `hud/copy-care.ts`, `hud/copy.ts`, `hud/programs.ts`, `detail/training-tab.ts`, `hud/dock.ts` for one-fact-two-words conflicts**
+  - [x] **P1.T1.2: Sweep `spar/loadout-vm.ts`, `spar/copy.ts`, `handbook/moves.ts`, `cup/coach-room.ts` for verb/noun conflicts (equip / field / pick, moves / kit)**
+- [x] **P1.T2: Enumerate Stable and Hall of Fame conflicts** - covers: FR-1
+  - [x] **P1.T2.1: Sweep `stable.ts`, `stable-rename.ts` and the lineage plate for the bring-forward action and perk-name casing**
+  - [x] **P1.T2.2: Sweep `graduation/copy.ts`, `graduation/{hall,nursery,flow}.ts`, `hud/{copy-cup,copy-growth,plates-lineage}.ts` for retire/graduate and Hall of Fame / Hall**
+- [x] **P1.T3: Write and present the conflict table** - covers: FR-1
+  - [x] **P1.T3.1: Record every row with the five required fields and a conflict class; mark each row's owning phase**
+  - [x] **P1.T3.2: Mark every audited-but-clean surface as checked, so silence is distinguishable from a gap**
+
+**Result:** verified
+**Checkpoint:** 2d4c1a63
+**Evidence:** conductor/tracks/20261203-copy-consistency/verification/phase-1.md
 
 ## Phase 2: Training domain
 
