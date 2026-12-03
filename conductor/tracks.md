@@ -80,3 +80,4 @@
 - [x] **Track: Shard and tier the UI regression matrix so pull requests get fast feedback** - [20261203-ci-matrix-shards](./archive/20261203-ci-matrix-shards/index.md) - chore - medium
 - [x] **Track: Battle log noise and pause/replay controls** — [20261203-battle-log-playback](./archive/20261203-battle-log-playback/index.md) — feature — medium
 - [x] **Track: Copy Consistency Across Training, Moves, Stable, and the Hall of Fame** - [20261203-copy-consistency](./archive/20261203-copy-consistency/index.md) - bug - medium
+- [ ] **Track: Accessibility Baseline** — [20261203-accessibility-baseline](./tracks/20261203-accessibility-baseline/index.md) — refactor — medium

@@ -16,12 +16,12 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
+| RM-19 | Improve secondary-text contrast, long-form navigation, and modal accessibility | refactor | medium | — | 20261203-accessibility-baseline | user |
 
 ## Next
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-19 | Improve secondary-text contrast, long-form navigation, and modal accessibility | refactor | medium | RM-13 | - | user |
 
 ## Later
 

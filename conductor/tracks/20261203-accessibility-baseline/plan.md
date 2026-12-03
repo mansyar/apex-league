@@ -1,0 +1,132 @@
+# Accessibility Baseline — Implementation Plan
+
+> **Branch:** `refactor/20261203-accessibility-baseline`
+> **Base:** `main` @ `34b72649`
+>
+> Phase states are `pending`, `in_progress`, `verified`, `failed`, or `blocked`.
+> Only the primary agent writes this file. Phase subagents report results and the
+> primary records them.
+
+## Phase 1: Measure
+
+- **Goal:** An approved audit of every rendered text pair, every dialog root, and every long surface — no fix code.
+- **Depends on:** none
+- **Covers:** FR-1, AC-1, AC-3
+- **Touches:** `scripts/ui-regression/**`, `conductor/tracks/20261203-accessibility-baseline/a11y-audit.md`, `conductor/tracks/20261203-accessibility-baseline/verification/phase-1.md`
+- **Verification:** `bun test scripts/ui-regression --timeout 120000 && bun run test:ui`
+- **Status:** pending
+
+- [ ] **P1.T1: Pure contrast math** — covers: FR-1
+  - [ ] **P1.T1.1:** Parse `rgb()`/`rgba()`/hex, composite alpha over a background, and compute WCAG relative luminance and ratio.
+  - [ ] **P1.T1.2:** Encode the AA thresholds (4.5 body, 3.0 large/UI) and the large-text rule (≥24px, or ≥18.66px and bold).
+  - [ ] **P1.T1.3:** Unit-test known pairs, including a translucent foreground and a translucent panel over a scene colour.
+- [ ] **P1.T2: Rendered collector** — covers: FR-1
+  - [ ] **P1.T2.1:** Walk every visible text node in the live page, read its computed colour, size, weight and effective background chain.
+  - [ ] **P1.T2.2:** Classify state (default/hover/focus/selected/disabled) and record viewport and scenario.
+  - [ ] **P1.T2.3:** Emit JSON with no screenshots and no pass/fail judgement — measurement only.
+- [ ] **P1.T3: Dialog inventory** — covers: FR-1
+  - [ ] **P1.T3.1:** Enumerate every `role="dialog"`/`aria-modal` root and its owning module.
+  - [ ] **P1.T3.2:** Record accessible name, description, focus target, trap owner, Escape policy, return-focus and background isolation per root; mark unproven.
+- [ ] **P1.T4: Long-surface inventory** — covers: FR-1
+  - [ ] **P1.T4.1:** List every surface longer than one viewport (handbook panels, Hall, Stable, move list, breeding pickers).
+  - [ ] **P1.T4.2:** Record heading structure, focus order, scroll behaviour on tab/section change, and any skip/link path.
+- [ ] **P1.T5: Audit artifact** — covers: FR-1, AC-1
+  - [ ] **P1.T5.1:** Write `a11y-audit.md` as three tables (text pairs, dialogs, long surfaces) with exemptions named by WCAG reason.
+  - [ ] **P1.T5.2:** Present the tables for owner approval; the phase is not verified until the audit is approved.
+
+## Phase 2: Contrast
+
+- **Goal:** Every approved non-exempt failure is fixed without flattening the hierarchy.
+- **Depends on:** Phase 1
+- **Covers:** FR-2, FR-3, AC-2, AC-4
+- **Touches:** `apps/client/src/**/*.css`
+- **Verification:** `bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **P2.T1: Token corrections** — covers: FR-2
+  - [ ] **P2.T1.1:** Fix every shared token that fails on its own surface.
+  - [ ] **P2.T1.2:** Replace opacity-based de-emphasis on non-disabled text with an explicit secondary-text colour.
+- [ ] **P2.T2: Local declarations** — covers: FR-2
+  - [ ] **P2.T2.1:** Fix each audited per-surface declaration (handbook stats, gift labels, and the rest of the approved rows).
+  - [ ] **P2.T2.2:** Leave disabled/inactive styling exempt, but prove the state still reads as disabled.
+- [ ] **P2.T3: Hierarchy proof** — covers: FR-3, AC-4
+  - [ ] **P2.T3.1:** Assert secondary text is ≤ primary in measured contrast and type size on each affected surface.
+  - [ ] **P2.T3.2:** Confirm no primary value changed unless it independently failed.
+- [ ] **P2.T4: Re-measure** — covers: AC-2
+  - [ ] **P2.T4.1:** Re-run the collector and attach before/after ratios to every fixed row.
+  - [ ] **P2.T4.2:** Confirm no row moved from pass to fail.
+
+## Phase 3: Dialog contract
+
+- **Goal:** Every dialog root meets the shared contract, proven per root.
+- **Depends on:** Phase 1
+- **Covers:** FR-4, AC-5
+- **Touches:** `apps/client/src/ui/modal.ts`, `apps/client/src/hud/settings.ts`, `apps/client/src/*/panel.ts`, `apps/client/src/**/*.test.ts`
+- **Verification:** `bun test apps/client/src/ui apps/client/src/hud --timeout 120000 && bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **P3.T1: Name and describe** — covers: FR-4
+  - [ ] **P3.T1.1:** Give the reset-confirm dialog an accessible name; add a description where the title alone is ambiguous.
+  - [ ] **P3.T1.2:** Prefer `aria-labelledby` from the visible title over a duplicated literal where a title exists.
+- [ ] **P3.T2: Bring outliers onto the helper** — covers: FR-4
+  - [ ] **P3.T2.1:** For each panel that declares dialog semantics but does not use `openModal`, either move it onto the helper or prove its own trap/restore/isolation.
+  - [ ] **P3.T2.2:** Keep `ui/modal` the single owner; no per-dialog trap implementations.
+- [ ] **P3.T3: Contract tests** — covers: AC-5
+  - [ ] **P3.T3.1:** Assert open-focus, Tab cycle, Escape policy, return-focus and background restore for every root, including nested and blocking cases.
+  - [ ] **P3.T3.2:** Falsify by removing one name and one restore call; record both failures, then revert.
+
+## Phase 4: Long-form navigation
+
+- **Goal:** Every approved long-surface finding is fixed and keyboard-verified.
+- **Depends on:** Phase 1
+- **Covers:** FR-5, AC-6
+- **Touches:** `apps/client/src/handbook.ts`, `apps/client/src/ui/tabs.ts`, `apps/client/src/ranch.css`, `apps/client/src/**/*.test.ts`
+- **Verification:** `bun test apps/client/src/handbook.test.ts apps/client/src/ui --timeout 120000 && bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **P4.T1: Tab-panel behaviour** — covers: FR-5
+  - [ ] **P4.T1.1:** Make focus position on tab change explicit (panel or tab, consistently) and predictable by keyboard.
+  - [ ] **P4.T1.2:** Reset or preserve panel scroll deliberately instead of inheriting the previous tab's offset.
+- [ ] **P4.T2: Structure findings** — covers: FR-5
+  - [ ] **P4.T2.1:** Fix only the heading, landmark or skip-link gaps the audit records.
+  - [ ] **P4.T2.2:** Fix only the long-list focus findings the audit records.
+- [ ] **P4.T3: Keyboard-only proof** — covers: AC-6
+  - [ ] **P4.T3.1:** Walk every approved surface with Tab/Shift+Tab/arrows only and record the path.
+  - [ ] **P4.T3.2:** Record any split-out finding with owner approval and its own roadmap ID.
+
+## Phase 5: Guard
+
+- **Goal:** A seeded contrast or dialog regression fails CI; the clean tree passes.
+- **Depends on:** Phases 2, 3, 4
+- **Covers:** FR-6, AC-7
+- **Touches:** `scripts/ui-regression/probe.js`, `scripts/ui-regression/report.ts`, `scripts/ui-regression/run.ts`, `scripts/ui-regression/*.test.ts`, `scripts/ui-regression/README.md`
+- **Verification:** `bun test scripts/ui-regression --timeout 120000 && bun run test:ui:smoke`
+- **Status:** pending
+
+- [ ] **P5.T1: Contrast assertion** — covers: FR-6
+  - [ ] **P5.T1.1:** Fail the cell when any non-exempt pair drops below its AA threshold, naming the element and ratio.
+  - [ ] **P5.T1.2:** Report exemptions explicitly so a disabled state cannot hide a real failure.
+- [ ] **P5.T2: Dialog assertion** — covers: FR-6
+  - [ ] **P5.T2.1:** In the `modal-focus` scenario, assert the name, trap, Escape and restore contract on the opened dialog.
+- [ ] **P5.T3: Falsification** — covers: AC-7
+  - [ ] **P5.T3.1:** Lower one token below AA, run the probe, and record the exact failure.
+  - [ ] **P5.T3.2:** Revert the token and show the same probe passing.
+- [ ] **P5.T4: Documentation** — covers: FR-6
+  - [ ] **P5.T4.1:** Document the assertion, the exemption rule and the falsification in the harness README.
+
+## Phase 6: Visual proof and integration
+
+- **Goal:** Three-viewport evidence, a clean diff audit, and the full gate.
+- **Depends on:** Phases 2, 3, 4, 5
+- **Covers:** FR-7, AC-8, AC-9, AC-10
+- **Touches:** `conductor/tracks/20261203-accessibility-baseline/verification/phase-6.md`
+- **Verification:** `bun run verify && bun run build && bun run test:ui`
+- **Status:** pending
+
+- [ ] **P6.T1: Visual matrix** — covers: FR-7, AC-8
+  - [ ] **P6.T1.1:** Capture the affected surfaces at 1440×900, 393×852 and 852×393; check overflow and console.
+  - [ ] **P6.T1.2:** Confirm the corrected secondary text is still visibly secondary in the captures.
+- [ ] **P6.T2: Diff audit** — covers: AC-9
+  - [ ] **P6.T2.1:** Prove no sim/save/battle/copy, dependency or lockfile change is in range.
+- [ ] **P6.T3: Integrated evidence** — covers: AC-10
+  - [ ] **P6.T3.1:** Record the full gate, the full 15-cell matrix and the falsification results in `verification/integrated.md`.
