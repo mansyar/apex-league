@@ -304,4 +304,20 @@ describe("createPausePresenter (FR-1, FR-2, FR-4, FR-8)", () => {
     pause.set(false)
     expect(button.textContent).toBe("Pause")
   })
+
+  test("setInstant hides the pill without clearing a finished verdict (F1)", () => {
+    const button = fakeButton()
+    const session = fakeSession()
+    const pause = createPausePresenter({ button, session })
+    pause.start()
+    pause.finish()
+    pause.setInstant(true)
+    expect(button.hidden).toBe(true)
+    expect(button.disabled).toBe(true)
+    expect(session.holds).toEqual([])
+    // A fresh run drops the instant mode again.
+    pause.start()
+    expect(button.hidden).toBe(false)
+    expect(button.disabled).toBe(false)
+  })
 })

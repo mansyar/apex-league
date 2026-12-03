@@ -44,6 +44,12 @@ export interface SparHandlers {
    * "reduced" setting gates the playback even when the OS is motion-ok.
    */
   motionPref?: () => boolean
+  /**
+   * The shared bout was held or resumed: the host also holds the scene and
+   * staging (FR-1). Optional; the runtime visibility path drives them too and
+   * both are idempotent.
+   */
+  onPause?: (paused: boolean) => void
 }
 
 export interface Spar {

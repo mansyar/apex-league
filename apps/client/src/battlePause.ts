@@ -79,6 +79,14 @@ export function createPausePresenter(options: {
       instant = nextInstant
       render()
     },
+    /**
+     * Apply the reduced-motion mode after a synchronous dump already landed
+     * its verdict (F1): the pill hides, but a finish the dump produced stays.
+     */
+    setInstant(next: boolean) {
+      instant = next
+      render()
+    },
     /** Tab-hide pause (F5) or the pill: the same one flag either way. */
     set(next: boolean) {
       // An instant dump has nothing to hold; a verdict cannot be paused.

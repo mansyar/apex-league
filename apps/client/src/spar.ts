@@ -127,8 +127,18 @@ export function createSpar(
     },
   })
 
-  // One pause flag for this chrome, driving the shared session (FR-1).
-  const pause = createPausePresenter({ button: pauseButton, session })
+  // One pause flag for this chrome, driving the shared session (FR-1). The
+  // scene/staging hold rides the same sink, so the manual pill and the
+  // hidden-tab path reach all three.
+  const pause = createPausePresenter({
+    button: pauseButton,
+    session: {
+      setPaused: (paused) => {
+        session.setPaused(paused)
+        handlers.onPause?.(paused)
+      },
+    },
+  })
 
   /** Stop the playback with the hold cleared, so nothing is left paused. */
   const stopBattle = (): void => {

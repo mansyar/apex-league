@@ -38,6 +38,7 @@ export function logRowView(
     count.type = "button"
     count.className = "spar-line spar-log-count"
     count.setAttribute("aria-expanded", String(expanded))
+    count.setAttribute("data-row-id", row.id)
     count.textContent = `${row.text} x${row.count}`
     count.addEventListener("click", () => onToggle?.(row.id))
     entry.append(count)
@@ -80,6 +81,10 @@ export function createLogView(log: HTMLElement): LogView {
   }
 
   const paint = (rebuild: boolean): void => {
+    // A repaint (toggle rebuild or tail patch) destroys the focused count
+    // button; remember its row so focus lands on the rebuilt button (F3).
+    const focusedRow =
+      document.activeElement?.getAttribute("data-row-id") ?? null
     const stick =
       !log.hidden &&
       atLogBottom(log.scrollTop, log.clientHeight, log.scrollHeight)
@@ -102,6 +107,12 @@ export function createLogView(log: HTMLElement): LogView {
         ...rows.map((row) => logRowView(row, !!model.expanded[row.id], toggle)),
       )
       paintedIds = rows.map((row) => row.id)
+    }
+    if (focusedRow !== null && (!patchTail || tail?.id === focusedRow)) {
+      const button = log.querySelector<HTMLElement>(
+        `.spar-log-count[data-row-id="${focusedRow}"]`,
+      )
+      button?.focus()
     }
     if (stick) log.scrollTop = log.scrollHeight
   }

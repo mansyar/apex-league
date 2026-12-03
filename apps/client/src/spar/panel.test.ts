@@ -15,7 +15,7 @@ import {
 import { createPausePresenter } from "../battleUI"
 import { REJECTION_COPY } from "../hud/copy"
 import { buildLogModel, LOG_CAP, toggleRow } from "./log-model"
-import { atLogBottom, logRowView } from "./log-view"
+import { atLogBottom, createLogView, logRowView } from "./log-view"
 import {
   buildSparPanel,
   type SparPanelSetupRefs,
@@ -30,6 +30,7 @@ type Listener = (event: Record<string, unknown>) => void
 
 class FakeElement {
   children: FakeElement[] = []
+  parent: FakeElement | null = null
   attributes: Record<string, string> = {}
   dataset: Record<string, string> = {}
   listeners: Record<string, Listener[]> = {}
@@ -38,6 +39,9 @@ class FakeElement {
   type = ""
   textContent = ""
   innerHTML = ""
+  scrollTop = 0
+  scrollHeight = 0
+  clientHeight = 0
   style: { display: string; setProperty: (name: string, value: string) => void }
   classList: {
     add: (...tokens: string[]) => void
@@ -100,14 +104,59 @@ class FakeElement {
   }
 
   append(...nodes: FakeElement[]): void {
-    this.children.push(...nodes)
+    for (const node of nodes) {
+      node.parent = this
+      this.children.push(node)
+    }
   }
 
   replaceChildren(...nodes: FakeElement[]): void {
+    for (const child of this.children) child.parent = null
     this.children = [...nodes]
+    for (const node of nodes) node.parent = this
   }
 
-  focus(): void {}
+  get lastElementChild(): FakeElement | null {
+    return this.children[this.children.length - 1] ?? null
+  }
+
+  replaceWith(node: FakeElement): void {
+    const parent = this.parent
+    if (!parent) return
+    const index = parent.children.indexOf(this)
+    if (index === -1) return
+    parent.children[index] = node
+    node.parent = parent
+    this.parent = null
+  }
+
+  /** Enough of `querySelector` for the log view's `[data-row-id]` lookup. */
+  querySelector(selector: string): FakeElement | null {
+    const match = /^\.([\w-]+)\[data-row-id="([^"]+)"\]$/.exec(selector)
+    if (!match) return null
+    const token = match[1] ?? ""
+    const id = match[2]
+    const visit = (node: FakeElement): FakeElement | null => {
+      if (
+        node.classList.contains(token) &&
+        node.getAttribute("data-row-id") === id
+      ) {
+        return node
+      }
+      for (const child of node.children) {
+        const hit = visit(child)
+        if (hit) return hit
+      }
+      return null
+    }
+    return visit(this)
+  }
+
+  focus(): void {
+    ;(
+      globalThis.document as unknown as { activeElement: FakeElement | null }
+    ).activeElement = this
+  }
 }
 
 const realDocument = globalThis.document
@@ -115,6 +164,7 @@ const realHTMLElement = globalThis.HTMLElement
 
 beforeAll(() => {
   globalThis.document = {
+    activeElement: null,
     createElement: () => new FakeElement(),
     createDocumentFragment: () => new FakeElement(),
   } as unknown as Document
@@ -479,6 +529,16 @@ describe("fight chrome pause and replay (FR-1, FR-4, FR-8)", () => {
     expect(pause.disabled).toBe(true)
   })
 
+  test("a manual pause also holds the scene and staging (FR-1, F2)", () => {
+    // The sink calls the handler beside session.setPaused (spar.ts)...
+    expect(cssFor("spar.ts")).toContain("handlers.onPause?.(paused)")
+    // ...and the composition root feeds it scene + staging for both shells.
+    const screens = cssFor("app/screens.ts")
+    expect(screens.match(/onPause:/g)?.length).toBe(2)
+    expect(screens).toContain("deps.scene.setPaused(paused)")
+    expect(screens).toContain("deps.staging.setPaused(paused)")
+  })
+
   test("the stylesheet keeps the new pill on the chip scale with focus", () => {
     const css = readFileSync(join(import.meta.dir, "..", "spar.css"), "utf8")
     // The pill joins the fast/replay rule instead of inventing its size.
@@ -708,6 +768,120 @@ describe("spar battle log renders the model (FR-5, FR-6, FR-7)", () => {
     expect(css).toMatch(/\.spar-log-count:focus-visible\s*\{[^}]*outline/)
     expect(css).toMatch(/\.spar-log-members\s*\{/)
     expect(css).toMatch(/\.spar-log-earlier\s*\{/)
+  })
+})
+
+/**
+ * F3/F4: the log view is exercised for real against the fake DOM — the stream
+ * model, the focus handoff on a rebuild, the autoscroll gate and `clear`.
+ */
+describe("spar battle log view behaviour (F3, F4)", () => {
+  function active(): FakeElement | null {
+    const doc = globalThis.document as unknown as {
+      activeElement: FakeElement | null
+    }
+    return doc.activeElement
+  }
+
+  function buildView(): {
+    box: FakeElement
+    view: ReturnType<typeof createLogView>
+  } {
+    const box = new FakeElement("spar-log")
+    return { box, view: createLogView(of(box) as unknown as HTMLElement) }
+  }
+
+  test("three identical lines paint one x3 count row that keeps its count", () => {
+    const { box, view } = buildView()
+    view.show("Bolt strikes Reed.")
+    view.show("Bolt strikes Reed.")
+    view.show("Bolt strikes Reed.")
+    expect(box.children).toHaveLength(1)
+    const entry = box.children[0]
+    const button = entry?.children[0]
+    expect(button?.className).toContain("spar-log-count")
+    expect(button?.textContent).toBe("Bolt strikes Reed. x3")
+
+    if (!button) throw new Error("expected a count button")
+    click(button)
+    expect(box.children).toHaveLength(1)
+    expect(box.children[0]?.children[0]?.getAttribute("aria-expanded")).toBe(
+      "true",
+    )
+    expect(box.children[0]?.children[1]?.children).toHaveLength(3)
+
+    view.show("Bolt strikes Reed.")
+    expect(box.children).toHaveLength(1)
+    expect(box.children[0]?.children[0]?.textContent).toBe(
+      "Bolt strikes Reed. x4",
+    )
+    expect(box.children[0]?.children[0]?.getAttribute("aria-expanded")).toBe(
+      "true",
+    )
+    expect(box.children[0]?.children[1]?.children).toHaveLength(4)
+  })
+
+  test("autoscroll writes scrollTop only when the reader was at the bottom", () => {
+    const { box, view } = buildView()
+    box.scrollHeight = 500
+    box.clientHeight = 100
+    box.scrollTop = 400
+    view.show("first")
+    expect(box.scrollTop).toBe(500)
+
+    // The reader scrolls up: a new line must not yank them back down.
+    box.scrollTop = 0
+    view.show("second")
+    expect(box.scrollTop).toBe(0)
+  })
+
+  test("clear empties the box and forgets the stream", () => {
+    const { box, view } = buildView()
+    view.show("a")
+    view.show("a")
+    view.show("a")
+    expect(box.children).toHaveLength(1)
+
+    view.clear()
+    expect(box.children).toHaveLength(0)
+    view.show("a")
+    expect(box.children[0]?.children[0]?.textContent).toBe("a")
+    expect(box.children[0]?.children[0]?.className).not.toContain(
+      "spar-log-count",
+    )
+  })
+
+  test("toggling a count row hands focus to the rebuilt button (F3)", () => {
+    const { box, view } = buildView()
+    view.show("a")
+    view.show("a")
+    const before = box.children[0]?.children[0]
+    if (!before) throw new Error("expected a count button")
+    const rowId = before.getAttribute("data-row-id")
+    expect(rowId).toBeTruthy()
+    before.focus()
+    expect(active()).toBe(before)
+
+    click(before)
+    const after = box.children[0]?.children[0]
+    expect(after).not.toBe(before)
+    expect(after?.getAttribute("data-row-id")).toBe(rowId)
+    expect(active()).toBe(after ?? null)
+  })
+
+  test("a tail repeat keeps focus on the rebuilt tail row (F3)", () => {
+    const { box, view } = buildView()
+    view.show("a")
+    view.show("a")
+    const before = box.children[0]?.children[0]
+    if (!before) throw new Error("expected a count button")
+    before.focus()
+
+    view.show("a")
+    const after = box.children[0]?.children[0]
+    expect(after).not.toBe(before)
+    expect(after?.textContent).toBe("a x3")
+    expect(active()).toBe(after ?? null)
   })
 })
 

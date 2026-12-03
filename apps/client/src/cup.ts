@@ -106,7 +106,7 @@ export function createCup(
   shared.giveup = buildGiveupModal()
   shared.results = buildResultsScreen()
   shared.coach = buildCoachScreen()
-  shared.battleChips = buildBattleChips(() => shared.battle)
+  shared.battleChips = buildBattleChips(() => shared.battle, handlers.onPause)
 
   // The boss lower-third (FR11): a broadcast chyron carrying the boss'
   // arena intro for the length of the boss fight. Shown only for boss
@@ -203,8 +203,10 @@ export function createCup(
   const chips = shared.battleChips
   const beginBattle = battle.begin.bind(battle)
   battle.begin = (fight, verdict, casting) => {
+    // Arm before the run: an instant dump finishes synchronously.
+    chips.start()
     const path = beginBattle(fight, verdict, casting)
-    chips.start(path === "instant")
+    if (path === "instant") chips.markInstant(true)
     return path
   }
   const replayBattle = battle.replay.bind(battle)

@@ -93,8 +93,8 @@ function fakeSession(extra: Partial<BattleControls> = {}): Spy {
   return { session, calls }
 }
 
-function build(spy: Spy) {
-  const chrome = buildBattleChips(() => spy.session)
+function build(spy: Spy, onPause?: (paused: boolean) => void) {
+  const chrome = buildBattleChips(() => spy.session, onPause)
   return {
     chrome,
     pause: chrome.pauseButton as unknown as FakeElement,
@@ -148,6 +148,20 @@ describe("cup battle chrome (FR-1, FR-2)", () => {
     click(chrome.pauseButton as unknown as FakeElement)
     expect(first.calls).toEqual([])
     expect(second.calls).toEqual(["pause:true"])
+  })
+
+  test("the pause sink also reaches the scene/staging handler (FR-1, F2)", () => {
+    const spy = fakeSession()
+    const held: boolean[] = []
+    const { pause, chrome } = build(spy, (paused) => held.push(paused))
+    click(pause)
+    expect(held).toEqual([true])
+    chrome.pause.set(false)
+    expect(held).toEqual([true, false])
+    // The hidden-tab path drives the same sink.
+    chrome.pause.set(true)
+    expect(held).toEqual([true, false, true])
+    expect(spy.calls).toEqual(["pause:true", "pause:false", "pause:true"])
   })
 })
 
@@ -221,5 +235,22 @@ describe("cup finished bout and replay (FR-3, FR-4, FR-8)", () => {
     expect(pause.hidden).toBe(true)
     click(pause)
     expect(spy.calls).toEqual([])
+  })
+
+  test("an instant dump applied after the verdict keeps Replay (F1)", () => {
+    const spy = fakeSession()
+    const { pause, replay, chrome } = build(spy)
+    // The cup's real order: arm the chrome, run the bout (the instant path
+    // finishes synchronously), then apply the instant mode afterwards.
+    chrome.start()
+    chrome.finish()
+    chrome.markInstant(true)
+    expect(replay.hidden).toBe(false)
+    expect(replay.disabled).toBe(false)
+    expect(pause.hidden).toBe(true)
+    // A new bout or a replay starts running and clears the flag again.
+    chrome.start()
+    expect(pause.hidden).toBe(false)
+    expect(replay.hidden).toBe(true)
   })
 })

@@ -25,12 +25,17 @@ export interface BattleChips {
   pause: PausePresenter
   /** A run starts: running (or hidden in an instant dump); replay withdrawn. */
   start(instant?: boolean): void
+  /** Apply the instant mode after the run, keeping a finished Replay (F1). */
+  markInstant(instant: boolean): void
   /** The verdict landed: pause disabled, replay offered (FR-3, FR-4). */
   finish(): void
 }
 
 /** The battle chrome: pause and replay joined to the existing speed pill. */
-export function buildBattleChips(session: () => BattleControls): BattleChips {
+export function buildBattleChips(
+  session: () => BattleControls,
+  onPause?: (paused: boolean) => void,
+): BattleChips {
   const battleChips = document.createElement("div")
   battleChips.className = "cup-battle-chips is-hidden"
 
@@ -47,7 +52,14 @@ export function buildBattleChips(session: () => BattleControls): BattleChips {
 
   const pause = createPausePresenter({
     button: pauseButton,
-    session: { setPaused: (paused) => session().setPaused(paused) },
+    session: {
+      setPaused: (paused) => {
+        session().setPaused(paused)
+        // FR-1: a manual pause holds the scene and staging too, through the
+        // same sink the hidden-tab path drives.
+        onPause?.(paused)
+      },
+    },
   })
 
   replayButton.addEventListener("click", () => {
@@ -65,6 +77,10 @@ export function buildBattleChips(session: () => BattleControls): BattleChips {
     start(instant = false) {
       pause.start(instant)
       replayButton.hidden = true
+    },
+    markInstant(instant) {
+      // Never touches the replay control: the instant dump already finished.
+      pause.setInstant(instant)
     },
     finish() {
       pause.finish()

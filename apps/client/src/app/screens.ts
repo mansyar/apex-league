@@ -70,6 +70,13 @@ export function createSparScreen(deps: ScreenDeps): Spar {
     // The saved setting gates the playback too — an in-app "reduced" holds
     // even when the OS reports motion-ok.
     motionPref: () => store.get().settings.reducedMotion,
+    // FR-1: a manual pause holds the whole shared session, not just the
+    // playback driver. Both targets are idempotent, so the runtime's
+    // visibility fan-out can repeat the same value harmlessly.
+    onPause: (paused) => {
+      deps.scene.setPaused(paused)
+      deps.staging.setPaused(paused)
+    },
   })
 }
 
@@ -102,6 +109,12 @@ export function createCupScreen(deps: CupScreenDeps): Cup {
       },
       onFrame: (stream, step) => staging.applyFrame(stream, step),
       onPace: (msPerStep) => staging.setPace(msPerStep),
+      // FR-1: the pill holds the scene and staging as well as the playback
+      // driver (idempotent, so the runtime's fan-out is harmless).
+      onPause: (paused) => {
+        deps.scene.setPaused(paused)
+        deps.staging.setPaused(paused)
+      },
       onArenaExit: arena.exitArena,
       // The first arena fight consumes the cup (endCup flips the phase) —
       // adopted through the store so a mid-cup refresh keeps the commitment.
