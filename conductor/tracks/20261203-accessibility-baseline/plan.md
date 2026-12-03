@@ -71,17 +71,21 @@
 - **Covers:** FR-4, AC-5
 - **Touches:** `apps/client/src/ui/modal.ts`, `apps/client/src/spar/panel.ts`, `apps/client/src/spar.ts`, `apps/client/src/hud/settings.ts`, `apps/client/src/settings-modal.ts`, `apps/client/src/handbook.ts`, `apps/client/src/stable.ts`, `apps/client/src/creature-detail.ts`, `apps/client/src/gift.ts`, `apps/client/src/recovery.ts`, `apps/client/src/save-transfer.ts`, `apps/client/src/board/panel.ts`, `apps/client/src/cloud/panel.ts`, `apps/client/src/graduation/*.ts`, `apps/client/src/cup/entry.ts`, `apps/client/src/cup.ts`, `apps/client/src/cup/screens/giveup.ts`, `apps/client/src/live/panel.ts`, `apps/client/src/**/*.test.ts`
 - **Verification:** `bun test apps/client/src/ui apps/client/src/hud --timeout 120000 && bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P3.T1: Name and describe** — covers: FR-4
-  - [ ] **P3.T1.1:** Give the reset-confirm dialog an accessible name; add a description where the title alone is ambiguous.
-  - [ ] **P3.T1.2:** Prefer `aria-labelledby` from the visible title over a duplicated literal where a title exists.
-- [ ] **P3.T2: Bring outliers onto the helper** — covers: FR-4
-  - [ ] **P3.T2.1:** For each panel that declares dialog semantics but does not use `openModal`, either move it onto the helper or prove its own trap/restore/isolation.
-  - [ ] **P3.T2.2:** Keep `ui/modal` the single owner; no per-dialog trap implementations.
-- [ ] **P3.T3: Contract tests** — covers: AC-5
-  - [ ] **P3.T3.1:** Assert open-focus, Tab cycle, Escape policy, return-focus and background restore for every root, including nested and blocking cases.
-  - [ ] **P3.T3.2:** Falsify by removing one name and one restore call; record both failures, then revert.
+- [x] **P3.T1: Name and describe** — covers: FR-4
+  - [x] **P3.T1.1:** Give the reset-confirm dialog an accessible name; add a description where the title alone is ambiguous.
+  - [x] **P3.T1.2:** Prefer `aria-labelledby` from the visible title over a duplicated literal where a title exists.
+- [x] **P3.T2: Bring outliers onto the helper** — covers: FR-4
+  - [x] **P3.T2.1:** For each panel that declares dialog semantics but does not use `openModal`, either move it onto the helper or prove its own trap/restore/isolation.
+  - [x] **P3.T2.2:** Keep `ui/modal` the single owner; no per-dialog trap implementations.
+- [x] **P3.T3: Contract tests** — covers: AC-5
+  - [x] **P3.T3.1:** Assert open-focus, Tab cycle, Escape policy, return-focus and background restore for every root, including nested and blocking cases.
+  - [x] **P3.T3.2:** Falsify by removing one name and one restore call; record both failures, then revert.
+
+**Result:** verified
+**Checkpoint:** 2c34e07e
+**Evidence:** conductor/tracks/20261203-accessibility-baseline/verification/phase-3.md
 
 ## Phase 4: Long-form navigation
 

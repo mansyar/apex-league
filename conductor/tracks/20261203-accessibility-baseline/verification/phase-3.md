@@ -92,3 +92,16 @@ None. Every edited file is inside the Phase 3 Touches list.
   client typecheck (fake-element casts), then the module cap, then Biome
   formatting. Each was corrected; no assertion was loosened and no dependency
   was added.
+
+## Primary verification
+
+| Check | Result |
+| --- | --- |
+| Files in range vs Touches | 27 source/test files + evidence; all inside the Phase 3 scope |
+| Targeted suites | `bun test apps/client/src/ui apps/client/src/hud apps/client/src/graduation apps/client/src/live apps/client/src/cup --timeout 120000` → exit 0, 466 pass / 0 fail |
+| `bun run verify` | exit 0 — 5,035 pass / 1 skip / 0 fail; Biome clean; determinism pass |
+| `bun run build` | exit 0 |
+| Live — Settings | visible siblings (canvas, spar chip, starter overlay, score bug, ranch) all `inert` + `aria-hidden`; 13 hidden siblings untouched |
+| Live — reset | `aria-labelledby` resolves to "Start a fresh ranch?"; focus lands on "Keep playing"; the ranch is isolated; Escape hides it and restores the ranch |
+| Live — return focus | Escape hands focus to the visible Settings chip, not the hidden opener |
+| Source guard | `every production openModal carries background: modalBackground(...)` present and falsified in the subagent log |
