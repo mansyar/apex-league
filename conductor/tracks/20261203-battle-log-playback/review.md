@@ -2,8 +2,10 @@
 
 ## Verdict
 
-**Round 1: BLOCK** (strict policy). One High, three Mediums, two Lows. Round 2
-re-review pending after the R1 fixes.
+**Round 1: BLOCK** (strict policy). One High, three Mediums, two Lows —
+all four blocking findings fixed in R1 and accepted as behaviourally closed in
+round 2. **Round 2: PASS WITH FINDINGS.** One Medium (the F1 fix was not
+regression-locked) and two Lows, all fixed in R2. Round 3 confirmation pending.
 
 Range reviewed: `67eec3c2..3da3399a` (code 15 files, +1499/-46, all under
 `apps/client/src/`). Reviewer read the code, the spec and the recorded evidence;
@@ -59,14 +61,28 @@ it did not re-run the suite or the browser matrix.
 | AC-4, AC-8 | covered once F1 lands |
 | AC-9 | covered by the recorded matrix; the cup instant path is re-proven in R1 |
 
+## Round 2 (PASS WITH FINDINGS) — findings and dispositions
+
+| ID | Sev | Finding | Disposition |
+| --- | --- | --- | --- |
+| R2-1 | Medium | The F1 "order test" called the chip API directly, so reverting `cup.ts` to arm after `battle.begin` left every test green — the High had no regression lock. | Fixed in R2: `beginWithChrome` is now the production path, pinned by two order tests and a source seam that forbids a hand-rolled wrapper. Falsified by reverting the wrapper (13 pass / 1 fail). |
+| R2-2 | Low | The focus guard's negative half was untested (a repaint while focus is elsewhere, and a cap trim that removes the focused row). | Fixed in R2: both cases added to `panel.test.ts`. |
+| R2-3 | Low | The falsified "single shared session" phrase survived in the spec's Scope. | Fixed in R2: In-Scope now says "that shell's session"; the Phase 2 Result paragraph stays as phase history. |
+
+Round 2 also confirmed, in code rather than by assertion: F2's idempotency claim
+(`scene/frame.ts` and `fx/loop.ts` early-return on an unchanged value), F3's refocus
+only ever targets a `data-row-id` button, and F4's log-view tests drive the real
+state machine.
+
 ## History
 
 | Round | Verdict | Notes |
 | --- | --- | --- |
 | 1 | BLOCK (strict) | F1 High, F2/F3/F4 Medium, F5/F6 Low; R1 opened |
+| 2 | PASS WITH FINDINGS | All four R1 fixes behaviourally closed; R2-1 Medium (no regression lock), R2-2/R2-3 Low; R2 opened |
 
 ## Doc sync
 
 `conductor/tech-stack.md` entry added in Phase 3 (`3da3399a`). `spec.md` assumption
-corrected in this round. Product docs unchanged — the mobile bar and the broadcast
-guidelines already cover this surface.
+and In-Scope wording corrected across R1/R2. Product docs unchanged - the mobile bar
+and the broadcast guidelines already cover this surface.
