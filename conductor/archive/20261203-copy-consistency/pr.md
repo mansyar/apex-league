@@ -67,9 +67,9 @@ only: no behaviour, layout, sim, save, dependency or generated-artifact change.
 The two live surfaces that show the corrected wording most clearly, captured at
 `4589dfbd` against `bun run dev`.
 
-![Spar setup reading "Equip four of six moves, then set the tactic"](.conductor/media/20261203-copy-consistency/spar-setup-equip.png)
+![Spar setup reading "Equip four of six moves, then set the tactic"](https://github.com/user-attachments/assets/8f58cc18-fcec-4a3c-93fd-4c46e2db71ab)
 
-![Hall of Fame empty state reading "No retired champions yet — retire one to begin the line"](.conductor/media/20261203-copy-consistency/hall-of-fame-retire.png)
+![Hall of Fame empty state reading "No retired champions yet — retire one to begin the line"](https://github.com/user-attachments/assets/306b0c2a-ecd6-471d-8a37-480dd545ebd8)
 
 ## Review
 

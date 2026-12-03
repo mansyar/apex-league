@@ -16,7 +16,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-18 | Correct training, move-list, Stable, and Hall of Fame copy inconsistencies | bug | medium | — | 20261203-copy-consistency | user |
 
 ## Next
 
