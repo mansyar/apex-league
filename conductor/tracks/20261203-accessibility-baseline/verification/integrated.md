@@ -1,8 +1,8 @@
 # Integrated verification — 20261203-accessibility-baseline
 
 - Branch: `refactor/20261203-accessibility-baseline`
-- Base: `f236abf2` (main @ `34b72649`)
-- Date: 2026-12-03
+- Base: `main` @ `34b72649`
+- Date: 2026-12-04
 - Result: **pass**
 
 ## Layers
@@ -11,22 +11,33 @@
 | --- | --- | --- | --- |
 | static — types | `bun run check` | 0 | every workspace typechecks |
 | static — lint/format | `biome check` | 0 | 0 errors; 7 pre-existing warnings |
-| unit | `bun test --timeout 120000` | 0 | 5,042 pass / 1 skip / 0 fail |
+| unit | `bun test --timeout 120000` | 0 | 5,050 pass / 1 skip / 0 fail |
 | build | `bun run build` | 0 | client bundle built |
 | determinism | `bun run gate:determinism` | 0 | 18 GLBs + 5 props byte-identical |
-| visual | `bun run test:ui` | 0 | **15/15 cells**, 555 rendered pairs, 0 contrast failures |
+| visual | `bun run test:ui` | 0 | **15/15 cells**, 1,107 rendered pairs, 0 contrast failures |
+
+## Merged audit
+
+1,217 pairs (matrix + five handbook tabs): **1,130 pass, 0 fail**, 87 exempt
+(WCAG 1.4.3 disabled), 0 unmeasured, 10 skipped rows (5 named rules × both
+evidence files). States: 1,200 default / 6 hover / 11 selected. 480 rows were
+measured inside open dialogs, including Partner details (114 `.detail-*` rows).
 
 ## What the integrated run proves
 
-- The full matrix is green with the contrast assertion live; a non-exempt pair
-  under AA now fails the cell (falsified with `--ink-dim: #3a342c` → smoke 0/3,
-  restored → 3/3).
-- The visually-hidden announcer no longer contributes a pair: 558 audited pairs
-  became 555, exactly the three-cell announcer row.
-- `modalBackground` isolation is asserted on the rendered spar cell in all three
-  viewports after the probe was aligned with visible-sibling isolation.
-- The handbook keyboard contract, the reset/Hall/give-up names, and the live
-  invite on the shared helper are covered by unit tests and the source guard.
+- The matrix fails a cell on a non-exempt pair under AA: `--ink-dim: #3a342c`
+  made the smoke tier fail 0/3 with real ratio messages; the restored token
+  passed 3/3.
+- The state collector is live: 6 genuine hover rows and 11 selected rows, after
+  scoping each state row to the text the rule actually recolours.
+- Plate and scrim backgrounds composite correctly: `.dock-head` records
+  `rgb(36,33,31)` and the modal scrim `rgb(33,29,25)`, with zero `#app`
+  fall-through rows.
+- Every production `openModal` call isolates its background; the reset, Hall,
+  graduation and give-up roots are named; the live invite uses the helper.
+- The corrected measurement found a real defect the old collector missed:
+  equipped spar move stats were 1.53:1 on the gold chosen row; `color: inherit`
+  takes them to 11.66:1.
 
 ## Visual evidence
 
@@ -37,7 +48,8 @@ readable secondary text with the hierarchy intact.
 
 ## Known limitation
 
-The graduation confirm, Hall of Fame, and Nursery need a full-career champion;
-they are covered by DOM tests (`graduation/modal.test.ts`, `flow.ts`, `hall.ts`,
-`nursery.ts`) and the Phase 3 source guard rather than a live browser run. This
-is stated, not hidden.
+Eight dialog roots need a champion, a live server or a boot failure
+(give-up, Nursery, graduation confirm, recovery, replace-save, live invite,
+board, trainer cloud), and the cup bracket is not sampled separately. They are
+enumerated in `a11y-audit.md` with their reasons and tests rather than claimed
+as rendered. The cup bracket shares the measured `.cup-*` / `.kit-*` components.

@@ -7,7 +7,7 @@
 | Branch | `refactor/20261203-accessibility-baseline` |
 | Range | `34b72649..HEAD` (`-- . ':!conductor'`) |
 | Date | 2026-12-03 |
-| Verdict | **BLOCK** — round 2: F6 High, F7/F8 Low |
+| Verdict | **PASS WITH FINDINGS** — round 3: 1 Medium, 2 Low remain |
 
 ## Summary
 
@@ -117,6 +117,17 @@ Strict mode is on (`review.strict: true`): every finding is fixed before the PR.
 F1, F3, F4 and F5 were confirmed fixed. F2 was partial on the detail root; R2
 closes it.
 
+### Round 3
+
+| ID | Sev | Finding | Disposition |
+| --- | --- | --- | --- |
+| F9 | Medium | Partner details is sampled only on its default Stats tab; Moves/Growth/Training never render, so `.detail-kit*`, `.detail-growth*` and `.detail-training*` have zero rows, while `phase-R2.md` claims `.detail-kit`/`.detail-path-*` were measured. | Open — needs a final pass or override. |
+| F10 | Low | Direct-text state rows drop a container hover whose descendants inherit the colour; no skip entry is recorded. No AA failure is masked today (both tokens ≥11:1). | Open — needs a final pass or override. |
+| F11 | Low | Regenerating `a11y-manual.json` reintroduced CP437 mojibake in 7 strings; the "no mojibake" claim is false at HEAD. | Open — needs a final pass or override. |
+
+F6/F7 are fixed as specified. The round-3 verdict is **PASS WITH FINDINGS**;
+strict mode requires F9–F11 to be fixed or explicitly overridden.
+
 ## Plan compliance
 
 All six phases have checkpoints and evidence. The Phase 6 probe fix is a
@@ -132,7 +143,8 @@ None deferred. Strict mode.
 | --- | --- | --- |
 | 1 | BLOCK | F1 High, F2 High, F3 Medium, F4 Medium, F5 Low |
 | 2 | BLOCK | F1/F3/F4/F5 fixed; F2 partial; F6 High, F7/F8 Low |
-| R2 | pending | F6/F7/F8 fixes |
+| R2 | BLOCK→fix | F6/F7 fixed; F8 partial; F9 Medium, F10/F11 Low opened |
+| 3 | PASS WITH FINDINGS | F6/F7 fixed; F9/F10/F11 open (non-blocking) |
 
 ## Doc sync
 
