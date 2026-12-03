@@ -123,6 +123,8 @@ describe("move-list vocabulary", () => {
   test("every move-list surface reads the shared terms", () => {
     const spar = surface("../spar.ts")
     expect(spar).toContain("SPAR_SETUP_INTRO")
+    expect(spar).toContain("kitHintMessage(")
+    expect(spar).not.toContain("Those moves are not allowed")
     expect(spar).not.toContain("That kit is not allowed")
 
     const copy = surface("./copy.ts")

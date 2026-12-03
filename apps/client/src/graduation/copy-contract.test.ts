@@ -24,6 +24,7 @@ const SURFACES = [
   "hud/copy-cup.ts",
   "hud/copy-growth.ts",
   "hud/dock.ts",
+  "hud/plates-lineage.ts",
   "handbook/raising.ts",
 ]
 
@@ -46,20 +47,33 @@ function literals(source: string): string[] {
   )
 }
 
+/**
+ * A lowercase slug: a module specifier, class name, cue id, or asset path.
+ * Those are internal names (the spec keeps `graduation` as one), never read by
+ * a player, so the sweep must not treat them as copy.
+ */
+const TECHNICAL_LITERAL = /^[a-z0-9@/._:-]+$/
+
+/** The literals a player could actually read. */
+function playerLiterals(source: string): string[] {
+  return literals(source).filter((text) => !TECHNICAL_LITERAL.test(text))
+}
+
 function literalHits(paths: string[], pattern: RegExp): string[] {
   return paths.flatMap((path) =>
-    literals(readFileSync(path, "utf8"))
+    playerLiterals(readFileSync(path, "utf8"))
       .filter((text) => pattern.test(text))
       .map((text) => `${path}: ${text}`),
   )
 }
 
-const RETIRED_WORDS = /\bGraduate\b|\bgraduating\b|\bgraduated\b/
+// Hyphen guards keep class-name slugs ("dock-graduate") out of the match.
+const RETIRED_WORDS = /(?<![\w-])graduat(e|es|ed|ing|ion)(?![\w-])/i
 const RETIRE_WORDS = /\bRetire\b|\bretire\b|\bretiring\b|\bretired\b/
 const ABBREVIATED_HALL = /\bHall\b(?! of Fame)/
 
 describe("retirement copy contract (FR-3, FR-4)", () => {
-  test("no player-facing string says Graduate, graduating, or graduated", () => {
+  test("no player-facing string says Graduate in any case or inflection", () => {
     expect(literalHits(sourceFiles(SRC), RETIRED_WORDS)).toEqual([])
   })
 

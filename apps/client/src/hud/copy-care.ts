@@ -28,12 +28,18 @@ import {
  * (state → string) functions — no DOM, no wiring.
  */
 
+/** The one condition word: row labels and sentence start. */
+export const CONDITION_UNWELL = "Unwell"
+
+/** The same word mid-sentence. */
+export const CONDITION_UNWELL_LOWER = CONDITION_UNWELL.toLowerCase()
+
 /** Coach-voice copy for disabled actions (≤ 2 sentences, never punishing). */
 export const REJECTION_COPY: Record<CareRejection, string> = {
   "no-creature": "No partner yet.",
   "no-ap": "No AP left today.",
-  "not-sick": "Not unwell — save the medicine.",
-  "too-sick": "Too unwell to play today.",
+  "not-sick": `Not ${CONDITION_UNWELL_LOWER} — save the medicine.`,
+  "too-sick": `Too ${CONDITION_UNWELL_LOWER} to play today.`,
   "too-tired": "Too tired to play.",
 }
 
@@ -52,7 +58,7 @@ export function statLabel(key: StatKey): string {
 
 /** Why tonight's program cannot pay, in the row's own voice (≤ 1 sentence). */
 export const NO_GAIN_TONIGHT = {
-  sick: "Unwell — no gain tonight",
+  sick: `${CONDITION_UNWELL} — no gain tonight`,
   hungry: "Hungry — no gain tonight",
   exhausted: "Too tired — no gain tonight",
 } as const
@@ -126,6 +132,14 @@ export function trainButtonLabel(program: TrainingProgram | null): string {
     : `Training: ${getTrainingProgram(program).label}`
 }
 
+/**
+ * The train control's accessible name: the visible label first, then the
+ * action, so the name always contains what the button says (WCAG 2.5.3).
+ */
+export function trainButtonAriaLabel(label: string): string {
+  return `${label} — ${TRAIN_CONTROL_ACTION}`
+}
+
 /** The collapsed dock head's one-fact training read. */
 export function dockHeadTraining(program: TrainingProgram | null): string {
   return program === null
@@ -186,8 +200,7 @@ export function formRead(creature: Creature): FormRead {
 }
 
 /** Why an unwell creature reads Sluggish whatever its mood. */
-export const FORM_SICK_NOTE =
-  "Unwell, so form is pinned to Sluggish — medicine would help."
+export const FORM_SICK_NOTE = `${CONDITION_UNWELL}, so form is pinned to Sluggish — medicine would help.`
 
 /** The Training tab's empty program state and its pointer to the dock. */
 export const TRAINING_EMPTY = TRAINING_UNASSIGNED
@@ -212,7 +225,7 @@ export function coachVoice(
   name: string,
 ): string {
   if (conditions.health < SICK_HEALTH) {
-    return `${name} seems unwell — medicine would help.`
+    return `${name} seems ${CONDITION_UNWELL_LOWER} — medicine would help.`
   }
   if (conditions.energy <= EXHAUSTED_ENERGY) {
     return `${name} seems sluggish today…`
@@ -248,7 +261,7 @@ export function trainingStatus(
       return `A full night's rest will sharpen ${stat}.`
     }
     if (preview === "sick") {
-      return "Too unwell to gain from training — medicine would help."
+      return `Too ${CONDITION_UNWELL_LOWER} to gain from training — medicine would help.`
     }
     if (preview === "exhausted") {
       return "Too tired to gain from tonight's training."
@@ -263,7 +276,7 @@ export function trainingStatus(
           )}.`
         : "A night of rest paid off in training."
     case "sick":
-      return `${creature.name} was too unwell to gain from training.`
+      return `${creature.name} was too ${CONDITION_UNWELL_LOWER} to gain from training.`
     case "hungry":
       return `${creature.name} was too hungry to gain from training.`
     case "exhausted":

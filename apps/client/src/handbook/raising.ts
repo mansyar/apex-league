@@ -19,7 +19,7 @@ import {
   TRAINING_PROGRAMS,
 } from "@apex/sim"
 import { RETIRE_PAST } from "../graduation/copy"
-import { statLabel } from "../hud/copy-care"
+import { CONDITION_UNWELL, statLabel } from "../hud/copy-care"
 import { ruleRow, subhead, tip } from "./common"
 import { buildDiscovery } from "./discovery"
 
@@ -78,7 +78,7 @@ function buildForm(panel: HTMLElement): void {
   }
   panel.append(
     ruleRow(
-      "Unwell",
+      CONDITION_UNWELL,
       `A partner under ${SICK_HEALTH} Health is Sluggish whatever its mood.`,
     ),
   )

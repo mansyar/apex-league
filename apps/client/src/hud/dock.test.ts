@@ -8,7 +8,12 @@ import {
   type TrainingProgram,
 } from "@apex/sim"
 import { REJECTION_COPY } from "./copy"
-import { TRAIN_CONTROL_ACTION, TRAINING_UNASSIGNED } from "./copy-care"
+import {
+  TRAIN_CONTROL_ACTION,
+  TRAINING_UNASSIGNED,
+  trainButtonAriaLabel,
+  trainButtonLabel,
+} from "./copy-care"
 import { buildCommandDock, careButtonLine, trainButtonState } from "./dock"
 
 const fresh = createCreature("fire_drake", 42)
@@ -115,6 +120,27 @@ describe("the train control", () => {
       false,
     )
   })
+
+  test("the visible label reads the unassigned state, then the program", () => {
+    expect(trainButtonLabel(null)).toBe("No program assigned")
+    expect(trainButtonLabel(null)).toBe(TRAINING_UNASSIGNED)
+    expect(trainButtonLabel("power")).toBe("Training: Power Lifting")
+  })
+
+  test("the accessible name contains the unassigned label and the action", () => {
+    const name = trainButtonAriaLabel(trainButtonLabel(null))
+    expect(name).toContain(TRAINING_UNASSIGNED)
+    expect(name).toContain(TRAIN_CONTROL_ACTION)
+  })
+
+  test("the accessible name contains the assigned program and the action", () => {
+    const label = trainButtonLabel("power")
+    const name = trainButtonAriaLabel(label)
+    // WCAG 2.5.3: the visible label is contained in the accessible name.
+    expect(name).toContain("Training: Power Lifting")
+    expect(name).toContain(label)
+    expect(name).toContain(TRAIN_CONTROL_ACTION)
+  })
 })
 
 /** Minimal DOM stub: the dock builder only creates elements and queries classes. */
@@ -217,7 +243,7 @@ describe("the dock's AP badges", () => {
     ).toBe(cost)
   })
 
-  test("names the train action while the visible label states the assignment", () => {
+  test("the dock leaves the accessible name to the update pass", () => {
     const refs = buildCommandDock({
       onCare: () => {},
       onTrain: () => {},
@@ -226,7 +252,9 @@ describe("the dock's AP badges", () => {
       onGraduate: () => {},
     })
     const train = refs.trainButton as unknown as FakeElement
-    expect(train.attributes["aria-label"]).toBe(TRAIN_CONTROL_ACTION)
+    // No frozen name at build time: the update pass writes the label and the
+    // name together, so the name cannot disagree with what the button says.
+    expect(train.attributes["aria-label"]).toBeUndefined()
     expect(train.querySelector(".kit-button-name")?.textContent).toBe(
       TRAINING_UNASSIGNED,
     )

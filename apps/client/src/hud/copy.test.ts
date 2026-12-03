@@ -840,16 +840,32 @@ describe("training copy seam (FR-5, AC-9)", () => {
   const surface = (path: string): string =>
     readFileSync(join(import.meta.dir, path), "utf8")
 
-  test("the dock reads the train label, the action and the tradeoff", () => {
+  test("the dock reads the train label and the tradeoff, never a frozen name", () => {
     const dock = surface("./dock.ts")
     expect(dock).toContain('from "./copy"')
     expect(dock).toContain("trainButtonLabel(")
-    expect(dock).toContain("TRAIN_CONTROL_ACTION")
     expect(dock).toContain('from "./copy-care"')
     expect(dock).toContain("programTradeoff(")
+    // The accessible name is written with the visible label in the update
+    // pass (WCAG 2.5.3), so the dock must not freeze one at build time.
+    expect(dock).not.toContain("TRAIN_CONTROL_ACTION")
+    expect(dock).not.toContain("trainButton.setAttribute")
     // The retired one-state wording cannot come back as a literal at the seam.
     expect(dock).not.toContain("No training set")
     expect(dock).not.toContain("Choose tonight's training")
+  })
+
+  test("the train control writes its accessible name with its label", () => {
+    const update = surface("./update.ts")
+    expect(update).toContain("trainButtonAriaLabel(train.label)")
+    expect(update).toContain('setAttribute("aria-label"')
+  })
+
+  test("the Handbook reads the condition word from copy-care", () => {
+    const handbook = surface("../handbook/raising.ts")
+    expect(handbook).toContain("CONDITION_UNWELL")
+    // The Form row label cannot be re-typed as a bare literal.
+    expect(handbook).not.toContain('"Unwell"')
   })
 
   test("the Training tab reads the empty state from copy-care", () => {

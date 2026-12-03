@@ -1,4 +1,5 @@
 import { type GameState, lineagePrestige } from "@apex/sim"
+import { HALL_OF_FAME } from "../graduation/copy"
 import { icons } from "../ui/icons"
 import { chip, tab } from "../ui/kit"
 import { familyName } from "./copy"
@@ -45,7 +46,7 @@ export function buildLineagePlate(): LineagePlateRefs {
   detail.id = "lineage-detail"
   const metaEl = document.createElement("span")
   metaEl.className = "lineage-meta"
-  const hallButton = chip({ label: "Hall of Fame", variant: "dim" })
+  const hallButton = chip({ label: HALL_OF_FAME, variant: "dim" })
   hallButton.classList.add("lineage-hall")
   detail.append(metaEl, hallButton)
   root.append(summary, detail)

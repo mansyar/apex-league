@@ -11,6 +11,7 @@ import {
   REJECTION_COPY,
   stageLabel,
 } from "./copy"
+import { trainButtonAriaLabel } from "./copy-care"
 import { careButtonLine, trainButtonState } from "./dock"
 import { seatOverflowBelow, seatRanchFlow } from "./overflow"
 import { conditionDelta, paintLineage, statCell } from "./plates"
@@ -182,6 +183,9 @@ export function createHudUpdate(
       trainButton.dataset.reason = train.reason
     }
     if (trainName) trainName.textContent = train.label
+    // The accessible name is written with the visible label, so it always
+    // contains what the button says (WCAG 2.5.3) and still names the action.
+    trainButton.setAttribute("aria-label", trainButtonAriaLabel(train.label))
     if (trainCost) {
       trainCost.textContent = train.cost ?? ""
       trainCost.style.display = train.cost === null ? "none" : ""

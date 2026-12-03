@@ -6,7 +6,7 @@
 - **Branch:** `fix/20261203-copy-consistency`
 - **Base commit:** `4327b2e0`
 - **Head commit (this phase's task commits):** `ed2a8f60`
-- **Result:** verified for P6.T1 and P6.T3 — P6.T2 (browser matrix) is the primary's and is pending
+- **Result:** verified — P6.T1 and P6.T3 by this executor; P6.T2 (the browser matrix) was run by the primary and is recorded below
 
 ## Scope of this report
 
