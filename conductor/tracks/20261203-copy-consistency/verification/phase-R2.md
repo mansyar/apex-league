@@ -140,3 +140,16 @@ false positive on `dock-graduate`, `graduation-overlay` class lists,
 - The pre-existing `biome check` warnings (unused variable in `battleUI.test.ts`,
   template-placeholder warnings in `workflow.test.ts`) are unrelated to this
   phase and were not touched.
+
+## Primary verification
+
+| Check | Result |
+| --- | --- |
+| Files in range vs Touches | 3 source/test files + evidence; `plan.md` is conductor state |
+| `bun run verify` | exit 0 |
+| `bun run build` | exit 0 |
+| `bun test --timeout 120000` | 4992 pass / 0 fail / 1 skip, 4993 tests across 456 files |
+| F6 | `no Hall surface re-types the full term` added; falsified with a re-typed literal |
+| F7 | surface sweeps use unfiltered `literals()`; the family pattern scans standalone and hyphenated prose; falsified |
+| F8 | `paintTrainControl` is the single paint path used by both the update pass and `dock.test.ts`; the rendered `aria-label` is asserted to contain the visible label in both states |
+| Rendered strings | unchanged |
