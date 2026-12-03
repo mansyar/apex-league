@@ -129,7 +129,7 @@
 - **Covers:** FR-5, NFR-1, NFR-4, NFR-5, AC-9, AC-11, AC-12
 - **Touches:** `apps/client/src/**/*.test.ts`, `conductor/tracks/20261203-copy-consistency/verification/`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P6.T1: Prove the contract, not just the strings** - covers: FR-5, AC-9
   - [ ] **P6.T1.1: Add a test that fails when a surface re-types a shared term instead of importing it**
