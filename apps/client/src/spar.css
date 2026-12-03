@@ -280,6 +280,49 @@
   line-height: 1.45;
 }
 
+/* One model row: a plain line, a repeat count button, or the cap stand-in. */
+.spar-log-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* A collapsed repeat is a real control; keep the line look, add affordance. */
+.spar-log-count {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+}
+
+.spar-log-count:hover {
+  color: var(--accent);
+}
+
+.spar-log-count:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* The original lines stay in the DOM beneath their count row while expanded. */
+.spar-log-members {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 12px;
+  border-left: 1px solid var(--kit-keyline);
+}
+
+.spar-log-member,
+.spar-log-earlier {
+  color: var(--ink-dim);
+}
+
 /* Arena mode: the ranch HUD (score bug, creature lower-third, care
    cluster) hides while a fight frames the bowl — broadcast clarity.
    The spar panel, motion pill and camera chip stay visible; the new

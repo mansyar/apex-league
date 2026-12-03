@@ -14,6 +14,8 @@ import {
 } from "@apex/sim"
 import { createPausePresenter } from "../battleUI"
 import { REJECTION_COPY } from "../hud/copy"
+import { buildLogModel, LOG_CAP, toggleRow } from "./log-model"
+import { atLogBottom, logRowView } from "./log-view"
 import {
   buildSparPanel,
   type SparPanelSetupRefs,
@@ -126,6 +128,10 @@ afterAll(() => {
 
 function of(node: FakeElement): HTMLElement {
   return node as unknown as HTMLElement
+}
+
+function fake(node: Element): FakeElement {
+  return node as unknown as FakeElement
 }
 
 function click(node: FakeElement): void {
@@ -585,6 +591,123 @@ describe("spar chip inline state (FR-4, AC-4, FR-6)", () => {
       /\.kit-chip-state\s*\{[^}]*overflow-wrap\s*:\s*anywhere/,
     )
     expect(chipRule).toMatch(/\.kit-chip-state\s*\{[^}]*font-size\s*:\s*9px/)
+  })
+})
+
+/**
+ * FR-5/FR-6/FR-7 (AC-5, AC-6, AC-7): the log paints `buildLogModel`'s rows.
+ * Collapse, expansion and the cap live in the model; the DOM builder reflects
+ * one row, and the count row is a real `aria-expanded` button.
+ */
+describe("spar battle log renders the model (FR-5, FR-6, FR-7)", () => {
+  const viewSource = (): string => cssFor("spar/log-view.ts")
+
+  test("the stream is fed through buildLogModel and painted from rows", () => {
+    const view = viewSource()
+    expect(view).toContain("buildLogModel(lines, model.expanded)")
+    expect(view).toContain("...rows.map(")
+    expect(view).toContain("toggleRow(model, id)")
+    expect(cssFor("spar.ts")).toContain("createLogView(log)")
+    // No per-beat append of a fresh line bypassing the model.
+    expect(cssFor("spar.ts")).not.toContain("log.append(")
+  })
+
+  test("a repeat is one button row labelled xN with aria-expanded", () => {
+    const row = buildLogModel([
+      "Bolt strikes Reed.",
+      "Bolt strikes Reed.",
+      "Bolt strikes Reed.",
+    ]).rows[0]
+    if (!row) throw new Error("expected a row")
+    const node = fake(logRowView(row, false))
+    const button = node.children[0]
+    expect(node.className).toBe("spar-log-entry")
+    expect(button?.className).toContain("spar-log-count")
+    expect(button?.type).toBe("button")
+    expect(button?.getAttribute("aria-expanded")).toBe("false")
+    expect(button?.textContent).toBe("Bolt strikes Reed. x3")
+    // Collapsed: the originals are not painted.
+    expect(node.children).toHaveLength(1)
+  })
+
+  test("expanding paints the original member lines and collapsing removes them", () => {
+    const base = buildLogModel(["a", "a", "a"])
+    const row = base.rows[0]
+    if (!row) throw new Error("expected a row")
+    const open = toggleRow(base, row.id)
+    expect(open.expanded[row.id]).toBe(true)
+    const expanded = fake(logRowView(row, true))
+    expect(expanded.children[0]?.getAttribute("aria-expanded")).toBe("true")
+    const members = expanded.children[1]
+    expect(members?.className).toBe("spar-log-members")
+    expect(members?.children.map((child) => child.textContent)).toEqual([
+      "a",
+      "a",
+      "a",
+    ])
+    const closed = toggleRow(open, row.id)
+    expect(closed.expanded[row.id]).toBe(false)
+    expect(fake(logRowView(row, false)).children).toHaveLength(1)
+  })
+
+  test("a repeat arriving after expansion keeps the row open and its count true", () => {
+    const first = buildLogModel(["a", "a"])
+    const row = first.rows[0]
+    if (!row) throw new Error("expected a row")
+    const open = toggleRow(first, row.id)
+    const grown = buildLogModel(["a", "a", "a"], open.expanded)
+    const next = grown.rows[0]
+    if (!next) throw new Error("expected a row")
+    expect(grown.rows).toHaveLength(1)
+    expect(next.id).toBe(row.id)
+    expect(next.count).toBe(3)
+    expect(next.lines).toEqual(["a", "a", "a"])
+    expect(grown.expanded[next.id]).toBe(true)
+    const node = logRowView(next, true)
+    expect(node.children[0]?.textContent).toBe("a x3")
+    expect(node.children[1]?.children).toHaveLength(3)
+  })
+
+  test("clicking the count row asks the owner to toggle that row", () => {
+    const row = buildLogModel(["a", "a"]).rows[0]
+    if (!row) throw new Error("expected a row")
+    const seen: string[] = []
+    const node = fake(logRowView(row, false, (id) => seen.push(id)))
+    const button = node.children[0]
+    if (!button) throw new Error("expected a count button")
+    click(button)
+    expect(seen).toEqual([row.id])
+  })
+
+  test("the earlier row is a plain row, not a control", () => {
+    const lines = Array.from({ length: LOG_CAP + 2 }, (_, i) => `beat ${i}`)
+    const row = buildLogModel(lines).rows[0]
+    if (!row) throw new Error("expected the earlier row")
+    expect(row.earlier).toBe(true)
+    expect(row.text).toBe("2 earlier lines")
+    const line = fake(logRowView(row, false)).children[0]
+    expect(line?.className).toContain("spar-log-earlier")
+    expect(line?.type).toBe("")
+    expect(line?.listeners.click).toBeUndefined()
+  })
+
+  test("autoscroll is gated on already being at the bottom", () => {
+    expect(atLogBottom(520, 180, 700)).toBe(true)
+    expect(atLogBottom(519, 180, 700)).toBe(true)
+    expect(atLogBottom(0, 180, 700)).toBe(false)
+    expect(atLogBottom(300, 180, 700)).toBe(false)
+    expect(viewSource()).toContain(
+      "atLogBottom(log.scrollTop, log.clientHeight, log.scrollHeight)",
+    )
+  })
+
+  test("the stylesheet styles the rows instead of inline JS styles", () => {
+    const css = cssFor("spar.css")
+    expect(css).toMatch(/\.spar-log-entry\s*\{/)
+    expect(css).toMatch(/\.spar-log-count\s*\{[^}]*cursor:\s*pointer/)
+    expect(css).toMatch(/\.spar-log-count:focus-visible\s*\{[^}]*outline/)
+    expect(css).toMatch(/\.spar-log-members\s*\{/)
+    expect(css).toMatch(/\.spar-log-earlier\s*\{/)
   })
 })
 

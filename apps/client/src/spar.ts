@@ -31,6 +31,7 @@ import {
   readGhostContender,
 } from "./spar/ghost"
 import { logToggleLabel } from "./spar/log"
+import { createLogView } from "./spar/log-view"
 import { buildSparPanel, sparModalBackground } from "./spar/panel"
 import { resolveSpar } from "./spar/resolve"
 import { markArmedTactic, refreshPrep, renderRival } from "./spar/setup"
@@ -99,9 +100,9 @@ export function createSpar(
       handlers.onStep?.(step, instant)
     },
     onFrame: (stream, step) => handlers.onFrame?.(stream, step),
-    onLine: (text) => showLine(text),
+    onLine: (text) => logView.show(text),
     onReplayStart: (run) => {
-      log.replaceChildren()
+      logView.clear()
       log.hidden = true
       logToggle.textContent = logToggleLabel(true)
       logToggle.setAttribute("aria-expanded", "false")
@@ -135,13 +136,9 @@ export function createSpar(
     session.stop()
   }
 
-  const showLine = (text: string): void => {
-    const line = document.createElement("div")
-    line.className = "spar-line"
-    line.textContent = text
-    log.append(line)
-    if (!log.hidden) log.scrollTop = log.scrollHeight
-  }
+  // The log owns its own stream → model → DOM pipeline; this file only feeds
+  // it the announcer sentences.
+  const logView = createLogView(log)
 
   // One teardown for every exit path (close buttons, Escape, scrim, and the
   // creature going away). The modal helper runs it before the focus handoff,
@@ -188,7 +185,7 @@ export function createSpar(
     // The focused setup button disappears with the panel; move focus to the
     // first visible fight control so the dialog's trap keeps its anchor.
     logToggle.focus()
-    showLine(intro.textContent ?? "")
+    logView.show(intro.textContent ?? "")
     // The shell shows the HUD fighters, casts the combatants, starts the
     // playback (honoring the reduced-motion preference), and arms the
     // fast-forward pill on the paced path only.
@@ -213,7 +210,7 @@ export function createSpar(
     syncStartFooter()
 
     intro.textContent = introLine
-    log.replaceChildren()
+    logView.clear()
     log.hidden = true
     logToggle.textContent = logToggleLabel(true)
     logToggle.setAttribute("aria-expanded", "false")
