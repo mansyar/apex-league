@@ -35,7 +35,7 @@
   Training tab.
 - **Depends on:** Phase 1
 - **Covers:** FR-2, FR-5, FR-7, AC-2, AC-3, AC-9
-- **Touches:** `apps/client/src/hud/copy-care.ts`, `apps/client/src/hud/copy.ts`, `apps/client/src/hud/programs.ts`, `apps/client/src/hud/dock.ts`, `apps/client/src/detail/training-tab.ts`, `apps/client/src/**/*.test.ts`
+- **Touches:** `apps/client/src/hud/copy-care.ts`, `apps/client/src/hud/copy.ts`, `apps/client/src/hud/programs.ts`, `apps/client/src/hud/dock.ts`, `apps/client/src/detail/training-tab.ts`, `apps/client/src/handbook/raising.ts`, `apps/client/src/**/*.test.ts`
 - **Verification:** `bun run verify && bun run build`
 - **Status:** pending
 
@@ -54,7 +54,7 @@
   Handbook, the cup coach room, the spar setup, and the illegal-kit error.
 - **Depends on:** Phase 2
 - **Covers:** FR-2, FR-5, FR-6, AC-4, AC-9, AC-10
-- **Touches:** `apps/client/src/spar/loadout-vm.ts`, `apps/client/src/spar/copy.ts`, `apps/client/src/handbook/moves.ts`, `apps/client/src/cup/coach-room.ts`, `apps/client/src/**/*.test.ts`
+- **Touches:** `apps/client/src/spar/loadout-vm.ts`, `apps/client/src/spar/copy.ts`, `apps/client/src/spar.ts`, `apps/client/src/handbook/moves.ts`, `apps/client/src/cup/coach-room.ts`, `apps/client/src/detail/kit-rows.ts`, `apps/client/src/**/*.test.ts`
 - **Verification:** `bun run verify && bun run build`
 - **Status:** pending
 
@@ -89,7 +89,7 @@
   and the term "Hall of Fame" is never abbreviated.
 - **Depends on:** Phase 4
 - **Covers:** FR-2, FR-3, FR-4, AC-6, AC-7, AC-8
-- **Touches:** `apps/client/src/graduation/copy.ts`, `apps/client/src/graduation/flow.ts`, `apps/client/src/graduation/hall.ts`, `apps/client/src/graduation/nursery.ts`, `apps/client/src/hud/copy-cup.ts`, `apps/client/src/hud/copy-growth.ts`, `apps/client/src/hud/dock.ts`, `apps/client/src/**/*.test.ts`
+- **Touches:** `apps/client/src/graduation/copy.ts`, `apps/client/src/graduation/flow.ts`, `apps/client/src/graduation/hall.ts`, `apps/client/src/graduation/nursery.ts`, `apps/client/src/hud/copy-cup.ts`, `apps/client/src/hud/copy-growth.ts`, `apps/client/src/hud/dock.ts`, `apps/client/src/handbook/raising.ts`, `apps/client/src/**/*.test.ts`
 - **Verification:** `bun run verify && bun run build`
 - **Status:** pending
 
