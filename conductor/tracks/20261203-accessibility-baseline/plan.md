@@ -141,7 +141,7 @@
 - **Covers:** FR-7, AC-8, AC-9, AC-10
 - **Touches:** `conductor/tracks/20261203-accessibility-baseline/verification/phase-6.md`
 - **Verification:** `bun run verify && bun run build && bun run test:ui`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P6.T1: Visual matrix** — covers: FR-7, AC-8
   - [ ] **P6.T1.1:** Capture the affected surfaces at 1440×900, 393×852 and 852×393; check overflow and console.
