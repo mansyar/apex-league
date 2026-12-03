@@ -152,6 +152,14 @@ class FakeElement {
     return visit(this)
   }
 
+  blur(): void {
+    // The browser contract: blurring the active element drops focus to the body.
+    const doc = globalThis.document as unknown as {
+      activeElement: FakeElement | null
+    }
+    if (doc.activeElement === this) doc.activeElement = null
+  }
+
   focus(): void {
     ;(
       globalThis.document as unknown as { activeElement: FakeElement | null }
@@ -895,7 +903,7 @@ describe("spar battle log view behaviour (F3, F4)", () => {
     expect(active()).toBe(elsewhere)
   })
 
-  test("a cap trim of the focused row never leaves focus on a detached node (R2)", () => {
+  test("a cap trim moves focus off the removed row (R2)", () => {
     const { box, view } = buildView()
     view.show("a")
     view.show("a")
@@ -904,7 +912,10 @@ describe("spar battle log view behaviour (F3, F4)", () => {
     first.focus()
     // Push the focused run past the cap, so it folds into the earlier row.
     for (let i = 0; i < 130; i += 1) view.show(`line ${i}`)
-    expect(active()).not.toBe(first)
+    // Focus must not stay on the detached clone: it either left for a live
+    // node or dropped to the body.
+    const landed = active()
+    expect(landed === null || contains(box, landed)).toBe(true)
   })
 })
 
@@ -922,4 +933,10 @@ function findByClass(
 
 function cssFor(file: string): string {
   return readFileSync(join(import.meta.dir, "..", file), "utf8")
+}
+
+/** Whether `node` is still inside `root` (a FakeElement tree). */
+function contains(root: FakeElement, node: FakeElement): boolean {
+  if (root === node) return true
+  return root.children.some((child) => contains(child, node))
 }

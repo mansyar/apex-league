@@ -266,7 +266,7 @@ describe("beginWithChrome — the arm order is pinned (round 2 F1)", () => {
     const calls: string[] = []
     const chips = {
       start: () => calls.push("start"),
-      markInstant: () => calls.push("markInstant"),
+      markInstant: (instant: boolean) => calls.push(`markInstant:${instant}`),
     }
     return { calls, chips }
   }
@@ -280,7 +280,7 @@ describe("beginWithChrome — the arm order is pinned (round 2 F1)", () => {
     expect(path).toBe("instant")
     // The regression this pins: begin() finishes synchronously, so arming
     // afterwards re-hides the Replay the finish just offered.
-    expect(calls).toEqual(["start", "begin", "markInstant"])
+    expect(calls).toEqual(["start", "begin", "markInstant:true"])
   })
 
   test("a paced run is armed and never marked instant", () => {
@@ -297,9 +297,8 @@ describe("beginWithChrome — the arm order is pinned (round 2 F1)", () => {
 describe("the cup wires the arm order through the helper (round 2 F1)", () => {
   test("cup.ts arms through beginWithChrome, never by hand", () => {
     const source = readFileSync(join(import.meta.dir, "..", "cup.ts"), "utf8")
-    expect(source).toContain("beginWithChrome(")
+    expect(source).toMatch(/beginWithChrome\(\s*chips\b/)
     // A hand-rolled sequence is what hid Replay after an instant finish.
-    expect(source).not.toContain("chips.start()")
-    expect(source).not.toContain("chips.markInstant(")
+    expect(source).not.toMatch(/\bchips\s*\.\s*(?:start|markInstant)\s*\(/)
   })
 })

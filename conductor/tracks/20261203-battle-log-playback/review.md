@@ -2,14 +2,16 @@
 
 ## Verdict
 
-**Round 1: BLOCK** (strict policy). One High, three Mediums, two Lows —
-all four blocking findings fixed in R1 and accepted as behaviourally closed in
-round 2. **Round 2: PASS WITH FINDINGS.** One Medium (the F1 fix was not
-regression-locked) and two Lows, all fixed in R2. Round 3 confirmation pending.
+**PASS.** Round 1: BLOCK (one High, three Mediums, two Lows — all fixed in R1).
+Round 2: PASS WITH FINDINGS (the F1 fix was not regression-locked; two Lows —
+all fixed in R2). Round 3: PASS WITH FINDINGS — four Lows, no blocking finding;
+all four are closed. Under the strict policy nothing Critical, High or Medium
+remains open, so the track ships.
 
-Range reviewed: `67eec3c2..3da3399a` (code 15 files, +1499/-46, all under
-`apps/client/src/`). Reviewer read the code, the spec and the recorded evidence;
-it did not re-run the suite or the browser matrix.
+Ranges reviewed: round 1 `67eec3c2..3da3399a` (code 15 files, +1499/-46, all
+under `apps/client/src/`); round 2 `7518a27c..HEAD`; round 3 the R2 delta
+`7518a27c..e0fd2a89`. Reviewers read the code, the spec and the recorded evidence;
+none re-ran the suite or the browser matrix.
 
 ## What the review agreed with
 
@@ -80,9 +82,27 @@ state machine.
 | --- | --- | --- |
 | 1 | BLOCK (strict) | F1 High, F2/F3/F4 Medium, F5/F6 Low; R1 opened |
 | 2 | PASS WITH FINDINGS | All four R1 fixes behaviourally closed; R2-1 Medium (no regression lock), R2-2/R2-3 Low; R2 opened |
+| 3 | PASS WITH FINDINGS | R2-1 closed (production path pinned, seam shape-matched, argument pinned); R2-2/R2-3 Low closed; four new Lows closed, one exposing a real detached-focus bug |
 
 ## Doc sync
 
 `conductor/tech-stack.md` entry added in Phase 3 (`3da3399a`). `spec.md` assumption
 and In-Scope wording corrected across R1/R2. Product docs unchanged - the mobile bar
 and the broadcast guidelines already cover this surface.
+
+## Round 3 (PASS WITH FINDINGS) — the four Lows, all closed
+
+| ID | Sev | Finding | Disposition |
+| --- | --- | --- | --- |
+| F1 | Low | The seam's negative assertions were literal substrings, so `chips.start(p === "instant")` — the exact regression — slipped through; only `toContain("beginWithChrome(")` ever fired. | Closed: the seam now matches the shape, `not.toMatch(/\bchips\s*\.\s*(?:start\|markInstant)\s*\(/)`, plus `toMatch(/beginWithChrome\(\s*chips\b/)`. |
+| F4 | Low | The fake recorded call names only, so `markInstant(false)` would satisfy the instant order test. | Closed: the fake records `markInstant:true` and the assertion pins the argument — the boolean is FR-8's whole payload. |
+| F2 | Low | "A cap trim never leaves focus on a detached node" asserted only that focus left the old node; it actually passed while focus sat on a detached clone. | Closed twice over: the test now asserts focus landed on a node still inside the log (or nowhere), which **failed against the shipped code** — so `log-view` now blurs a focused row that the cap trimmed away. Real defect, found by fixing the test. |
+| F3 | Low | Phase 2's Result still said "the single shared session", and the review's range line described only round 1. | Closed in this commit. |
+
+## Round 3 verification
+
+- Scoped (five suites incl. `log-model`): 129 pass / 0 fail / 392 expect().
+- `module-size` 5/0; Biome clean on the touched files.
+- Full gate at this head: 4968 pass / 1 skip / 0 fail, 686604 expect(), 4969
+  tests / 455 files, Biome 1092 clean, `verify-exit=0`, `build-exit=0`
+  (`.conductor/evidence/20261203-battle-log-playback/phase-R3-verify.log`).

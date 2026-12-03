@@ -112,7 +112,12 @@ export function createLogView(log: HTMLElement): LogView {
       const button = log.querySelector<HTMLElement>(
         `.spar-log-count[data-row-id="${focusedRow}"]`,
       )
-      button?.focus()
+      // The row may have been trimmed: do not leave focus on a detached clone.
+      if (button) button.focus()
+      else {
+        const active = document.activeElement as HTMLElement | null
+        if (typeof active?.blur === "function") active.blur()
+      }
     }
     if (stick) log.scrollTop = log.scrollHeight
   }
