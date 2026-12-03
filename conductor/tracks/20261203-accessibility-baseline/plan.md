@@ -69,7 +69,7 @@
 - **Goal:** Every dialog root meets the shared contract, proven per root.
 - **Depends on:** Phase 1
 - **Covers:** FR-4, AC-5
-- **Touches:** `apps/client/src/ui/modal.ts`, `apps/client/src/hud/settings.ts`, `apps/client/src/*/panel.ts`, `apps/client/src/**/*.test.ts`
+- **Touches:** `apps/client/src/ui/modal.ts`, `apps/client/src/spar/panel.ts`, `apps/client/src/spar.ts`, `apps/client/src/hud/settings.ts`, `apps/client/src/settings-modal.ts`, `apps/client/src/handbook.ts`, `apps/client/src/stable.ts`, `apps/client/src/creature-detail.ts`, `apps/client/src/gift.ts`, `apps/client/src/recovery.ts`, `apps/client/src/save-transfer.ts`, `apps/client/src/board/panel.ts`, `apps/client/src/cloud/panel.ts`, `apps/client/src/graduation/*.ts`, `apps/client/src/cup/entry.ts`, `apps/client/src/cup.ts`, `apps/client/src/cup/screens/giveup.ts`, `apps/client/src/live/panel.ts`, `apps/client/src/**/*.test.ts`
 - **Verification:** `bun test apps/client/src/ui apps/client/src/hud --timeout 120000 && bun run verify && bun run build`
 - **Status:** in_progress
 
