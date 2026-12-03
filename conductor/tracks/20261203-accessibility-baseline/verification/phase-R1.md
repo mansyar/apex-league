@@ -148,3 +148,17 @@ and this file. No CSS file changed.
   follow-up for the roadmap.
 - `bun run build` was re-run after the final test file was added; the earlier
   run predated it.
+
+## Primary verification (live, after the matrix regeneration)
+
+| Check | Result |
+| --- | --- |
+| Matrix | `bun run test:ui` → **15/15**, 1,025 pairs, 0 contrast failures |
+| States | 962 default / 60 hover / 3 selected (matrix); merged 1,067 / 60 / 8 |
+| Dialog pairs | 380 measured inside open dialogs (previously 0) |
+| Merged audit | 1,135 pairs: 1,048 pass, **0 fail**, 87 exempt, 0 unmeasured, 10 skipped |
+| The F3-exposed failure | `.spar-kit-chosen .kit-move-stat` 1.53:1 → fixed with `color: inherit` → **11.66:1** |
+| Cup pre-sample | Removed: the direct `.cup-button` click times out at 852×393; the batched cup script owns that transition. The bracket is listed as unsampled. |
+| `bun run verify` | exit 0 — 5,049 pass / 1 skip / 0 fail |
+| `bun run build` | exit 0 |
+| Evidence files | `a11y-audit.json`, `a11y-manual.json`, `a11y-audit.md` regenerated |

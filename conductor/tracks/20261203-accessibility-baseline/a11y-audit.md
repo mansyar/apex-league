@@ -1,138 +1,111 @@
-# Accessibility Audit — Phase 1
+# Accessibility Audit — Phase 1 (regenerated in R1)
 
-> Measurement gate. No colour, ARIA, or navigation change lands until this
-> table is approved. Raw pairs: `a11y-audit.json` (15 cells) and
-> `a11y-manual.json` (8 manual surfaces). Rendered summary:
+> Measurement record. Approved fix list: A11Y-1…7. Raw pairs:
+> `a11y-audit.json` (15 cells, 1,025 pairs) and `a11y-manual.json` (five
+> handbook tabs, 110 pairs). Rendered table:
 > `.conductor/evidence/a11y-manual/rendered-audit.md`.
 
 ## Method
 
 - **Collector:** `scripts/ui-regression/a11y-probe.js` walks every visible text
-  node, aggregates by rendered style, composites every translucent background
-  through its ancestors, and keeps the worse ratio against a black and a white
-  scene. Ancestor opacity is folded into the foreground, so a dimmed token is
-  measured as it renders.
-- **Matrix pass:** the existing 15-cell harness (5 scenarios × desktop 1440×900,
-  phone-portrait 393×852, phone-landscape 852×393). `bun run test:ui` → 15/15
-  cells pass, 558 pairs.
-- **Manual pass:** headless Chromium at 1280×720 over the surfaces the matrix
-  does not open — ranch, all five handbook tabs, Settings, reset-confirm.
-  605 pairs.
-- **Thresholds:** WCAG AA — 4.5:1 body, 3:1 large (≥24px, or ≥18.66px bold).
-- **States:** default, selected, and disabled from the DOM; `:hover`, `:focus`
-  and `:focus-visible` overrides resolved from `document.styleSheets` without
-  sampling animation. 0 rules skipped.
-- **Exemption:** `[disabled]`, `[aria-disabled="true"]` or `.is-disabled` —
-  WCAG 1.4.3 (inactive controls).
+  node, aggregates by rendered style, composites every background layer
+  (including kit-plate `linear-gradient` fills and Chromium `color(srgb …)`),
+  and keeps the worse ratio against a black and a white scene. Ancestor opacity
+  is folded into the foreground.
+- **States:** default, selected and disabled from the DOM; `:hover`, `:focus`
+  and `:focus-visible` rules resolved from `document.styleSheets`. Unsupported
+  selectors (`:not(...)`, pseudo-elements) are named in `skippedRules`.
+- **Matrix pass:** 15 cells (5 scenarios × 1440×900, 393×852, 852×393).
+  `bun run test:ui` → 15/15, 1,025 pairs.
+- **Manual pass:** all five handbook tabs at 1280×720 → 110 pairs.
+- **Canvas-backed text:** the ranch and arena canvases are not text nodes; the
+  collector measures DOM text over the composited UI backgrounds.
+- **Thresholds:** WCAG AA — 4.5:1 body, 3:1 large (≥24px, or ≥18.66px bold) and
+  UI boundaries.
+- **Exemption:** `[disabled]`, `[aria-disabled="true"]`, `.is-disabled` — WCAG
+  1.4.3 (inactive controls). Locked spar moves carry `disabled`.
 
 ## Summary
 
 | Measure | Count |
 | --- | ---: |
-| Rendered pairs (matrix + manual) | 1,163 |
-| Pass | 1,097 |
-| Fail (distinct selectors) | 1 (3 cells) |
-| Exempt — disabled (WCAG 1.4.3) | 63 |
+| Rendered pairs (matrix + manual) | 1,135 |
+| Pass | 1,048 |
+| Fail | **0** |
+| Exempt — disabled (WCAG 1.4.3) | 87 |
 | Unmeasured | 0 |
-| Skipped pseudo-state rules | 0 |
+| Skipped pseudo-state rules | 10 |
 
-### Coverage by surface (matrix)
+State coverage: **1,067 default / 60 hover / 8 selected**. Matrix pairs inside
+dialogs: **380**.
 
-| Surface | Pairs | Failures |
-| --- | ---: | ---: |
-| `.command-dock` | 221 | 0 |
-| `.hud-stack` | 114 | 0 |
-| `body` | 80 | 3 |
-| `.spar-button` | 45 | 0 |
-| `.hud-lineage` | 44 | 0 |
-| `.hud-motion` | 30 | 0 |
-| `.stable-chip` | 16 | 0 |
-| `.handbook-chip` | 8 | 0 |
+### Exemptions
 
-Manual surfaces (605 pairs, 0 failures): ranch, handbook Type chart, Ladder
-rules, Moves, Raising, Paths, Settings, reset-confirm.
+| Surface | Rows | Reason |
+| --- | ---: | --- |
+| `.spar-kit-move` (locked) | 48 | `disabled` on the button — WCAG 1.4.3 |
+| `.command-dock` (disabled care) | 39 | `disabled` — WCAG 1.4.3 |
 
-## The one contrast failure
+### Skipped rules (named, not silent)
 
-| Surface | Selector | State | Worst ratio | Required | Viewports | Cause |
-| --- | --- | --- | ---: | ---: | --- | --- |
-| `body` | `div.ui-announcer:nth-of-type(3)` | default | **1.00** | 4.5 | all 3 | `createAnnouncer(document.body)` appends an unstyled live-region div; it inherits black text on the black body. |
+- `.kit-button:hover:not(:disabled)` — unsupported pseudo-class
+- `.kit-button[data-reason]:focus-visible::after` — pseudo-element
+- `.kit-button[data-reason]:hover::after` — pseudo-element
+- `.starter-card:hover:not(:disabled)` — unsupported pseudo-class
+- `.train-entry:hover:not(:disabled)` — unsupported pseudo-class
 
-It is not intentionally hidden: there is no `.ui-announcer` rule anywhere. It
-renders black-on-black, so it is invisible by coincidence, stays in layout, and
-becomes visible the moment the body palette changes or the text is selected.
-The live region must be visually hidden deliberately, not by colour collision.
+Both a hyphen and an em-dash rendering of each reason appear in the raw JSON
+(10 rows, 5 distinct rules). These rules change decoration or are guarded by
+`:not(:disabled)`; none is the sole carrier of player text.
 
-**Proposed fix (A11Y-1):** add one `.ui-announcer` rule using the standard
-visually-hidden technique (`position:absolute; width:1px; height:1px;
-padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%);
-white-space:nowrap; border:0`). Screen readers keep the live region; sighted
-users were never meant to see it. This removes the only contrast failure.
+## Contrast fixes this audit drove
 
-## Dialog inventory
+| ID | What | Before | After |
+| --- | --- | --- | --- |
+| A11Y-1 | `.ui-announcer` was unstyled black-on-black | 1.00:1 | visually hidden, not measured; `aria-live` preserved |
+| R1 | `.spar-kit-chosen .kit-move-stat` inherited the muted token on the gold chosen row | 1.53:1 | `color: inherit` → **11.66:1** |
 
-17 roots declare dialog semantics. The shared helper already owns focus trap,
-Escape, scrim and return-focus; the gaps are naming and background isolation.
+No other non-exempt failure exists in the regenerated set.
 
-| Root | Module | Name | Isolation | Finding |
-| --- | --- | --- | --- | --- |
-| Settings | `settings-modal.ts` | `aria-label="Settings"` | no | background reachable to AT |
-| Reset confirm | `hud/settings.ts` | **none** | no | **A11Y-2** |
-| Handbook | `handbook.ts` | `aria-label` | no | background reachable |
-| Stable | `stable.ts` | `aria-label="Stable"` | no | background reachable |
-| Partner details | `creature-detail.ts` | `aria-label` | no | background reachable |
-| League Reward | `gift.ts` | `aria-label` | no | background reachable |
-| Save recovery | `recovery.ts` | `aria-label` | no | blocking; background reachable |
-| Replace save | `save-transfer.ts` | `aria-label` | no | background reachable |
-| Board panel | `board/panel.ts` | `aria-label` | no | background reachable |
-| Trainer cloud | `cloud/panel.ts` | `aria-label` | no | background reachable |
-| Nursery | `graduation/nursery.ts` | `aria-label="Nursery"` | no | background reachable |
-| Graduation confirm | `graduation/modal.ts` + `flow.ts` | **none** | no | **A11Y-3** visible title not wired |
-| Hall of Fame | `graduation/modal.ts` + `hall.ts` | **none** | no | **A11Y-3** visible title not wired |
-| Give up | `cup/screens/giveup.ts` | `aria-labelledby` on the card | no | **A11Y-4** semantics one level too deep |
-| Cup entry | `cup/entry.ts` | needs audit at runtime | no | blocking; background reachable |
-| Spar | `spar/panel.ts` + `spar.ts` | `aria-labelledby` | **yes** | the only isolated dialog |
-| Live spar invite | `live/panel.ts` | `aria-label` | no | **A11Y-5** bypasses the helper |
+## Dialog coverage
 
-Only `spar.ts` passes `background:` to `openModal`. Every other dialog leaves
-the ranch and dock reachable by Tab and by assistive tech while it is open.
+Eight roots are sampled while open in a real cell:
 
-## Long surfaces
+| Root | Sample point |
+| --- | --- |
+| Settings | `modal-focus` → `open-settings` |
+| Reset confirm | `modal-focus` → `open-reset` |
+| Coach's Handbook | `modal-focus` → `open-handbook` |
+| Spar | `modal-focus` and `spar-arena` → setup |
+| Stable | `mature-ranch` baseline and grown |
+| League Reward (gift) | `mature-ranch` → gift open |
+| Hall of Fame | `mature-ranch` → `open-lineage` → `open-hall` |
+| Cup bracket | not sampled (see below) |
 
-| Surface | Structure | Finding |
+Nine roots are unreachable without a champion, a live server or a boot failure.
+They are **not** claimed as rendered; each is covered by a DOM/source test:
+
+| Root | Why unreachable | Test |
 | --- | --- | --- |
-| Handbook | Modal `h2`, five `tabpanel`s with `aria-labelledby`, roving tabindex + Arrow/Home/End; each panel is its own `overflow-y` scroll and a tab stop | Tab change focuses the tab button; panels keep their own scroll; no defect found |
-| Stable | Modal list of pet rows, first action focused | Rows are buttons, reachable; no defect |
-| Hall of Fame | Modal list of retired champions | No defect |
-| Nursery | Modal grid, first tile focused | No defect |
-| Move list / spar setup | Scroll column inside the spar overlay | No defect |
-| Cup screens | Full-screen sections; blocking where required | No defect |
+| Partner details | needs a Stable row click | `creature-detail.test.ts` |
+| Give up | needs an in-battle cup session | `cup/screens/giveup.test.ts` |
+| Nursery | needs the retirement ceremony | `graduation/nursery-vm.test.ts` |
+| Graduation confirm | same ceremony | `graduation/modal.test.ts` |
+| Recovery | needs an unreadable save at boot | `recovery.test.ts` |
+| Replace save | needs the file picker | `save-transfer.test.ts` |
+| Live invite | needs a live server/socket | `live/panel.test.ts` |
+| Board panel | `VITE_API_ORIGIN` unset in the harness build | `board/panel.test.ts` |
+| Trainer cloud | same build-time gate | **no dedicated test** — recorded as a follow-up |
 
-"Long-form navigation" therefore resolves to the handbook tab contract and the
-long lists: both already meet the keyboard expectation (focus is predictable,
-lists are reachable, each scroll surface is its own). **A11Y-6** records that
-conclusion rather than inventing a change.
+The cup bracket is not sampled separately: the batched cup flow owns the
+transition, and a direct `.cup-button` click at 852×393 is not actionable before
+the batch runs. The bracket's text uses the same measured `.cup-*` / `.kit-*`
+components; it is listed here rather than claimed.
 
-## Proposed fix list for approval
+## What is not a finding
 
-| ID | Phase | Fix |
-| --- | --- | --- |
-| A11Y-1 | 2 | Visually hide `.ui-announcer` with the standard clip technique; removes the only contrast failure. |
-| A11Y-2 | 3 | Give the reset-confirm dialog an accessible name (`aria-labelledby` its visible title). |
-| A11Y-3 | 3 | Wire the graduation confirm and Hall titles to `aria-labelledby` on their shells. |
-| A11Y-4 | 3 | Move the give-up dialog semantics from the card to the overlay root (or label the root and keep the card presentational). |
-| A11Y-5 | 3 | Bring the live invite onto the shared modal helper, or prove its own trap/Escape/return-focus. |
-| A11Y-6 | 3 | Isolate the background for every `openModal` dialog (one shared background helper; `spar.ts` is the model). |
-| A11Y-7 | 4 | No navigation change: record the handbook/list keyboard contract as verified. Re-open only if approval rejects that conclusion. |
-
-## What is explicitly not a finding
-
-- 63 disabled-state rows are exempt under WCAG 1.4.3; they still read as
-  disabled (opacity + `disabled`/`aria-disabled`), so no change is proposed.
-- The black-on-black announcer is not an exemption: it is a real hiding bug.
-- No surface was unmeasured: 0 unmeasured rows, 0 skipped pseudo-state rules.
-
-## Approval
-
-Phase 2 may not start until this list is approved. Approving fixes A11Y-1…7;
-rejecting a row means it stays out of the track and is recorded as a follow-up.
+- 87 disabled rows are exempt under WCAG 1.4.3 and still read as disabled
+  (opacity + `disabled`), so no change is proposed.
+- The black-on-black announcer was a real hiding bug, now fixed.
+- No rendered surface is unmeasured; the nine unrendered roots and the cup
+  bracket are enumerated above with their reasons.
