@@ -29,7 +29,12 @@ import {
   transportViolations,
   violations,
 } from "../smoke/smoke"
-import { A11Y_SCHEMA, type A11yCell, type A11yPair } from "./a11y-report"
+import {
+  A11Y_SCHEMA,
+  type A11yCell,
+  type A11yPair,
+  a11yViolations,
+} from "./a11y-report"
 import {
   type ActionName,
   actionSource,
@@ -1662,7 +1667,16 @@ export async function main(): Promise<number> {
           const cellStarted = Date.now()
           const session = `ui-${scenario}-${spec.name}-${Date.now().toString(36)}-${index}`
           const cellRun = await driveCell(command, url, spec, scenario, session)
-          const result = applyForcedFailure(cellRun.result, forceFail)
+          const a11yFound = a11yViolations(cellRun.a11y.pairs)
+          const withA11y =
+            a11yFound.length === 0
+              ? cellRun.result
+              : {
+                  ...cellRun.result,
+                  pass: false,
+                  violations: [...cellRun.result.violations, ...a11yFound],
+                }
+          const result = applyForcedFailure(withA11y, forceFail)
           ordered[index] = result
           a11yOrdered[index] = {
             scenario,
