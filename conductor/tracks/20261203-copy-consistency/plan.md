@@ -170,3 +170,20 @@
 **Result:** verified
 **Checkpoint:** 642e653f
 **Evidence:** conductor/tracks/20261203-copy-consistency/verification/phase-R1.md
+
+## Phase R2: Review Fixes (guards)
+
+- **Goal:** Close the three remaining guard findings: the Hall term's re-typing guard, the over-broad technical-literal filter, and the rendered accessible-name assertion.
+- **Depends on:** Phase R1
+- **Covers:** F6, F7, F8
+- **Touches:** `apps/client/src/graduation/copy-contract.test.ts`, `apps/client/src/hud/dock.test.ts`, `apps/client/src/hud/update.ts`, `apps/client/src/hud/dock.ts`, `conductor/tracks/20261203-copy-consistency/verification/`
+- **Verification:** `bun run verify && bun run build`
+- **Status:** in_progress
+
+- [ ] **R2.T1: Guard the full Hall term against re-typing** - covers: F6
+  - [ ] **R2.T1.1: Add the raw-literal sweep and falsify it**
+- [ ] **R2.T2: Stop the filter weakening the verb sweep** - covers: F7
+  - [ ] **R2.T2.1: Use unfiltered literals for the surface sweeps and scan standalone forms**
+  - [ ] **R2.T2.2: Falsify with a standalone lower-case `retired` and revert**
+- [ ] **R2.T3: Assert the rendered accessible name** - covers: F8
+  - [ ] **R2.T3.1: Drive the paint path and assert the name contains the visible label in both states**
