@@ -162,7 +162,7 @@
 - **Covers:** F1, F2, F3, F4, F5
 - **Touches:** `scripts/ui-regression/**`, `apps/client/src/ui/modal.ts`, `apps/client/src/**/*.css`, `conductor/tracks/20261203-accessibility-baseline/a11y-audit.md`, `conductor/tracks/20261203-accessibility-baseline/verification/phase-R1.md`
 - **Verification:** `bun test scripts/ui-regression --timeout 120000 && bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **R1.T1: Fix the state collector (F1)** — covers: F1
   - [ ] **R1.T1.1:** Handle `selectorText`/`style` before recursing; recurse only for grouping rules or a non-empty `cssRules`.
