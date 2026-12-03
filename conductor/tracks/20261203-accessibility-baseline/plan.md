@@ -71,7 +71,7 @@
 - **Covers:** FR-4, AC-5
 - **Touches:** `apps/client/src/ui/modal.ts`, `apps/client/src/hud/settings.ts`, `apps/client/src/*/panel.ts`, `apps/client/src/**/*.test.ts`
 - **Verification:** `bun test apps/client/src/ui apps/client/src/hud --timeout 120000 && bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P3.T1: Name and describe** — covers: FR-4
   - [ ] **P3.T1.1:** Give the reset-confirm dialog an accessible name; add a description where the title alone is ambiguous.
