@@ -1,0 +1,169 @@
+import { describe, expect, test } from "bun:test"
+import {
+  A11Y_SCHEMA,
+  type A11yCell,
+  type A11yPair,
+  pairStatus,
+  renderAudit,
+  summarizeAudit,
+} from "./a11y-report"
+
+function pair(overrides: Partial<A11yPair> = {}): A11yPair {
+  return {
+    selector: ".hud-name",
+    surface: ".ranch",
+    text: "Bramble",
+    color: "rgb(240, 240, 240)",
+    background: "rgb(20, 24, 32)",
+    ratio: 7.2,
+    fontSize: 16,
+    fontWeight: 400,
+    large: false,
+    disabled: false,
+    state: "default",
+    count: 3,
+    ...overrides,
+  }
+}
+
+function cell(overrides: Partial<A11yCell> = {}): A11yCell {
+  return {
+    scenario: "starter-ranch",
+    viewport: "desktop",
+    pairs: [],
+    ...overrides,
+  }
+}
+
+describe("audit fixture", () => {
+  const input = {
+    schema: A11Y_SCHEMA,
+    skippedRules: [
+      ".a:hover — unsupported pseudo-class",
+      ".b:hover — unresolved color",
+    ],
+    results: [
+      cell({
+        pairs: [
+          pair(),
+          pair({ selector: ".hud-cost", ratio: 3.9, count: 2 }),
+          pair({
+            selector: ".hud-cost",
+            ratio: 2,
+            disabled: true,
+            count: 1,
+          }),
+          pair({
+            selector: ".hud-large",
+            ratio: 3.2,
+            fontSize: 26,
+            fontWeight: 700,
+            large: true,
+            count: 1,
+          }),
+          pair({
+            selector: ".hud-mystery",
+            ratio: Number.NaN,
+            count: 1,
+          }),
+        ],
+      }),
+      cell({
+        viewport: "phone-portrait",
+        pairs: [
+          pair({
+            surface: ".train-picker",
+            selector: "button:nth-of-type(2)",
+            state: "hover",
+            ratio: 2.4,
+            count: 1,
+          }),
+        ],
+      }),
+    ],
+  }
+
+  test("summarises every pair, including exempt and unmeasured", () => {
+    expect(summarizeAudit(input)).toEqual({
+      pairs: 6,
+      pass: 2,
+      fail: 2,
+      exempt: 1,
+      unmeasured: 1,
+      skippedRules: 2,
+    })
+  })
+
+  test("classifies disabled pairs as exempt before looking at the ratio", () => {
+    expect(pairStatus(pair({ disabled: true, ratio: 1 }))).toBe("exempt")
+    expect(pairStatus(pair({ ratio: 3 }))).toBe("fail")
+    expect(pairStatus(pair({ ratio: 4.5 }))).toBe("pass")
+    expect(pairStatus(pair({ large: true, ratio: 3 }))).toBe("pass")
+    expect(pairStatus(pair({ large: true, ratio: 2.99 }))).toBe("fail")
+    expect(pairStatus(pair({ ratio: Number.NaN }))).toBe("unmeasured")
+  })
+
+  test("renders the summary and one row per surface/selector/state", () => {
+    const markdown = renderAudit(input)
+    expect(markdown).toContain("# Accessibility contrast audit")
+    expect(markdown).toContain("| Pairs | 6 |")
+    expect(markdown).toContain("| Pass | 2 |")
+    expect(markdown).toContain("| Fail | 2 |")
+    expect(markdown).toContain("| Exempt (WCAG 1.4.3 disabled) | 1 |")
+    expect(markdown).toContain("| Unmeasured | 1 |")
+    expect(markdown).toContain("| Skipped rules | 2 |")
+
+    const rows = markdown.split("\n").filter((line) => line.startsWith("| ."))
+    expect(rows).toHaveLength(5)
+    expect(rows[0]).toContain("| .ranch | .hud-cost | default | fail | 3.90")
+    expect(rows[1]).toContain(
+      "| .ranch | .hud-large | default | pass | 3.20 | 3.0",
+    )
+    expect(rows[2]).toContain(
+      "| .ranch | .hud-mystery | default | unmeasured | —",
+    )
+    expect(rows[3]).toContain(
+      "| .ranch | .hud-name | default | pass | 7.20 | 4.5",
+    )
+    expect(rows[4]).toContain(
+      "| .train-picker | button:nth-of-type(2) | hover | fail | 2.40",
+    )
+  })
+
+  test("names the failing viewports and folds counts per group", () => {
+    const markdown = renderAudit({
+      schema: A11Y_SCHEMA,
+      results: [
+        cell({
+          pairs: [pair({ selector: ".hud-cost", ratio: 3.8, count: 2 })],
+        }),
+        cell({
+          viewport: "phone-portrait",
+          pairs: [pair({ selector: ".hud-cost", ratio: 3.9, count: 4 })],
+        }),
+      ],
+    })
+    const row = markdown
+      .split("\n")
+      .find((line) => line.includes("| .hud-cost |"))
+    expect(row).toContain("| desktop, phone-portrait |")
+    expect(row).toContain("| 6 |")
+  })
+
+  test("escapes pipes in selectors so the table cannot break", () => {
+    const markdown = renderAudit({
+      schema: A11Y_SCHEMA,
+      results: [
+        cell({ pairs: [pair({ selector: '.weird|name[data-x="a|b"]' })] }),
+      ],
+    })
+    expect(markdown).toContain('.weird\\|name[data-x="a\\|b"]')
+  })
+
+  test("renders an empty matrix without inventing a pass", () => {
+    const markdown = renderAudit({ schema: A11Y_SCHEMA, results: [] })
+    expect(markdown).toContain("| Pairs | 0 |")
+    expect(markdown).toContain("| Pass | 0 |")
+    expect(markdown).toContain("| Fail | 0 |")
+  })
+})
