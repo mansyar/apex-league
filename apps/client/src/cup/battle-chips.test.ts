@@ -6,7 +6,13 @@
  * replays.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
-import { type BattleControls, buildBattleChips } from "./screens/battle-chips"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+import {
+  type BattleControls,
+  beginWithChrome,
+  buildBattleChips,
+} from "./screens/battle-chips"
 
 type Listener = (event: Record<string, unknown>) => void
 
@@ -252,5 +258,48 @@ describe("cup finished bout and replay (FR-3, FR-4, FR-8)", () => {
     chrome.start()
     expect(pause.hidden).toBe(false)
     expect(replay.hidden).toBe(true)
+  })
+})
+
+describe("beginWithChrome — the arm order is pinned (round 2 F1)", () => {
+  const arm = () => {
+    const calls: string[] = []
+    const chips = {
+      start: () => calls.push("start"),
+      markInstant: () => calls.push("markInstant"),
+    }
+    return { calls, chips }
+  }
+
+  test("arms before the run and applies instant mode after it", () => {
+    const { calls, chips } = arm()
+    const path = beginWithChrome(chips, () => {
+      calls.push("begin")
+      return "instant"
+    })
+    expect(path).toBe("instant")
+    // The regression this pins: begin() finishes synchronously, so arming
+    // afterwards re-hides the Replay the finish just offered.
+    expect(calls).toEqual(["start", "begin", "markInstant"])
+  })
+
+  test("a paced run is armed and never marked instant", () => {
+    const { calls, chips } = arm()
+    const path = beginWithChrome(chips, () => {
+      calls.push("begin")
+      return "paced"
+    })
+    expect(path).toBe("paced")
+    expect(calls).toEqual(["start", "begin"])
+  })
+})
+
+describe("the cup wires the arm order through the helper (round 2 F1)", () => {
+  test("cup.ts arms through beginWithChrome, never by hand", () => {
+    const source = readFileSync(join(import.meta.dir, "..", "cup.ts"), "utf8")
+    expect(source).toContain("beginWithChrome(")
+    // A hand-rolled sequence is what hid Replay after an instant finish.
+    expect(source).not.toContain("chips.start()")
+    expect(source).not.toContain("chips.markInstant(")
   })
 })

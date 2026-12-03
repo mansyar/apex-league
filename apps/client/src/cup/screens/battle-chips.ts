@@ -89,3 +89,25 @@ export function buildBattleChips(
     },
   }
 }
+
+/** The slice of the chrome `beginWithChrome` needs. */
+export interface ChromeArm {
+  start(instant?: boolean): void
+  markInstant(instant: boolean): void
+}
+
+/**
+ * Arm the chrome, run the bout, then apply its mode (F1). The order matters:
+ * an instant dump finishes synchronously inside `begin`, so arming afterwards
+ * would re-hide the Replay the finish just offered. Exported so a test can pin
+ * the order against a fake `begin` instead of the real one.
+ */
+export function beginWithChrome(
+  chips: ChromeArm,
+  begin: () => "paced" | "instant",
+): "paced" | "instant" {
+  chips.start()
+  const path = begin()
+  if (path === "instant") chips.markInstant(true)
+  return path
+}

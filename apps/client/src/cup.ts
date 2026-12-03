@@ -29,6 +29,7 @@ import { createResults } from "./cup/results"
 import type { CupHandlers, CupMemory, CupShared } from "./cup/shared"
 import { closeIntent, giveupLine } from "./cup/view-models"
 import {
+  beginWithChrome,
   buildBattleChips,
   buildBracketScreen,
   buildCoachScreen,
@@ -202,13 +203,8 @@ export function createCup(
   const battle = shared.battle
   const chips = shared.battleChips
   const beginBattle = battle.begin.bind(battle)
-  battle.begin = (fight, verdict, casting) => {
-    // Arm before the run: an instant dump finishes synchronously.
-    chips.start()
-    const path = beginBattle(fight, verdict, casting)
-    if (path === "instant") chips.markInstant(true)
-    return path
-  }
+  battle.begin = (fight, verdict, casting) =>
+    beginWithChrome(chips, () => beginBattle(fight, verdict, casting))
   const replayBattle = battle.replay.bind(battle)
   battle.replay = () => {
     // Keep the arena for the second pass: drop the walk home and the stamp.

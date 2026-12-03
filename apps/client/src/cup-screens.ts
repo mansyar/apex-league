@@ -8,7 +8,10 @@
  * Pure structure — no session reads, no timers.
  */
 
-export { buildBattleChips } from "./cup/screens/battle-chips"
+export {
+  beginWithChrome,
+  buildBattleChips,
+} from "./cup/screens/battle-chips"
 export {
   type BracketScreenRefs,
   buildBracketScreen,

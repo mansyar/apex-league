@@ -883,6 +883,29 @@ describe("spar battle log view behaviour (F3, F4)", () => {
     expect(after?.textContent).toBe("a x3")
     expect(active()).toBe(after ?? null)
   })
+
+  test("a repaint leaves focus alone when it is not on a count row (R2)", () => {
+    const { view } = buildView()
+    view.show("a")
+    const elsewhere = new FakeElement("div")
+    elsewhere.focus()
+    expect(active()).toBe(elsewhere)
+    view.show("b")
+    // Only count buttons carry data-row-id, so a repaint must not steal focus.
+    expect(active()).toBe(elsewhere)
+  })
+
+  test("a cap trim of the focused row never leaves focus on a detached node (R2)", () => {
+    const { box, view } = buildView()
+    view.show("a")
+    view.show("a")
+    const first = box.children[0]?.children[0]
+    if (!first) throw new Error("expected a count button")
+    first.focus()
+    // Push the focused run past the cap, so it folds into the earlier row.
+    for (let i = 0; i < 130; i += 1) view.show(`line ${i}`)
+    expect(active()).not.toBe(first)
+  })
 })
 
 function findByClass(

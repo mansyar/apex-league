@@ -50,7 +50,7 @@ the most interesting moments in a bout (a status landing, a streak) are buried.
 ### In Scope
 
 - A pause pill on the spar battle chrome and on the cup battle chrome, driving
-  the single shared session.
+  that shell's session.
 - Pause that clears itself when the verdict lands, so no dead control survives a
   finished bout.
 - A replay control on **both** shells for every finished bout, keeping the
