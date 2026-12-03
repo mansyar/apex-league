@@ -146,7 +146,7 @@
   `apps/client/src/cup/battle-chips.test.ts`,
   `conductor/tracks/20261203-battle-log-playback/verification/phase-R1.md`
 - **Verification:** `bun test --check --parallel=4 --timeout 120000 apps/client/src/battleUI.test.ts apps/client/src/spar/panel.test.ts apps/client/src/cup/battle-chips.test.ts apps/client/src/battle-session.test.ts`
-- **Status:** in_progress
-- **Result:** —
-- **Checkpoint:** —
-- **Evidence:** —
+- **Status:** verified
+- **Result:** Accepted. F1 (instant cup replay) re-armed before the run and proven in the browser on a reduced-motion seeded cup; F2 wires a manual pause to scene and staging from ScreenDeps; F3 restores focus to the rebuilt count row; F4 adds behavioural createLogView tests. Scoped 99 pass / 0 fail / 311 expect; module-size 5/0; Biome clean on 11 files; full gate 4963 pass / 1 skip / 0 fail, build exit 0.
+- **Checkpoint:** 72269f5e
+- **Evidence:** verification/phase-R1.md, verification/phase-R1-cup-instant-393x852.png

@@ -97,3 +97,35 @@ bunx biome check apps/client/src/battlePause.ts apps/client/src/cup/screens/batt
 
 - Run biome as above (denied here).
 - F5/F6 and the browser matrix (not part of this phase).
+
+## Primary verification (accepted)
+
+- Biome on the 11 touched files: `Checked 11 files in 56ms. No fixes applied.`
+  (one warning, pre-existing style note).
+- Scoped: 99 pass / 0 fail / 311 expect() across the four suites; module-size
+  5 pass / 0 fail (cup.ts trimmed under the 12 KB cap).
+- Full gate: 4963 pass / 1 skip / 0 fail, 686595 expect(), 4964 tests across
+  455 files; Biome 1092 files clean; `verify-exit=0`, `build-exit=0`
+  (`.conductor/evidence/20261203-battle-log-playback/phase-R1-verify.log`).
+
+### F1 re-proven in the browser (the finding's own scenario)
+
+Reduced-motion seeded day-7 cup (`settings.reducedMotion = true`), 393x852:
+the bout finished instantly and the chrome read
+
+- `Pause` — hidden, no box, `disabled=true`;
+- `Replay` — visible, 65x28 at x316..351, enabled, chips visible.
+
+Pressing `Replay` ran the bout again and left `Pause` visible (61x28) with
+`Replay` still offered; `scrollWidth === innerWidth`; zero console/page errors.
+Before the fix this exact state had `Replay` hidden. Stills:
+`phase-R1-cup-instant-393x852.png`.
+
+### F2 wiring inspected (not just asserted)
+
+`createSparScreen`/`createCupScreen` now pass `onPause` from `ScreenDeps`, and
+both fan out to `deps.scene.setPaused` and `deps.staging.setPaused`. The
+subagent checked idempotency in source rather than assuming it:
+`scene/frame.ts` early-returns on an unchanged value and `fx/loop.ts`
+`pause`/`resume` do the same, so the runtime's visibility fan-out repeating the
+same value is harmless.

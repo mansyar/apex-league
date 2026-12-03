@@ -6,7 +6,7 @@
   "priority": "medium",
   "depends_on": [],
   "created_at": "2026-12-03T10:29:08.7563241+11:00",
-  "updated_at": "2026-12-03T12:13:19.9920285+11:00",
+  "updated_at": "2026-12-03T12:26:13.4578898+11:00",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "feat/20261203-battle-log-playback",
@@ -18,7 +18,7 @@
     "tasks_total": 10,
     "tasks_done": 10
   },
-  "last_checkpoint": "a9f0541f",
+  "last_checkpoint": "72269f5e",
   "review_verdict": "BLOCK",
   "review_rounds": 1,
   "doc_sync": "complete",
