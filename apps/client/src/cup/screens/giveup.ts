@@ -14,9 +14,9 @@ export interface GiveupModalRefs {
 
 /**
  * Give-up modal (over the bracket): a deliberate two-step for a forfeit.
- * Dialog semantics live on the card; open/close, focus trap, and Escape are
- * the shared modal helper's (ui/modal), wired by the cup flow — there is no
- * scrim-out, and Stay is the explicit way back.
+ * Dialog semantics live on the root; the card is presentational. Open/close,
+ * focus trap, and Escape are the shared modal helper's (ui/modal), wired by
+ * the cup flow — there is no scrim-out, and Stay is the explicit way back.
  */
 export function buildGiveupModal(): GiveupModalRefs {
   const root = document.createElement("div")
@@ -47,9 +47,9 @@ export function buildGiveupModal(): GiveupModalRefs {
   giveupRow.append(giveupStay, giveupQuit)
   giveupCard.append(giveupTab, giveupTitle, giveupCopy, giveupRow)
   root.append(giveupCard)
-  giveupCard.setAttribute("role", "dialog")
-  giveupCard.setAttribute("aria-modal", "true")
+  root.setAttribute("role", "dialog")
+  root.setAttribute("aria-modal", "true")
   giveupTitle.id = "cup-giveup-title"
-  giveupCard.setAttribute("aria-labelledby", "cup-giveup-title")
+  root.setAttribute("aria-labelledby", "cup-giveup-title")
   return { root, giveupStay, giveupQuit }
 }

@@ -5,7 +5,7 @@
  * (ui/modal) — the shell only stamps the hidden root.
  */
 
-export function modalShell(): {
+export function modalShell(id: string): {
   root: HTMLDivElement
   box: HTMLDivElement
   title: HTMLHeadingElement
@@ -17,10 +17,12 @@ export function modalShell(): {
   root.classList.add("is-hidden")
   root.setAttribute("role", "dialog")
   root.setAttribute("aria-modal", "true")
+  root.setAttribute("aria-labelledby", id)
   const box = document.createElement("div")
   box.className = "kit-plate kit-modal-box"
   const title = document.createElement("h2")
   title.className = "kit-modal-title"
+  title.id = id
   const text = document.createElement("p")
   text.className = "kit-modal-text"
   const actions = document.createElement("div")

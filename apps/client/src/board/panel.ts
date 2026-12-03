@@ -11,7 +11,7 @@
 import type { BoardEntry, GhostBoardEntry } from "../cloud/api"
 import type { GhostBoardLoad } from "../cloud/ghosts"
 import { chip } from "../ui/kit"
-import { closeModal, openModal } from "../ui/modal"
+import { closeModal, modalBackground, openModal } from "../ui/modal"
 import {
   BOARD_CATEGORIES,
   BOARD_CHIP_LABEL,
@@ -176,6 +176,7 @@ export function buildBoardPanel(opts: {
     openModal(root, {
       box,
       initialFocus: closeButton,
+      background: modalBackground(root),
       onClose: () => {
         generation += 1
       },

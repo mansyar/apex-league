@@ -24,7 +24,7 @@ import { paintCrest } from "./hud/plates-creature"
 import { buildStableRename } from "./stable-rename"
 import { chip, crest, tab } from "./ui/kit"
 import { stageLabel } from "./ui/labels"
-import { closeModal, openModal } from "./ui/modal"
+import { closeModal, modalBackground, openModal } from "./ui/modal"
 
 /** One stashed pet, as the stable surfaces read it. */
 export interface StablePetRow {
@@ -242,7 +242,7 @@ export function buildStableModal(options: StableModalOptions): StableModal {
   empty.className = "stable-empty"
   empty.textContent = STABLE_EMPTY_COPY
 
-  // The refusal line: a swap the sim turns down is coaching, not silence.
+  // A refused swap is coaching, not silence.
   const note = document.createElement("p")
   note.className = "stable-note"
   note.setAttribute("role", "status")
@@ -328,8 +328,7 @@ export function buildStableModal(options: StableModalOptions): StableModal {
     note.textContent = ""
   }
 
-  // Open/close, focus trap, scrim-click, Escape, and return-focus are the
-  // shared modal helper's (ui/modal).
+  // Open/close, trap, scrim, Escape, return-focus and isolation: ui/modal.
   const closeNow = (): void => {
     closeModal(root)
   }
@@ -355,6 +354,7 @@ export function buildStableModal(options: StableModalOptions): StableModal {
       openModal(root, {
         box,
         initialFocus: firstAction ?? close,
+        background: modalBackground(root),
       })
     },
     close: closeNow,

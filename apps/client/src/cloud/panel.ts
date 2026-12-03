@@ -14,7 +14,7 @@
  */
 import { announcer } from "../ui/announcer"
 import { button, chip } from "../ui/kit"
-import { closeModal, openModal } from "../ui/modal"
+import { closeModal, modalBackground, openModal } from "../ui/modal"
 import {
   cloudQueueLine,
   cloudStatusLine,
@@ -151,7 +151,11 @@ export function buildCloudPanel(opts: {
   function open(): void {
     paintFields()
     paint(sync.status())
-    openModal(root, { box, initialFocus: idInput })
+    openModal(root, {
+      box,
+      initialFocus: idInput,
+      background: modalBackground(root),
+    })
   }
 
   function close(): void {

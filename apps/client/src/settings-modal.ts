@@ -10,7 +10,7 @@
 
 import { volumePercent } from "./hud/settings"
 import { chip } from "./ui/kit"
-import { closeModal, openModal } from "./ui/modal"
+import { closeModal, modalBackground, openModal } from "./ui/modal"
 
 /** The settings chip trio plus the cluster wrapper they float in. */
 export interface SettingsChipRefs {
@@ -297,7 +297,11 @@ export function buildSettingsModal(
       importIsBlocked = opts.isImportBlocked?.() ?? false
       importChip.disabled = importIsBlocked
       importChip.setAttribute("aria-disabled", String(importIsBlocked))
-      openModal(root, { box, initialFocus: motionChip })
+      openModal(root, {
+        box,
+        initialFocus: motionChip,
+        background: modalBackground(root),
+      })
     },
     motionChip,
     cameraChip,

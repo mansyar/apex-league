@@ -124,6 +124,26 @@ export function isModalOpen(root: HTMLElement): boolean {
   return !root.classList.contains("is-hidden")
 }
 
+/**
+ * The visible siblings an overlay isolates while it is open: every child of
+ * its parent except itself and anything already hidden. Read at open time so
+ * a sibling that showed later is still covered.
+ *
+ * Hidden siblings are deliberately skipped: a nested dialog starts hidden,
+ * and the outer dialog must not make it inert before it opens. When the
+ * nested dialog opens, the outer one is the visible sibling it isolates.
+ */
+export function modalBackground(overlay: HTMLElement): HTMLElement[] {
+  const parent = overlay.parentElement
+  if (!parent) return []
+  return Array.from(parent.children).filter(
+    (child): child is HTMLElement =>
+      child !== overlay &&
+      isElement(child) &&
+      !child.classList.contains("is-hidden"),
+  )
+}
+
 /** Focus the opener when it is still mounted, else a sane fallback. */
 function returnFocusTo(opener: HTMLElement | null): void {
   if (opener?.isConnected) {

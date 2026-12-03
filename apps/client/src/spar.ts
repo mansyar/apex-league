@@ -33,11 +33,11 @@ import {
 import { kitHintMessage } from "./spar/loadout-vm"
 import { logToggleLabel } from "./spar/log"
 import { createLogView } from "./spar/log-view"
-import { buildSparPanel, sparModalBackground } from "./spar/panel"
+import { buildSparPanel } from "./spar/panel"
 import { resolveSpar } from "./spar/resolve"
 import { markArmedTactic, refreshPrep, renderRival } from "./spar/setup"
 import type { Spar, SparHandlers } from "./spar/types"
-import { closeModal, isModalOpen, openModal } from "./ui/modal"
+import { closeModal, isModalOpen, modalBackground, openModal } from "./ui/modal"
 
 export type { Spar, SparHandlers } from "./spar/types"
 
@@ -241,7 +241,7 @@ export function createSpar(
     // (not the panel), because the fight chrome replaces the hidden panel.
     if (!isModalOpen(overlay)) {
       openModal(overlay, {
-        background: sparModalBackground(root, overlay),
+        background: modalBackground(overlay),
         onClose: teardown,
         // A ghost spar opens from the board's Fight button, which is hidden
         // by the time this closes. Name the visible SPAR chip explicitly.

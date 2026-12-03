@@ -39,7 +39,7 @@ import {
 import { resolveMotionPref } from "./motion"
 import { icons } from "./ui/icons"
 import { chipButton } from "./ui/kit"
-import { closeModal, isModalOpen, openModal } from "./ui/modal"
+import { closeModal, isModalOpen, modalBackground, openModal } from "./ui/modal"
 
 export type { CupHandlers } from "./cup/shared"
 
@@ -290,6 +290,7 @@ export function createCup(
     openModal(shared.giveup.root, {
       initialFocus: shared.giveup.giveupStay,
       dismissOnScrim: false,
+      background: modalBackground(shared.giveup.root),
     })
   })
 

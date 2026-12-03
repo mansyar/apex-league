@@ -29,7 +29,7 @@ import { paintCrest } from "./hud/plates-creature"
 import { ageLabel } from "./stable"
 import { crest, tab } from "./ui/kit"
 import { romanNumeral, stageLabel } from "./ui/labels"
-import { closeModal, openModal } from "./ui/modal"
+import { closeModal, modalBackground, openModal } from "./ui/modal"
 import { createTabs, type TabSpec } from "./ui/tabs"
 
 const STAT_LABELS: Array<{ key: StatKey; label: string }> = [
@@ -282,6 +282,7 @@ export function buildCreatureDetail(): CreatureDetail {
         box,
         initialFocus: close,
         onClose: () => growthHost.setVisible(false),
+        background: modalBackground(root),
       })
     },
     sync: (state) => {

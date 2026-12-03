@@ -28,7 +28,7 @@ export interface HallView {
 
 /** Build the Hall of Fame modal (hidden) with both ledgers in place. */
 export function buildHall(): HallView {
-  const shell = modalShell()
+  const shell = modalShell("hall-of-fame-title")
   shell.title.textContent = HALL_OF_FAME
   const list = document.createElement("ul")
   list.className = "hall-list"

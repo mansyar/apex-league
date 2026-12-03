@@ -6,7 +6,7 @@
  * in bracketHeader.
  */
 import { bossForCup, completeCup, prepareCup } from "@apex/sim"
-import { closeModal, openModal } from "../ui/modal"
+import { closeModal, modalBackground, openModal } from "../ui/modal"
 import { WALK_SETTLE } from "./board"
 import type { CupShared } from "./shared"
 import { bracketHeader, chipView, entryLine } from "./view-models"
@@ -144,6 +144,7 @@ export function createEntry(shared: CupShared): {
       dismissOnScrim: false,
       dismissOnEscape: false,
       initialFocus: shared.close,
+      background: modalBackground(overlay),
     })
     // The bracket owns the screen: put the keyboard on its close control.
     // On a phone the bracket is a tall scroll column and the close control

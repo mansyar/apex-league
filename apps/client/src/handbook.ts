@@ -14,7 +14,7 @@ import { buildLadderRules } from "./handbook/ladder"
 import { buildMoves } from "./handbook/moves"
 import { buildPaths } from "./handbook/paths"
 import { buildRaising } from "./handbook/raising"
-import { closeModal, openModal } from "./ui/modal"
+import { closeModal, modalBackground, openModal } from "./ui/modal"
 import { createTabs, type TabSpec } from "./ui/tabs"
 
 const TABS: TabSpec[] = [
@@ -82,7 +82,11 @@ export function buildHandbook(): HandbookRefs {
     root,
     open: () => {
       select(0)
-      openModal(root, { box, initialFocus: close })
+      openModal(root, {
+        box,
+        initialFocus: close,
+        background: modalBackground(root),
+      })
     },
   }
 }

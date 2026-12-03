@@ -1,6 +1,6 @@
-import { describe, expect, test } from "bun:test"
+import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import type { GameState } from "@apex/sim"
-import { prefChipView, volumePercent } from "./settings"
+import { buildResetModal, prefChipView, volumePercent } from "./settings"
 
 const settings = (
   reducedMotion: boolean,
@@ -65,5 +65,131 @@ describe("volumePercent", () => {
     expect(volumePercent(-1)).toBe(0)
     expect(volumePercent(2)).toBe(100)
     expect(volumePercent(Number.NaN)).toBe(0)
+  })
+})
+
+type Listener = (event: Record<string, unknown>) => void
+
+class FakeElement {
+  children: FakeElement[] = []
+  parent: FakeElement | null = null
+  attributes: Record<string, string> = {}
+  listeners: Record<string, Listener[]> = {}
+  className = ""
+  textContent = ""
+  type = ""
+  id = ""
+  focused = false
+  isConnected = false
+  classList: {
+    add: (...tokens: string[]) => void
+    remove: (...tokens: string[]) => void
+    contains: (token: string) => boolean
+  }
+
+  constructor(className = "") {
+    this.className = className
+    const names = (): string[] =>
+      this.className.split(" ").filter((part) => part.length > 0)
+    this.classList = {
+      add: (...tokens: string[]): void => {
+        const seen = new Set(names())
+        for (const token of tokens) seen.add(token)
+        this.className = [...seen].join(" ")
+      },
+      remove: (...tokens: string[]): void => {
+        const gone = new Set(tokens)
+        this.className = names()
+          .filter((name) => !gone.has(name))
+          .join(" ")
+      },
+      contains: (token: string): boolean => names().includes(token),
+    }
+  }
+
+  append(...nodes: FakeElement[]): void {
+    for (const node of nodes) {
+      node.parent = this
+      this.children.push(node)
+    }
+  }
+
+  get parentElement(): FakeElement | null {
+    return this.parent
+  }
+
+  setAttribute(name: string, value: string): void {
+    this.attributes[name] = value
+  }
+
+  removeAttribute(name: string): void {
+    delete this.attributes[name]
+  }
+
+  hasAttribute(name: string): boolean {
+    return name in this.attributes
+  }
+
+  getAttribute(name: string): string | null {
+    return this.attributes[name] ?? null
+  }
+
+  addEventListener(kind: string, listener: Listener): void {
+    const known = this.listeners[kind] ?? []
+    known.push(listener)
+    this.listeners[kind] = known
+  }
+
+  removeEventListener(kind: string, listener: Listener): void {
+    this.listeners[kind] = (this.listeners[kind] ?? []).filter(
+      (known) => known !== listener,
+    )
+  }
+
+  focus(): void {
+    this.focused = true
+  }
+}
+
+const realDocument = globalThis.document
+const realHTMLElement = globalThis.HTMLElement
+const body = new FakeElement("body")
+
+function findById(node: FakeElement, id: string): FakeElement | null {
+  if (node.id === id) return node
+  for (const child of node.children) {
+    const found = findById(child, id)
+    if (found) return found
+  }
+  return null
+}
+
+describe("reset confirm dialog", () => {
+  beforeAll(() => {
+    globalThis.document = {
+      activeElement: null,
+      body,
+      createElement: (tag: string) => new FakeElement(tag),
+    } as unknown as Document
+    globalThis.HTMLElement = FakeElement as unknown as typeof HTMLElement
+  })
+
+  afterAll(() => {
+    globalThis.document = realDocument
+    globalThis.HTMLElement = realHTMLElement
+  })
+
+  test("opening the reset names the dialog from its visible title", () => {
+    const refs = buildResetModal(() => {})
+    refs.open()
+    expect(refs.resetModal.classList.contains("is-hidden")).toBe(false)
+    expect(refs.resetModal.getAttribute("role")).toBe("dialog")
+    expect(refs.resetModal.getAttribute("aria-modal")).toBe("true")
+    const labelledBy = refs.resetModal.getAttribute("aria-labelledby")
+    expect(labelledBy).toBe("reset-confirm-title")
+    const title = labelledBy
+      ? findById(refs.resetModal as unknown as FakeElement, labelledBy)
+      : null
+    expect(title?.textContent).toBe("Start a fresh ranch?")
   })
 })

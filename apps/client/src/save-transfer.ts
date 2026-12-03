@@ -1,6 +1,6 @@
 import type { CupSession, SaveData, SaveImportReason } from "@apex/sim"
 import { chip } from "./ui/kit"
-import { closeModal, openModal } from "./ui/modal"
+import { closeModal, modalBackground, openModal } from "./ui/modal"
 
 /**
  * Save transfer helpers (release_polish_20261018 Phase 3).
@@ -95,7 +95,11 @@ export function buildImportModal(
   function ask(data: SaveData): void {
     pending = data
     text.textContent = `${importSummary(data)} — this replaces your current ranch.`
-    openModal(root, { box, initialFocus: confirm })
+    openModal(root, {
+      box,
+      initialFocus: confirm,
+      background: modalBackground(root),
+    })
   }
 
   confirm.addEventListener("click", () => {
