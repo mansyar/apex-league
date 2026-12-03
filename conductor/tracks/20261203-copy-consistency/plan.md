@@ -87,7 +87,7 @@
 - **Covers:** FR-2, FR-5, AC-5, AC-9
 - **Touches:** `apps/client/src/stable.ts`, `apps/client/src/stable-rename.ts`, `apps/client/src/graduation/copy.ts`, `apps/client/src/**/*.test.ts`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P4.T1: One bring-forward verb** - covers: FR-2, AC-5
   - [ ] **P4.T1.1: Export the action label and the intro sentence from `stable.ts` so they cannot disagree**
