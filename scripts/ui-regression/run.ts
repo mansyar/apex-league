@@ -147,6 +147,7 @@ const ACTION_FILES: Record<ActionName, string> = {
   "open-settings": resolve(EVIDENCE_DIR, "open-settings.js"),
   "open-reset": resolve(EVIDENCE_DIR, "open-reset.js"),
   "open-handbook": resolve(EVIDENCE_DIR, "open-handbook.js"),
+  "open-detail": resolve(EVIDENCE_DIR, "open-detail.js"),
   "open-spar": resolve(EVIDENCE_DIR, "open-spar.js"),
   "open-picker": resolve(EVIDENCE_DIR, "open-picker.js"),
   "click-scrim": resolve(EVIDENCE_DIR, "click-scrim.js"),
@@ -1535,6 +1536,24 @@ async function driveCell(
       call("press", "Escape")
       await waitFor(
         "the handbook to close",
+        DRAFT_TIMEOUT_MS,
+        async () => !ranchProbe().modal.open,
+      )
+      const detailOpened = runAction("open-detail")
+      if (!detailOpened.clicked) {
+        throw new Error(
+          "scenario blocker: the partner-details head could not be clicked",
+        )
+      }
+      await waitFor(
+        "the partner details to open",
+        DRAFT_TIMEOUT_MS,
+        async () => ranchProbe().modal.open,
+      )
+      sampleA11y()
+      call("press", "Escape")
+      await waitFor(
+        "the partner details to close",
         DRAFT_TIMEOUT_MS,
         async () => !ranchProbe().modal.open,
       )

@@ -54,9 +54,8 @@ dialogs: **380**.
 - `.starter-card:hover:not(:disabled)` — unsupported pseudo-class
 - `.train-entry:hover:not(:disabled)` — unsupported pseudo-class
 
-Both a hyphen and an em-dash rendering of each reason appear in the raw JSON
-(10 rows, 5 distinct rules). These rules change decoration or are guarded by
-`:not(:disabled)`; none is the sole carrier of player text.
+Five rules, each listed in both the matrix and manual evidence (10 rows); the
+manual file's separators are the same em dash after the encoding fix.
 
 ## Contrast fixes this audit drove
 
@@ -80,14 +79,14 @@ Eight roots are sampled while open in a real cell:
 | Stable | `mature-ranch` baseline and grown |
 | League Reward (gift) | `mature-ranch` → gift open |
 | Hall of Fame | `mature-ranch` → `open-lineage` → `open-hall` |
+| Partner details | `modal-focus` → `open-detail` |
 | Cup bracket | not sampled (see below) |
 
-Nine roots are unreachable without a champion, a live server or a boot failure.
+Eight roots are unreachable without a champion, a live server or a boot failure.
 They are **not** claimed as rendered; each is covered by a DOM/source test:
 
 | Root | Why unreachable | Test |
 | --- | --- | --- |
-| Partner details | needs a Stable row click | `creature-detail.test.ts` |
 | Give up | needs an in-battle cup session | `cup/screens/giveup.test.ts` |
 | Nursery | needs the retirement ceremony | `graduation/nursery-vm.test.ts` |
 | Graduation confirm | same ceremony | `graduation/modal.test.ts` |
@@ -107,5 +106,5 @@ components; it is listed here rather than claimed.
 - 87 disabled rows are exempt under WCAG 1.4.3 and still read as disabled
   (opacity + `disabled`), so no change is proposed.
 - The black-on-black announcer was a real hiding bug, now fixed.
-- No rendered surface is unmeasured; the nine unrendered roots and the cup
-  bracket are enumerated above with their reasons.
+- No sampled surface is unmeasured; the eight unrendered roots and the
+  unsampled cup bracket are enumerated above with their reasons.

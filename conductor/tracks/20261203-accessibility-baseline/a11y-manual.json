@@ -1216,7 +1216,7 @@
         {
           "selector": "p.handbook-tip:nth-of-type(1)",
           "surface": ".handbook-tip",
-          "text": "A healthy partner trains better ΓÇö watch ",
+          "text": "A healthy partner trains better — watch ",
           "color": "rgb(244, 236, 223)",
           "background": "rgb(33, 29, 25)",
           "ratio": 14.277447030620216,
@@ -1244,7 +1244,7 @@
         {
           "selector": "p.handbook-tip:nth-of-type(3)",
           "surface": ".handbook-tip",
-          "text": "Strong bonds carry on ΓÇö a retired partne",
+          "text": "Strong bonds carry on — a retired partne",
           "color": "rgb(244, 236, 223)",
           "background": "rgb(33, 29, 25)",
           "ratio": 14.277447030620216,
@@ -1573,10 +1573,10 @@
     }
   ],
   "skippedRules": [
-    ".kit-button:hover:not(:disabled) ΓÇö unsupported pseudo-class",
-    ".kit-button[data-reason]:focus-visible::after ΓÇö pseudo-element",
-    ".kit-button[data-reason]:hover::after ΓÇö pseudo-element",
-    ".starter-card:hover:not(:disabled) ΓÇö unsupported pseudo-class",
-    ".train-entry:hover:not(:disabled) ΓÇö unsupported pseudo-class"
+    ".kit-button:hover:not(:disabled) — unsupported pseudo-class",
+    ".kit-button[data-reason]:focus-visible::after — pseudo-element",
+    ".kit-button[data-reason]:hover::after — pseudo-element",
+    ".starter-card:hover:not(:disabled) — unsupported pseudo-class",
+    ".train-entry:hover:not(:disabled) — unsupported pseudo-class"
   ]
 }

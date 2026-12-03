@@ -502,22 +502,6 @@ async (page) => {
       })
     }
 
-    function textCountIn(element) {
-      let total = countByElement.get(element) || 0
-      for (const child of element.querySelectorAll("*")) {
-        total += countByElement.get(child) || 0
-      }
-      return total
-    }
-
-    function sampleText(element) {
-      if (sampleByElement.has(element)) return sampleByElement.get(element)
-      return (element.textContent || "")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, MAX_TEXT)
-    }
-
     function resolveValue(element, raw) {
       let value = raw.trim()
       if (!value) return null
@@ -586,8 +570,14 @@ async (page) => {
       const rawBackground = rule.style.getPropertyValue("background-color")
       if (!rawColor && !rawBackground) return
       for (const element of elements) {
-        const count = textCountIn(element)
-        if (count === 0) continue
+        // The rule's colour applies to this element's own text. Descendants
+        // with their own colour keep their default rows; do not borrow the
+        // parent's hover colour for text that does not receive it.
+        const ownText =
+          (countByElement.get(element) || 0) > 0
+            ? sampleByElement.get(element) || ""
+            : ""
+        if (!ownText) continue
         const color = rawColor ? resolveColor(element, rawColor) : ""
         const background = rawBackground
           ? resolveValue(element, rawBackground)
@@ -613,7 +603,7 @@ async (page) => {
         add({
           selector: selectorOf(element),
           surface: surfaceOf(element),
-          text: sampleText(element),
+          text: ownText,
           color: cssColor(measured.color),
           background: cssColor(measured.background),
           ratio: measured.ratio,
@@ -622,7 +612,7 @@ async (page) => {
           large: measured.large,
           disabled: isDisabled(element),
           state,
-          count,
+          count: 1,
         })
       }
     }
