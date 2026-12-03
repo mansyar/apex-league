@@ -4,6 +4,8 @@
  * `board/panel.test.ts` to pin the single-region / no-focus contract.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import {
   type AnnouncementEvent,
   announcementFor,
@@ -202,5 +204,46 @@ describe("createAnnouncer — one region, no focus theft (AC-5)", () => {
       "unbeaten through three rounds",
     )
     expect(root.children[0]?.focusCalls).toBe(0)
+  })
+})
+
+/**
+ * The live region is appended to `document.body` with no inline style, so its
+ * only placement rule lives at the source seam. A11Y-1 measured it at 1.00:1
+ * black-on-black; the browser matrix proves it renders hidden, and these tests
+ * pin the declarations that make that true.
+ */
+const baseCss = readFileSync(join(import.meta.dir, "..", "base.css"), "utf8")
+
+function announcerDeclarations(): Map<string, string> {
+  const rule = /\.ui-announcer\s*\{([^}]*)\}/.exec(baseCss)?.[1] ?? ""
+  const declarations = new Map<string, string>()
+  for (const part of rule.split(";")) {
+    const colon = part.indexOf(":")
+    if (colon === -1) continue
+    declarations.set(part.slice(0, colon).trim(), part.slice(colon + 1).trim())
+  }
+  return declarations
+}
+
+describe("ui-announcer — visually hidden, still spoken (A11Y-1)", () => {
+  test("the rule exists in base.css", () => {
+    expect(announcerDeclarations().size).toBeGreaterThan(0)
+  })
+
+  const required: Array<[string, string]> = [
+    ["position", "absolute"],
+    ["width", "1px"],
+    ["height", "1px"],
+    ["padding", "0"],
+    ["margin", "-1px"],
+    ["overflow", "hidden"],
+    ["clip-path", "inset(50%)"],
+    ["white-space", "nowrap"],
+    ["border", "0"],
+  ]
+
+  test.each(required)("declares %s: %s", (property, value) => {
+    expect(announcerDeclarations().get(property)).toBe(value)
   })
 })
