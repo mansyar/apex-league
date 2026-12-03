@@ -71,6 +71,24 @@ export function pairStatus(pair: A11yPair): PairStatus {
   return pair.ratio >= thresholdOf(pair) ? "pass" : "fail"
 }
 
+/**
+ * One stable message per non-exempt pair below its AA threshold, sorted and
+ * de-duplicated so a cell result is deterministic. Disabled rows are the WCAG
+ * 1.4.3 exemption; non-finite or zero ratios are unmeasured, not failures.
+ */
+export function a11yViolations(pairs: readonly A11yPair[]): string[] {
+  const found = new Set<string>()
+  for (const pair of pairs) {
+    if (!measurable(pair)) continue
+    const required = thresholdOf(pair)
+    if (pair.ratio >= required) continue
+    found.add(
+      `${pair.selector} [${pair.state}] ${pair.ratio.toFixed(2)}:1 < ${required.toFixed(1)}:1`,
+    )
+  }
+  return [...found].sort()
+}
+
 export function summarizeAudit(input: AuditInput): AuditSummary {
   const pairs = input.results.flatMap((cell) => cell.pairs)
   const counts = { pass: 0, fail: 0, exempt: 0, unmeasured: 0 }

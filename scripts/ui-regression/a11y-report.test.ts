@@ -3,6 +3,7 @@ import {
   A11Y_SCHEMA,
   type A11yCell,
   type A11yPair,
+  a11yViolations,
   pairStatus,
   renderAudit,
   summarizeAudit,
@@ -165,5 +166,63 @@ describe("audit fixture", () => {
     expect(markdown).toContain("| Pairs | 0 |")
     expect(markdown).toContain("| Pass | 0 |")
     expect(markdown).toContain("| Fail | 0 |")
+  })
+})
+
+describe("cell contrast violations", () => {
+  test("names a body pair below WCAG AA", () => {
+    expect(
+      a11yViolations([pair({ selector: ".hud-cost", ratio: 3.9 })]),
+    ).toEqual([".hud-cost [default] 3.90:1 < 4.5:1"])
+  })
+
+  test("accepts a pair at or above its threshold", () => {
+    expect(a11yViolations([pair({ ratio: 4.5 })])).toEqual([])
+    expect(a11yViolations([pair({ ratio: 7.2 })])).toEqual([])
+  })
+
+  test("keeps disabled rows exempt from the assertion", () => {
+    expect(
+      a11yViolations([pair({ ratio: 2, disabled: true, state: "default" })]),
+    ).toEqual([])
+  })
+
+  test("asserts large text against the 3:1 threshold", () => {
+    expect(
+      a11yViolations([pair({ large: true, ratio: 3.2, fontSize: 26 })]),
+    ).toEqual([])
+    expect(
+      a11yViolations([pair({ large: true, ratio: 2.9, fontSize: 26 })]),
+    ).toEqual([".hud-name [default] 2.90:1 < 3.0:1"])
+  })
+
+  test("does not assert unmeasured rows", () => {
+    expect(
+      a11yViolations([
+        pair({ ratio: Number.NaN }),
+        pair({ selector: ".hud-zero", ratio: 0 }),
+      ]),
+    ).toEqual([])
+  })
+
+  test("is deterministic and de-duplicated", () => {
+    const pairs = [
+      pair({ selector: ".b", ratio: 2 }),
+      pair({ selector: ".a", ratio: 3 }),
+      pair({ selector: ".b", ratio: 2 }),
+    ]
+    expect(a11yViolations(pairs)).toEqual([
+      ".a [default] 3.00:1 < 4.5:1",
+      ".b [default] 2.00:1 < 4.5:1",
+    ])
+    expect(a11yViolations([...pairs].reverse())).toEqual(a11yViolations(pairs))
+  })
+
+  test("seeded 3.0 on a 4.5 threshold is a failure", () => {
+    const seeded = pair({ selector: ".hud-seeded", ratio: 3, large: false })
+    expect(pairStatus(seeded)).toBe("fail")
+    expect(a11yViolations([seeded])).toEqual([
+      ".hud-seeded [default] 3.00:1 < 4.5:1",
+    ])
   })
 })
