@@ -129,3 +129,24 @@
         pause/replay contract and the log model.
   - [x] **P3.T3.3:** Confirm no `packages/**`, save-format or dependency change
         appears in the track diff.
+
+## Phase R1: Review round 1 fixes
+
+- **Goal:** Close the review's blocking findings without widening the feature:
+  replay after a reduced-motion cup bout, a manual pause that holds the scene and
+  staging as FR-1 requires, a count row that keeps keyboard focus when it is
+  toggled, and behavioural tests for the log view.
+- **Depends on:** Phase 3
+- **Covers:** FR-1, FR-4, FR-5, FR-8, NFR-2, AC-4, AC-8
+- **Touches:** `apps/client/src/battlePause.ts`,
+  `apps/client/src/cup/screens/battle-chips.ts`, `apps/client/src/cup.ts`,
+  `apps/client/src/spar.ts`, `apps/client/src/spar/log-view.ts`,
+  `apps/client/src/app/screens.ts`, `apps/client/src/battleUI.ts`,
+  `apps/client/src/battleUI.test.ts`, `apps/client/src/spar/panel.test.ts`,
+  `apps/client/src/cup/battle-chips.test.ts`,
+  `conductor/tracks/20261203-battle-log-playback/verification/phase-R1.md`
+- **Verification:** `bun test --check --parallel=4 --timeout 120000 apps/client/src/battleUI.test.ts apps/client/src/spar/panel.test.ts apps/client/src/cup/battle-chips.test.ts apps/client/src/battle-session.test.ts`
+- **Status:** in_progress
+- **Result:** —
+- **Checkpoint:** —
+- **Evidence:** —
