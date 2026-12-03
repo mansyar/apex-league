@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import {
   type Creature,
   type CreatureConditions,
@@ -834,7 +836,53 @@ describe("training copy (2026-10-20)", () => {
   })
 })
 
-describe("driftCallout — the drifted-hatch announcement (FR-6)", () => {
+describe("training copy seam (FR-5, AC-9)", () => {
+  const surface = (path: string): string =>
+    readFileSync(join(import.meta.dir, path), "utf8")
+
+  test("the dock reads the train label, the action and the tradeoff", () => {
+    const dock = surface("./dock.ts")
+    expect(dock).toContain('from "./copy"')
+    expect(dock).toContain("trainButtonLabel(")
+    expect(dock).toContain("TRAIN_CONTROL_ACTION")
+    expect(dock).toContain('from "./copy-care"')
+    expect(dock).toContain("programTradeoff(")
+    // The retired one-state wording cannot come back as a literal at the seam.
+    expect(dock).not.toContain("No training set")
+    expect(dock).not.toContain("Choose tonight's training")
+  })
+
+  test("the Training tab reads the empty state from copy-care", () => {
+    const tab = surface("../detail/training-tab.ts")
+    expect(tab).toContain('from "../hud/copy-care"')
+    expect(tab).toContain("TRAINING_EMPTY")
+    expect(tab).toContain("TRAINING_EMPTY_POINTER")
+    expect(tab).toContain("FORM_SICK_NOTE")
+    expect(tab).not.toContain("Nothing assigned tonight")
+    expect(tab).not.toContain("Pick a program in the ranch dock")
+  })
+
+  test("the program picker reads tonight's line and the tradeoff", () => {
+    const rows = surface("./programs.ts")
+    expect(rows).toContain('from "./copy-care"')
+    expect(rows).toContain("tonightLine(")
+    expect(rows).toContain("programTradeoff(")
+    // The retired no-gain grammars cannot come back at the seam.
+    expect(rows).not.toContain("no gain — unwell")
+    expect(rows).not.toContain("Too tired to gain tonight")
+    expect(rows).not.toContain("on breakthroughs")
+  })
+  test("the eve-of-advance summary reads the same unassigned state", () => {
+    // Found in the phase 6 browser pass: the dock's advance summary carried a
+    // fifth spelling the audit had missed. The seam guard now covers it.
+    const screen = surface("../app/hud-screen.ts")
+    expect(screen).toContain('from "../hud/copy-care"')
+    expect(screen).toContain("TRAINING_UNASSIGNED")
+    expect(screen).not.toContain("No training assigned")
+  })
+})
+
+describe("driftCallout - the drifted-hatch announcement (FR-6)", () => {
   const hallRecord = (retiredOnDay: number): RetiredRecord => ({
     name: "Rolo",
     speciesId: "fire_drake",

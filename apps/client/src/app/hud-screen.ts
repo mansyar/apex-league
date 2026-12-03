@@ -25,6 +25,7 @@ import { careCueForEvent } from "../audio/careCues"
 import type { GraduationFlow } from "../graduation"
 import { growthView } from "../growth"
 import { createHud, type Hud } from "../hud"
+import { TRAINING_UNASSIGNED } from "../hud/copy-care"
 import { morningAfterDebriefGate } from "../hud/copy-morning-after"
 import type { MorningAfterDerivation } from "../morning-after/derive"
 import { importBlocked, transferNotice } from "../save-transfer"
@@ -62,16 +63,15 @@ export const withMorningAfterDebrief = (
 }
 
 /**
- * FR-3/AC-3: eve-of-advance facts from current state only — program, unspent
- * AP and its dawn reset, ration readiness, growth tally. No predicted budget
- * or promised evolution; advanceDay settles both.
+ * FR-3/AC-3: eve-of-advance facts from state only: program, unspent AP and its
+ * dawn reset, ration, growth tally. advanceDay settles the rest.
  */
 export function advanceSummaryLine(state: GameState): string {
   const program = state.creature?.trainingProgram
   const clauses = [
     program
       ? `${getTrainingProgram(program).label} assigned for tonight`
-      : "No training assigned for tonight",
+      : TRAINING_UNASSIGNED,
     `${state.actionPoints} AP unspent — resets at dawn`,
     state.creature?.fedToday
       ? "Ration served tonight — resets at dawn"

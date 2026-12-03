@@ -89,7 +89,7 @@ describe("the eve-of-advance summary (FR-3, AC-3)", () => {
       creature: { ...creature, fedToday: true, trainingProgram: null },
     }
     const line = advanceSummaryLine(fed)
-    expect(line).toContain("No training assigned for tonight")
+    expect(line).toContain("No program assigned")
     expect(line).toContain("0 AP unspent — resets at dawn")
     expect(line).toContain("Ration served tonight — resets at dawn")
     expect(line).not.toContain("will evolve")
@@ -97,7 +97,7 @@ describe("the eve-of-advance summary (FR-3, AC-3)", () => {
 
   test("before a partner exists it still states the real reset", () => {
     const line = advanceSummaryLine(createInitialState())
-    expect(line).toContain("No training assigned for tonight")
+    expect(line).toContain("No program assigned")
     expect(line).toContain("AP unspent — resets at dawn")
     expect(line).not.toContain("Growth")
   })
