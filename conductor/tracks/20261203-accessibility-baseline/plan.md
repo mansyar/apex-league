@@ -45,7 +45,7 @@
 - **Covers:** FR-2, FR-3, AC-2, AC-4
 - **Touches:** `apps/client/src/**/*.css`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P2.T1: Token corrections** — covers: FR-2
   - [ ] **P2.T1.1:** Fix every shared token that fails on its own surface.
