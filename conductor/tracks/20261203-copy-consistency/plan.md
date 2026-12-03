@@ -107,7 +107,7 @@
 - **Covers:** FR-2, FR-3, FR-4, AC-6, AC-7, AC-8
 - **Touches:** `apps/client/src/graduation/copy.ts`, `apps/client/src/graduation/flow.ts`, `apps/client/src/graduation/hall.ts`, `apps/client/src/graduation/nursery.ts`, `apps/client/src/hud/copy-cup.ts`, `apps/client/src/hud/copy-growth.ts`, `apps/client/src/hud/dock.ts`, `apps/client/src/handbook/raising.ts`, `apps/client/src/**/*.test.ts`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P5.T1: Retire everywhere** - covers: FR-3, AC-6, AC-7
   - [ ] **P5.T1.1: Export the retirement verb and the confirm sentence from `graduation/copy.ts`**
