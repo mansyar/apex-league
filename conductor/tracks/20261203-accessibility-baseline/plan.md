@@ -141,12 +141,16 @@
 - **Covers:** FR-7, AC-8, AC-9, AC-10
 - **Touches:** `conductor/tracks/20261203-accessibility-baseline/verification/phase-6.md`
 - **Verification:** `bun run verify && bun run build && bun run test:ui`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P6.T1: Visual matrix** — covers: FR-7, AC-8
-  - [ ] **P6.T1.1:** Capture the affected surfaces at 1440×900, 393×852 and 852×393; check overflow and console.
-  - [ ] **P6.T1.2:** Confirm the corrected secondary text is still visibly secondary in the captures.
-- [ ] **P6.T2: Diff audit** — covers: AC-9
-  - [ ] **P6.T2.1:** Prove no sim/save/battle/copy, dependency or lockfile change is in range.
-- [ ] **P6.T3: Integrated evidence** — covers: AC-10
-  - [ ] **P6.T3.1:** Record the full gate, the full 15-cell matrix and the falsification results in `verification/integrated.md`.
+- [x] **P6.T1: Visual matrix** — covers: FR-7, AC-8
+  - [x] **P6.T1.1:** Capture the affected surfaces at 1440×900, 393×852 and 852×393; check overflow and console.
+  - [x] **P6.T1.2:** Confirm the corrected secondary text is still visibly secondary in the captures.
+- [x] **P6.T2: Diff audit** — covers: AC-9
+  - [x] **P6.T2.1:** Prove no sim/save/battle/copy, dependency or lockfile change is in range.
+- [x] **P6.T3: Integrated evidence** — covers: AC-10
+  - [x] **P6.T3.1:** Record the full gate, the full 15-cell matrix and the falsification results in `verification/integrated.md`.
+
+**Result:** verified
+**Checkpoint:** 555d3545
+**Evidence:** conductor/tracks/20261203-accessibility-baseline/verification/phase-6.md
