@@ -41,16 +41,20 @@
 - **Covers:** FR-2, FR-5, FR-7, AC-2, AC-3, AC-9
 - **Touches:** `apps/client/src/hud/copy-care.ts`, `apps/client/src/hud/copy.ts`, `apps/client/src/hud/programs.ts`, `apps/client/src/hud/dock.ts`, `apps/client/src/detail/training-tab.ts`, `apps/client/src/handbook/raising.ts`, `apps/client/src/**/*.test.ts`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P2.T1: One canonical unassigned-state string** - covers: FR-2, AC-2
-  - [ ] **P2.T1.1: Export the label and hint from `hud/copy-care.ts`; make the dock head, train control, and Training tab import them**
-  - [ ] **P2.T1.2: Update the affected assertions to the canonical wording**
-- [ ] **P2.T2: One sickness and no-gain vocabulary** - covers: FR-2, AC-3
-  - [ ] **P2.T2.1: Choose one word for the condition and one grammar for "no gain", and export both from `hud/copy-care.ts`**
-  - [ ] **P2.T2.2: Rewire `previewNote`, `NO_GAIN_TONIGHT`, `trainingStatus`, and `REJECTION_COPY` to the shared terms; keep each line within the tone rules**
-- [ ] **P2.T3: Ground the command-phase copies in the shared constant** - covers: FR-5, AC-9
-  - [ ] **P2.T3.1: Route every `copy.ts`/`training-tab.ts` read through the exported term rather than a literal**
+- [x] **P2.T1: One canonical unassigned-state string** - covers: FR-2, AC-2
+  - [x] **P2.T1.1: Export the label and hint from `hud/copy-care.ts`; make the dock head, train control, and Training tab import them**
+  - [x] **P2.T1.2: Update the affected assertions to the canonical wording**
+- [x] **P2.T2: One sickness and no-gain vocabulary** - covers: FR-2, AC-3
+  - [x] **P2.T2.1: Choose one word for the condition and one grammar for "no gain", and export both from `hud/copy-care.ts`**
+  - [x] **P2.T2.2: Rewire `previewNote`, `NO_GAIN_TONIGHT`, `trainingStatus`, and `REJECTION_COPY` to the shared terms; keep each line within the tone rules**
+- [x] **P2.T3: Ground the command-phase copies in the shared constant** - covers: FR-5, AC-9
+  - [x] **P2.T3.1: Route every `copy.ts`/`training-tab.ts` read through the exported term rather than a literal**
+
+**Result:** verified
+**Checkpoint:** 47214362
+**Evidence:** conductor/tracks/20261203-copy-consistency/verification/phase-2.md
 
 ## Phase 3: Move-list domain
 
