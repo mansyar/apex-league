@@ -46,8 +46,8 @@
 ## Phase 2: Pause and replay on both battle chromes
 
 - **Goal:** One pause pill and one replay control, on the spar chrome and the cup
-  chrome, driving the single shared session; pause clears at verdict and no-ops
-  in an instant dump.
+  chrome, each driving that shell's `BattleSession` through one presenter; pause
+  clears at verdict and no-ops in an instant dump.
 - **Depends on:** Phase 1
 - **Covers:** FR-1, FR-2, FR-3, FR-4, FR-8, NFR-1, NFR-2
 - **Touches:** `apps/client/src/battleUI.ts`,

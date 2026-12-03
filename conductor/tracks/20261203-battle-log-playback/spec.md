@@ -133,9 +133,11 @@ the most interesting moments in a bout (a status landing, a streak) are buried.
 
 ## Open Questions & Assumptions
 
-- **Assumption:** the spar and the cup share one `BattleSession` object
-  (`spar.ts` creates it, `cup.ts` receives `shared.battle`), so one pause state
-  and one control contract serve both shells rather than two implementations.
+- **Assumption (corrected at review round 1):** each shell owns its own
+  `BattleSession` — `spar.ts` creates one, and `cup/arena.ts` creates another for
+  the bracket — and both are driven by the same `createPausePresenter` contract,
+  so one pause *shape* and one control contract serve both shells. They are never
+  live at the same time, so a single pause state is still what the player sees.
 - **Assumption:** "noise" is decided against the real line catalogue during
   implementation and recorded in the phase evidence; FR-6 names the rule
   (no state change) rather than hard-coding a line list in the spec, so the list
