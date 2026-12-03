@@ -160,3 +160,51 @@ None.
 ## Doc sync
 
 pending
+
+## Round 2 — dispositions and new findings
+
+| ID | Original severity | Disposition |
+| --- | --- | --- |
+| F1 | High | **fixed** — the name is composed at `copy-care.ts` and written beside the visible label in `update.ts:188`; `dock.ts` no longer sets one. First paint is still named (content text), and `main.ts` runs the update synchronously. |
+| F2 | Medium | **fixed (instance)** — `plates-lineage.ts` imports `HALL_OF_FAME` and is in `SURFACES`. |
+| F3 | Medium | **fixed** — `CONDITION_UNWELL` is the single definition, composed everywhere, imported by the Handbook and guarded. Rendered bytes unchanged. |
+| F4 | Medium | **fixed** — case-insensitive family pattern; falsified with lower-case `graduate`. |
+| F5 | Medium | **fixed** — `kitHintMessage(` asserted at the call site; the current literal is asserted absent. |
+
+### F6 — Medium — the Hall term still has no re-typing guard
+
+- **File:** `apps/client/src/graduation/copy-contract.test.ts:20-29, 85-88`
+- **What:** adding the plate to `SURFACES` did not guard the term: both sweeps match
+  the *abbreviated* `Hall` and the retire verb, never the full `"Hall of Fame"`.
+  A surface that re-types the full term passes every test in the tree.
+- **Why:** AC-9's second clause is still unmet for the Hall domain, and the exact
+  failure F2 named stays invisible.
+- **Fix:** a third `SURFACES` test that fails when a surface contains the raw
+  `"Hall of Fame"` literal.
+- **Requirement:** FR-5, AC-9
+
+### F7 — Low — the technical-literal filter also weakens the verb sweep
+
+- **File:** `apps/client/src/graduation/copy-contract.test.ts:55-60, 71-72`
+- **What:** `playerLiterals()` filters every literal in all three sweeps, so a
+  standalone lower-case `"retired"` is dropped before `RETIRE_WORDS` sees it; the
+  hyphen lookarounds also hide hyphenated prose such as `post-graduation`.
+- **Why:** a guard that silently skips forms it explicitly lists is false
+  confidence, even with no live defect today.
+- **Fix:** use `literals()` for the two `SURFACES` sweeps and keep
+  `playerLiterals()` only for the tree-wide sweep; require a separator so a bare
+  `"graduate"`/`"retired"` is still scanned.
+- **Requirement:** FR-3, AC-9
+
+### F8 — Low — the accessible name is proven as a function, not as wiring
+
+- **File:** `apps/client/src/hud/dock.test.ts:130-143, 246-261`
+- **What:** the name is tested as a pure composer plus a source substring; no test
+  reads the rendered button after the update pass.
+- **Why:** F1 was a wiring defect; only a rendered assertion covers the wiring.
+- **Fix:** assert, through the existing dock harness, that the rendered button's
+  `aria-label` contains the visible label in both the assigned and unassigned
+  states.
+- **Requirement:** NFR-5, AC-2
+
+Strict mode is on, so F6-F8 are fixed in Phase R2 rather than deferred.
