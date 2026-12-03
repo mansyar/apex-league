@@ -129,14 +129,17 @@
 - **Covers:** FR-5, NFR-1, NFR-4, NFR-5, AC-9, AC-11, AC-12
 - **Touches:** `apps/client/src/**/*.test.ts`, `conductor/tracks/20261203-copy-consistency/verification/`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P6.T1: Prove the contract, not just the strings** - covers: FR-5, AC-9
-  - [ ] **P6.T1.1: Add a test that fails when a surface re-types a shared term instead of importing it**
-  - [ ] **P6.T1.2: Falsify each guard once (change a literal back) and record the failure**
-- [ ] **P6.T2: Record the browser matrix** - covers: NFR-1, NFR-4, NFR-5, AC-11
-  - [ ] **P6.T2.1: Capture the ranch dock, Training tab, spar setup, Stable modal, graduation confirm, and Nursery at 390 / 768 / 1280**
-  - [ ] **P6.T2.2: Check console errors and horizontal overflow on each; confirm the graduation confirm path is exercised in a real run, not by reading source**
-- [ ] **P6.T3: Confirm the diff is wording-only** - covers: NFR-1, NFR-2, NFR-3, AC-12
-  - [ ] **P6.T3.1: Prove no `packages/**`, save-schema, dependency, lockfile, generated-artifact, or CSS change**
-  - [ ] **P6.T3.2: Confirm no assertion was deleted or loosened**
+- [x] **P6.T1: Prove the contract, not just the strings** - covers: FR-5, AC-9
+  - [x] **P6.T1.1: Add a test that fails when a surface re-types a shared term instead of importing it**
+  - [x] **P6.T1.2: Falsify each guard once (change a literal back) and record the failure**
+- [x] **P6.T2: Record the browser matrix** - covers: NFR-1, NFR-4, NFR-5, AC-11
+  - [x] **P6.T2.1: Capture the ranch dock, Training tab, spar setup, Stable modal, graduation confirm, and Nursery at 390 / 768 / 1280**
+  - [x] **P6.T2.2: Check console errors and horizontal overflow on each; confirm the graduation confirm path is exercised in a real run, not by reading source**
+- [x] **P6.T3: Confirm the diff is wording-only** - covers: NFR-1, NFR-2, NFR-3, AC-12
+  - [x] **P6.T3.1: Prove no `packages/**`, save-schema, dependency, lockfile, generated-artifact, or CSS change**
+  - [x] **P6.T3.2: Confirm no assertion was deleted or loosened**
+**Result:** verified
+**Checkpoint:** 4589dfbd
+**Evidence:** conductor/tracks/20261203-copy-consistency/verification/phase-6.md

@@ -272,3 +272,63 @@ tonight`, `no gain — unwell`, `Too tired to gain tonight`,
 
 ## Primary browser matrix
 
+
+## Primary browser matrix
+
+Ran by the primary on the frozen tree after the guards landed, against `bun run dev`
+(Vite, `http://localhost:5175`) with `playwright-cli` 0.1.22. A fresh save was
+drafted with Bramble Ox, then day 1 was left untouched. Overflow is
+`document.documentElement.scrollWidth` versus `window.innerWidth`; any value where
+scroll exceeds the viewport would appear as `N x M` with `N > M`.
+
+| Surface | 390 px | 768 px | 1280 px | Live copy checked |
+| --- | --- | --- | --- | --- |
+| Ranch dock + advance summary | 390 x 390 | 768 x 768 | 1280 x 1280 | `No program assigned · 3 AP unspent — resets at dawn · Ration not served tonight · Growth 2 of 3 conditions met` |
+| Partner detail -> Training tab | 390 x 390 | 768 x 768 | 1280 x 1280 | `Tonight's program`, `Progress`, `Form`, `Programs`; breakthrough chip reads `on breakthrough nights` |
+| Stable modal | 390 x 390 | 768 x 768 | 1280 x 1280 | `frozen until you bring it forward`; empty state present (one-pet save) |
+| Hall of Fame modal | 390 x 390 | 768 x 768 | 1280 x 1280 | `No retired champions yet — retire one to begin the line.` |
+| Spar setup | 390 x 390 | 768 x 768 | 1280 x 1280 | `Equip four of six moves, then set the tactic. No AP, nothing saved.` and `Unlocked 2 of 6 moves` |
+
+Console: the in-app browser loaded the dev server and reported **0 console
+errors** on load. No Vite error overlay was present on any surface. The
+`playwright-cli` surface exposes no console stream, so the console check is the
+in-app browser at desktop width plus the overlay check at each width.
+
+### Finding the matrix caught
+
+The first live pass showed the dock's advance summary still reading
+`No training assigned for tonight` beside the corrected `No program assigned`
+button — a **fifth** spelling of the unassigned state, at
+`apps/client/src/app/hud-screen.ts:74`, in a file the Phase 1 audit never swept
+(and therefore never listed among the clean surfaces).
+
+Recorded as a deviation and fixed in `2dab1812`:
+
+- `advanceSummaryLine` now composes `TRAINING_UNASSIGNED` from `hud/copy-care.ts`.
+- `hud-screen.test.ts` assertions updated to the canonical wording (not loosened),
+  plus a negative assertion that the old string cannot return.
+- The training seam guard in `hud/copy.test.ts` now covers `app/hud-screen.ts`, so
+  this surface cannot drift again.
+
+### Not reachable in a live run
+
+The graduation confirm and the Nursery need a champion at a full career, which a
+fresh save cannot reach in a browser pass. They are covered here by their DOM
+tests (`confirmCopy`/`confirmLabel` in `graduation.test.ts`, the Nursery status
+prompts) and by `graduation/copy-contract.test.ts`, which fails on a re-typed
+verb. Recorded as a limitation, not a pass.
+
+### Artifacts
+
+Screenshots from the pass: `.playwright-cli/page-2026-12-03T04-27-5*.png` (ranch
+390/768/1280), `...04-28-57*.png` (detail), `...04-39-34*.png` (Training tab),
+`...04-40-01*.png` (Stable), `...04-40-33*.png` (Hall), `...04-41-44*.png` (spar).
+
+### Accepted deviations (primary)
+
+- `apps/client/src/app/hud-screen.ts` was edited in this phase to close the audit
+  gap above. It is outside the phase's original `Touches`, and is recorded here
+  as the smallest necessary change: one import, one constant in place of a
+  literal, one condensed (comment-only) module doc to stay under the 12286 B cap.
+- The first fix attempt left the module 15 B over the 12288 B cap and failed the
+  module-size guard; the doc comment was condensed and the guard re-run green.
