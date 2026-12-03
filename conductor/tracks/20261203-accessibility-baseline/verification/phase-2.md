@@ -134,3 +134,14 @@ touched.
   `scripts/ui-regression` unit tests do not execute page code, and the phase
   test leg is green.
 - No dependency, lockfile, copy, layout, sim, save or battle change.
+
+## Primary verification
+
+| Check | Result |
+| --- | --- |
+| Files in range vs Touches | CSS + test + collector deviation + evidence |
+| `bun run verify` | exit 0 after adding the missing trailing newline to the generated `a11y-manual.json` (the subagent correctly refused to edit a generated file to pass the gate) |
+| `bun run build` | exit 0 |
+| Live re-measure (fresh ranch) | 60 pairs, **0** `.ui-announcer` rows, **0** failures |
+| Computed style | `position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)`; text still present for AT |
+| No pass→fail movement | the other ranch pairs unchanged; the collector guard only skips the sr-only pattern |

@@ -45,20 +45,24 @@
 - **Covers:** FR-2, FR-3, AC-2, AC-4
 - **Touches:** `apps/client/src/**/*.css`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P2.T1: Token corrections** — covers: FR-2
-  - [ ] **P2.T1.1:** Fix every shared token that fails on its own surface.
-  - [ ] **P2.T1.2:** Replace opacity-based de-emphasis on non-disabled text with an explicit secondary-text colour.
-- [ ] **P2.T2: Local declarations** — covers: FR-2
-  - [ ] **P2.T2.1:** Fix each audited per-surface declaration (handbook stats, gift labels, and the rest of the approved rows).
-  - [ ] **P2.T2.2:** Leave disabled/inactive styling exempt, but prove the state still reads as disabled.
-- [ ] **P2.T3: Hierarchy proof** — covers: FR-3, AC-4
-  - [ ] **P2.T3.1:** Assert secondary text is ≤ primary in measured contrast and type size on each affected surface.
-  - [ ] **P2.T3.2:** Confirm no primary value changed unless it independently failed.
-- [ ] **P2.T4: Re-measure** — covers: AC-2
-  - [ ] **P2.T4.1:** Re-run the collector and attach before/after ratios to every fixed row.
-  - [ ] **P2.T4.2:** Confirm no row moved from pass to fail.
+- [x] **P2.T1: Token corrections** — covers: FR-2
+  - [x] **P2.T1.1:** Fix every shared token that fails on its own surface.
+  - [x] **P2.T1.2:** Replace opacity-based de-emphasis on non-disabled text with an explicit secondary-text colour.
+- [x] **P2.T2: Local declarations** — covers: FR-2
+  - [x] **P2.T2.1:** Fix each audited per-surface declaration (handbook stats, gift labels, and the rest of the approved rows).
+  - [x] **P2.T2.2:** Leave disabled/inactive styling exempt, but prove the state still reads as disabled.
+- [x] **P2.T3: Hierarchy proof** — covers: FR-3, AC-4
+  - [x] **P2.T3.1:** Assert secondary text is ≤ primary in measured contrast and type size on each affected surface.
+  - [x] **P2.T3.2:** Confirm no primary value changed unless it independently failed.
+- [x] **P2.T4: Re-measure** — covers: AC-2
+  - [x] **P2.T4.1:** Re-run the collector and attach before/after ratios to every fixed row.
+  - [x] **P2.T4.2:** Confirm no row moved from pass to fail.
+
+**Result:** verified
+**Checkpoint:** c2c67053
+**Evidence:** conductor/tracks/20261203-accessibility-baseline/verification/phase-2.md
 
 ## Phase 3: Dialog contract
 
