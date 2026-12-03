@@ -1,7 +1,7 @@
 # Accessibility Audit — Phase 1 (regenerated in R1)
 
 > Measurement record. Approved fix list: A11Y-1…7. Raw pairs:
-> `a11y-audit.json` (15 cells, 1,025 pairs) and `a11y-manual.json` (five
+> `a11y-audit.json` (15 cells, 1,107 pairs) and `a11y-manual.json` (five
 > handbook tabs, 110 pairs). Rendered table:
 > `.conductor/evidence/a11y-manual/rendered-audit.md`.
 
@@ -16,7 +16,7 @@
   and `:focus-visible` rules resolved from `document.styleSheets`. Unsupported
   selectors (`:not(...)`, pseudo-elements) are named in `skippedRules`.
 - **Matrix pass:** 15 cells (5 scenarios × 1440×900, 393×852, 852×393).
-  `bun run test:ui` → 15/15, 1,025 pairs.
+  `bun run test:ui` → 15/15, 1,107 pairs.
 - **Manual pass:** all five handbook tabs at 1280×720 → 110 pairs.
 - **Canvas-backed text:** the ranch and arena canvases are not text nodes; the
   collector measures DOM text over the composited UI backgrounds.
@@ -29,15 +29,15 @@
 
 | Measure | Count |
 | --- | ---: |
-| Rendered pairs (matrix + manual) | 1,135 |
-| Pass | 1,048 |
+| Rendered pairs (matrix + manual) | 1,217 |
+| Pass | 1,130 |
 | Fail | **0** |
 | Exempt — disabled (WCAG 1.4.3) | 87 |
 | Unmeasured | 0 |
 | Skipped pseudo-state rules | 10 |
 
-State coverage: **1,067 default / 60 hover / 8 selected**. Matrix pairs inside
-dialogs: **380**.
+State coverage: **1,200 default / 6 hover / 11 selected**. Matrix pairs inside
+dialogs: **480**.
 
 ### Exemptions
 

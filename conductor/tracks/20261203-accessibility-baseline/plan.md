@@ -194,12 +194,16 @@
 - **Covers:** F6, F7, F8
 - **Touches:** `scripts/ui-regression/**`, `conductor/tracks/20261203-accessibility-baseline/a11y-audit.md`, `conductor/tracks/20261203-accessibility-baseline/verification/phase-R2.md`
 - **Verification:** `bun test scripts/ui-regression --timeout 120000 && bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **R2.T1: Sample Partner details (F6)** — covers: F6
-  - [ ] **R2.T1.1:** Add an `open-detail` action that clicks `button.creature-head`, sample it in `modal-focus`, and assert `.detail-*` rows land in the audit.
-  - [ ] **R2.T1.2:** Correct the audit to eight sampled roots, eight unreachable roots plus the unsampled cup bracket.
-- [ ] **R2.T2: Scope hover rows to recoloured text (F7)** — covers: F7
-  - [ ] **R2.T2.1:** Emit a state row only for the element's own text, not descendant text with its own colour.
-- [ ] **R2.T3: Correct the skipped-rules wording and encoding (F8)** — covers: F8
-  - [ ] **R2.T3.1:** Say five rules, each listed in both evidence files; re-encode the manual JSON as UTF-8.
+- [x] **R2.T1: Sample Partner details (F6)** — covers: F6
+  - [x] **R2.T1.1:** Add an `open-detail` action that clicks `button.creature-head`, sample it in `modal-focus`, and assert `.detail-*` rows land in the audit.
+  - [x] **R2.T1.2:** Correct the audit to eight sampled roots, eight unreachable roots plus the unsampled cup bracket.
+- [x] **R2.T2: Scope hover rows to recoloured text (F7)** — covers: F7
+  - [x] **R2.T2.1:** Emit a state row only for the element's own text, not descendant text with its own colour.
+- [x] **R2.T3: Correct the skipped-rules wording and encoding (F8)** — covers: F8
+  - [x] **R2.T3.1:** Say five rules, each listed in both evidence files; re-encode the manual JSON as UTF-8.
+
+**Result:** verified
+**Checkpoint:** 98cae789
+**Evidence:** conductor/tracks/20261203-accessibility-baseline/verification/phase-R2.md

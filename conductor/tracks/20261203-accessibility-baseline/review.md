@@ -7,7 +7,7 @@
 | Branch | `refactor/20261203-accessibility-baseline` |
 | Range | `34b72649..HEAD` (`-- . ':!conductor'`) |
 | Date | 2026-12-03 |
-| Verdict | **BLOCK** — 2 High, 2 Medium, 1 Low |
+| Verdict | **BLOCK** — round 2: F6 High, F7/F8 Low |
 
 ## Summary
 
@@ -106,6 +106,17 @@ Strict mode is on (`review.strict: true`): every finding is fixed before the PR.
 - **Fix:** correct the comment to "captured at open".
 - **Requirement:** FR-4.
 
+### Round 2
+
+| ID | Sev | Finding | Disposition |
+| --- | --- | --- | --- |
+| F6 | High | The audit claimed eight sampled roots but listed seven; Partner details is reachable from `button.creature-head` in every ranch cell and was completely unmeasured. AC-3 remained unmet. | **Fixed in R2** — `open-detail` samples it in `modal-focus`; the audit now says eight sampled, eight unreachable plus the unsampled cup bracket. |
+| F7 | Low | A `:hover` row applied the parent's colour to descendant text that keeps its own colour, overstating contrast for the child. | **Fixed in R2** — state rows use the element's own text only. |
+| F8 | Low | The skipped-rules sentence described a hyphen variant that does not exist, and the manual JSON carried mojibake em dashes. | **Fixed in R2** — five rules, each listed in both files; manual JSON re-encoded UTF-8. |
+
+F1, F3, F4 and F5 were confirmed fixed. F2 was partial on the detail root; R2
+closes it.
+
 ## Plan compliance
 
 All six phases have checkpoints and evidence. The Phase 6 probe fix is a
@@ -120,6 +131,8 @@ None deferred. Strict mode.
 | Round | Verdict | Findings |
 | --- | --- | --- |
 | 1 | BLOCK | F1 High, F2 High, F3 Medium, F4 Medium, F5 Low |
+| 2 | BLOCK | F1/F3/F4/F5 fixed; F2 partial; F6 High, F7/F8 Low |
+| R2 | pending | F6/F7/F8 fixes |
 
 ## Doc sync
 
