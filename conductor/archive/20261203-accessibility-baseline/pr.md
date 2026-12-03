@@ -63,9 +63,9 @@ ratio messages; the restored token passed 3/3.
 
 ## Media
 
-![Settings dialog with isolated, dimmed background](.conductor/media/20261203-accessibility-baseline/desktop-settings.png)
+![Settings dialog with isolated, dimmed background](https://github.com/user-attachments/assets/385580f5-2f17-41ab-ae3c-0888e65385ac)
 
-![Coach's Handbook at 393px, readable with no clipped text](.conductor/media/20261203-accessibility-baseline/phone-portrait-handbook.png)
+![Coach's Handbook at 393px, readable with no clipped text](https://github.com/user-attachments/assets/66c25860-54e5-4a1f-8d16-74668639ba26)
 
 Captured at `555d3545` on the branch.
 
