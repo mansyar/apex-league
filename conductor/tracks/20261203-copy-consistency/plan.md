@@ -64,16 +64,20 @@
 - **Covers:** FR-2, FR-5, FR-6, AC-4, AC-9, AC-10
 - **Touches:** `apps/client/src/spar/loadout-vm.ts`, `apps/client/src/spar/copy.ts`, `apps/client/src/spar.ts`, `apps/client/src/handbook/moves.ts`, `apps/client/src/cup/coach-room.ts`, `apps/client/src/detail/kit-rows.ts`, `apps/client/src/**/*.test.ts`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P3.T1: Pin the verb and noun** - covers: FR-2, AC-4
-  - [ ] **P3.T1.1: Export the choice verb, the noun, and the four-of-six phrasing from `spar/loadout-vm.ts`**
-  - [ ] **P3.T1.2: Rewire the Handbook rule line, the coach-room kit heading, and the spar setup prompt to them**
-- [ ] **P3.T2: Make refusals speak the surface's language** - covers: FR-6, AC-10
-  - [ ] **P3.T2.1: Rewrite `kitHintMessage`'s fallback and the progress line to the shared noun**
-  - [ ] **P3.T2.2: Keep the error meaningful for a real failure, not just renamed**
-- [ ] **P3.T3: Regression-lock the domain** - covers: FR-5, AC-9
-  - [ ] **P3.T3.1: Add the import-identity assertions for each rewritten surface**
+- [x] **P3.T1: Pin the verb and noun** - covers: FR-2, AC-4
+  - [x] **P3.T1.1: Export the choice verb, the noun, and the four-of-six phrasing from `spar/loadout-vm.ts`**
+  - [x] **P3.T1.2: Rewire the Handbook rule line, the coach-room kit heading, and the spar setup prompt to them**
+- [x] **P3.T2: Make refusals speak the surface's language** - covers: FR-6, AC-10
+  - [x] **P3.T2.1: Rewrite `kitHintMessage`'s fallback and the progress line to the shared noun**
+  - [x] **P3.T2.2: Keep the error meaningful for a real failure, not just renamed**
+- [x] **P3.T3: Regression-lock the domain** - covers: FR-5, AC-9
+  - [x] **P3.T3.1: Add the import-identity assertions for each rewritten surface**
+
+**Result:** verified
+**Checkpoint:** f761f43e
+**Evidence:** conductor/tracks/20261203-copy-consistency/verification/phase-3.md
 
 ## Phase 4: Stable domain
 
