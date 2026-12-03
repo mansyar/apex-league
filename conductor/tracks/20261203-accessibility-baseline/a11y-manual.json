@@ -50,7 +50,7 @@
         {
           "selector": "span.handbook-chart-cell:nth-of-type(2)",
           "surface": ".handbook-chart-cell",
-          "text": "┬╖",
+          "text": "·",
           "color": "rgb(184, 173, 156)",
           "background": "rgb(33, 29, 25)",
           "ratio": 7.569498754856106,
@@ -92,7 +92,7 @@
         {
           "selector": "span.handbook-chart-cell:nth-of-type(3)",
           "surface": ".handbook-chart-cell",
-          "text": "┬╖",
+          "text": "·",
           "color": "rgb(184, 173, 156)",
           "background": "rgb(33, 29, 25)",
           "ratio": 7.569498754856106,
@@ -134,7 +134,7 @@
         {
           "selector": "span.handbook-chart-cell:nth-of-type(4)",
           "surface": ".handbook-chart-cell",
-          "text": "┬╖",
+          "text": "·",
           "color": "rgb(184, 173, 156)",
           "background": "rgb(33, 29, 25)",
           "ratio": 7.569498754856106,
@@ -176,7 +176,7 @@
         {
           "selector": "span.handbook-chart-cell:nth-of-type(5)",
           "surface": ".handbook-chart-cell",
-          "text": "┬╖",
+          "text": "·",
           "color": "rgb(184, 173, 156)",
           "background": "rgb(33, 29, 25)",
           "ratio": 7.569498754856106,
@@ -218,7 +218,7 @@
         {
           "selector": "span.handbook-chart-cell:nth-of-type(6)",
           "surface": ".handbook-chart-cell",
-          "text": "┬╖",
+          "text": "·",
           "color": "rgb(184, 173, 156)",
           "background": "rgb(33, 29, 25)",
           "ratio": 7.569498754856106,
@@ -260,7 +260,7 @@
         {
           "selector": "span.handbook-chart-cell:nth-of-type(7)",
           "surface": ".handbook-chart-cell",
-          "text": "┬╖",
+          "text": "·",
           "color": "rgb(184, 173, 156)",
           "background": "rgb(33, 29, 25)",
           "ratio": 7.569498754856106,
@@ -288,7 +288,7 @@
         {
           "selector": "span.handbook-chart-corner:nth-of-type(1)",
           "surface": ".handbook-chart-corner",
-          "text": "Γåô into",
+          "text": "↓ into",
           "color": "rgb(184, 173, 156)",
           "background": "rgb(33, 29, 25)",
           "ratio": 7.569498754856106,
@@ -462,7 +462,7 @@
         {
           "selector": "span.handbook-rule-copy:nth-of-type(2)",
           "surface": ".handbook-rule-copy",
-          "text": "Champion 3 ┬╖ Runner-up 2 ┬╖ Semifinal 1.",
+          "text": "Champion 3 · Runner-up 2 · Semifinal 1.",
           "color": "rgb(244, 236, 223)",
           "background": "rgb(33, 29, 25)",
           "ratio": 14.277447030620216,
@@ -622,7 +622,7 @@
         {
           "selector": "span.handbook-move-stats:nth-of-type(2)",
           "surface": ".handbook-move-stats",
-          "text": "PWR 10 ┬╖ ACC 100% ┬╖ CD 1",
+          "text": "PWR 10 · ACC 100% · CD 1",
           "color": "rgb(173, 166, 156)",
           "background": "rgb(40, 36, 32)",
           "ratio": 6.389319873372763,
@@ -636,7 +636,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(1)",
           "surface": ".handbook-moves-head",
-          "text": "Fire ┬╖ Ember Drake",
+          "text": "Fire · Ember Drake",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -650,7 +650,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(10)",
           "surface": ".handbook-moves-head",
-          "text": "Electric ┬╖ Voltfox",
+          "text": "Electric · Voltfox",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -664,7 +664,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(11)",
           "surface": ".handbook-moves-head",
-          "text": "Wind ┬╖ Galeheron",
+          "text": "Wind · Galeheron",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -678,7 +678,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(12)",
           "surface": ".handbook-moves-head",
-          "text": "Earth ┬╖ Shalemole",
+          "text": "Earth · Shalemole",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -692,7 +692,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(13)",
           "surface": ".handbook-moves-head",
-          "text": "Fire ┬╖ Embercub",
+          "text": "Fire · Embercub",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -706,7 +706,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(14)",
           "surface": ".handbook-moves-head",
-          "text": "Plant ┬╖ Mossboar",
+          "text": "Plant · Mossboar",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -720,7 +720,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(15)",
           "surface": ".handbook-moves-head",
-          "text": "Water ┬╖ Mistkit",
+          "text": "Water · Mistkit",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -734,7 +734,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(16)",
           "surface": ".handbook-moves-head",
-          "text": "Earth ┬╖ Dune Jerboa",
+          "text": "Earth · Dune Jerboa",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -748,7 +748,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(17)",
           "surface": ".handbook-moves-head",
-          "text": "Electric ┬╖ Spark Ray",
+          "text": "Electric · Spark Ray",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -762,7 +762,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(18)",
           "surface": ".handbook-moves-head",
-          "text": "Wind ┬╖ Gale Moth",
+          "text": "Wind · Gale Moth",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -776,7 +776,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(19)",
           "surface": ".handbook-moves-head",
-          "text": "Wind ┬╖ Thornvolt",
+          "text": "Wind · Thornvolt",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -790,7 +790,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(2)",
           "surface": ".handbook-moves-head",
-          "text": "Plant ┬╖ Bramble Ox",
+          "text": "Plant · Bramble Ox",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -804,7 +804,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(20)",
           "surface": ".handbook-moves-head",
-          "text": "Water ┬╖ Siltback",
+          "text": "Water · Siltback",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -818,7 +818,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(21)",
           "surface": ".handbook-moves-head",
-          "text": "Fire ┬╖ Emberwing",
+          "text": "Fire · Emberwing",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -832,7 +832,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(3)",
           "surface": ".handbook-moves-head",
-          "text": "Water ┬╖ Tide Axolotl",
+          "text": "Water · Tide Axolotl",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -846,7 +846,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(4)",
           "surface": ".handbook-moves-head",
-          "text": "Electric ┬╖ Storm Hound",
+          "text": "Electric · Storm Hound",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -860,7 +860,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(5)",
           "surface": ".handbook-moves-head",
-          "text": "Plant ┬╖ Whistlefern",
+          "text": "Plant · Whistlefern",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -874,7 +874,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(6)",
           "surface": ".handbook-moves-head",
-          "text": "Wind ┬╖ Zephyr Falcon",
+          "text": "Wind · Zephyr Falcon",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -888,7 +888,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(7)",
           "surface": ".handbook-moves-head",
-          "text": "Water ┬╖ Coral Claw",
+          "text": "Water · Coral Claw",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -902,7 +902,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(8)",
           "surface": ".handbook-moves-head",
-          "text": "Earth ┬╖ Basalt Tortoise",
+          "text": "Earth · Basalt Tortoise",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -916,7 +916,7 @@
         {
           "selector": "h3.handbook-moves-head:nth-of-type(9)",
           "surface": ".handbook-moves-head",
-          "text": "Fire ┬╖ Moor Cinder",
+          "text": "Fire · Moor Cinder",
           "color": "rgb(191, 184, 174)",
           "background": "rgb(33, 29, 25)",
           "ratio": 8.515817961828214,
@@ -1216,7 +1216,7 @@
         {
           "selector": "p.handbook-tip:nth-of-type(1)",
           "surface": ".handbook-tip",
-          "text": "A healthy partner trains better ΓÇö watch ",
+          "text": "A healthy partner trains better — watch ",
           "color": "rgb(244, 236, 223)",
           "background": "rgb(33, 29, 25)",
           "ratio": 14.277447030620216,
@@ -1244,7 +1244,7 @@
         {
           "selector": "p.handbook-tip:nth-of-type(3)",
           "surface": ".handbook-tip",
-          "text": "Strong bonds carry on ΓÇö a retired partne",
+          "text": "Strong bonds carry on — a retired partne",
           "color": "rgb(244, 236, 223)",
           "background": "rgb(33, 29, 25)",
           "ratio": 14.277447030620216,
@@ -1573,10 +1573,17 @@
     }
   ],
   "skippedRules": [
-    ".kit-button:hover:not(:disabled) ΓÇö unsupported pseudo-class",
-    ".kit-button[data-reason]:focus-visible::after ΓÇö pseudo-element",
-    ".kit-button[data-reason]:hover::after ΓÇö pseudo-element",
-    ".starter-card:hover:not(:disabled) ΓÇö unsupported pseudo-class",
-    ".train-entry:hover:not(:disabled) ΓÇö unsupported pseudo-class"
+    ".collapse-toggle:hover — hover colour inherited by descendants",
+    ".dock-head:hover — hover colour inherited by descendants",
+    ".kit-button:hover:not(:disabled) — unsupported pseudo-class",
+    ".kit-button[data-reason]:focus-visible::after — pseudo-element",
+    ".kit-button[data-reason]:hover::after — pseudo-element",
+    ".lineage-summary:hover — hover colour inherited by descendants",
+    ".rename-button:hover — hover colour inherited by descendants",
+    ".spar-kit-reset:hover — hover colour inherited by descendants",
+    ".spar-log-toggle:hover — hover colour inherited by descendants",
+    ".spar-tactic:hover — hover colour inherited by descendants",
+    ".starter-card:hover:not(:disabled) — unsupported pseudo-class",
+    ".train-entry:hover:not(:disabled) — unsupported pseudo-class"
   ]
 }
