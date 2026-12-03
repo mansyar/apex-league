@@ -1,6 +1,6 @@
 # Conductor Roadmap
 
-<!-- next-rm-id: 24 -->
+<!-- next-rm-id: 25 -->
 
 > Planned and future work. The roadmap stores **intent** — ordering, priority,
 > and dependencies — not live state. `conductor-status` joins every entry whose
@@ -16,12 +16,12 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
+| RM-18 | Correct training, move-list, Stable, and Hall of Fame copy inconsistencies | bug | medium | — | 20261203-copy-consistency | user |
 
 ## Next
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-18 | Correct training, move-list, Stable, and Hall of Fame copy inconsistencies | bug | medium | — | — | user |
 | RM-19 | Improve secondary-text contrast, long-form navigation, and modal accessibility | refactor | medium | RM-13 | - | user |
 
 ## Later
@@ -32,6 +32,7 @@
 | RM-9 | Continue roster expansion toward the 20–40 species vision | feature | medium | — | — | user |
 | RM-21 | Polish sparse empty states, badge consistency, and technical-metadata presentation | feature | low | — | — | user |
 | RM-3 | Harden thin species band margins only if relative-matrix drift breaks a row | chore | low | — | — | user |
+| RM-24 | Untrack the 398 committed screenshots and stray root-level PNGs left by manual verification runs | chore | low | — | — | user |
 
 ## Dropped
 
