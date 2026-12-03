@@ -117,18 +117,22 @@
 - **Covers:** FR-6, AC-7
 - **Touches:** `scripts/ui-regression/probe.js`, `scripts/ui-regression/report.ts`, `scripts/ui-regression/run.ts`, `scripts/ui-regression/*.test.ts`, `scripts/ui-regression/README.md`
 - **Verification:** `bun test scripts/ui-regression --timeout 120000 && bun run test:ui:smoke`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P5.T1: Contrast assertion** — covers: FR-6
-  - [ ] **P5.T1.1:** Fail the cell when any non-exempt pair drops below its AA threshold, naming the element and ratio.
-  - [ ] **P5.T1.2:** Report exemptions explicitly so a disabled state cannot hide a real failure.
-- [ ] **P5.T2: Dialog assertion** — covers: FR-6
-  - [ ] **P5.T2.1:** In the `modal-focus` scenario, assert the name, trap, Escape and restore contract on the opened dialog.
-- [ ] **P5.T3: Falsification** — covers: AC-7
-  - [ ] **P5.T3.1:** Lower one token below AA, run the probe, and record the exact failure.
-  - [ ] **P5.T3.2:** Revert the token and show the same probe passing.
-- [ ] **P5.T4: Documentation** — covers: FR-6
-  - [ ] **P5.T4.1:** Document the assertion, the exemption rule and the falsification in the harness README.
+- [x] **P5.T1: Contrast assertion** — covers: FR-6
+  - [x] **P5.T1.1:** Fail the cell when any non-exempt pair drops below its AA threshold, naming the element and ratio.
+  - [x] **P5.T1.2:** Report exemptions explicitly so a disabled state cannot hide a real failure.
+- [x] **P5.T2: Dialog assertion** — covers: FR-6
+  - [x] **P5.T2.1:** In the `modal-focus` scenario, assert the name, trap, Escape and restore contract on the opened dialog.
+- [x] **P5.T3: Falsification** — covers: AC-7
+  - [x] **P5.T3.1:** Lower one token below AA, run the probe, and record the exact failure.
+  - [x] **P5.T3.2:** Revert the token and show the same probe passing.
+- [x] **P5.T4: Documentation** — covers: FR-6
+  - [x] **P5.T4.1:** Document the assertion, the exemption rule and the falsification in the harness README.
+
+**Result:** verified
+**Checkpoint:** 979381e3
+**Evidence:** conductor/tracks/20261203-accessibility-baseline/verification/phase-5.md
 
 ## Phase 6: Visual proof and integration
 

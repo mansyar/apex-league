@@ -113,3 +113,15 @@ visually-hidden text and marks disabled rows.
 - Threshold boundaries are pass-inclusive: ratio exactly 4.5 or 3.0 passes.
 - The assertion names no surface: it runs per cell, and the cell's scenario and
   viewport already scope the selector.
+
+## Primary verification
+
+| Check | Result |
+| --- | --- |
+| Files in range vs Touches | harness only (`a11y-report.ts`, `run.ts`, tests, README) + evidence |
+| `bun test scripts/ui-regression` | exit 0 — 143 pass / 0 fail |
+| `bun run verify` | exit 0 — 5,042 pass / 1 skip / 0 fail |
+| `bun run build` | exit 0 |
+| Seeded live failure | `--ink-dim` lowered to `#3a342c` → `bun run test:ui:smoke` **fail 0/3**, e.g. `span.kit-chip-label [default] 1.49:1 < 4.5:1`, `span.stat-label [default] 1.21:1 < 4.5:1` |
+| Clean pass | token restored byte-for-byte → same smoke tier **pass 3/3**, 106 pairs |
+| Tree | clean after the revert; no CSS change remains |
