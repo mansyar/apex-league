@@ -98,7 +98,7 @@
   `conductor/tracks/20261203-battle-log-playback/verification/`,
   `conductor/tech-stack.md`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 - **Result:** —
 - **Checkpoint:** —
 - **Evidence:** —
