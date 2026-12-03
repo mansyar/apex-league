@@ -54,21 +54,39 @@ function literals(source: string): string[] {
  */
 const TECHNICAL_LITERAL = /^[a-z0-9@/._:-]+$/
 
+/**
+ * A class list: space-separated lowercase slugs with at least one hyphen, e.g.
+ * "starter-overlay graduation-overlay". Also a DOM hook, never read by a player.
+ */
+const CLASS_LIST = /^(?=.*-)[a-z0-9@/._:-]+(?: [a-z0-9@/._:-]+)+$/
+
 /** The literals a player could actually read. */
 function playerLiterals(source: string): string[] {
-  return literals(source).filter((text) => !TECHNICAL_LITERAL.test(text))
+  return literals(source).filter(
+    (text) => !TECHNICAL_LITERAL.test(text) && !CLASS_LIST.test(text),
+  )
 }
 
-function literalHits(paths: string[], pattern: RegExp): string[] {
+/**
+ * Every literal in the given files that matches `pattern`. The surface sweeps
+ * read unfiltered literals — a standalone `"retired"` is copy, not a slug —
+ * while the tree-wide sweep keeps `playerLiterals` for internal names.
+ */
+function literalHits(
+  paths: string[],
+  pattern: RegExp,
+  extract: (source: string) => string[] = playerLiterals,
+): string[] {
   return paths.flatMap((path) =>
-    playerLiterals(readFileSync(path, "utf8"))
+    extract(readFileSync(path, "utf8"))
       .filter((text) => pattern.test(text))
       .map((text) => `${path}: ${text}`),
   )
 }
 
-// Hyphen guards keep class-name slugs ("dock-graduate") out of the match.
-const RETIRED_WORDS = /(?<![\w-])graduat(e|es|ed|ing|ion)(?![\w-])/i
+// Identifier-shaped literals are filtered from the tree-wide sweep, so word
+// guards suffice: standalone and hyphenated prose forms both still match.
+const RETIRED_WORDS = /(?<![\w])graduat(e|es|ed|ing|ion)(?![\w])/i
 const RETIRE_WORDS = /\bRetire\b|\bretire\b|\bretiring\b|\bretired\b/
 const ABBREVIATED_HALL = /\bHall\b(?! of Fame)/
 
@@ -79,12 +97,19 @@ describe("retirement copy contract (FR-3, FR-4)", () => {
 
   test("no Hall surface re-types the retirement verb", () => {
     const surfaces = SURFACES.map((path) => join(SRC, path))
-    expect(literalHits(surfaces, RETIRE_WORDS)).toEqual([])
+    expect(literalHits(surfaces, RETIRE_WORDS, literals)).toEqual([])
   })
 
   test("no Hall surface abbreviates the term", () => {
     const surfaces = SURFACES.map((path) => join(SRC, path))
-    expect(literalHits(surfaces, ABBREVIATED_HALL)).toEqual([])
+    expect(literalHits(surfaces, ABBREVIATED_HALL, literals)).toEqual([])
+  })
+
+  test("no Hall surface re-types the full term", () => {
+    const offenders = SURFACES.map((path) => join(SRC, path)).filter((path) =>
+      readFileSync(path, "utf8").includes('"Hall of Fame"'),
+    )
+    expect(offenders).toEqual([])
   })
 
   test("the confirm and refusal speak from the exported verb and term", () => {
