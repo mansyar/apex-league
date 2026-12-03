@@ -87,13 +87,17 @@
 - **Covers:** FR-2, FR-5, AC-5, AC-9
 - **Touches:** `apps/client/src/stable.ts`, `apps/client/src/stable-rename.ts`, `apps/client/src/graduation/copy.ts`, `apps/client/src/**/*.test.ts`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P4.T1: One bring-forward verb** - covers: FR-2, AC-5
-  - [ ] **P4.T1.1: Export the action label and the intro sentence from `stable.ts` so they cannot disagree**
-  - [ ] **P4.T1.2: Keep the per-pet `aria-label` complete while the visible label shortens or stays**
-- [ ] **P4.T2: Perk-name casing** - covers: FR-2, AC-5
-  - [ ] **P4.T2.1: Align "Champion Stable" between the Handbook and the graduation perk labels**
+- [x] **P4.T1: One bring-forward verb** - covers: FR-2, AC-5
+  - [x] **P4.T1.1: Export the action label and the intro sentence from `stable.ts` so they cannot disagree**
+  - [x] **P4.T1.2: Keep the per-pet `aria-label` complete while the visible label shortens or stays**
+- [x] **P4.T2: Perk-name casing** - covers: FR-2, AC-5
+  - [x] **P4.T2.1: Align "Champion Stable" between the Handbook and the graduation perk labels**
+
+**Result:** verified
+**Checkpoint:** 738c0ccf
+**Evidence:** conductor/tracks/20261203-copy-consistency/verification/phase-4.md
 
 ## Phase 5: Hall of Fame domain
 

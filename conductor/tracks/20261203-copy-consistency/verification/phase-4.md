@@ -101,3 +101,17 @@ the guard passed at 12 296 B. No code behaviour changed.
 - The visual layer is assigned to Phase 6; this phase changes only text content
   inside existing nodes (`stable-intro`, `stable-pet-action`), with no layout or
   CSS delta.
+
+## Primary verification
+
+| Check | Result |
+| --- | --- |
+| Files in range vs Touches | 5 files: stable.ts, stable.test.ts, graduation/copy.ts, graduation.test.ts, evidence. All inside Phase 4 Touches |
+| `bun run verify` | exit 0 |
+| `bun run build` | exit 0 |
+| `bun test --timeout 120000` | 4976 pass / 0 fail / 1 skip, 4977 tests across 455 files |
+| C-8 | intro now reads from STABLE_INTRO and is byte-identical to the old literal; row action "Bring forward"; aria-label "Bring {name} forward" keeps the pet's name |
+| C-9 | `Champion Stable: +N max AP ...` in perkLabels |
+| C-10 | `Refined Blood: stronger parent passes N` in perkLabels |
+| FR-5 | BRING/FORWARD pair is the single source; the call site reads STABLE_ACTION_LABEL and stableActionAriaLabel(name) |
+| Accepted deviation | five pre-existing comment blocks in stable.ts condensed to stay under the 12288 B module guard; comment-only, no code change, reviewed line by line |
