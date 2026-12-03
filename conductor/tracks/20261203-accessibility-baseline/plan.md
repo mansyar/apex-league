@@ -215,12 +215,16 @@
 - **Covers:** F9, F10, F11
 - **Touches:** `scripts/ui-regression/**`, `conductor/tracks/20261203-accessibility-baseline/a11y-manual.json`, `conductor/tracks/20261203-accessibility-baseline/a11y-audit.md`, `conductor/tracks/20261203-accessibility-baseline/verification/phase-R3.md`
 - **Verification:** `bun test scripts/ui-regression --timeout 120000 && bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **R3.T1: Sample all Partner-details tabs (F9)** — covers: F9
-  - [ ] **R3.T1.1:** Click `#detail-tab-1..3` and sample after each; record the `.detail-kit*` / growth / training rows.
-  - [ ] **R3.T1.2:** Replace the phase-R2 class claim with the classes actually present.
-- [ ] **R3.T2: Name the inherited-hover skip (F10)** — covers: F10
-  - [ ] **R3.T2.1:** When a state rule's element has no own text, record `hover colour inherited by descendants` instead of dropping it.
-- [ ] **R3.T3: Fix the manual capture encoding (F11)** — covers: F11
-  - [ ] **R3.T3.1:** Capture with UTF-8 console/output encoding and regenerate `a11y-manual.json`; prove zero mojibake.
+- [x] **R3.T1: Sample all Partner-details tabs (F9)** — covers: F9
+  - [x] **R3.T1.1:** Click `#detail-tab-1..3` and sample after each; record the `.detail-kit*` / growth / training rows.
+  - [x] **R3.T1.2:** Replace the phase-R2 class claim with the classes actually present.
+- [x] **R3.T2: Name the inherited-hover skip (F10)** — covers: F10
+  - [x] **R3.T2.1:** When a state rule's element has no own text, record `hover colour inherited by descendants` instead of dropping it.
+- [x] **R3.T3: Fix the manual capture encoding (F11)** — covers: F11
+  - [x] **R3.T3.1:** Capture with UTF-8 console/output encoding and regenerate `a11y-manual.json`; prove zero mojibake.
+
+**Result:** verified
+**Checkpoint:** c78dc6da
+**Evidence:** conductor/tracks/20261203-accessibility-baseline/verification/phase-R3.md

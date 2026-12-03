@@ -1,7 +1,7 @@
 # Accessibility Audit — Phase 1 (regenerated in R1)
 
 > Measurement record. Approved fix list: A11Y-1…7. Raw pairs:
-> `a11y-audit.json` (15 cells, 1,107 pairs) and `a11y-manual.json` (five
+> `a11y-audit.json` (15 cells, 1,260 pairs) and `a11y-manual.json` (five
 > handbook tabs, 110 pairs). Rendered table:
 > `.conductor/evidence/a11y-manual/rendered-audit.md`.
 
@@ -16,7 +16,7 @@
   and `:focus-visible` rules resolved from `document.styleSheets`. Unsupported
   selectors (`:not(...)`, pseudo-elements) are named in `skippedRules`.
 - **Matrix pass:** 15 cells (5 scenarios × 1440×900, 393×852, 852×393).
-  `bun run test:ui` → 15/15, 1,107 pairs.
+  `bun run test:ui` → 15/15, 1,260 pairs.
 - **Manual pass:** all five handbook tabs at 1280×720 → 110 pairs.
 - **Canvas-backed text:** the ranch and arena canvases are not text nodes; the
   collector measures DOM text over the composited UI backgrounds.
@@ -29,15 +29,15 @@
 
 | Measure | Count |
 | --- | ---: |
-| Rendered pairs (matrix + manual) | 1,217 |
-| Pass | 1,130 |
+| Rendered pairs (matrix + manual) | 1,370 |
+| Pass | 1,283 |
 | Fail | **0** |
 | Exempt — disabled (WCAG 1.4.3) | 87 |
 | Unmeasured | 0 |
 | Skipped pseudo-state rules | 10 |
 
-State coverage: **1,200 default / 6 hover / 11 selected**. Matrix pairs inside
-dialogs: **480**.
+State coverage: **1,344 default / 6 hover / 20 selected**. Matrix pairs inside
+dialogs: **633**.
 
 ### Exemptions
 
@@ -48,14 +48,19 @@ dialogs: **480**.
 
 ### Skipped rules (named, not silent)
 
-- `.kit-button:hover:not(:disabled)` — unsupported pseudo-class
-- `.kit-button[data-reason]:focus-visible::after` — pseudo-element
-- `.kit-button[data-reason]:hover::after` — pseudo-element
-- `.starter-card:hover:not(:disabled)` — unsupported pseudo-class
-- `.train-entry:hover:not(:disabled)` — unsupported pseudo-class
+- **Inherited-hover colour (8):** `.collapse-toggle:hover`, `.dock-head:hover`,
+  `.lineage-summary:hover`, `.rename-button:hover`, `.spar-kit-reset:hover`,
+  `.spar-log-count:hover`, `.spar-log-toggle:hover`, `.spar-tactic:hover` — the
+  rule recolours a container whose text lives in descendant nodes; those
+  descendants keep their own default rows.
+- **Unsupported pseudo-class (3):** `.kit-button:hover:not(:disabled)`,
+  `.starter-card:hover:not(:disabled)`, `.train-entry:hover:not(:disabled)`.
+- **Pseudo-element (2):** `.kit-button[data-reason]:focus-visible::after`,
+  `.kit-button[data-reason]:hover::after`.
 
-Five rules, each listed in both the matrix and manual evidence (10 rows); the
-manual file's separators are the same em dash after the encoding fix.
+Thirteen rules, 25 rows across the matrix and manual evidence (the manual pass
+does not contain `.spar-log-count`). Each row names the reason rather than
+dropping it.
 
 ## Contrast fixes this audit drove
 
@@ -79,7 +84,7 @@ Eight roots are sampled while open in a real cell:
 | Stable | `mature-ranch` baseline and grown |
 | League Reward (gift) | `mature-ranch` → gift open |
 | Hall of Fame | `mature-ranch` → `open-lineage` → `open-hall` |
-| Partner details | `modal-focus` → `open-detail` |
+| Partner details | `modal-focus` → `open-detail`, all four tabs (Stats/Growth/Training/Moves) |
 | Cup bracket | not sampled (see below) |
 
 Eight roots are unreachable without a champion, a live server or a boot failure.
