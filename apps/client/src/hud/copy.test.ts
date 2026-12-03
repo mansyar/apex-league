@@ -297,7 +297,7 @@ describe("graduationCallout", () => {
 
   test("golden: exact send-off line", () => {
     expect(graduationCallout("Ember Drake", "Bramble Ox", 1)).toBe(
-      "Ember Drake graduated to the Hall of Fame — generation 1 begins with Bramble Ox.",
+      "Ember Drake retired to the Hall of Fame — generation 1 begins with Bramble Ox.",
     )
   })
 })
@@ -473,7 +473,7 @@ describe("golden exact callout strings", () => {
   test("graduationHint: exact send-off teaser", () => {
     const champion = { ...drake, stage: "champion" as const }
     expect(graduationHint(atAge(champion, 55))).toBe(
-      "Ember Drake has had a full career — graduating passes a stat floor to the next egg.",
+      "Ember Drake has had a full career — retiring passes a stat floor to the next egg.",
     )
   })
 

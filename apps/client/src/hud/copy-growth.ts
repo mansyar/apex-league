@@ -15,6 +15,7 @@ import {
   MOVE_TIER4_DAYS,
   requiredTierDays,
 } from "@apex/sim"
+import { HALL_OF_FAME, RETIRE_GERUND, RETIRE_PAST } from "../graduation/copy"
 import { ELEMENT_LABELS } from "../handbook/common"
 
 /**
@@ -107,7 +108,7 @@ export function growthHint(creature: Creature): string {
 export function graduationHint(creature: Creature): string {
   if (creature.stage !== "champion") return ""
   if (creature.ageDays < GRADUATION_HINT_DAY) return ""
-  return `${creature.name} has had a full career — graduating passes a stat floor to the next egg.`
+  return `${creature.name} has had a full career — ${RETIRE_GERUND} passes a stat floor to the next egg.`
 }
 
 /**
@@ -135,7 +136,7 @@ export function graduationCallout(
   successorName: string,
   generation: number,
 ): string {
-  return `${retireeName} graduated to the Hall of Fame — generation ${generation} begins with ${successorName}.`
+  return `${retireeName} ${RETIRE_PAST} to the ${HALL_OF_FAME} — generation ${generation} begins with ${successorName}.`
 }
 
 /**

@@ -34,7 +34,7 @@ describe("confirmCopy / confirmLabel", () => {
   })
 
   test("the button label names the retiree", () => {
-    expect(confirmLabel("Ember Drake")).toBe("Graduate Ember Drake")
+    expect(confirmLabel("Ember Drake")).toBe("Retire Ember Drake")
   })
 })
 

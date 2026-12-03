@@ -6,6 +6,7 @@ import {
   TRAINING_PROGRAMS,
   type TrainingProgram,
 } from "@apex/sim"
+import { RETIRE_VERB } from "../graduation/copy"
 import { icons } from "../ui/icons"
 import { button, cta, plate } from "../ui/kit"
 import { REJECTION_COPY, TRAIN_CONTROL_ACTION, trainButtonLabel } from "./copy"
@@ -287,7 +288,7 @@ export function buildCommandDock(handlers: {
   dockGraduate.className = "dock-graduate"
   dockGraduate.hidden = true
   const graduateChip = button({
-    label: "Graduate",
+    label: RETIRE_VERB,
     tag: "",
     onClick: () => handlers.onGraduate(),
   })

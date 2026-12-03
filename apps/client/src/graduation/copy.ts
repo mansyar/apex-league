@@ -18,14 +18,32 @@ import {
 } from "@apex/sim"
 import { parentageLabel, traitCopy } from "./nursery-vm"
 
+/**
+ * The one player-facing verb for the retirement event (spec FR-3). Hall
+ * surfaces import it; none re-types it.
+ */
+export const RETIRE_VERB = "Retire"
+
+/** The verb's lower-case inflections, derived so they cannot drift. */
+const RETIRE_STEM = RETIRE_VERB.toLowerCase().slice(0, -1)
+export const RETIRE_ACTION = `${RETIRE_STEM}e`
+export const RETIRE_GERUND = `${RETIRE_STEM}ing`
+export const RETIRE_PAST = `${RETIRE_STEM}ed`
+
+/** The full term, never abbreviated (spec FR-4). */
+export const HALL_OF_FAME = "Hall of Fame"
+
+/** The shared retirement offer, built from the one verb and the full term. */
+export const RETIREMENT_OFFER = `${RETIRE_VERB} this champion to the ${HALL_OF_FAME} and pass a stat floor to the next egg.`
+
 /** Coach-voice confirm copy (≤ 2 sentences, warm, never grimdark). */
 export function confirmCopy(name: string): string {
-  return `${name} has had a full career. Retire ${name} to the Hall of Fame and pass a stat floor to the next egg?`
+  return `${name} has had a full career. ${RETIRE_VERB} ${name} to the ${HALL_OF_FAME} and pass a stat floor to the next egg?`
 }
 
 /** The send-off confirmation button label. */
 export function confirmLabel(name: string): string {
-  return `Graduate ${name}`
+  return `${RETIRE_VERB} ${name}`
 }
 
 /** The bloodline summary line for the egg screen. */
@@ -83,7 +101,7 @@ export function hatchFailureCopy(reason: GraduatePairReason): string {
     case "invalid-species":
       return "Pick one of the parents' species."
     case "invalid-pair":
-      return "That pairing is no longer in the Hall — pick again."
+      return `That pairing is no longer in the ${HALL_OF_FAME} — pick again.`
     case "no-creature":
       return "No champion is ready to retire."
     default:
