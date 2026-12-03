@@ -41,7 +41,7 @@
 - **Covers:** FR-2, FR-5, FR-7, AC-2, AC-3, AC-9
 - **Touches:** `apps/client/src/hud/copy-care.ts`, `apps/client/src/hud/copy.ts`, `apps/client/src/hud/programs.ts`, `apps/client/src/hud/dock.ts`, `apps/client/src/detail/training-tab.ts`, `apps/client/src/handbook/raising.ts`, `apps/client/src/**/*.test.ts`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P2.T1: One canonical unassigned-state string** - covers: FR-2, AC-2
   - [ ] **P2.T1.1: Export the label and hint from `hud/copy-care.ts`; make the dock head, train control, and Training tab import them**
