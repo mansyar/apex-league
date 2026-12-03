@@ -158,3 +158,50 @@ imports that module for the DOM-level row proofs.
 - Add the tech-stack entry above (the `edit` tool was denied on
   `conductor/tech-stack.md` this phase; see the report blockers).
 - Run the browser matrix and record the stills.
+
+## Primary verification (accepted, 1 primary-side correction)
+
+### The correction: the noise rule missed the engine this track actually runs
+
+The first live matrix at 1440x900 showed the log still carrying
+`Ember Drake holds. x6`. The Phase 1 noise rule listed only the clock engine's
+spelling (`hesitates.`), but spar and cup run the **continuous** engine, whose
+`hold` kind prints `X holds.` (`packages/sim/src/battle/continuous/report.ts:135`).
+FR-6 was therefore not applied to the only surface with a log. Both hold
+templates are now listed (`a9f0541f`) with a continuous-engine regression test,
+and `log-model.ts` / `log-model.test.ts` are added to this phase's Touches.
+
+### Gate
+
+- `bun run verify && bun run build` at the phase head before the correction:
+  4953 pass / 1 skip / 0 fail, 686550 expect(), 4954 tests / 455 files;
+  Biome 1092 files clean; `verify-exit=0`, `build-exit=0`
+  (`.conductor/evidence/20261203-battle-log-playback/phase-3-verify.log`).
+- Re-run after the correction: 4954 pass / 1 skip / 0 fail, 686553 expect(),
+  4955 tests / 455 files; Biome 1092 clean; both exits 0
+  (`.../phase-3-verify2.log`).
+- Scoped: `log-model` + `log` + `panel` suites 58 pass / 0 fail / 226 expect();
+  module-size 5 pass / 0 fail; Biome clean on the four touched files.
+
+### Browser matrix (AC-5, AC-6, AC-7, AC-9)
+
+Spar log, measured through the real DOM at three viewports:
+
+| Viewport | Lines painted | Count rows | Expand | Collapse | Hold noise | Parked autoscroll | Pause freeze | H-scroll | Errors |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1440x900 | 29 | 5 (`x2`, `x6`, `x3`, `x2`, `x3`) | first row `aria-expanded=true`, 2 members | 0 members, `false` | 0 | stayed at top 0 | 36 -> 36 | none | 0 |
+| 393x852 | 33 | 6 | `true`, 2 members | 0 members, `false` | 0 | stayed at 0 | 46 -> 46 | none | 0 |
+| 852x393 | 20 | 4 (`x11` first) | `true`, 11 members | 0 members, `false` | 0 | stayed at 0 | 31 -> 31 | none | 0 |
+
+Pause/replay on the cup shell at `1440x900` (seeded day-7 cup): `Pause` 85x35 at
+x1160..1245, `Resume` 99x35 when held and `aria-pressed=true`, speed pill to
+x1397, verdict disables pause, `Replay` appears at x1306..1397 and restarts with
+pause enabled again; `scrollWidth === innerWidth`; zero console/page errors.
+Phase 2 recorded the same cup checks at 393x852 and 852x393.
+
+Count-row content proves FR-6 both ways in the live log: every surviving row is
+a `closes the gap.` / `looses X` / `hits` / `slips` / `reels` line, and no hold
+line appears at any viewport.
+
+Stills: `phase-3-log-1440x900.png`, `phase-3-log-393x852.png`,
+`phase-3-log-852x393.png`.

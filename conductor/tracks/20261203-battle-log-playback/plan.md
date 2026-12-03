@@ -94,35 +94,38 @@
 - **Depends on:** Phase 1, Phase 2
 - **Covers:** FR-5, FR-6, FR-7, NFR-1, NFR-2, NFR-3, AC-5, AC-6, AC-7, AC-9
 - **Touches:** `apps/client/src/spar.ts`, `apps/client/src/spar.css`,
+  `apps/client/src/spar/log-view.ts`,
+  `apps/client/src/spar/log-model.ts`,
+  `apps/client/src/spar/log-model.test.ts`,
   `apps/client/src/spar/panel.test.ts`,
   `conductor/tracks/20261203-battle-log-playback/verification/`,
   `conductor/tech-stack.md`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** in_progress
-- **Result:** —
-- **Checkpoint:** —
-- **Evidence:** —
+- **Status:** verified
+- **Result:** Accepted with one primary-side correction. The spar log now renders `buildLogModel` rows through `spar/log-view.ts` (count rows are real `<button aria-expanded>` nodes that expand to their originals, a plain `N earlier lines` row, autoscroll only when already at the bottom), and the model's noise rule was extended to the continuous engine's `holds.` line after the live matrix showed it surviving — FR-6 had been applied to the wrong engine. Gate 4954 pass / 1 skip / 0 fail, build exit 0; browser matrix at 1440x900, 393x852 and 852x393 shows counts collapsing/expanding, zero hold lines, parked scroll staying parked, pause freezing the log, no horizontal scroll and no console errors; cup pause/replay re-measured at 1440x900.
+- **Checkpoint:** a9f0541f
+- **Evidence:** verification/phase-3.md, verification/phase-3-log-*.png
 
-- [ ] **P3.T1: Render the log through the model** — covers: FR-5, FR-6, FR-7
-  - [ ] **P3.T1.1:** Replace the per-beat append with a model-driven render that
+- [x] **P3.T1: Render the log through the model** — covers: FR-5, FR-6, FR-7
+  - [x] **P3.T1.1:** Replace the per-beat append with a model-driven render that
         rebuilds or patches rows, keeping autoscroll only when the reader is
         already at the bottom.
-  - [ ] **P3.T1.2:** Make the count row a real button with `aria-expanded`, and
+  - [x] **P3.T1.2:** Make the count row a real button with `aria-expanded`, and
         keep the expanded originals in the DOM so they are reachable without
         losing the count.
-  - [ ] **P3.T1.3:** Prove the interaction with a test, including a repeat that
+  - [x] **P3.T1.3:** Prove the interaction with a test, including a repeat that
         arrives after a row was expanded.
-- [ ] **P3.T2: Browser proof** — covers: AC-9, NFR-1
-  - [ ] **P3.T2.1:** At `1440×900`, `393×852` and `852×393`: pause and resume a
+- [x] **P3.T2: Browser proof** — covers: AC-9, NFR-1
+  - [x] **P3.T2.1:** At `1440×900`, `393×852` and `852×393`: pause and resume a
         live spar, pause and resume a live cup bout, replay a finished bout on
         both shells, expand a count row, and confirm no horizontal scroll and a
         clean console.
-  - [ ] **P3.T2.2:** Record the evidence file with the exact commands and the
+  - [x] **P3.T2.2:** Record the evidence file with the exact commands and the
         observed numbers.
-- [ ] **P3.T3: Gate and docs** — covers: NFR-3
-  - [ ] **P3.T3.1:** Run the full gate and record the totals in the phase
+- [x] **P3.T3: Gate and docs** — covers: NFR-3
+  - [x] **P3.T3.1:** Run the full gate and record the totals in the phase
         evidence.
-  - [ ] **P3.T3.2:** Add the dated `conductor/tech-stack.md` entry describing the
+  - [x] **P3.T3.2:** Add the dated `conductor/tech-stack.md` entry describing the
         pause/replay contract and the log model.
-  - [ ] **P3.T3.3:** Confirm no `packages/**`, save-format or dependency change
+  - [x] **P3.T3.3:** Confirm no `packages/**`, save-format or dependency change
         appears in the track diff.
