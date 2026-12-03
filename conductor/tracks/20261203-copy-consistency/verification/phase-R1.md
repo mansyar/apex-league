@@ -187,3 +187,17 @@ the one-line fix (append a newline) is left to the primary. With that newline,
 - **`TRAIN_CONTROL_ACTION` still has one owner:** `hud/copy-care.ts:126`; it is
   re-exported through `hud/copy.ts` and now read only by the name composer and
   the tests.
+
+## Primary verification
+
+| Check | Result |
+| --- | --- |
+| Files in range vs Touches | 10 files + evidence, all inside Phase R1 Touches (`metadata.json`/`plan.md` are conductor state) |
+| `bun run verify` | exit 0 (the subagent's chain stopped on a `metadata.json` EOF-newline formatting error it was forbidden to fix; the primary fixed the file and re-ran the whole gate) |
+| `bun run build` | exit 0 |
+| `bun test --timeout 120000` | 4989 pass / 0 fail / 1 skip, 4990 tests across 456 files |
+| F1 | name is written in `hud/update.ts:188` with `trainButtonAriaLabel(train.label)`, so it contains the visible label in both states; `dock.ts` sets no name |
+| F2 | `plates-lineage.ts` imports `HALL_OF_FAME`; the file is in `SURFACES` |
+| F3 | `CONDITION_UNWELL`/`_LOWER` exported and composed; Handbook imports it and is in the training seam guard |
+| F4 | regex is case-insensitive across the family with hyphen guards; technical slugs filtered; falsified once with lower-case `graduate` |
+| F5 | `kitHintMessage(` asserted present and the current literal asserted absent |

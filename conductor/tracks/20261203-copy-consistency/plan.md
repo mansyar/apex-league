@@ -151,19 +151,22 @@
 - **Covers:** F1, F2, F3, F4, F5
 - **Touches:** `apps/client/src/hud/dock.ts`, `apps/client/src/hud/update.ts`, `apps/client/src/hud/dock.test.ts`, `apps/client/src/hud/copy-care.ts`, `apps/client/src/hud/copy.test.ts`, `apps/client/src/handbook/raising.ts`, `apps/client/src/hud/plates-lineage.ts`, `apps/client/src/graduation/copy-contract.test.ts`, `apps/client/src/spar/loadout-vm.test.ts`, `conductor/tracks/20261203-copy-consistency/verification/`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **R1.T1: Make the train control's accessible name track its state** - covers: F1
-  - [ ] **R1.T1.1: Move the label write into `hud/update.ts` and drop the build-time static attribute**
-  - [ ] **R1.T1.2: Pin the assigned and unassigned accessible names in `hud/dock.test.ts`**
-- [ ] **R1.T2: Import the Hall term at the lineage plate** - covers: F2
-  - [ ] **R1.T2.1: Use `HALL_OF_FAME` in `hud/plates-lineage.ts` and add the file to the contract surface list**
-- [ ] **R1.T3: Export the condition word and guard the Handbook** - covers: F3
-  - [ ] **R1.T3.1: Export `CONDITION_UNWELL` from `hud/copy-care.ts` and compose the three strings from it**
-  - [ ] **R1.T3.2: Import it at `handbook/raising.ts` and add the Handbook to the training seam guard**
-- [ ] **R1.T4: Close the Hall regex hole** - covers: F4
-  - [ ] **R1.T4.1: Make the retired-word pattern cover every inflection case-insensitively**
-  - [ ] **R1.T4.2: Falsify it with a lower-case `graduate` and record the failure**
-- [ ] **R1.T5: Prove the spar call site and fix the evidence prose** - covers: F5
-  - [ ] **R1.T5.1: Assert `kitHintMessage(` is called and the current literal is absent**
-  - [ ] **R1.T5.2: Correct the phase-6 evidence header that still describes P6.T2 as outstanding**
+- [x] **R1.T1: Make the train control's accessible name track its state** - covers: F1
+  - [x] **R1.T1.1: Move the label write into `hud/update.ts` and drop the build-time static attribute**
+  - [x] **R1.T1.2: Pin the assigned and unassigned accessible names in `hud/dock.test.ts`**
+- [x] **R1.T2: Import the Hall term at the lineage plate** - covers: F2
+  - [x] **R1.T2.1: Use `HALL_OF_FAME` in `hud/plates-lineage.ts` and add the file to the contract surface list**
+- [x] **R1.T3: Export the condition word and guard the Handbook** - covers: F3
+  - [x] **R1.T3.1: Export `CONDITION_UNWELL` from `hud/copy-care.ts` and compose the three strings from it**
+  - [x] **R1.T3.2: Import it at `handbook/raising.ts` and add the Handbook to the training seam guard**
+- [x] **R1.T4: Close the Hall regex hole** - covers: F4
+  - [x] **R1.T4.1: Make the retired-word pattern cover every inflection case-insensitively**
+  - [x] **R1.T4.2: Falsify it with a lower-case `graduate` and record the failure**
+- [x] **R1.T5: Prove the spar call site and fix the evidence prose** - covers: F5
+  - [x] **R1.T5.1: Assert `kitHintMessage(` is called and the current literal is absent**
+  - [x] **R1.T5.2: Correct the phase-6 evidence header that still describes P6.T2 as outstanding**
+**Result:** verified
+**Checkpoint:** 642e653f
+**Evidence:** conductor/tracks/20261203-copy-consistency/verification/phase-R1.md
