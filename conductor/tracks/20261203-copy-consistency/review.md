@@ -208,3 +208,25 @@ pending
 - **Requirement:** NFR-5, AC-2
 
 Strict mode is on, so F6-F8 are fixed in Phase R2 rather than deferred.
+
+## Round 3 — dispositions and the last finding
+
+| ID | Disposition |
+| --- | --- |
+| F6 | **fixed** — a raw-literal sweep over `SURFACES`; the filter is over paths only, so no content predicate can hide an offender; falsified with a re-typed term. |
+| F7 | **fixed** — surface sweeps read unfiltered literals; the family pattern has no hyphen lookarounds; a standalone `"retired"` and a hyphenated prose form both match; falsified. |
+| F8 | **fixed** — `paintTrainControl` is the single game-side paint path, and `dock.test.ts` asserts the rendered `aria-label` contains the visible label, checking the visible text first so an unresolved node cannot pass vacuously. |
+
+### F9 — Low — the full-term guard only matched the bare-quoted form
+
+- **File:** `apps/client/src/graduation/copy-contract.test.ts:108-113`
+- **What:** `includes('"Hall of Fame"')` required the quotes to be adjacent, so a
+  sentence- or template-embedded re-type (`title: "Open the Hall of Fame"`) passed.
+- **Why:** AC-9's "a test fails if a surface re-types a shared term" held only for
+  the standalone literal.
+- **Fixed in-line by the primary** rather than in a third fix round: the sweep now
+  reads each surface's literals and fails on any that *contains* the term.
+- **Falsification (recorded, reverted):** `chip({ label: HALL_OF_FAME, title: "Open
+  the Hall of Fame" })` in `plates-lineage.ts` → `4 pass / 1 fail`, failing test
+  `no Hall surface re-types the full term`; reverted, tree clean, suite green.
+- **Requirement:** FR-5, AC-9

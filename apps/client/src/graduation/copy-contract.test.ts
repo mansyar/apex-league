@@ -106,8 +106,12 @@ describe("retirement copy contract (FR-3, FR-4)", () => {
   })
 
   test("no Hall surface re-types the full term", () => {
+    // Any mention inside a literal counts — a bare value, a sentence, or a
+    // template — so only the imported constant may carry the term.
     const offenders = SURFACES.map((path) => join(SRC, path)).filter((path) =>
-      readFileSync(path, "utf8").includes('"Hall of Fame"'),
+      literals(readFileSync(path, "utf8")).some((text) =>
+        text.includes("Hall of Fame"),
+      ),
     )
     expect(offenders).toEqual([])
   })
