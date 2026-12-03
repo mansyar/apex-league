@@ -9,7 +9,7 @@
 
 The spar log is now model-driven end to end:
 
-- `apps/client/src/spar/log-view.ts` (new, 3.4 KB) is the DOM seam. It holds the
+- `apps/client/src/spar/log-view.ts` (new, well under the 12 KB cap) is the DOM seam. It holds the
   raw announcer stream, calls `buildLogModel(lines, model.expanded)` after every
   line, paints `model.rows`, and flips expansion through `toggleRow`. It exposes
   `atLogBottom(scrollTop, clientHeight, scrollHeight)` and
