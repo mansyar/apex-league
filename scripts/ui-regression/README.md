@@ -141,6 +141,68 @@ fails — `ui-regression-failure-<scenario>` for a pull-request shard and
 `ui-regression-mature-failure-<viewport>` for a mature one — so the report and
 screenshots survive the red run, per shard.
 
+## Accessibility assertion
+
+Every cell also samples the rendered text pairs in the DOM and checks them
+against WCAG AA. The probe writes `a11y.json` next to `report.json` (same
+schema `ui-regression/a11y/v1`), and `run.ts` merges the result into the cell:
+one non-exempt pair below its threshold makes the cell fail, with a violation
+of the form
+
+```text
+<selector> [default] 3.90:1 < 4.5:1
+```
+
+Selector, interaction state (`default`, `hover`, `focus`, `focus-visible`,
+`selected`), measured ratio and threshold. Messages are sorted and
+de-duplicated, so the same DOM always produces the same violation list. Body
+text is asserted at **4.5:1**; text the probe classified as large (≥ 24 px, or
+≥ 18.66 px bold) at **3:1**. A failing cell still writes its screenshot and
+report normally, and `UI_FORCE_FAIL` is applied after the contrast check so a
+forced failure cannot mask a real one.
+
+Two rows are deliberately not asserted:
+
+- **Disabled controls** are exempt under WCAG 1.4.3, which does not require
+  contrast for inactive components. The probe marks a row disabled when it
+  matches `[disabled]`, `[aria-disabled="true"]` or `.is-disabled`; the cell
+  assertion skips it, so the audit reports `exempt` instead of `fail`.
+- **Visually hidden text** is excluded at collection time. The standard
+  clipped recipe (`position: absolute`, ≤ 1 px box, `overflow: hidden` plus
+  `clip`/`clip-path`) is not presented visually, so measuring its colour would
+  invent a failure. `aria-hidden`, `inert`, `display: none`,
+  `visibility: hidden`, `opacity: 0` and `content-visibility: hidden` are
+  excluded the same way.
+
+Rows whose colour or background could not be resolved are reported as
+`unmeasured`, not failures; the same is true of a non-finite or zero ratio.
+
+The modal scenario additionally asserts the dialog contract in
+`ranch.ts`/`ranch.test.ts`: the opened dialog has a non-empty accessible label
+and `aria-modal`, focus enters it and stays on a visible control, the scrim
+intercepts the hit test, every real background sibling is `inert` *and*
+`aria-hidden`, and on close the background is restored and focus returns to
+the invoker with the label normalised.
+
+### Seed a contrast failure
+
+The assertion is falsifiable on the smoke tier without editing app code. Pick
+one token used on `starter-ranch/desktop`, set it to a failing colour, run the
+smoke tier, read the failure, then revert:
+
+```sh
+# 1. Edit one token, e.g. lower the contrast of --ink-dim on the starter ranch.
+# 2. Run the tier the primary owns:
+bun run test:ui:smoke
+# 3. The affected cell must fail with a message like:
+#    ui: starter-ranch/desktop: <selector> [default] 3.00:1 < 4.5:1
+# 4. Revert the token and confirm the tier passes again.
+```
+
+The unit-level equivalent is the seeded pair in `a11y-report.test.ts`
+(`ratio: 3, large: false`), which asserts that `a11yViolations` returns the
+message for a 3.0 ratio on the 4.5 body threshold.
+
 ## Runtime
 
 This is a slow check by design, not a smoke test. Measured on the track's
