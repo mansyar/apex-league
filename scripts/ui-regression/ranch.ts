@@ -389,6 +389,10 @@ export type ActionName =
   | "hatch-gift"
   | "open-stable"
   | "open-lineage"
+  | "open-hall"
+  | "open-settings"
+  | "open-reset"
+  | "open-handbook"
   | "open-spar"
   | "open-picker"
   | "click-scrim"
@@ -1412,6 +1416,10 @@ ${DISMISS_CALLOUT}
 }
 
 `,
+  "open-hall": clickLabelSource(".lineage-hall", ""),
+  "open-settings": clickLabelSource(".settings-chip", ""),
+  "open-reset": clickLabelSource(".new-game-chip", ""),
+  "open-handbook": revealMoreSource(clickLabelSource(".handbook-chip", "")),
   "hatch-gift": clickLabelSource(
     '.gift-box .kit-button, [aria-label="League Reward"] button',
     "Hatch the egg",

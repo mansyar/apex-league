@@ -3,6 +3,7 @@ import {
   A11Y_SCHEMA,
   type A11yCell,
   type A11yPair,
+  a11yProbeViolations,
   a11yViolations,
   pairStatus,
   renderAudit,
@@ -224,5 +225,36 @@ describe("cell contrast violations", () => {
     expect(a11yViolations([seeded])).toEqual([
       ".hud-seeded [default] 3.00:1 < 4.5:1",
     ])
+  })
+})
+
+describe("probe crash sentinel", () => {
+  test("fails the cell when the collector crashed", () => {
+    expect(
+      a11yProbeViolations({
+        pairs: [],
+        skippedRules: [],
+        error: "page.evaluate: not a function",
+      }),
+    ).toEqual(["a11y probe failed: page.evaluate: not a function"])
+  })
+
+  test("keeps pair failures and the sentinel together", () => {
+    expect(
+      a11yProbeViolations({
+        pairs: [pair({ selector: ".hud-cost", ratio: 3.9 })],
+        skippedRules: [],
+        error: "timeout",
+      }),
+    ).toEqual([
+      ".hud-cost [default] 3.90:1 < 4.5:1",
+      "a11y probe failed: timeout",
+    ])
+  })
+
+  test("a clean probe adds no sentinel", () => {
+    expect(
+      a11yProbeViolations({ pairs: [pair()], skippedRules: [], error: null }),
+    ).toEqual([])
   })
 })

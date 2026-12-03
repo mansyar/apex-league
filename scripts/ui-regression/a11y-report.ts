@@ -89,6 +89,24 @@ export function a11yViolations(pairs: readonly A11yPair[]): string[] {
   return [...found].sort()
 }
 
+/** What a collector run returns, including the crash sentinel. */
+export interface A11yProbeResult {
+  readonly pairs: readonly A11yPair[]
+  readonly skippedRules: readonly string[]
+  readonly error: string | null
+}
+
+/**
+ * The cell's a11y verdict: the pair assertion plus the probe-crash sentinel.
+ * A crashed collector still writes its empty pair list for reporting, but it
+ * must fail the cell instead of passing with zero measured pairs.
+ */
+export function a11yProbeViolations(probe: A11yProbeResult): string[] {
+  const found = a11yViolations(probe.pairs)
+  if (probe.error) found.push(`a11y probe failed: ${probe.error}`)
+  return found.sort()
+}
+
 export function summarizeAudit(input: AuditInput): AuditSummary {
   const pairs = input.results.flatMap((cell) => cell.pairs)
   const counts = { pass: 0, fail: 0, exempt: 0, unmeasured: 0 }

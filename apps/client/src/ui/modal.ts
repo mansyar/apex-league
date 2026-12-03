@@ -126,8 +126,9 @@ export function isModalOpen(root: HTMLElement): boolean {
 
 /**
  * The visible siblings an overlay isolates while it is open: every child of
- * its parent except itself and anything already hidden. Read at open time so
- * a sibling that showed later is still covered.
+ * its parent except itself and anything already hidden. The list is captured
+ * once at open time and not re-read, so a sibling that shows later is not
+ * isolated until the dialog is reopened.
  *
  * Hidden siblings are deliberately skipped: a nested dialog starts hidden,
  * and the outer dialog must not make it inert before it opens. When the

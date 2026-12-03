@@ -33,6 +33,11 @@ async (page) => {
     const MAX_TEXT = 40
     const MAX_SELECTOR_DEPTH = 5
 
+    const skipped = new Set()
+    function skipRule(selector, reason) {
+      skipped.add(`${selector} — ${reason}`)
+    }
+
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
     const roundAlpha = (value) => Math.round(clamp(value, 0, 1) * 1000) / 1000
 
@@ -75,6 +80,24 @@ async (page) => {
         const r = channelComponent(parts[0])
         const g = channelComponent(parts[1])
         const b = channelComponent(parts[2])
+        const a = parts.length > 3 ? alphaComponent(parts[3]) : 1
+        if (r === null || g === null || b === null || a === null) return null
+        return normalize({ r, g, b, a })
+      }
+      // Chromium resolves `color-mix()` to this serialisation in computed
+      // styles, so parsing it covers the mixed tokens too.
+      const srgb = /^color\(\s*srgb\s+(.*)\)$/i.exec(text)
+      if (srgb) {
+        const parts = (srgb[1] || "").split(/[\s/]+/).filter(Boolean)
+        if (parts.length < 3) return null
+        const channel = (token) => {
+          if (token.endsWith("%")) return channelComponent(token)
+          const value = Number(token)
+          return Number.isFinite(value) ? value * 255 : null
+        }
+        const r = channel(parts[0])
+        const g = channel(parts[1])
+        const b = channel(parts[2])
         const a = parts.length > 3 ? alphaComponent(parts[3]) : 1
         if (r === null || g === null || b === null || a === null) return null
         return normalize({ r, g, b, a })
@@ -269,16 +292,95 @@ async (page) => {
       return parts.join(" > ") || "body"
     }
 
+    /** Split a CSS value on separators that are not inside parentheses. */
+    function splitTopLevel(value, separator) {
+      const parts = []
+      let depth = 0
+      let current = ""
+      for (const char of value) {
+        if (char === "(") depth += 1
+        if (char === ")") depth = Math.max(0, depth - 1)
+        if (char === separator && depth === 0) {
+          parts.push(current)
+          current = ""
+          continue
+        }
+        current += char
+      }
+      parts.push(current)
+      return parts.map((part) => part.trim()).filter(Boolean)
+    }
+
+    /**
+     * The single colour a background layer paints, or null when the layer is
+     * not a uniform fill. A resolved `color-mix()` reaches computed styles as
+     * `color(srgb …)`, and a stop position may trail the colour, so both forms
+     * are accepted; anything else is reported through `skippedRules`.
+     */
+    function flatLayerColor(layer) {
+      const text = layer
+        .replace(/\s+(?:padding|border|content)-box\s*$/i, "")
+        .trim()
+      const gradient = /^linear-gradient\((.*)\)$/i.exec(text)
+      if (!gradient) return null
+      const colors = []
+      for (const arg of splitTopLevel(gradient[1] || "", ",")) {
+        if (/^to\s/i.test(arg) || /^[-+]?[\d.]+(?:deg|grad|rad|turn)$/i.test(arg)) {
+          continue
+        }
+        const color =
+          parseColor(arg) ||
+          parseColor(
+            arg.replace(/\s+[-+]?[\d.]+(?:%|px|em|rem)\s*$/i, ""),
+          )
+        if (!color) return null
+        colors.push(color)
+      }
+      if (colors.length === 0) return null
+      const first = colors[0]
+      for (const color of colors) {
+        if (
+          color.r !== first.r ||
+          color.g !== first.g ||
+          color.b !== first.b ||
+          color.a !== first.a
+        ) {
+          return null
+        }
+      }
+      return first
+    }
+
     function backgroundCandidates(element, override) {
       const layers = []
       let node = element
       let useOverride = Boolean(override)
       while (node && node.nodeType === 1) {
         const style = getComputedStyle(node)
-        const value = useOverride ? override : style.backgroundColor
-        useOverride = false
-        const color = parseColor(value)
-        if (color && color.a > 0) layers.push(color)
+        if (useOverride) {
+          const color = parseColor(override)
+          if (color && color.a > 0) layers.push(color)
+          useOverride = false
+        } else {
+          // The first image layer paints on top, so push in paint order and
+          // composite bottom-up below; background-color sits under all images.
+          const image = style.backgroundImage
+          if (image && image !== "none") {
+            for (const layer of splitTopLevel(image, ",")) {
+              const color = flatLayerColor(layer)
+              if (color) {
+                if (color.a > 0) layers.push(color)
+              } else {
+                skipRule(
+                  selectorOf(node),
+                  `unresolved background layer ${layer.slice(0, 60)}`,
+                )
+              }
+            }
+          }
+          const color = parseColor(style.backgroundColor)
+          if (color && color.a > 0) layers.push(color)
+        }
         node = node.parentElement
       }
       let flat = { ...TRANSPARENT }
@@ -444,10 +546,8 @@ async (page) => {
       return value
     }
 
-    const skipped = new Set()
-    function skipRule(selector, reason) {
-      skipped.add(`${selector} — ${reason}`)
-    }
+    const STATE_PATTERN =
+      /:hover(?![\w-])|:focus-visible(?![\w-])|:focus(?![\w-])/
 
     function stateOf(selector) {
       if (/:focus-visible(?![\w-])/.test(selector)) return "focus-visible"
@@ -460,9 +560,7 @@ async (page) => {
       const state = stateOf(selector)
       if (state === null) return
       const base = selector
-        .replaceAll(":focus-visible", "")
-        .replaceAll(":focus", "")
-        .replaceAll(":hover", "")
+        .replace(/:(?:focus-visible|focus|hover)(?![\w-])/g, "")
         .trim()
       if (!base) {
         skipRule(selector, "no target element")
@@ -530,30 +628,32 @@ async (page) => {
     }
 
     function collectRule(rule) {
+      // A style rule exposes an empty but truthy `cssRules` list, so the
+      // selector branch has to come first; only grouping rules carry nested
+      // rules worth recursing into.
+      if (typeof rule.selectorText === "string" && rule.style) {
+        if (STATE_PATTERN.test(rule.selectorText)) {
+          for (const selector of rule.selectorText.split(",")) {
+            addStateRows(selector.trim(), rule)
+          }
+        }
+        return
+      }
       let nested = null
       try {
         nested = rule.cssRules
       } catch (_error) {
         nested = null
       }
-      if (nested) {
-        if (
-          typeof CSSMediaRule !== "undefined" &&
-          rule instanceof CSSMediaRule
-        ) {
-          const condition = rule.conditionText || rule.media.mediaText
-          if (!window.matchMedia(condition).matches) return
-        }
-        for (const child of nested) collectRule(child)
-        return
+      if (!nested || nested.length === 0) return
+      if (
+        typeof CSSMediaRule !== "undefined" &&
+        rule instanceof CSSMediaRule
+      ) {
+        const condition = rule.conditionText || rule.media.mediaText
+        if (!window.matchMedia(condition).matches) return
       }
-      if (!rule.selectorText || !rule.style) return
-      if (!/:hover(?![\w-])|:focus-visible(?![\w-])|:focus(?![\w-])/.test(rule.selectorText)) {
-        return
-      }
-      for (const selector of rule.selectorText.split(",")) {
-        addStateRows(selector.trim(), rule)
-      }
+      for (const child of nested) collectRule(child)
     }
 
     const sheets = Array.from(document.styleSheets)
