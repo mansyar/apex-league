@@ -76,6 +76,15 @@ describe("perkLabels", () => {
     expect(labels).toHaveLength(2)
     expect(labels.join(" ")).toContain("Established line")
   })
+
+  test("prestige perk names take Title Case (C-9, C-10)", () => {
+    const labels = perkLabels(stateWith(0, 9))
+    const text = labels.join(" ")
+    expect(text).toContain("Refined Blood: stronger parent passes")
+    expect(text).toContain("Champion Stable: +")
+    expect(text).not.toContain("Refined blood")
+    expect(text).not.toContain("Champion stable")
+  })
 })
 
 describe("hallEntryLabel", () => {

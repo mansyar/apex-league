@@ -49,12 +49,12 @@ export function perkLabels(state: GameState): string[] {
     out.push("Established line: +1 to every inherited stat")
   if (perks.refinedBlood) {
     out.push(
-      `Refined blood: stronger parent passes ${REFINED_INHERITANCE_FRACTION}`,
+      `Refined Blood: stronger parent passes ${REFINED_INHERITANCE_FRACTION}`,
     )
   }
   if (perks.championStable) {
     out.push(
-      `Champion stable: +${HEAD_START_AP_BONUS} max AP for the first ${HEAD_START_DAYS} days`,
+      `Champion Stable: +${HEAD_START_AP_BONUS} max AP for the first ${HEAD_START_DAYS} days`,
     )
   }
   return out

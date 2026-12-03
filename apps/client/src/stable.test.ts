@@ -7,6 +7,8 @@
  * pass); these are the decisions under it.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import {
   type Creature,
   chooseStarter,
@@ -20,8 +22,11 @@ import {
   ageLabel,
   buildStableChip,
   buildStableModal,
+  STABLE_ACTION_LABEL,
   STABLE_EMPTY_COPY,
+  STABLE_INTRO,
   type StableModalOptions,
+  stableActionAriaLabel,
   stableChipState,
   stableChipVisible,
   stableMeta,
@@ -470,6 +475,39 @@ describe("stableRenameRefusalCopy", () => {
     for (const reason of ["cup-phase", "unknown-pet"] as const) {
       expect(stableRenameRefusalCopy(reason).length).toBeGreaterThan(0)
     }
+  })
+})
+
+describe("the stable's bring-forward copy (C-8, FR-5)", () => {
+  const surface = (path: string): string =>
+    readFileSync(join(import.meta.dir, path), "utf8")
+
+  test("golden: the intro and the action label share one verb", () => {
+    expect(STABLE_INTRO).toBe(
+      "Every pet you own but the one in the ranch waits here, frozen until you bring it forward.",
+    )
+    expect(STABLE_ACTION_LABEL).toBe("Bring forward")
+    expect(stableActionAriaLabel("Rolo")).toBe("Bring Rolo forward")
+  })
+
+  test("the modal reads the label, the intro, and the accessible name", () => {
+    const modal = buildStableModal(quietHandlers())
+    modal.open(stateWith([pet({ name: "Waiting" })]))
+    const root = fakeOf(modal.root)
+    expect(byClass(root, "stable-intro").textContent).toBe(STABLE_INTRO)
+    const action = byClass(root, "stable-pet-action")
+    expect(action.textContent).toBe(STABLE_ACTION_LABEL)
+    // The visible label shortens; the accessible name still says which pet.
+    expect(action.attributes["aria-label"]).toBe(
+      stableActionAriaLabel("Waiting"),
+    )
+  })
+
+  test("the swap label is not re-typed at the call site", () => {
+    const source = surface("./stable.ts")
+    expect(source).toContain("textContent = STABLE_ACTION_LABEL")
+    expect(source).toContain("stableActionAriaLabel(row.name)")
+    expect(source).not.toContain("Bring to the ranch")
   })
 })
 
