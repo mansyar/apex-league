@@ -117,7 +117,7 @@
 - **Covers:** FR-6, AC-7
 - **Touches:** `scripts/ui-regression/probe.js`, `scripts/ui-regression/report.ts`, `scripts/ui-regression/run.ts`, `scripts/ui-regression/*.test.ts`, `scripts/ui-regression/README.md`
 - **Verification:** `bun test scripts/ui-regression --timeout 120000 && bun run test:ui:smoke`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P5.T1: Contrast assertion** — covers: FR-6
   - [ ] **P5.T1.1:** Fail the cell when any non-exempt pair drops below its AA threshold, naming the element and ratio.
