@@ -143,6 +143,12 @@
   color: var(--accent-ink);
 }
 
+/* The chosen move paints gold, so its stat line must use the chosen ink, not
+   the muted secondary token. Without this the stat is dim-on-gold (1.53:1). */
+.spar-kit-chosen .kit-move-stat {
+  color: inherit;
+}
+
 .spar-kit-locked {
   opacity: 0.45;
   cursor: not-allowed;

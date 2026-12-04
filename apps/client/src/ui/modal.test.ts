@@ -8,12 +8,15 @@
  * with listeners and a focus flag is enough.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
-import { closeModal, isModalOpen, openModal } from "./modal"
+import { readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
+import { closeModal, isModalOpen, modalBackground, openModal } from "./modal"
 
 type Listener = (event: Record<string, unknown>) => void
 
 class FakeElement {
   children: FakeElement[] = []
+  parent: FakeElement | null = null
   focused = false
   isConnected = false
   attributes: Record<string, string> = {}
@@ -89,7 +92,15 @@ class FakeElement {
   }
 
   append(...nodes: FakeElement[]): void {
-    this.children.push(...nodes)
+    for (const node of nodes) {
+      node.parent = this
+      this.children.push(node)
+    }
+  }
+
+  /** `modalBackground` reads the real `parentElement` chain. */
+  get parentElement(): FakeElement | null {
+    return this.parent
   }
 
   querySelectorAll(): FakeElement[] {
@@ -399,6 +410,54 @@ describe("openModal / closeModal", () => {
     expect(dock.getAttribute("aria-hidden")).toBe("true")
   })
 
+  test("modalBackground returns only the overlay's visible siblings", () => {
+    const parent = new FakeElement("app")
+    const overlay = new FakeElement("kit-modal is-hidden")
+    const hud = new FakeElement("hud")
+    const dock = new FakeElement("dock")
+    parent.append(overlay, hud, dock)
+    expect(modalBackground(of(overlay))).toEqual([
+      hud,
+      dock,
+    ] as unknown as HTMLElement[])
+  })
+
+  test("modalBackground excludes the overlay and hidden siblings", () => {
+    const parent = new FakeElement("app")
+    const overlay = new FakeElement("kit-modal is-hidden")
+    const hiddenDialog = new FakeElement("kit-modal is-hidden")
+    const visible = new FakeElement("hud")
+    parent.append(overlay, hiddenDialog, visible)
+    expect(modalBackground(of(overlay))).toEqual([
+      visible,
+    ] as unknown as HTMLElement[])
+  })
+
+  test("modalBackground returns [] when the overlay has no parent", () => {
+    expect(modalBackground(of(new FakeElement("kit-modal")))).toEqual([])
+  })
+
+  test("nested settings/reset keeps the hidden inner dialog untouched", () => {
+    const parent = new FakeElement("hud")
+    const settings = new FakeElement("kit-modal")
+    const reset = new FakeElement("kit-modal is-hidden")
+    const ranch = new FakeElement("ranch")
+    parent.append(settings, reset, ranch)
+
+    // Settings opens: only the visible ranch is isolated; the hidden reset
+    // dialog is not made inert before it opens.
+    expect(modalBackground(of(settings))).toEqual([
+      ranch,
+    ] as unknown as HTMLElement[])
+
+    // The reset opens with Settings still visible: now Settings is isolated
+    // too, which is exactly the sibling set the nested dialog must cover.
+    expect(modalBackground(of(reset))).toEqual([
+      settings,
+      ranch,
+    ] as unknown as HTMLElement[])
+  })
+
   test("close removes isolation attributes that were absent before", () => {
     const { root, box, initial } = setup()
     const bg = new FakeElement("hud-panel")
@@ -529,5 +588,91 @@ describe("openModal / closeModal", () => {
     expect(bg.inert).toBe(false)
     expect(bg.getAttribute("aria-hidden")).toBeNull()
     expect(opener.focused).toBe(true)
+  })
+})
+
+const SOURCE_ROOT = join(import.meta.dir, "..")
+const MODAL_OWNER = join(import.meta.dir, "modal.ts")
+
+function sourcesIn(dir: string): string[] {
+  const found: string[] = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) {
+      found.push(...sourcesIn(path))
+    } else if (entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts")) {
+      found.push(path)
+    }
+  }
+  return found
+}
+
+/** The balanced argument text of the call whose `(` is at `start`. */
+function callArguments(source: string, start: number): string {
+  let depth = 0
+  let quote: string | null = null
+  for (let index = start; index < source.length; index += 1) {
+    const char = source[index]
+    if (quote) {
+      if (char === "\\") index += 1
+      else if (char === quote) quote = null
+      continue
+    }
+    if (char === "/" && source[index + 1] === "/") {
+      const newline = source.indexOf("\n", index)
+      if (newline < 0) break
+      index = newline
+      continue
+    }
+    if (char === "/" && source[index + 1] === "*") {
+      const end = source.indexOf("*/", index + 2)
+      if (end < 0) break
+      index = end + 1
+      continue
+    }
+    if (char === '"' || char === "'" || char === "`") {
+      quote = char
+      continue
+    }
+    if (char === "(") depth += 1
+    else if (char === ")") {
+      depth -= 1
+      if (depth === 0) return source.slice(start, index + 1)
+    }
+  }
+  throw new Error(`unbalanced openModal call at ${start}`)
+}
+
+describe("dialog contract source seam", () => {
+  const production = sourcesIn(SOURCE_ROOT).filter(
+    (path) => path !== MODAL_OWNER,
+  )
+
+  test("every production openModal carries background: modalBackground(...)", () => {
+    const missing: string[] = []
+    for (const path of production) {
+      const source = readFileSync(path, "utf8")
+      let at = source.indexOf("openModal(")
+      while (at >= 0) {
+        let args: string
+        try {
+          args = callArguments(source, at + "openModal".length)
+        } catch (error) {
+          throw new Error(`${path}: ${String(error)}`)
+        }
+        if (!args.includes("background: modalBackground(")) {
+          missing.push(`${path}: ${args.split("\n")[0]}`)
+        }
+        at = source.indexOf("openModal(", at + 1)
+      }
+    }
+    expect(missing).toEqual([])
+  })
+
+  test("the old spar-only helper is gone from production source", () => {
+    const leftovers = production.filter((path) =>
+      readFileSync(path, "utf8").includes("sparModalBackground"),
+    )
+    expect(leftovers).toEqual([])
   })
 })

@@ -389,6 +389,11 @@ export type ActionName =
   | "hatch-gift"
   | "open-stable"
   | "open-lineage"
+  | "open-hall"
+  | "open-settings"
+  | "open-reset"
+  | "open-handbook"
+  | "open-detail"
   | "open-spar"
   | "open-picker"
   | "click-scrim"
@@ -1411,6 +1416,19 @@ ${DISMISS_CALLOUT}
   return { clicked: true }
 }
 
+`,
+  "open-hall": clickLabelSource(".lineage-hall", ""),
+  "open-settings": clickLabelSource(".settings-chip", ""),
+  "open-reset": clickLabelSource(".new-game-chip", ""),
+  "open-handbook": revealMoreSource(clickLabelSource(".handbook-chip", "")),
+  "open-detail": `async (page) => {
+  const head = page.locator("button.creature-head")
+  if ((await head.count()) === 0 || !(await head.first().isVisible())) {
+    return { clicked: false, reason: "the creature head is not visible" }
+  }
+  await head.first().click()
+  return { clicked: true }
+}
 `,
   "hatch-gift": clickLabelSource(
     '.gift-box .kit-button, [aria-label="League Reward"] button',

@@ -331,16 +331,3 @@ export function buildSparPanel(
     rule: seam.rule,
   }
 }
-
-/**
- * The spar opens on an existing #app root, so the modal background must be
- * read at open time: every other app child is inert while the dialog shows.
- */
-export function sparModalBackground(
-  root: HTMLElement,
-  overlay: HTMLElement,
-): HTMLElement[] {
-  return Array.from(root.children).filter(
-    (child): child is HTMLElement => child !== overlay,
-  )
-}

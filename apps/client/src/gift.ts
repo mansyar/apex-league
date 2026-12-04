@@ -22,7 +22,7 @@ import {
 } from "@apex/sim"
 import { paintCrest } from "./hud/plates-creature"
 import { chip, crest, tab } from "./ui/kit"
-import { closeModal, openModal } from "./ui/modal"
+import { closeModal, modalBackground, openModal } from "./ui/modal"
 
 const STAT_ROWS: ReadonlyArray<{
   key: "hp" | "atk" | "def" | "spd"
@@ -179,7 +179,11 @@ export function buildGiftModal(onHatch: () => void): GiftModal {
       )
       const current = state.creature?.name
       note.textContent = giftHatchNote(current)
-      openModal(root, { box, initialFocus: hatch })
+      openModal(root, {
+        box,
+        initialFocus: hatch,
+        background: modalBackground(root),
+      })
     },
     close: closeNow,
   }

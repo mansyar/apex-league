@@ -11,7 +11,7 @@ import { breedingPool, type GameState, type RetiredRecord } from "@apex/sim"
 import { elementHue } from "../element"
 import { ELEMENT_LABELS } from "../handbook/common"
 import { chip, crest, cta, tab } from "../ui/kit"
-import { closeModal, openModal } from "../ui/modal"
+import { closeModal, modalBackground, openModal } from "../ui/modal"
 import { HALL_OF_FAME } from "./copy"
 import {
   chooseSpecies,
@@ -332,7 +332,11 @@ export function createNursery(handlers: NurseryHandlers): NurserySurface {
       render()
       root.scrollTop = 0
       const first = parentGrid.querySelector<HTMLButtonElement>("button")
-      openModal(root, { box: root, initialFocus: first ?? keep })
+      openModal(root, {
+        box: root,
+        initialFocus: first ?? keep,
+        background: modalBackground(root),
+      })
     },
     close,
     say,

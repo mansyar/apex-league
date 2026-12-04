@@ -1,0 +1,31 @@
+{
+  "id": "20261203-accessibility-baseline",
+  "title": "Accessibility Baseline",
+  "type": "refactor",
+  "status": "complete",
+  "priority": "medium",
+  "depends_on": [],
+  "created_at": "2026-12-03T00:00:00Z",
+  "updated_at": "2026-12-03T22:44:41Z",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "refactor/20261203-accessibility-baseline",
+  "base_branch": "main",
+  "base_sha": "34b72649",
+  "progress": {
+    "phases_total": 6,
+    "phases_verified": 6,
+    "tasks_total": 64,
+    "tasks_done": 64
+  },
+  "last_checkpoint": "c78dc6da",
+  "review_verdict": "PASS",
+  "review_rounds": 4,
+  "doc_sync": "updated",
+  "pr_url": "https://github.com/mansyar/apex-league/pull/110",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-03T22:44:41Z",
+  "archive_path": "conductor/archive/20261203-accessibility-baseline"
+}

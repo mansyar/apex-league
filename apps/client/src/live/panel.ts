@@ -6,6 +6,7 @@
  */
 import { announcer } from "../ui/announcer"
 import { button, chip } from "../ui/kit"
+import { closeModal, modalBackground, openModal } from "../ui/modal"
 import type { LiveVerdict } from "./protocol"
 import { errorCopy, type LiveStatus, statusCopy, verdictCopy } from "./state"
 
@@ -134,13 +135,20 @@ export function createLivePanel(actions: LivePanelActions): LivePanel {
 
   function open(): void {
     reset()
-    root.classList.remove("is-hidden")
-    codeInput.focus()
+    openModal(root, {
+      box,
+      initialFocus: codeInput,
+      background: modalBackground(root),
+      // The invite is a deliberate step: the scrim does not dismiss it, but
+      // Escape does, and both explicit buttons still work.
+      dismissOnScrim: false,
+      returnFocusTo: chipButton,
+    })
   }
 
   function close(): void {
-    root.classList.add("is-hidden")
-    chipButton.focus()
+    // The opener captured at open is the chip, so focus lands back there.
+    closeModal(root)
   }
 
   return {

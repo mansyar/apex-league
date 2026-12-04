@@ -30,6 +30,12 @@ import {
   violations,
 } from "../smoke/smoke"
 import {
+  A11Y_SCHEMA,
+  type A11yCell,
+  type A11yPair,
+  a11yProbeViolations,
+} from "./a11y-report"
+import {
   type ActionName,
   actionSource,
   batchedOrderViolations,
@@ -100,6 +106,7 @@ const EVIDENCE_DIR = resolve(
   "../../.conductor/evidence/20261130-responsive-ui-regression",
 )
 const PROBE_FILE = resolve(import.meta.dir, "probe.js")
+const A11Y_PROBE_FILE = resolve(import.meta.dir, "a11y-probe.js")
 const RANCH_PROBE_FILE = resolve(import.meta.dir, "ranch-probe.js")
 const SPAR_PROBE_FILE = resolve(import.meta.dir, "spar-probe.js")
 const ACTION_FILE = resolve(EVIDENCE_DIR, "care-action.js")
@@ -136,6 +143,11 @@ const ACTION_FILES: Record<ActionName, string> = {
   "hatch-gift": resolve(EVIDENCE_DIR, "hatch-gift.js"),
   "open-stable": resolve(EVIDENCE_DIR, "open-stable.js"),
   "open-lineage": resolve(EVIDENCE_DIR, "open-lineage.js"),
+  "open-hall": resolve(EVIDENCE_DIR, "open-hall.js"),
+  "open-settings": resolve(EVIDENCE_DIR, "open-settings.js"),
+  "open-reset": resolve(EVIDENCE_DIR, "open-reset.js"),
+  "open-handbook": resolve(EVIDENCE_DIR, "open-handbook.js"),
+  "open-detail": resolve(EVIDENCE_DIR, "open-detail.js"),
   "open-spar": resolve(EVIDENCE_DIR, "open-spar.js"),
   "open-picker": resolve(EVIDENCE_DIR, "open-picker.js"),
   "click-scrim": resolve(EVIDENCE_DIR, "click-scrim.js"),
@@ -148,6 +160,7 @@ const SPAR_ACTION_FILES: Record<SparActionName, string> = {
   "spar-exit": resolve(EVIDENCE_DIR, "spar-exit.js"),
 }
 const REPORT_FILE = resolve(EVIDENCE_DIR, "report.json")
+const A11Y_FILE = resolve(EVIDENCE_DIR, "a11y.json")
 
 /**
  * The care action is run through `run-code --filename` rather than an inline
@@ -234,6 +247,18 @@ interface Gathered {
   readonly ranch: RanchProbe
   readonly console: ConsoleReport
   readonly requests: RequestLine[]
+}
+
+export interface A11yProbe {
+  readonly pairs: readonly A11yPair[]
+  readonly skippedRules: readonly string[]
+  /** Set when the collector crashed; the cell fails but still reports pairs. */
+  readonly error: string | null
+}
+
+interface CellRun {
+  readonly result: RunResult
+  readonly a11y: A11yProbe
 }
 
 export interface ActionOutcome {
@@ -837,7 +862,7 @@ async function driveCell(
   spec: ViewportSpec,
   scenario: string,
   session: string,
-): Promise<RunResult> {
+): Promise<CellRun> {
   const call = (...args: string[]) => cli(binary, [`-s=${session}`, ...args])
   const probe = (): UiProbe => {
     const out = call("run-code", `--filename=${PROBE_FILE}`, "--json")
@@ -885,6 +910,28 @@ async function driveCell(
     console: parseConsoleReport(call("console", "--json")),
     requests: parseRequests(call("requests", "--static", "--json")),
   })
+  /**
+   * One collector round trip. A crash is kept as an error sentinel: the caller
+   * fails the cell on it, while the empty pair list is still written for
+   * reporting.
+   */
+  const readA11y = (): A11yProbe => {
+    try {
+      const out = call("run-code", `--filename=${A11Y_PROBE_FILE}`, "--json")
+      const parsed = JSON.parse(resultText(out)) as Partial<A11yProbe>
+      return {
+        pairs: Array.isArray(parsed.pairs) ? parsed.pairs : [],
+        skippedRules: Array.isArray(parsed.skippedRules)
+          ? parsed.skippedRules
+          : [],
+        error: null,
+      }
+    } catch (error) {
+      const message = messageOf(error)
+      log(`${scenario}/${spec.name}: a11y probe failed: ${message}`)
+      return { pairs: [], skippedRules: [], error: message }
+    }
+  }
 
   // The onboarding callout is a real overlay that intercepts taps. All
   // generated actions tap its Got it button first; direct CLI gestures need
@@ -902,6 +949,34 @@ async function driveCell(
 
   let opened = false
   let last: Gathered | null = null
+  /**
+   * Samples accumulate across the cell: every dialog is measured while it is
+   * open, then the final ranch state once at the end. The key keeps one row per
+   * rendered measurement, so a selector sampled twice (Spar is opened in both
+   * passes) is not double-counted, while a genuinely different measurement of
+   * the same selector still reaches the report.
+   */
+  const a11yPairs = new Map<string, A11yPair>()
+  const a11ySkipped = new Set<string>()
+  const a11yErrors: string[] = []
+  const sampleA11y = (): void => {
+    const probe = readA11y()
+    if (probe.error) a11yErrors.push(probe.error)
+    for (const pair of probe.pairs) {
+      const key = [
+        pair.selector,
+        pair.state,
+        pair.color,
+        pair.background,
+        pair.fontSize,
+        pair.fontWeight,
+        pair.disabled,
+      ].join("|")
+      if (!a11yPairs.has(key)) a11yPairs.set(key, pair)
+    }
+    for (const rule of probe.skippedRules) a11ySkipped.add(rule)
+  }
+  let a11y: A11yProbe = { pairs: [], skippedRules: [], error: null }
   let reason: string | null = null
   const scenarioFound: string[] = []
   let screenshot: string | null = null
@@ -1135,6 +1210,7 @@ async function driveCell(
             DRAFT_TIMEOUT_MS,
             async () => ranchProbe().modal.open,
           )
+          sampleA11y()
           // A fresh save has one partner, so the stable list may legitimately
           // hold zero rows: the baseline is whatever the painted list shows.
           stableBefore = ranchProbe().ranch.stableCount ?? 0
@@ -1163,6 +1239,7 @@ async function driveCell(
               )
             },
           )
+          sampleA11y()
           const hatched = runAction("hatch-gift").clicked === true
           hatchClicked = hatchClicked || hatched
           if (!hatched) {
@@ -1183,6 +1260,7 @@ async function driveCell(
             const state = ranchProbe()
             return state.modal.open && (state.ranch.stableCount ?? 0) > 0
           })
+          sampleA11y()
           stableAfter = ranchProbe().ranch.stableCount ?? 0
           call("press", "Escape")
           await waitFor(
@@ -1216,6 +1294,23 @@ async function driveCell(
           blocker,
         }),
       )
+      // The Hall of Fame opens from the expanded lineage plate; sample it while
+      // it is on screen, then Escape back to the ranch.
+      const hallOpened = runAction("open-hall")
+      if (hallOpened.clicked) {
+        await waitFor(
+          "the Hall of Fame to open",
+          DRAFT_TIMEOUT_MS,
+          async () => ranchProbe().modal.open,
+        )
+        sampleA11y()
+        call("press", "Escape")
+        await waitFor(
+          "the Hall of Fame to close",
+          DRAFT_TIMEOUT_MS,
+          async () => !ranchProbe().modal.open,
+        )
+      }
     }
 
     if (scenario === "ranch-accordion") {
@@ -1352,6 +1447,7 @@ async function driveCell(
         scenarioFound.push(
           ...modalOpenViolations(modalObservation(ranchProbe())),
         )
+        sampleA11y()
         call("press", "Tab")
         if (!ranchProbe().modal.focusInModal) {
           scenarioFound.push("Tab escaped the modal focus trap")
@@ -1394,6 +1490,79 @@ async function driveCell(
           secondInvoker,
         ),
       )
+
+      // Settings, the nested reset confirm and the Handbook are only reachable
+      // from the ranch HUD, so sample each while it is open.
+      const settingsOpened = runAction("open-settings")
+      if (!settingsOpened.clicked) {
+        throw new Error(
+          "scenario blocker: the Settings chip could not open the settings modal",
+        )
+      }
+      await waitFor(
+        "the settings modal to open",
+        DRAFT_TIMEOUT_MS,
+        async () => ranchProbe().modal.open,
+      )
+      sampleA11y()
+      const resetOpened = runAction("open-reset")
+      if (!resetOpened.clicked) {
+        throw new Error(
+          "scenario blocker: the New game chip could not open the reset confirm",
+        )
+      }
+      sampleA11y()
+      call("press", "Escape")
+      // Escape returns to Settings, which is still open, so sample that state.
+      sampleA11y()
+      call("press", "Escape")
+      await waitFor(
+        "the settings modal to close",
+        DRAFT_TIMEOUT_MS,
+        async () => !ranchProbe().modal.open,
+      )
+      const handbookOpened = runAction("open-handbook")
+      if (!handbookOpened.clicked) {
+        throw new Error(
+          "scenario blocker: the Handbook chip could not open the handbook",
+        )
+      }
+      await waitFor(
+        "the handbook to open",
+        DRAFT_TIMEOUT_MS,
+        async () => ranchProbe().modal.open,
+      )
+      sampleA11y()
+      call("press", "Escape")
+      await waitFor(
+        "the handbook to close",
+        DRAFT_TIMEOUT_MS,
+        async () => !ranchProbe().modal.open,
+      )
+      const detailOpened = runAction("open-detail")
+      if (!detailOpened.clicked) {
+        throw new Error(
+          "scenario blocker: the partner-details head could not be clicked",
+        )
+      }
+      await waitFor(
+        "the partner details to open",
+        DRAFT_TIMEOUT_MS,
+        async () => ranchProbe().modal.open,
+      )
+      sampleA11y()
+      // Partner details has four tabs; the dialog opens on Stats, so sample
+      // Growth, Training and Moves before closing it.
+      for (const tab of ["#detail-tab-1", "#detail-tab-2", "#detail-tab-3"]) {
+        call("click", tab)
+        sampleA11y()
+      }
+      call("press", "Escape")
+      await waitFor(
+        "the partner details to close",
+        DRAFT_TIMEOUT_MS,
+        async () => !ranchProbe().modal.open,
+      )
     }
 
     if (scenario === "spar-arena") {
@@ -1409,6 +1578,7 @@ async function driveCell(
         DRAFT_TIMEOUT_MS,
         async () => sparProbe().overlayOpen,
       )
+      sampleA11y()
       const setup = sparProbe()
       const setupFound = setupViolations(setup)
       scenarioFound.push(...setupFound)
@@ -1483,6 +1653,7 @@ async function driveCell(
     }
 
     last = gather()
+    sampleA11y()
     shoot()
     hints.push({
       stage: "final",
@@ -1537,6 +1708,11 @@ async function driveCell(
     }
   }
 
+  a11y = {
+    pairs: [...a11yPairs.values()],
+    skippedRules: [...a11ySkipped],
+    error: a11yErrors.length > 0 ? a11yErrors.join("; ") : null,
+  }
   const gathered: Gathered = last ?? {
     probe: emptyProbe(),
     ranch: emptyRanchProbe(),
@@ -1550,13 +1726,16 @@ async function driveCell(
     },
     requests: [],
   }
-  return toResult(
-    spec,
-    scenario,
-    gathered,
-    reason === null ? [] : [reason],
-    screenshot,
-  )
+  return {
+    result: toResult(
+      spec,
+      scenario,
+      gathered,
+      reason === null ? [] : [reason],
+      screenshot,
+    ),
+    a11y,
+  }
 }
 
 export async function main(): Promise<number> {
@@ -1602,6 +1781,8 @@ export async function main(): Promise<number> {
     selectionError = messageOf(error)
   }
 
+  const a11yOrdered: (A11yCell | undefined)[] = []
+  const skippedRules = new Set<string>()
   try {
     if (setupError === null && binary !== null && selection !== null) {
       const command = binary
@@ -1622,11 +1803,24 @@ export async function main(): Promise<number> {
           const { scenario, viewport: spec } = cell
           const cellStarted = Date.now()
           const session = `ui-${scenario}-${spec.name}-${Date.now().toString(36)}-${index}`
-          const result = applyForcedFailure(
-            await driveCell(command, url, spec, scenario, session),
-            forceFail,
-          )
+          const cellRun = await driveCell(command, url, spec, scenario, session)
+          const a11yFound = a11yProbeViolations(cellRun.a11y)
+          const withA11y =
+            a11yFound.length === 0
+              ? cellRun.result
+              : {
+                  ...cellRun.result,
+                  pass: false,
+                  violations: [...cellRun.result.violations, ...a11yFound],
+                }
+          const result = applyForcedFailure(withA11y, forceFail)
           ordered[index] = result
+          a11yOrdered[index] = {
+            scenario,
+            viewport: spec.name,
+            pairs: cellRun.a11y.pairs,
+          }
+          for (const rule of cellRun.a11y.skippedRules) skippedRules.add(rule)
           log(
             `${scenario}/${spec.name}: ${result.pass ? "pass" : "fail"} ` +
               `${((Date.now() - cellStarted) / 1000).toFixed(1)}s`,
@@ -1651,6 +1845,18 @@ export async function main(): Promise<number> {
 
   const report = buildReport(results)
   writeFileSync(REPORT_FILE, `${JSON.stringify(report, null, 2)}\n`)
+  const a11y = {
+    schema: A11Y_SCHEMA,
+    results: a11yOrdered.filter(
+      (entry): entry is A11yCell => entry !== undefined,
+    ),
+    skippedRules: [...skippedRules].sort(),
+  }
+  writeFileSync(A11Y_FILE, `${JSON.stringify(a11y, null, 2)}\n`)
+  log(
+    `a11y ${a11y.results.length} cells, ` +
+      `${a11y.results.reduce((total, entry) => total + entry.pairs.length, 0)} pairs`,
+  )
   log(`target ${url}`)
   log(
     `RESULT ${report.status} ${report.summary.passed}/${report.summary.total}`,

@@ -992,6 +992,21 @@
   (NFR-5 <= 3 min), one PR shard (`modal-focus`) 179.8 s, one mature viewport
   (`desktop`) 710.5 s.
 
+- `2026-12-03` - **Rendered accessibility baseline**
+  (`20261203-accessibility-baseline`): the UI regression harness collects every
+  visible text node's composited foreground/background pair per cell — including
+  `:hover`/`:focus-visible` rules, kit-plate gradient fills and the modal scrim —
+  and fails a cell when a non-exempt pair is under WCAG AA (4.5:1 body, 3:1
+  large). Samples accumulate across a cell so open dialogs are measured, not just
+  the final ranch; Partner details is sampled on all four tabs. Disabled
+  controls are the named 1.4.3 exemption, and the standard visually-hidden
+  pattern (1px, clipped, overflow hidden) is skipped rather than measured.
+  `ui/modal.ts` exports `modalBackground(overlay)`, which isolates only visible
+  siblings so a hidden nested dialog is not inert before it opens; every
+  production `openModal` call passes it, and the reset-confirm, graduation
+  confirm and Hall shells now carry `aria-labelledby` ids. `bun run test:ui`
+  therefore asserts contrast and the dialog contract in the same 15 cells.
+
 ## Quality Gates
 - `bun check` clean, `biome check` clean, `bun test` green — required before
   any commit lands (see workflow.md).

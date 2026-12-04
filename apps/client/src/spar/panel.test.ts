@@ -14,6 +14,7 @@ import {
 } from "@apex/sim"
 import { createPausePresenter } from "../battleUI"
 import { REJECTION_COPY } from "../hud/copy"
+import { modalBackground } from "../ui/modal"
 import { buildLogModel, LOG_CAP, toggleRow } from "./log-model"
 import { atLogBottom, createLogView, logRowView } from "./log-view"
 import {
@@ -21,7 +22,6 @@ import {
   type SparPanelSetupRefs,
   type SparSetupSeam,
   sparChipState,
-  sparModalBackground,
   syncSparChip,
 } from "./panel"
 import { markArmedTactic, refreshPrep } from "./setup"
@@ -31,6 +31,11 @@ type Listener = (event: Record<string, unknown>) => void
 class FakeElement {
   children: FakeElement[] = []
   parent: FakeElement | null = null
+
+  /** `modalBackground` walks the real `parentElement` chain. */
+  get parentElement(): FakeElement | null {
+    return this.parent
+  }
   attributes: Record<string, string> = {}
   dataset: Record<string, string> = {}
   listeners: Record<string, Listener[]> = {}
@@ -280,19 +285,27 @@ describe("buildSparPanel modal seam", () => {
     expect(overlay.getAttribute("aria-labelledby")).toBe(labelId)
   })
 
-  test("background helper excludes the overlay and reads root children at call time", () => {
+  test("background helper isolates visible siblings and reads them at call time", () => {
     const { root, refs } = build()
     const overlay = refs.overlay as unknown as FakeElement
     const sparButton = refs.sparButton as unknown as FakeElement
     const hud = new FakeElement("hud")
     root.append(hud)
-    const background = sparModalBackground(of(root), of(overlay))
+    const background = modalBackground(of(overlay))
     expect(background).toEqual([sparButton, hud] as unknown as HTMLElement[])
     expect(background).not.toContain(overlay as unknown as HTMLElement)
 
+    // A sibling that is already hidden is never isolated: a nested dialog
+    // must not be made inert before it opens.
+    const nested = new FakeElement("kit-modal is-hidden")
+    root.append(nested)
+    expect(modalBackground(of(overlay))).not.toContain(
+      nested as unknown as HTMLElement,
+    )
+
     const late = new FakeElement("callout")
     root.append(late)
-    expect(sparModalBackground(of(root), of(overlay))).toEqual([
+    expect(modalBackground(of(overlay))).toEqual([
       sparButton,
       hud,
       late,

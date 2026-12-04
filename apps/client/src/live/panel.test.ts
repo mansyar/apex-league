@@ -24,6 +24,7 @@ class FakeElement {
   value = ""
   disabled = false
   hidden = false
+  focused = false
   title = ""
   type = ""
   innerHTML = ""
@@ -73,6 +74,24 @@ class FakeElement {
     return this.attributes[name] ?? null
   }
 
+  hasAttribute(name: string): boolean {
+    return name in this.attributes
+  }
+
+  removeAttribute(name: string): void {
+    delete this.attributes[name]
+  }
+
+  /** Boolean `inert` reflects the attribute, like the real DOM. */
+  get inert(): boolean {
+    return this.hasAttribute("inert")
+  }
+
+  set inert(value: boolean) {
+    if (value) this.setAttribute("inert", "")
+    else this.removeAttribute("inert")
+  }
+
   addEventListener(kind: string, listener: Listener): void {
     const known = this.listeners[kind] ?? []
     known.push(listener)
@@ -92,13 +111,18 @@ class FakeElement {
     }
   }
 
+  /** `modalBackground` reads the real `parentElement` chain. */
+  get parentElement(): FakeElement | null {
+    return this.parent
+  }
+
   replaceChildren(...nodes: FakeElement[]): void {
     this.children = []
     this.append(...nodes)
   }
 
   focus(): void {
-    // The harness never moves real focus; open/close only need it not to throw.
+    this.focused = true
   }
 
   select(): void {
@@ -115,7 +139,7 @@ class FakeElement {
 
   fire(kind: string, event: Record<string, unknown> = {}): void {
     for (const listener of this.listeners[kind] ?? []) {
-      listener({ target: this, ...event })
+      listener({ stopPropagation: () => {}, target: this, ...event })
     }
   }
 }
@@ -236,5 +260,29 @@ describe("live invite panel reset", () => {
     panel.open()
 
     assertFresh(root)
+  })
+
+  test("open isolates visible siblings; Escape closes and returns focus", () => {
+    const panel = createLivePanel(noopActions())
+    const app = new FakeElement("app")
+    const hud = new FakeElement("hud")
+    app.append(fakeOf(panel.root), hud)
+
+    const chip = fakeOf(panel.chip)
+    chip.isConnected = true
+    panel.open()
+    expect(panel.root.classList.contains("is-hidden")).toBe(false)
+    expect(hud.inert).toBe(true)
+    expect(hud.getAttribute("aria-hidden")).toBe("true")
+
+    // The invite keeps its explicit buttons: a scrim click does not dismiss.
+    fakeOf(panel.root).fire("click", { target: panel.root })
+    expect(panel.root.classList.contains("is-hidden")).toBe(false)
+
+    fakeOf(panel.root).fire("keydown", { key: "Escape" })
+    expect(panel.root.classList.contains("is-hidden")).toBe(true)
+    expect(hud.inert).toBe(false)
+    expect(hud.getAttribute("aria-hidden")).toBeNull()
+    expect(chip.focused).toBe(true)
   })
 })

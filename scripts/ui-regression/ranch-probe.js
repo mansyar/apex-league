@@ -98,7 +98,10 @@ async (page) => {
     const scrimHit = Boolean(modalRoot && scrimTop === modalRoot)
     const app = one("#app")
     const background = app
-      ? Array.from(app.children).filter((node) => node !== modalRoot)
+      ? Array.from(app.children).filter(
+          (node) =>
+            node !== modalRoot && !node.classList.contains("is-hidden"),
+        )
       : []
     const inertCount = background.filter((node) => node.inert === true).length
     const ariaHiddenCount = background.filter(

@@ -7,7 +7,7 @@
 
 import type { GameState } from "@apex/sim"
 import { chip } from "../ui/kit"
-import { closeModal, openModal } from "../ui/modal"
+import { closeModal, modalBackground, openModal } from "../ui/modal"
 import {
   confirmCopy,
   confirmLabel,
@@ -30,7 +30,7 @@ export function createGraduation(
   handlers: GraduationHandlers,
 ): GraduationFlow {
   // -- Confirm modal ---------------------------------------------------------
-  const confirm = modalShell()
+  const confirm = modalShell("graduation-confirm-title")
   // Open/close, trap, scrim-click, Escape, and return-focus are the shared
   // modal helper's (ui/modal); dismissals below only name the helper.
   /** Dismiss the confirm modal and hand focus back to the Graduate chip. */
@@ -100,7 +100,11 @@ export function createGraduation(
         handlers.onConfirm()
       }
       update(state)
-      openModal(confirm.root, { box: confirm.box, initialFocus: confirmButton })
+      openModal(confirm.root, {
+        box: confirm.box,
+        initialFocus: confirmButton,
+        background: modalBackground(confirm.root),
+      })
     },
     showEggScreen(state) {
       update(state)
@@ -118,7 +122,11 @@ export function createGraduation(
     },
     openHallOfFame(state) {
       update(state)
-      openModal(hall.root, { box: hall.box, initialFocus: hallClose })
+      openModal(hall.root, {
+        box: hall.box,
+        initialFocus: hallClose,
+        background: modalBackground(hall.root),
+      })
     },
     update,
     close,

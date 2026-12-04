@@ -552,6 +552,10 @@ describe("generated action sources", () => {
       "hatch-gift",
       "open-stable",
       "open-lineage",
+      "open-hall",
+      "open-settings",
+      "open-reset",
+      "open-handbook",
       "open-spar",
       "open-picker",
       "click-scrim",
@@ -627,6 +631,10 @@ describe("generated action sources", () => {
     expect(actionSource("hatch-gift")).toContain("Hatch the egg")
     expect(actionSource("open-stable")).toContain(".stable-chip")
     expect(actionSource("open-lineage")).toContain(".lineage-summary")
+    expect(actionSource("open-hall")).toContain(".lineage-hall")
+    expect(actionSource("open-settings")).toContain(".settings-chip")
+    expect(actionSource("open-reset")).toContain(".new-game-chip")
+    expect(actionSource("open-handbook")).toContain(".handbook-chip")
     expect(actionSource("open-spar")).toContain(".spar-button")
     expect(actionSource("click-scrim")).toContain("mouse.click")
     expect(actionSource("focus-swap")).toContain(".dock-head")

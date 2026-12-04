@@ -1,6 +1,6 @@
 import type { GameState } from "@apex/sim"
 import { chip } from "../ui/kit"
-import { closeModal, openModal } from "../ui/modal"
+import { closeModal, modalBackground, openModal } from "../ui/modal"
 
 /** How the preference chips read for a given settings snapshot. */
 export interface PrefChipView {
@@ -102,6 +102,8 @@ export function buildResetModal(
   resetBox.className = "kit-plate kit-modal-box"
   const resetTitle = document.createElement("h2")
   resetTitle.className = "kit-modal-title"
+  resetTitle.id = "reset-confirm-title"
+  resetModal.setAttribute("aria-labelledby", "reset-confirm-title")
   resetTitle.textContent = "Start a fresh ranch?"
   const resetText = document.createElement("p")
   resetText.className = "kit-modal-text"
@@ -136,7 +138,11 @@ export function buildResetModal(
     resetConfirm,
     /** Show the confirm; trap/scrim/Escape/return-focus are the helper's. */
     open: () => {
-      openModal(resetModal, { box: resetBox, initialFocus: resetCancel })
+      openModal(resetModal, {
+        box: resetBox,
+        initialFocus: resetCancel,
+        background: modalBackground(resetModal),
+      })
     },
   }
 }

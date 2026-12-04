@@ -1,5 +1,5 @@
 import { chip } from "./ui/kit"
-import { closeModal, openModal } from "./ui/modal"
+import { closeModal, modalBackground, openModal } from "./ui/modal"
 
 /**
  * Corrupt-save recovery (release_polish_20261018 Phase 3).
@@ -129,6 +129,7 @@ export function buildRecoveryModal(handlers: {
         box,
         dismissOnEscape: false,
         dismissOnScrim: false,
+        background: modalBackground(root),
       })
       render("offer")
     },
