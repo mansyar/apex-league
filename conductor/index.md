@@ -23,6 +23,7 @@
 ## Roadmap
 
 -   [Roadmap](./roadmap.md)
+-   [Project Critique — Antigravity Neon (2026-12-18)](../docs/reviews/2026-12-18-antigravity-neon-critique.md)
 
 ## Capabilities
 
