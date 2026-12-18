@@ -19,8 +19,6 @@
 | RM-25 | Harden server auth, Live PvP concurrency, SQLite pragmas, backups, and graceful shutdown | bug | high | — | — | user |
 | RM-26 | Protect cloud save boot and import flows from corrupt-save overwrite and clobbering | bug | high | — | — | user |
 | RM-27 | Fix training dominance, strengthen care payoff, and gate the production Live PvP stub | bug | high | — | — | user |
-| RM-28 | Speed up local and CI feedback loops with a fast test lane and in-process Playwright UI tests | chore | high | — | 20261218-fast-feedback-loops | user |
-
 ## Next
 
 | id | title | type | priority | depends_on | track | origin |
