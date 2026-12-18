@@ -40,3 +40,14 @@
 
 - No out-of-scope product file edits. Module splits (`status.ts`, `sync-upload.ts`, `save-import.ts`, `pending-import.ts`, `mountCloudPanel`) and the `main.ts` mount delegation were required to respect the NFR-3 12 KB client module cap and remain inside allowed paths.
 - `bun run format` was not run (it would reformat the whole tree); changed files were formatted manually and `bun run lint` confirms no errors in changed files.
+
+## Primary verification
+
+Independent re-run by the primary agent on `915b11a5` (phase guard: touches clean, no state/secret violations, squash-guard OK; sole guard blocker was the primary-owned dirty `plan.md`, resolved by this verification commit):
+
+1. `bun test apps/client/src/cloud apps/client/src/save-transfer.test.ts apps/client/src/module-size.test.ts --timeout 120000` — **PASS**: 149 pass, 0 fail, 458 expect() calls, 16 files.
+2. `bun run test:fast` — **PASS**: 4814 pass, 1 skip, 0 fail, 603442 expect() calls, 324 files.
+3. `bun run check` — **PASS**: no type errors in 1838 files across 6 projects.
+4. `bun run lint` — **PASS** (exit 0; 15 pre-existing warnings, none in changed files).
+
+Diff reviewed: sidecar `apex.import-pending` kept outside save schema and credentials with tolerant-malformed reads; pending uploads pull first and order at `max(payloadSavedAt, cloudSavedAt + 1)`; authority clears only on `stored: true` or sign-out. Phase 2 verified.

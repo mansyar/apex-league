@@ -30,17 +30,17 @@
 - **Covers:** FR-2, FR-3, FR-6, NFR-1, NFR-2, NFR-3, NFR-5, AC-2, AC-3, AC-6
 - **Touches:** `apps/client/src/main.ts`, `apps/client/src/cloud/**`, `apps/client/src/save-transfer.test.ts`
 - **Verification:** `bun test apps/client/src/cloud apps/client/src/save-transfer.test.ts apps/client/src/module-size.test.ts --timeout 120000 && bun run test:fast && bun run check && bun run lint`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P2.T1: Add pending-import authority sidecar storage** — covers: FR-3, NFR-1, NFR-5, AC-3
-  - [ ] **P2.T1.1: Add storage-backed read/write/clear/tolerant-malformed tests** with injected storage; ensure no save-schema or credential changes.
-  - [ ] **P2.T1.2: Implement authority state outside the save schema** with sign-out clearing semantics.
-- [ ] **P2.T2: Make CloudSync authoritative-import aware** — covers: FR-3, FR-6, NFR-1, NFR-3, AC-3, AC-6
-  - [ ] **P2.T2.1: Add deterministic sync tests** for pending authority blocking adoption, newer/equal/future cloud records, upload ordering above stored `savedAt`, offline/rejected retention, sign-out clearing, and unchanged normal newer-cloud adoption without authority.
-  - [ ] **P2.T2.2: Update `CloudSync` start/reconcile/push/sign-out behavior** and split oversized modules under the 12 KB cap.
-- [ ] **P2.T3: Route import through adapter with current timestamp** — covers: FR-2, FR-3, NFR-2, NFR-3, AC-2, AC-3
-  - [ ] **P2.T3.1: Stamp imports with injected clock**, write via cloud adapter or local storage fallback, establish authority after successful write, and preserve prior save/error notice on write failure.
-  - [ ] **P2.T3.2: Add composition-level tests or helpers** proving imported state reloads against newer cloud records and stays local without cloud.
+- [x] **P2.T1: Add pending-import authority sidecar storage** — covers: FR-3, NFR-1, NFR-5, AC-3
+  - [x] **P2.T1.1: Add storage-backed read/write/clear/tolerant-malformed tests** with injected storage; ensure no save-schema or credential changes.
+  - [x] **P2.T1.2: Implement authority state outside the save schema** with sign-out clearing semantics.
+- [x] **P2.T2: Make CloudSync authoritative-import aware** — covers: FR-3, FR-6, NFR-1, NFR-3, AC-3, AC-6
+  - [x] **P2.T2.1: Add deterministic sync tests** for pending authority blocking adoption, newer/equal/future cloud records, upload ordering above stored `savedAt`, offline/rejected retention, sign-out clearing, and unchanged normal newer-cloud adoption without authority.
+  - [x] **P2.T2.2: Update `CloudSync` start/reconcile/push/sign-out behavior** and split oversized modules under the 12 KB cap.
+- [x] **P2.T3: Route import through adapter with current timestamp** — covers: FR-2, FR-3, NFR-2, NFR-3, AC-2, AC-3
+  - [x] **P2.T3.1: Stamp imports with injected clock**, write via cloud adapter or local storage fallback, establish authority after successful write, and preserve prior save/error notice on write failure.
+  - [x] **P2.T3.2: Add composition-level tests or helpers** proving imported state reloads against newer cloud records and stays local without cloud.
 
 ## Phase 3: Distinct error status, Retry action, and browser evidence
 
