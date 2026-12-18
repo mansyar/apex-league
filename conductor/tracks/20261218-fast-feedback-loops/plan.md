@@ -92,19 +92,23 @@
 - **Covers:** FR-8, FR-9, NFR-3, NFR-4, NFR-5, NFR-7, NFR-8, AC-9, AC-10
 - **Touches:** `.github/workflows/ci.yml`, `.github/workflows/deploy.yml`, `.github/workflows/server-image.yml`, `.github/workflows/nightly.yml`, `scripts/deploy/**`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P4.T1: Modernize CI UI browser jobs** — covers: FR-8
-  - [ ] **P4.T1.1: Use local Playwright and browser cache** — replace global `@playwright/cli` installs with repo Playwright Chromium install and cached browser binaries; keep pinned Bun and frozen installs.
-  - [ ] **P4.T1.2: Preserve matrix and reporting contracts** — keep 4 PR scenario shards, 3 mature viewport shards, tiers, artifact names, scope skips, and required aggregator name `UI regression (browser matrix)`.
-  - [ ] **P4.T1.3: Update workflow tests** — assert local Playwright install, cache configuration, no global CLI in UI jobs, and preserved shard/aggregator/artifact invariants.
-- [ ] **P4.T2: Scope production workflow triggers** — covers: FR-9
-  - [ ] **P4.T2.1: Scope deploy workflow triggers** — replace `paths-ignore` with explicit client build/deploy/smoke input allowlist while preserving manual dispatch, guards, and single verify.
-  - [ ] **P4.T2.2: Scope server-image workflow triggers** — replace `paths-ignore` with explicit Dockerfile/lock/manifest input allowlist while preserving manual dispatch, guards, and single verify.
-  - [ ] **P4.T2.3: Update workflow and nightly tests** — assert exact allowlists, independent triggers, manual dispatch, and nightly determinism + explicit typecheck + full fuzz.
-- [ ] **P4.T3: Workflow contract validation** — covers: FR-8, FR-9, AC-9, AC-10
-  - [ ] **P4.T3.1: Run workflow tests plus full verify/build** — execute the workflow/server-image test suites and full `verify`/`build`.
-  - [ ] **P4.T3.2: Record workflow evidence** — document one verify per applicable run, allowlist rationale, and absence of duplicate verify triggers.
+- [x] **P4.T1: Modernize CI UI browser jobs** — covers: FR-8
+  - [x] **P4.T1.1: Use local Playwright and browser cache** — replace global `@playwright/cli` installs with repo Playwright Chromium install and cached browser binaries; keep pinned Bun and frozen installs.
+  - [x] **P4.T1.2: Preserve matrix and reporting contracts** — keep 4 PR scenario shards, 3 mature viewport shards, tiers, artifact names, scope skips, and required aggregator name `UI regression (browser matrix)`.
+  - [x] **P4.T1.3: Update workflow tests** — assert local Playwright install, cache configuration, no global CLI in UI jobs, and preserved shard/aggregator/artifact invariants.
+- [x] **P4.T2: Scope production workflow triggers** — covers: FR-9
+  - [x] **P4.T2.1: Scope deploy workflow triggers** — replace `paths-ignore` with explicit client build/deploy/smoke input allowlist while preserving manual dispatch, guards, and single verify.
+  - [x] **P4.T2.2: Scope server-image workflow triggers** — replace `paths-ignore` with explicit Dockerfile/lock/manifest input allowlist while preserving manual dispatch, guards, and single verify.
+  - [x] **P4.T2.3: Update workflow and nightly tests** — assert exact allowlists, independent triggers, manual dispatch, and nightly determinism + explicit typecheck + full fuzz.
+- [x] **P4.T3: Workflow contract validation** — covers: FR-8, FR-9, AC-9, AC-10
+  - [x] **P4.T3.1: Run workflow tests plus full verify/build** — execute the workflow/server-image test suites and full `verify`/`build`.
+  - [x] **P4.T3.2: Record workflow evidence** — document one verify per applicable run, allowlist rationale, and absence of duplicate verify triggers.
+
+**Result:** verified
+**Checkpoint:** 246cb890
+**Evidence:** conductor/tracks/20261218-fast-feedback-loops/verification/phase-4.md
 
 ## Phase 5: Workflow, agent, and README DX sync (primary-executed)
 
@@ -113,7 +117,7 @@
 - **Covers:** FR-10, NFR-8, AC-11
 - **Touches:** `conductor/workflow.md`, `.opencode/agents/conductor-phase.md`, `.opencode/agents/conductor-reviewer.md`, `scripts/ui-regression/README.md`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P5.T1: Update workflow config and DX docs** — covers: FR-10
   - [ ] **P5.T1.1: Update workflow config commands and command docs** — point `test_phase`, `lint`, and `format` at new root scripts; document `test:fast`, `dev:server`, and `dev:full`; preserve existing policy values.
