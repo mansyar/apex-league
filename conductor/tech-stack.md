@@ -21,8 +21,11 @@
 - **Lint + format**: Biome (`biome check --write`). Single tool replaces
   ESLint+Prettier.
 - **Tests**: `bun test` (bun:test). Pure-logic suites (battle resolution, sim
-  economy, evolution gates) are DOM-free and run in CI; `bun test --check --parallel`
-  gates types + tests in one step. *2026-10-10: `--parallel` adopted with the
+  economy, evolution gates) are DOM-free and run in CI; `bun run test:fast` is
+  the fast lane (full suite minus voxel fuzz and slow gate suites) and
+  `bun run verify` gates types + tests in one step — one strict root typecheck
+  via `bun run check`, the full `bun test` including fuzz, Biome, and the
+  determinism gate. *2026-10-10: `--parallel` adopted with the
   voxel fuzz suite partitioned into small files (58s → ~11.5s wall; full test
   leg ~14s, floor-bound by per-seed voxelize CPU — a voxelize-perf follow-up
   track is the accepted path below the original 10s target).*
