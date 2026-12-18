@@ -220,7 +220,8 @@ Four layers run for this project. Nothing else is required.
 
 - **Static** — typechecks, lint, format, production build.
 - **Unit** — `bun:test` suites for logic-bearing modules, co-located as
-  `*.test.ts` and run with typechecking enabled.
+  `*.test.ts`; typechecking runs through the single root `bun run check`
+  step inside `verify`, not inline with `bun:test`.
 - **Determinism** — the voxel artifact gate: all eighteen creature GLBs and the prop
   digest manifest must hash identically to the committed artifacts.
 - **Visual** — a browser pass for any user-facing change: screenshot plus
