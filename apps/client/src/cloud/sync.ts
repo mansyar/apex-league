@@ -11,11 +11,15 @@
  * adopted when strictly newer, and a local ranch uploads only when the
  * trainer has no cloud save. Signing in beside an existing cloud save
  * changes nothing on either side.
+ *
+ * A pending import (FR-3, AC-3) outranks the cloud: while its sidecar marker
+ * exists this device never adopts a cloud copy, however new its stamp, and
+ * every upload orders itself above the stored cloud record until the server
+ * accepts the imported lineage.
  */
 import {
   inspectSaveImport,
   loadSave,
-  SAVE_KEY,
   type SaveAdapter,
   type SaveData,
 } from "@apex/sim"
@@ -28,36 +32,15 @@ import {
   writeCredentials,
 } from "./credentials"
 import { createGhostSubmitter } from "./ghosts"
+import { clearPendingImport, readPendingImport } from "./pending-import"
 import { createPushQueue, type PushQueue } from "./push-queue"
 import { queueDepth } from "./queue-depth"
-import { fingerprint, savedAtOf } from "./save-payload"
+import { fingerprint } from "./save-payload"
 import { createScoreSubmitter } from "./scores"
+import { type CloudStatus, type SignInResult, statusForFailure } from "./status"
+import { createUploader } from "./sync-upload"
 
-/** What the quiet status line says. Information, never an alarm (FR-8). */
-export type CloudStatus =
-  | { kind: "signed-out" }
-  | { kind: "syncing" }
-  | { kind: "synced"; at: number }
-  /** Local changes waiting for their debounce window. */
-  | { kind: "pending" }
-  /** The cloud copy is newer than this device's. */
-  | { kind: "ahead" }
-  | { kind: "offline" }
-  /** The cloud refused these credentials; sign in again. */
-  | { kind: "locked" }
-  /** The cloud copy cannot be read by this build (corrupt or from the future). */
-  | { kind: "unreadable" }
-
-/** Why signing in did not happen, in the terms the surface coaches with. */
-export type SignInFailure =
-  | "offline"
-  | "wrong-passphrase"
-  | "unknown-trainer"
-  | "no-passphrase"
-  | "invalid"
-  | "rejected"
-
-export type SignInResult = { ok: true } | { ok: false; reason: SignInFailure }
+export type { CloudStatus, SignInFailure, SignInResult } from "./status"
 
 export interface CloudSync {
   /** The boot pull. Resolves when the conversation ends; never awaited by boot. */
@@ -103,13 +86,17 @@ export function createCloudSync(opts: {
   }
 
   function failureStatus(failure: { reason: ApiFailure }): void {
-    if (failure.reason === "offline") setStatus({ kind: "offline" })
-    else if (failure.reason === "unauthorized") setStatus({ kind: "locked" })
-    else setStatus({ kind: "ahead" })
+    setStatus(statusForFailure(failure))
   }
 
   /** Adopt `record` when it is strictly newer than what is on this device. */
   function reconcile(record: SaveRecord): void {
+    if (readPendingImport(storage) !== null) {
+      // A signed-in import is authoritative until the cloud accepts it: no
+      // cloud copy is adopted, however newer (or future) its stamp.
+      setStatus({ kind: "pending" })
+      return
+    }
     const inspected = inspectSaveImport(record.payload)
     if (!inspected.ok) {
       // A future build's save is stored opaquely by the server (NFR-1): this
@@ -135,45 +122,6 @@ export function createCloudSync(opts: {
     setStatus({ kind: "synced", at: record.savedAt })
   }
 
-  async function pushNow(payload: string): Promise<void> {
-    // The leaderboard submit rides next to the save push: same trigger,
-    // fire-and-forget, and quiet by construction — it never throws and never
-    // touches the status below, so a failed submit cannot move the save.
-    scores.submitIfChanged(payload)
-    const savedAt = savedAtOf(payload)
-    if (credentials === null || savedAt === null) return
-    const result = await api.push(
-      credentials.id,
-      credentials.passphrase,
-      payload,
-      savedAt,
-    )
-    if (!result.ok) {
-      failureStatus(result)
-      // The ghost rides after the save request; offline stays queued.
-      ghosts.submitPending()
-      return
-    }
-    // `stored: false` with a 200 is normal: our copy was older, so the server
-    // kept its own. Keep playing here; the next boot pulls theirs. The
-    // receipt's `winner` is "incoming" | "stored", never a clock, so the
-    // synced stamp is the pushed payload's own `savedAt`.
-    setStatus(
-      result.value.stored ? { kind: "synced", at: savedAt } : { kind: "ahead" },
-    )
-    ghosts.submitPending()
-  }
-
-  const queue: PushQueue = createPushQueue({
-    send: (payload) => {
-      void pushNow(payload)
-    },
-    schedule,
-    cancel,
-    debounceMs: opts.debounceMs,
-    capMs: opts.capMs,
-  })
-
   const scores = createScoreSubmitter({
     api,
     storage,
@@ -186,35 +134,29 @@ export function createCloudSync(opts: {
     credentials: () => credentials,
   })
 
-  /** Upload this device's ranch as the trainer's first cloud save (FR-7).
-   * Returns whether the caller must settle the status itself: false only when
-   * there was nothing to push (no local save). A failed push settles its own
-   * status via failureStatus, so it returns true — the caller must not
-   * overwrite that with "synced". */
-  async function uploadLocal(): Promise<boolean> {
-    const payload = storage.getItem(SAVE_KEY)
-    if (payload === null || credentials === null) return false
-    const savedAt = savedAtOf(payload)
-    if (savedAt === null) return false
-    const result = await api.push(
-      credentials.id,
-      credentials.passphrase,
-      payload,
-      savedAt,
-    )
-    if (!result.ok) {
-      failureStatus(result)
-      return true
-    }
-    // The receipt's `winner` is "incoming" | "stored", never a clock: the
-    // synced stamp is the uploaded payload's own `savedAt`.
-    setStatus(
-      result.value.stored ? { kind: "synced", at: savedAt } : { kind: "ahead" },
-    )
-    // First-submit flush in order with the save.
-    ghosts.submitPending()
-    return true
-  }
+  const uploader = createUploader({
+    api,
+    storage,
+    credentials: () => credentials,
+    setStatus,
+    afterUpload: () => {
+      ghosts.submitPending()
+    },
+  })
+
+  const queue: PushQueue = createPushQueue({
+    send: (payload) => {
+      // The leaderboard submit rides next to the save push: same trigger,
+      // fire-and-forget, and quiet by construction — it never throws and never
+      // touches the status below, so a failed submit cannot move the save.
+      scores.submitIfChanged(payload)
+      void uploader.pushNow(payload)
+    },
+    schedule,
+    cancel,
+    debounceMs: opts.debounceMs,
+    capMs: opts.capMs,
+  })
 
   function remember(next: TrainerCredentials): void {
     credentials = next
@@ -246,12 +188,20 @@ export function createCloudSync(opts: {
       setStatus({ kind: "syncing" })
       const result = await api.pull(credentials.id, credentials.passphrase)
       if (result.ok) {
+        if (readPendingImport(storage) !== null) {
+          const uploaded = await uploader.uploadPending(result.value.savedAt)
+          if (!uploaded) setStatus({ kind: "pending" })
+          return
+        }
         reconcile(result.value)
         return
       }
       // No cloud save yet is not a failure: this device simply has the only
       // copy, and its next autosave will upload it.
       if (result.reason === "not-found") {
+        if (readPendingImport(storage) !== null) {
+          if (await uploader.uploadPending(null)) return
+        }
         setStatus({ kind: "synced", at: now() })
         return
       }
@@ -286,6 +236,11 @@ export function createCloudSync(opts: {
           name: trainer.value.name,
           passphrase,
         })
+        if (readPendingImport(storage) !== null) {
+          const uploaded = await uploader.uploadPending(pull.value.savedAt)
+          if (!uploaded) setStatus({ kind: "pending" })
+          return { ok: true }
+        }
         reconcile(pull.value)
         return { ok: true }
       }
@@ -295,7 +250,8 @@ export function createCloudSync(opts: {
         // "syncing" so the panel never reads stuck (AC-5's quiet note needs a
         // settled status underneath it).
         remember({ id: trainerId, name: trainer.value.name, passphrase })
-        if (!(await uploadLocal())) setStatus({ kind: "synced", at: now() })
+        if (!(await uploader.uploadLocal()))
+          setStatus({ kind: "synced", at: now() })
         return { ok: true }
       }
       if (pull.reason === "unauthorized") {
@@ -331,13 +287,15 @@ export function createCloudSync(opts: {
         return { ok: false, reason: "rejected" }
       }
       remember({ id, name: trainerName, passphrase })
-      if (!(await uploadLocal())) setStatus({ kind: "synced", at: now() })
+      if (!(await uploader.uploadLocal()))
+        setStatus({ kind: "synced", at: now() })
       return { ok: true }
     },
 
     signOut() {
       credentials = null
       clearCredentials(storage)
+      clearPendingImport(storage)
       setStatus({ kind: "signed-out" })
     },
 

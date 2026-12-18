@@ -20,6 +20,7 @@ import {
 } from "@apex/sim"
 import type { CloudApi, SaveRecord, ScoreSubmission } from "./api"
 import { readCredentials, TRAINER_KEY, writeCredentials } from "./credentials"
+import { readPendingImport, writePendingImport } from "./pending-import"
 import { type CloudStatus, createCloudSync } from "./sync"
 
 const TRAINER = { id: "trn_abc", name: "Ana", passphrase: "kestrel-42" }
@@ -142,12 +143,16 @@ function harness(options: {
   api: FakeApi
   local?: { state: GameState; savedAt: number } | null
   signedIn?: boolean
+  pending?: number
 }) {
   const storage: SaveAdapter = createMemoryAdapter()
   if (options.local) {
     saveGame(storage, options.local.state, options.local.savedAt, null)
   }
   if (options.signedIn) writeCredentials(storage, TRAINER)
+  if (options.pending !== undefined) {
+    writePendingImport(storage, { savedAt: options.pending })
+  }
   const clock = manualClock()
   const adopted: SaveData[] = []
   const statuses: CloudStatus[] = []
@@ -565,5 +570,155 @@ describe("cloud sync — push behind the autosave", () => {
     expect(readCredentials(h.storage)).toBeNull()
     expect(h.storage.getItem(SAVE_KEY)).toBe(rawOf(local.state, local.savedAt))
     expect(h.last()?.kind).toBe("signed-out")
+  })
+})
+
+describe("cloud sync — pending import authority (FR-3, AC-3)", () => {
+  for (const cloudAt of [500, 1000, 9000]) {
+    test(`a cloud stamp of ${cloudAt} never replaces a pending import`, async () => {
+      const api = fakeApi({
+        pull: async () => ({ ok: true, value: cloudSave(cloudAt, 4) }),
+      })
+      const local = { state: stateOn(9), savedAt: 1000 }
+      const h = harness({ api, local, signedIn: true, pending: 1000 })
+      await h.sync.start()
+      expect(h.adopted).toHaveLength(0)
+      expect(h.storage.getItem(SAVE_KEY)).toBe(
+        rawOf(local.state, local.savedAt),
+      )
+      expect(api.pushes).toHaveLength(1)
+      const ordering = Math.max(1000, cloudAt + 1)
+      expect(api.pushes[0]?.savedAt).toBe(ordering)
+      const pushed = JSON.parse(api.pushes[0]?.payload ?? "null") as SaveData
+      expect(pushed.state.day).toBe(9)
+      expect(pushed.savedAt).toBe(ordering)
+      expect(readPendingImport(h.storage)).toBeNull()
+      expect(h.last()).toEqual({ kind: "synced", at: ordering })
+    })
+  }
+
+  test("a pending import's debounced push pulls and orders above the cloud stamp", async () => {
+    let pulled = 0
+    const api = fakeApi({
+      pull: async () => {
+        pulled += 1
+        return { ok: true, value: cloudSave(5000, 4) }
+      },
+    })
+    const local = { state: stateOn(9), savedAt: 1000 }
+    const h = harness({ api, local, signedIn: true, pending: 1000 })
+    h.sync.noteLocalWrite(rawOf(local.state, local.savedAt))
+    h.clock.advance(2000)
+    await settle()
+    expect(pulled).toBe(1)
+    expect(api.pushes).toHaveLength(1)
+    expect(api.pushes[0]?.savedAt).toBe(5001)
+    expect(h.adopted).toHaveLength(0)
+    expect(readPendingImport(h.storage)).toBeNull()
+    expect(h.last()).toEqual({ kind: "synced", at: 5001 })
+  })
+
+  test("an offline upload keeps authority and the local imported save", async () => {
+    const api = fakeApi({
+      pull: async () => ({ ok: true, value: cloudSave(5000, 4) }),
+      push: async () => ({ ok: false, reason: "offline" }),
+    })
+    const local = { state: stateOn(9), savedAt: 1000 }
+    const h = harness({ api, local, signedIn: true, pending: 1000 })
+    await h.sync.start()
+    expect(h.adopted).toHaveLength(0)
+    expect(readPendingImport(h.storage)).toEqual({ savedAt: 1000 })
+    expect(h.storage.getItem(SAVE_KEY)).toBe(rawOf(local.state, local.savedAt))
+    expect(h.last()?.kind).toBe("offline")
+  })
+
+  test("a rejected upload keeps authority and never adopts", async () => {
+    const api = fakeApi({
+      pull: async () => ({ ok: true, value: cloudSave(5000, 4) }),
+      push: async () => ({
+        ok: false,
+        reason: "rejected",
+        error: "payload_too_large",
+      }),
+    })
+    const local = { state: stateOn(9), savedAt: 1000 }
+    const h = harness({ api, local, signedIn: true, pending: 1000 })
+    await h.sync.start()
+    expect(h.adopted).toHaveLength(0)
+    expect(readPendingImport(h.storage)).toEqual({ savedAt: 1000 })
+    expect(h.last()?.kind).not.toBe("synced")
+  })
+
+  test("an offline boot pull keeps authority and never adopts", async () => {
+    const api = fakeApi({
+      pull: async () => ({ ok: false, reason: "offline" }),
+    })
+    const local = { state: stateOn(9), savedAt: 1000 }
+    const h = harness({ api, local, signedIn: true, pending: 1000 })
+    await h.sync.start()
+    expect(h.adopted).toHaveLength(0)
+    expect(api.pushes).toHaveLength(0)
+    expect(readPendingImport(h.storage)).toEqual({ savedAt: 1000 })
+    expect(h.last()?.kind).toBe("offline")
+  })
+
+  test("a server that keeps its own copy leaves authority pending", async () => {
+    const api = fakeApi({
+      pull: async () => ({ ok: true, value: cloudSave(5000, 4) }),
+      push: async () => ({
+        ok: true,
+        value: { stored: false, winner: "stored" },
+      }),
+    })
+    const local = { state: stateOn(9), savedAt: 1000 }
+    const h = harness({ api, local, signedIn: true, pending: 1000 })
+    await h.sync.start()
+    expect(h.adopted).toHaveLength(0)
+    expect(readPendingImport(h.storage)).toEqual({ savedAt: 1000 })
+    expect(h.last()?.kind).toBe("ahead")
+  })
+
+  test("signing in never adopts over a pending import and uploads above the cloud stamp", async () => {
+    const api = fakeApi({
+      pull: async () => ({ ok: true, value: cloudSave(5000, 4) }),
+    })
+    const local = { state: stateOn(9), savedAt: 1000 }
+    const h = harness({ api, local, pending: 1000 })
+    const result = await h.sync.signIn(TRAINER.id, TRAINER.passphrase)
+    expect(result).toEqual({ ok: true })
+    expect(h.adopted).toHaveLength(0)
+    expect(api.pushes).toHaveLength(1)
+    expect(api.pushes[0]?.savedAt).toBe(5001)
+    expect(readPendingImport(h.storage)).toBeNull()
+  })
+
+  test("signing out clears pending import authority", () => {
+    const local = { state: stateOn(9), savedAt: 1000 }
+    const h = harness({
+      api: fakeApi(),
+      local,
+      signedIn: true,
+      pending: 1000,
+    })
+    h.sync.signOut()
+    expect(readPendingImport(h.storage)).toBeNull()
+    expect(h.storage.getItem(SAVE_KEY)).toBe(rawOf(local.state, local.savedAt))
+    expect(h.last()?.kind).toBe("signed-out")
+  })
+
+  test("without authority a newer cloud copy is still adopted (FR-6)", async () => {
+    const api = fakeApi({
+      pull: async () => ({ ok: true, value: cloudSave(9000, 4) }),
+    })
+    const h = harness({
+      api,
+      local: { state: stateOn(1), savedAt: 100 },
+      signedIn: true,
+    })
+    await h.sync.start()
+    expect(h.adopted).toHaveLength(1)
+    expect(h.adopted[0]?.state.day).toBe(4)
+    expect(readPendingImport(h.storage)).toBeNull()
+    expect(h.last()?.kind).toBe("synced")
   })
 })

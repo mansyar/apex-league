@@ -215,3 +215,18 @@ export function buildCloudPanel(opts: {
 
   return { root, chip: chipEl, open, close, paint }
 }
+
+/**
+ * Append the trainer card and keep it painted from the live sync status.
+ * The composition root calls this last so the card stacks above every other
+ * overlay (same kit-modal layer; DOM order wins).
+ */
+export function mountCloudPanel(
+  parent: HTMLElement,
+  panel: CloudPanel,
+  sync: CloudSync,
+): void {
+  parent.append(panel.root)
+  sync.subscribe((status) => panel.paint(status))
+  panel.paint(sync.status())
+}

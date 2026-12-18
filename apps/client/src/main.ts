@@ -4,7 +4,6 @@ import {
   createInitialState,
   loadBoot,
   readRawSave,
-  saveGame,
 } from "@apex/sim"
 import { createArena } from "./app/arena"
 import { createAudioWiring } from "./app/audio"
@@ -22,12 +21,12 @@ import { careCueForEvent } from "./audio/careCues"
 import { bootBoardsPanel } from "./board/boot"
 import { bootBrowserCloud } from "./cloud/boot"
 import { readCredentials } from "./cloud/credentials"
-import { buildCloudPanel } from "./cloud/panel"
+import { buildCloudPanel, mountCloudPanel } from "./cloud/panel"
+import { buildSaveImport } from "./cloud/save-import"
 import { showFailurePlate } from "./failure-plate"
 import { createLiveInvite } from "./live/invite"
 import { mountMoveLabIfRequested } from "./movelab/entry"
 import { buildRecoveryModal, recoveryFileName } from "./recovery"
-import { buildImportModal } from "./save-transfer"
 import { createScene, type SceneHandle } from "./scene"
 import { createStaging } from "./staging"
 import { createStarterChoice } from "./starter"
@@ -196,12 +195,11 @@ const graduation = createGraduationScreen({
   getHud: () => hud,
 })
 
-const importModal = buildImportModal((data) => {
-  if (saveGame(storage, data.state, data.savedAt, null)) {
-    window.location.reload()
-    return
-  }
-  hud.noticeSettings("Couldn't write that save — try again.", true)
+const importModal = buildSaveImport({
+  storage,
+  cloud,
+  onFailed: () =>
+    hud.noticeSettings("Couldn't write that save — try again.", true),
 })
 
 // The trainer surface (FR-8, FR-11): id, passphrase, sign-in, sync line.
@@ -250,12 +248,7 @@ const hud = createHudScreen({
 // (both are kit-modals at the same z-index; DOM order wins).
 app.append(importModal.root)
 
-if (cloudPanel && cloud) {
-  // Appended last so the trainer card stacks above every other overlay.
-  app.append(cloudPanel.root)
-  cloud.sync.subscribe((status) => cloudPanel.paint(status))
-  cloudPanel.paint(cloud.sync.status())
-}
+if (cloudPanel && cloud) mountCloudPanel(app, cloudPanel, cloud.sync)
 
 if (boardPanel) {
   // Above the trainer card (same kit-modal layer; DOM order wins).
