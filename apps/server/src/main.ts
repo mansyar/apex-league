@@ -2,6 +2,7 @@ import { createApp } from "./app"
 import { configuredOrigin } from "./cors"
 import { openDatabase } from "./db"
 import { databasePath, liveMaxRooms } from "./env"
+import { createShutdownController } from "./lifecycle"
 
 /**
  * Boot. Every step that can fail here is allowed to throw: a server whose
@@ -28,3 +29,21 @@ console.log(
     configuredOrigin(process.env.ALLOWED_ORIGIN) ?? "none (same-origin only)"
   }`,
 )
+
+const shutdown = createShutdownController({
+  stopServer: async () => {
+    await app.stop()
+  },
+  closeDatabase: () => db.close(),
+  log: (message) => console.log(message),
+  exit: (code) => process.exit(code),
+})
+
+// The container runtime sends SIGTERM; SIGINT is a local Ctrl-C. Both feed the
+// one controller so a repeated signal during cleanup is a no-op.
+process.on("SIGINT", () => {
+  void shutdown.shutdown()
+})
+process.on("SIGTERM", () => {
+  void shutdown.shutdown()
+})

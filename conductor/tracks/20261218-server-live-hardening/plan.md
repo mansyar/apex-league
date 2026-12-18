@@ -51,15 +51,15 @@
 - **Verification:** `bun test apps/server/src/db.test.ts apps/server/src/lifecycle.test.ts apps/server/src/boot.test.ts apps/server/src/app.test.ts --timeout 120000 && bun run test:fast && bun run check && bun run lint`
 - **Status:** pending
 
-- [ ] **P3.T1: Apply SQLite durability pragmas** — covers: FR-5, NFR-1, AC-5
-  - [ ] **P3.T1.1: Add file/in-memory pragma, FK enforcement/cascade, and failure-path tests**.
-  - [ ] **P3.T1.2: Set `foreign_keys=ON`, `busy_timeout=5000`, and file-backed `journal_mode=WAL`** in `openDatabase`, with path-named errors on failure; preserve schema compatibility.
-- [ ] **P3.T2: Build idempotent shutdown lifecycle** — covers: FR-6, NFR-3, AC-6
-  - [ ] **P3.T2.1: Add tests for first signal order** (stop server, close sockets, close DB), exit 0, ignored repeat signals, and logged cleanup-error non-zero exit.
-  - [ ] **P3.T2.2: Implement the lifecycle controller** with injectable stop/close/log/exit seams.
-- [ ] **P3.T3: Wire SIGINT/SIGTERM and verify real boot** — covers: FR-6, AC-6
-  - [ ] **P3.T3.1: Register signal handling in `main.ts`** and log shutdown outcome.
-  - [ ] **P3.T3.2: Extend boot subprocess tests** to assert clean signal exit and closed persistent database.
+- [x] **P3.T1: Apply SQLite durability pragmas** — covers: FR-5, NFR-1, AC-5
+  - [x] **P3.T1.1: Add file/in-memory pragma, FK enforcement/cascade, and failure-path tests**.
+  - [x] **P3.T1.2: Set `foreign_keys=ON`, `busy_timeout=5000`, and file-backed `journal_mode=WAL`** in `openDatabase`, with path-named errors on failure; preserve schema compatibility.
+- [x] **P3.T2: Build idempotent shutdown lifecycle** — covers: FR-6, NFR-3, AC-6
+  - [x] **P3.T2.1: Add tests for first signal order** (stop server, close sockets, close DB), exit 0, ignored repeat signals, and logged cleanup-error non-zero exit.
+  - [x] **P3.T2.2: Implement the lifecycle controller** with injectable stop/close/log/exit seams.
+- [x] **P3.T3: Wire SIGINT/SIGTERM and verify real boot** — covers: FR-6, AC-6
+  - [x] **P3.T3.1: Register signal handling in `main.ts`** and log shutdown outcome.
+  - [x] **P3.T3.2: Extend boot subprocess tests** to assert clean signal exit and closed persistent database.
 
 ## Phase 4: Backup CLI and operations runbook
 

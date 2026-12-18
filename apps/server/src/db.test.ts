@@ -1,5 +1,6 @@
+import type { Database } from "bun:sqlite"
 import { describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { openDatabase } from "./db"
@@ -7,6 +8,16 @@ import { schemaVersion } from "./migrate"
 
 function scratchDir(): string {
   return mkdtempSync(join(tmpdir(), "apex-server-db-"))
+}
+
+/**
+ * Reads a pragma's effective value through its result row rather than trusting
+ * the assignment: SQLite accepts some pragmas without applying them. The column
+ * name differs per pragma, so the first value is the whole answer.
+ */
+function pragmaValue(db: Database, pragma: string): unknown {
+  const row = db.query(`PRAGMA ${pragma}`).get() as Record<string, unknown>
+  return Object.values(row)[0]
 }
 
 describe("openDatabase", () => {
@@ -28,8 +39,55 @@ describe("openDatabase", () => {
     const db = openDatabase(":memory:")
     try {
       expect(schemaVersion(db)).toBe("0003_ghost.sql")
+      // SQLite cannot use WAL without a file; the gate must leave it alone.
+      expect(pragmaValue(db, "journal_mode")).toBe("memory")
+      expect(pragmaValue(db, "foreign_keys")).toBe(1)
+      expect(pragmaValue(db, "busy_timeout")).toBe(5000)
     } finally {
       db.close()
+    }
+  })
+
+  test("enables WAL, foreign keys, and the busy timeout on a file database", () => {
+    const dir = scratchDir()
+    try {
+      const db = openDatabase(join(dir, "apex.sqlite"))
+      try {
+        expect(pragmaValue(db, "journal_mode")).toBe("wal")
+        expect(pragmaValue(db, "foreign_keys")).toBe(1)
+        expect(pragmaValue(db, "busy_timeout")).toBe(5000)
+      } finally {
+        db.close()
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test("enforces foreign key cascades when a trainer is deleted", () => {
+    const dir = scratchDir()
+    try {
+      const db = openDatabase(join(dir, "apex.sqlite"))
+      try {
+        db.run(
+          "INSERT INTO trainers (id, name, passphrase_hash, passphrase_salt, created_at) VALUES (?, ?, ?, ?, ?)",
+          ["trainer-1", "Ash", "hash", "salt", 1],
+        )
+        db.run(
+          "INSERT INTO saves (trainer_id, payload, saved_at, received_at) VALUES (?, ?, ?, ?)",
+          ["trainer-1", "{}", 1, 1],
+        )
+        db.run("DELETE FROM trainers WHERE id = ?", ["trainer-1"])
+        expect(
+          db
+            .query("SELECT trainer_id FROM saves WHERE trainer_id = ?")
+            .get("trainer-1"),
+        ).toBeNull()
+      } finally {
+        db.close()
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
     }
   })
 
@@ -49,6 +107,17 @@ describe("openDatabase", () => {
       const blocker = join(dir, "not-a-dir")
       writeFileSync(blocker, "occupied")
       const target = join(blocker, "apex.sqlite")
+      expect(() => openDatabase(target)).toThrow(target)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test("fails loudly when the target path is a directory, naming the path", () => {
+    const dir = scratchDir()
+    try {
+      const target = join(dir, "is-a-dir")
+      mkdirSync(target)
       expect(() => openDatabase(target)).toThrow(target)
     } finally {
       rmSync(dir, { recursive: true, force: true })
