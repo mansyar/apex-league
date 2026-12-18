@@ -83,7 +83,7 @@ CI splits the tiers across jobs instead of running the matrix as one job:
   branch-protection check name. A bare matrix reports `... (1)`, `... (2)` and
   so on, which would leave the required context unsatisfied forever.
 - **Browser install** — UI jobs install the repo Playwright Chromium
-  (`bunx playwright install chromium`) with the browser binaries cached via
+  (`bunx playwright install --with-deps chromium`) with the browser binaries cached via
   `actions/cache` keyed on `bun.lock`. There is no global `@playwright/cli`
   install in CI UI jobs; the pinned Bun version and frozen installs are
   unchanged.

@@ -1,10 +1,10 @@
 # Deploy the client to Cloudflare Pages when main moves.
 #
 # The gate that protects pull requests protects production: this job re-runs
-# `bun run verify` (type checks, typed tests, Biome, the voxel determinism gate)
-# and only then builds and uploads `apps/client/dist`. A failing check fails the
-# run before the upload step, so nothing is published and the previous
-# deployment stays live.
+# `bun run verify` (the single root `bun run check` typecheck, bun test, Biome, and
+# the voxel determinism gate) and only then builds and uploads `apps/client/dist`. A
+# failing check fails the run before the upload step, so nothing is published and the
+# previous deployment stays live.
 #
 # One-time setup (README, "Deploying"): a Cloudflare Pages project named in
 # `wrangler.jsonc`, plus two repository secrets — `CLOUDFLARE_API_TOKEN` with

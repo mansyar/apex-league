@@ -1,6 +1,6 @@
 # CI gate for pull requests, plus the maturity net on main and nightly.
-# `bun run verify` = workspace type checks + typed bun test + Biome + the
-# voxel determinism gate (generated GLBs must be byte-identical).
+# `bun run verify` = the single root `bun run check` typecheck, bun test,
+# Biome, and the voxel determinism gate (generated GLBs must be byte-identical).
 #
 # Triggers are split by tier on purpose:
 #   - pull_request -> main: Verify, plus the 12 non-mature browser cells sharded
@@ -133,15 +133,14 @@ jobs:
 
   # The responsive harness is a separate check, not a step of `verify`. The
   # pull-request matrix takes minutes per shard - the mature-ranch cells, which
-  # run elsewhere, take tens of minutes - so folding it into Verify would delay
+  # run elsewhere, take minutes each even seeded - so folding it into Verify would delay
   # the fast type/test gate every code PR waits on. It is also not
   # `needs: verify`: the browser result is independent evidence, and a failing
   # type check must not delete it from the run.
   #
-  # One job per scenario shard: sharding by scenario keeps the slowest shard
-  # under the 10-minute target from the recorded cell times (starter 44-54 s,
-  # accordion 70-200 s, modal 63-88 s, spar 90-152 s), where a 3-way split that
-  # merged starter with accordion would sit on the edge.
+  # One job per scenario shard: sharding by scenario keeps every shard
+  # comfortably under the 10-minute target, where a 3-way split that merged
+  # starter with accordion would sit on the edge.
   ui-regression:
     name: UI regression (${{ matrix.scenario }})
     # Pull requests get the fast 12-cell tier; a push or the nightly schedule
@@ -255,8 +254,9 @@ jobs:
           retention-days: 7
 
   # The mature tier never runs on a pull request: its three cells simulate
-  # ~56 in-game days and take 25-50 minutes each. One viewport per job keeps the
-  # worst job under the 60-minute bound from the recorded 1488.9/3006.8/2733.0 s.
+  # ~56 in-game days; seeded, each measured ~54-104 s local (see the
+  # fast-feedback-loops phase-3 verification). One viewport per job keeps the
+  # worst job far under the 60-minute bound.
   ui-regression-mature:
     name: UI regression mature (${{ matrix.viewport }})
     if: github.event_name != 'pull_request'
