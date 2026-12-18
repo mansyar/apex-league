@@ -70,9 +70,9 @@
 - **Verification:** `bun test scripts/backup --timeout 120000 && bun run test:fast && bun run check && bun run lint`
 - **Status:** pending
 
-- [ ] **P4.T1: Implement atomic `backup:db` CLI** — covers: FR-7, NFR-3, NFR-4, AC-7
-  - [ ] **P4.T1.1: Add tests** covering WAL-active populated backup integrity, missing source, existing destination, temp cleanup, source default/override, and paths with spaces.
-  - [ ] **P4.T1.2: Implement `scripts/backup/db.ts` and root `backup:db` script** with `--source`/`--out`, destination refusal, temp-in-destination atomic rename, and clean failure behavior.
-- [ ] **P4.T2: Update operations runbook and workflow docs (primary-executed)** — covers: FR-8, AC-8
-  - [ ] **P4.T2.1: Create `docs/runbooks/sqlite-backup.md`** with exact CLI usage, scheduled off-volume backup/retention guidance, restore verification, pragmas/WAL, `LIVE_MAX_ROOMS`, and graceful shutdown.
-  - [ ] **P4.T2.2: Update relevant `README.md` and `conductor/workflow.md`** deployment/emergency sections, removing the stale “no automated backup” statement.
+- [x] **P4.T1: Implement atomic `backup:db` CLI** — covers: FR-7, NFR-3, NFR-4, AC-7
+  - [x] **P4.T1.1: Add tests** covering WAL-active populated backup integrity, missing source, existing destination, temp cleanup, source default/override, and paths with spaces.
+  - [x] **P4.T1.2: Implement `scripts/backup/db.ts` and root `backup:db` script** with `--source`/`--out`, destination refusal, temp-in-destination atomic rename, and clean failure behavior.
+- [x] **P4.T2: Update operations runbook and workflow docs (primary-executed)** — covers: FR-8, AC-8
+  - [x] **P4.T2.1: Create `docs/runbooks/sqlite-backup.md`** with exact CLI usage, scheduled off-volume backup/retention guidance, restore verification, pragmas/WAL, `LIVE_MAX_ROOMS`, and graceful shutdown.
+  - [x] **P4.T2.2: Update relevant `README.md` and `conductor/workflow.md`** deployment/emergency sections, removing the stale “no automated backup” statement.
