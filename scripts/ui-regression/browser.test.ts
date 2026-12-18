@@ -94,6 +94,22 @@ describe("captureTransport", () => {
     ])
     expect(capture.finished()).toEqual(["http://127.0.0.1/app.js"])
   })
+
+  test("failed requests keep the browser failure text when reported", () => {
+    const { page, emit } = fakePage()
+    const capture = captureTransport(page)
+    emit("requestfailed", {
+      url: () => "http://127.0.0.1/audio/sfx/care-feed.ogg",
+      failure: () => ({ errorText: "net::ERR_ABORTED" }),
+    })
+    expect(capture.requests()).toEqual([
+      {
+        url: "http://127.0.0.1/audio/sfx/care-feed.ogg",
+        status: "failed",
+        error: "net::ERR_ABORTED",
+      },
+    ])
+  })
 })
 
 describe("missing browser guidance", () => {

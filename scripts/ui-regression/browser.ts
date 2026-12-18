@@ -41,6 +41,7 @@ export interface ResponseLike {
 
 export interface RequestLike {
   url(): string
+  failure?(): { errorText: string } | null
 }
 
 export interface BoxLike {
@@ -177,7 +178,12 @@ export function captureTransport(page: PageLike): TransportCapture {
     requests.push({ url: response.url(), status: String(response.status()) })
   })
   page.on("requestfailed", (request) => {
-    requests.push({ url: request.url(), status: "failed" })
+    const errorText = request.failure?.()?.errorText
+    requests.push({
+      url: request.url(),
+      status: "failed",
+      ...(errorText ? { error: errorText } : {}),
+    })
   })
   page.on("requestfinished", (request) => {
     finished.push(request.url())

@@ -102,6 +102,12 @@ export interface ConsoleReport {
 export interface RequestLine {
   url: string
   status: string
+  /**
+   * Playwright failure text (`net::ERR_ABORTED`, …) for `status: "failed"`
+   * lines from the in-process harness. Absent on CLI-parsed lines and on
+   * HTTP-status lines, which never carry a transport error.
+   */
+  error?: string
 }
 
 export interface RunResult {
@@ -227,8 +233,14 @@ export function transportViolations(result: RunResult): string[] {
   }
   for (const line of requests) {
     if (statusOk(line.status)) continue
+    // A request the browser itself cancelled (navigation, context teardown)
+    // is not a failed asset: the server may have answered it fine before the
+    // page moved on, and under parallel cells these aborts are noise. Every
+    // other transport failure still fails the cell, error named.
+    if (line.error === "net::ERR_ABORTED") continue
     const kind = isAssetRequest(line.url) ? "asset request" : "request"
-    found.push(`${kind} failed: ${line.status} ${line.url}`)
+    const detail = line.error ? `${line.status} (${line.error})` : line.status
+    found.push(`${kind} failed: ${detail} ${line.url}`)
   }
   return found
 }

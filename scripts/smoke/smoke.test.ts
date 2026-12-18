@@ -124,6 +124,43 @@ describe("the run is clean only when everything resolved", () => {
     expect(found[0]).toContain("404")
   })
 
+  test("a browser-cancelled asset request is not a failure", () => {
+    // Parallel cells tear contexts down while lazy audio loads are still in
+    // flight; Chromium reports those as net::ERR_ABORTED. The asset itself
+    // was served fine, so the abort alone must not fail the cell.
+    const found = violations(
+      withResult({
+        requests: [
+          ...HEALTHY.requests,
+          {
+            url: "https://apex-league.pages.dev/audio/sfx/care-feed.ogg",
+            status: "failed",
+            error: "net::ERR_ABORTED",
+          },
+        ],
+      }),
+    )
+    expect(found).toEqual([])
+  })
+
+  test("a real transport failure still fails, naming the error", () => {
+    const found = violations(
+      withResult({
+        requests: [
+          ...HEALTHY.requests,
+          {
+            url: "https://apex-league.pages.dev/audio/sfx/care-feed.ogg",
+            status: "failed",
+            error: "net::ERR_CONNECTION_REFUSED",
+          },
+        ],
+      }),
+    )
+    expect(found).toEqual([
+      "asset request failed: failed (net::ERR_CONNECTION_REFUSED) https://apex-league.pages.dev/audio/sfx/care-feed.ogg",
+    ])
+  })
+
   test("a 500 on a non-asset request still fails", () => {
     const found = violations(
       withResult({
