@@ -14,14 +14,14 @@
 - **Covers:** FR-1, NFR-2, NFR-3, AC-1
 - **Touches:** `apps/client/src/main.ts`, `apps/client/src/cloud/**`, `apps/client/src/recovery.test.ts`
 - **Verification:** `bun test apps/client/src/cloud apps/client/src/recovery.test.ts apps/client/src/module-size.test.ts --timeout 120000 && bun run test:fast && bun run check && bun run lint`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Add testable cloud boot gate** — covers: FR-1, NFR-2, AC-1
-  - [ ] **P1.T1.1: Introduce deterministic tests** with injected boot/cloud/storage seams proving corrupt boot performs no `start`, pull, adopt, or write.
-  - [ ] **P1.T1.2: Prove recovery download still receives exact raw bytes** and reset/reload resumes normal cloud boot.
-- [ ] **P1.T2: Wire corrupt-boot isolation in composition root** — covers: FR-1, NFR-3, AC-1
-  - [ ] **P1.T2.1: Gate cloud construction/adapter/start on non-corrupt boot** while preserving recovery modal flow.
-  - [ ] **P1.T2.2: Keep `main.ts` and cloud modules under the 12 KB cap** by moving wired logic into focused helpers if needed.
+- [x] **P1.T1: Add testable cloud boot gate** — covers: FR-1, NFR-2, AC-1
+  - [x] **P1.T1.1: Introduce deterministic tests** with injected boot/cloud/storage seams proving corrupt boot performs no `start`, pull, adopt, or write.
+  - [x] **P1.T1.2: Prove recovery download still receives exact raw bytes** and reset/reload resumes normal cloud boot.
+- [x] **P1.T2: Wire corrupt-boot isolation in composition root** — covers: FR-1, NFR-3, AC-1
+  - [x] **P1.T2.1: Gate cloud construction/adapter/start on non-corrupt boot** while preserving recovery modal flow.
+  - [x] **P1.T2.2: Keep `main.ts` and cloud modules under the 12 KB cap** by moving wired logic into focused helpers if needed.
 
 ## Phase 2: Import timestamp, write-through, and authoritative pending import
 

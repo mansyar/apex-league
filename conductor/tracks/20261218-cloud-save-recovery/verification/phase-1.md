@@ -35,3 +35,14 @@ Environment note: the worktree initially had no `node_modules`, so `bun run test
 
 - No out-of-scope product file edits.
 - `bun install` was needed to materialize permissions/workspace dependencies before the full fast suite could run.
+
+## Primary verification
+
+Independent re-run by the primary agent on `24a6b0ca` (phase guard: touches clean, no state/secret violations, squash-guard OK; sole guard blocker was the primary-owned dirty `plan.md`, resolved by this verification commit):
+
+1. `bun test apps/client/src/cloud apps/client/src/recovery.test.ts apps/client/src/module-size.test.ts --timeout 120000` — **PASS**: 126 pass, 0 fail, 366 expect() calls, 15 files.
+2. `bun run test:fast` — **PASS**: 4792 pass, 1 skip, 0 fail, 603333 expect() calls, 323 files.
+3. `bun run check` — **PASS**: no type errors in 1829 files across 6 projects.
+4. `bun run lint` — **PASS** (exit 0; 15 pre-existing warnings, none in changed files).
+
+Diff reviewed: `cloud/boot.ts` gates construction on `isCorruptBoot`, `main.ts` delegates to `bootBrowserCloud`; recovery download/reset/reload path preserved. Phase 1 verified.
