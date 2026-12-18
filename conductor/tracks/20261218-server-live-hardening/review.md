@@ -46,3 +46,9 @@ FR-1/AC-1, NFR-1, NFR-4 covered. FR-2..FR-8 partial per findings below. Phase 1 
 - F9: all four `plan.md` phase Status lines now `verified`.
 
 Verification after fixes: targeted suites 134 pass / 1 skip / 0 fail; `bun run test:fast` 4,840 pass / 2 skip / 0 fail; `bun run check` clean; `bun run lint` exit 0 (15 pre-existing warnings).
+
+### Round 2 (delta re-review, 2026-12-19): PASS
+
+Fresh delegate ([Review 20261218-server-live-hardening r2 delta](t3-thread://v2/512bcbe5-ab17-47ed-ab1f-eb057d85059d/thread:delegated-task:command%3Amcp%3Aa72118dc-0d2c-4f42-9932-26f9f56c5aae%3Adelegate-task%3Ae6c50183-5c9e-4fab-82b9-6526c78fae32)) reviewed `28db5e71..e47f10e3`: F1–F9 all confirmed fixed with file:line evidence, no regressions in touched paths, no new findings. Final verdict: **PASS** (strict mode satisfied; no overrides needed).
+
+Post-fix re-verification: targeted suites 134 pass / 1 skip / 0 fail; `bun run test:fast` 4,840 pass / 2 skip / 0 fail (fix included `server-image.test.ts` path-list update); `bun run check` clean; `bun run lint` exit 0 (15 pre-existing warnings).
