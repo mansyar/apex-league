@@ -11,7 +11,10 @@
  */
 
 import { archetypes, generate } from "../src/archetype"
-import { measureRatiosFromFields } from "../src/proportions"
+import {
+  type MeasuredRatios,
+  measureRatiosFromFields,
+} from "../src/proportions"
 
 const seedArg = Number(process.argv[2] ?? "200")
 
@@ -38,16 +41,16 @@ const ratioNames: Array<keyof MeasuredRatios> = [
 ]
 
 for (const id of Object.keys(archetypes)) {
-  const samples: Record<string, number[]> = {}
-  for (const ratio of ratioNames) samples[ratio] = []
+  const samples = new Map<keyof MeasuredRatios, number[]>()
+  for (const ratio of ratioNames) samples.set(ratio, [])
   for (let seed = 1; seed <= seedArg; seed++) {
     const { build, def } = generate(id, seed)
     const measured = measureRatiosFromFields(build.fields, def.grid)
-    for (const ratio of ratioNames) samples[ratio].push(measured[ratio])
+    for (const ratio of ratioNames) samples.get(ratio)?.push(measured[ratio])
   }
   console.log(`\n${id} (${seedArg} seeds, audit lattice):`)
   for (const ratio of ratioNames) {
-    const s = stats(samples[ratio] ?? [])
+    const s = stats(samples.get(ratio) ?? [])
     console.log(
       `  ${ratio}: min ${s.min.toFixed(3)}  median ${s.median.toFixed(3)}  max ${s.max.toFixed(3)}`,
     )

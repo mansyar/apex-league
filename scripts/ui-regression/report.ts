@@ -21,7 +21,12 @@ export interface RunResult {
   readonly violations: readonly string[]
   readonly screenshot: string | null
   readonly console: ConsoleCounts
-  readonly requests: { readonly total: number; readonly failed: number }
+  readonly requests: {
+    readonly total: number
+    readonly failed: number
+    /** Browser-cancelled requests, forgiven by `transportViolations`. */
+    readonly aborted?: number
+  }
   readonly layout: {
     readonly width: number
     readonly height: number

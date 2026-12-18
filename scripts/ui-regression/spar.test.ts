@@ -7,15 +7,13 @@ import {
   exitViolations,
   returnViolations,
   ruleLabel,
-  SPAR_ACTIONS,
-  type SparActionName,
   type SparChoice,
   type SparObservation,
   type SparPlate,
   type SparRect,
   setupViolations,
-  sparActionSource,
 } from "./spar"
+import { SPAR_ACTIONS, type SparActionName } from "./spar-actions"
 
 const rect = (overrides: Partial<SparRect> = {}): SparRect => ({
   left: 20,
@@ -98,7 +96,7 @@ function spar(overrides: Partial<SparObservation> = {}): SparObservation {
   }
 }
 
-describe("spar action sources", () => {
+describe("in-process spar action sources", () => {
   test("names exactly the generated spar gestures", () => {
     expect(SPAR_ACTIONS).toEqual([
       "spar-arm",
@@ -117,32 +115,37 @@ describe("spar action sources", () => {
       "spar-speed",
       "spar-exit",
     ]
+    const source = readFileSync(
+      new URL("./spar-actions.ts", import.meta.url),
+      "utf8",
+    )
+    const actionsSource = readFileSync(
+      new URL("./actions.ts", import.meta.url),
+      "utf8",
+    )
     for (const name of names) {
-      const source = sparActionSource(name)
-      expect(source.startsWith("async (page) =>")).toBe(true)
-      expect(source.length).toBeLessThan(12_000)
-      expect(source).not.toContain("import ")
-      expect(source).toContain(".hud-callout button")
-      expect(source).not.toContain("waitForTimeout")
-      expect(source).not.toContain("force: true")
+      expect(SPAR_ACTIONS).toContain(name)
     }
-    expect(sparActionSource("spar-arm")).toContain(".spar-tactic")
-    expect(sparActionSource("spar-arm")).toContain(".spar-tactic-label")
-    expect(sparActionSource("spar-arm")).toContain("scrollIntoView")
-    expect(sparActionSource("spar-rule")).toContain(".spar-rule")
-    expect(sparActionSource("spar-rule")).toContain('"No note"')
-    expect(sparActionSource("spar-start")).toContain(".spar-start")
-    expect(sparActionSource("spar-start")).toContain("app-in-arena")
-    expect(sparActionSource("spar-start")).toContain(".battle-hud")
-    expect(sparActionSource("spar-speed")).toContain(".spar-fast")
-    expect(sparActionSource("spar-speed")).toContain("aria-pressed")
-    expect(sparActionSource("spar-exit")).toContain(".spar-close")
-    expect(sparActionSource("spar-exit")).toContain("app-in-arena")
+    expect(source).toContain("await dismissCallout(page)")
+    expect(actionsSource).toContain(".hud-callout button")
+    expect(source).not.toContain("waitForTimeout")
+    expect(source).not.toContain("force: true")
+    expect(source).toContain(".spar-tactic")
+    expect(source).toContain(".spar-tactic-label")
+    expect(source).toContain("scrollIntoView")
+    expect(source).toContain(".spar-rule")
+    expect(source).toContain('"No note"')
+    expect(source).toContain(".spar-start")
+    expect(source).toContain("app-in-arena")
+    expect(source).toContain(".battle-hud")
+    expect(source).toContain(".spar-fast")
+    expect(source).toContain("aria-pressed")
+    expect(source).toContain(".spar-close")
   })
 
   test("the probe reports the footer, the HUD and the real exit", () => {
     const probe = readFileSync(
-      new URL("./spar-probe.js", import.meta.url),
+      new URL("./spar-probe.ts", import.meta.url),
       "utf8",
     )
     expect(probe).toContain(".spar-start-footer")

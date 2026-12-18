@@ -1,4 +1,5 @@
 import type { MeshePart } from "./mesher"
+import { sha256Hex } from "./sha256"
 import { bakeVertexColors, type Palette } from "./vertex-color"
 
 // Pure TypeScript GLB 2.0 writer for the voxel pipeline. Emits a rigid
@@ -165,12 +166,6 @@ function padTo4(bytes: Uint8Array, filler: number): Uint8Array {
   out.set(bytes)
   out.fill(filler, bytes.length)
   return out
-}
-
-function sha256Hex(data: Uint8Array | string): string {
-  const hasher = new Bun.CryptoHasher("sha256")
-  hasher.update(data)
-  return hasher.digest("hex")
 }
 
 export function exportGlb(input: ExportInput): GlbOutput {

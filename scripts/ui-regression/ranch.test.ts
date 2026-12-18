@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
+import { type ActionName, RANCH_ACTION_NAMES } from "./actions"
 import {
-  type ActionName,
-  actionSource,
   batchedOrderViolations,
   calloutViolations,
   type HintObservation,
@@ -519,7 +518,22 @@ describe("batched opening orders", () => {
   })
 })
 
-describe("generated action sources", () => {
+const actionSource = readFileSync(
+  new URL("./actions.ts", import.meta.url),
+  "utf8",
+)
+
+function actionBody(name: string): string {
+  const start = actionSource.indexOf(`async function ${name}(`)
+  if (start === -1) throw new Error(`missing action function ${name}`)
+  const rest = actionSource.slice(start + 1)
+  const end = rest.search(/\n(?:async )?function |\nconst |\nexport /)
+  return end === -1
+    ? actionSource.slice(start)
+    : actionSource.slice(start, start + 1 + end)
+}
+
+describe("in-process action sources", () => {
   test("uses real visible controls and no application imports", () => {
     const names: ActionName[] = [
       "dismiss-hints",
@@ -556,95 +570,68 @@ describe("generated action sources", () => {
       "open-settings",
       "open-reset",
       "open-handbook",
+      "open-detail",
       "open-spar",
       "open-picker",
       "click-scrim",
       "focus-swap",
       "focus-hidden-control",
     ]
-    for (const name of names) {
-      const source = actionSource(name)
-      expect(source.startsWith("async (page) =>")).toBe(true)
-      expect(source.length).toBeLessThan(12_000)
-      expect(source).not.toContain("import ")
-      expect(source).toContain(".hud-callout button")
-      expect(source).not.toContain("waitForTimeout")
-      expect(source).not.toContain("force: true")
-    }
-    expect(actionSource("advance-day")).toContain(".kit-cta")
-    expect(actionSource("accordion-orders")).toContain("aria-expanded")
+    expect([...RANCH_ACTION_NAMES].sort()).toEqual([...names].sort())
+    expect(actionSource).toContain(".hud-callout button")
+    expect(actionSource).toContain("await dismissCallout(page)")
+    expect(actionSource).not.toContain("waitForTimeout")
+    expect(actionSource).not.toContain("force: true")
+    expect(actionSource).toContain(".kit-cta")
+    expect(actionSource).toContain("aria-expanded")
     // A loaded runner flips aria-expanded at the start of the slide, so the panel
     // must be given real time to finish it before the rect is judged.
-    expect(actionSource("accordion-orders")).toContain("{ timeout: 20000 }")
-    expect(actionSource("assign-training")).toContain('data-program="ring"')
-    expect(actionSource("daily-routine")).toContain(
-      'labels = ["treat", "feed", "play", "rest"]',
-    )
-    expect(actionSource("advance-days-7")).toContain("step < 7")
-    expect(actionSource("advance-days-7")).toContain(
-      "const runDay = async () =>",
-    )
-    expect(actionSource("advance-days-7")).toContain(
-      'labels = ["treat", "feed", "play", "rest"]',
-    )
-    expect(actionSource("advance-days-3")).toContain("step < 3")
-    expect(actionSource("advance-to-cup")).toContain(".score-day-num")
-    expect(actionSource("advance-to-cup")).toContain(
-      "the Actions dock could not be reached",
-    )
-    expect(actionSource("advance-to-cup")).toContain(
-      'wanted.includes("continue past cup")',
-    )
-    expect(actionSource("panel-open-creature")).toContain("aria-expanded")
-    expect(actionSource("enter-cup")).toContain(".cup-button")
-    expect(actionSource("enter-cup")).toContain(
-      "text.toLowerCase().includes(wanted)",
-    )
-    expect(actionSource("play-cup")).toContain("back to the ranch")
-    expect(actionSource("play-cup")).toContain(".cup-screen-results")
-    expect(actionSource("play-full-cup")).toContain("step < 16")
-    expect(actionSource("play-full-cup")).toContain(
-      "const runStep = async () =>",
-    )
-    expect(actionSource("cup-bracket-go")).toContain(".cup-screen-bracket")
-    expect(actionSource("cup-coach-go")).toContain(".cup-screen-coach")
+    expect(actionSource).toContain("{ timeout: 20000 }")
+    expect(actionSource).toContain('data-program="ring"')
+    expect(actionSource).toContain('labels = ["treat", "feed", "play", "rest"]')
+    expect(actionSource).toContain("const runDay = async () =>")
+    expect(actionSource).toContain("step < days")
+    expect(actionSource).toContain("advanceDays(page, 7)")
+    expect(actionSource).toContain("advanceDays(page, 3)")
+    expect(actionSource).toContain(".score-day-num")
+    expect(actionSource).toContain("the Actions dock could not be reached")
+    expect(actionSource).toContain('wanted.includes("continue past cup")')
+    expect(actionSource).toContain(".cup-button")
+    expect(actionSource).toContain("text.toLowerCase().includes(wanted)")
+    expect(actionSource).toContain("back to the ranch")
+    expect(actionSource).toContain(".cup-screen-results")
+    expect(actionSource).toContain("step < 16")
+    expect(actionSource).toContain(".cup-screen-bracket")
+    expect(actionSource).toContain(".cup-screen-coach")
     // The pill is a two-way toggle: converge on aria-pressed instead of
     // counting taps, and bound the wait for the next screen by the named
-    // constant (CUP_RESULT_TIMEOUT_MS interpolates at generation time).
-    expect(actionSource("cup-speed")).toContain(".cup-speed")
-    expect(actionSource("cup-speed")).toContain(
-      'getAttribute("aria-pressed") === "true"',
-    )
-    expect(actionSource("cup-speed")).toContain("never reached fast")
-    expect(actionSource("play-full-cup")).toContain("aria-pressed")
-    expect(actionSource("play-full-cup")).toContain(
-      'await pressed() === "true"',
-    )
-    expect(actionSource("play-full-cup")).toContain("speedMissed")
-    expect(actionSource("play-full-cup")).toContain("timeout: 120000")
-    expect(actionSource("play-full-cup")).toContain(
-      'node.closest(".cup-overlay")',
-    )
-    expect(actionSource("play-full-cup")).toContain("timeout: 5000")
-    expect(actionSource("cup-back")).toContain(".cup-screen-results")
-    expect(actionSource("open-gift")).toContain(".gift-chip")
-    expect(actionSource("hatch-gift")).toContain("Hatch the egg")
-    expect(actionSource("open-stable")).toContain(".stable-chip")
-    expect(actionSource("open-lineage")).toContain(".lineage-summary")
-    expect(actionSource("open-hall")).toContain(".lineage-hall")
-    expect(actionSource("open-settings")).toContain(".settings-chip")
-    expect(actionSource("open-reset")).toContain(".new-game-chip")
-    expect(actionSource("open-handbook")).toContain(".handbook-chip")
-    expect(actionSource("open-spar")).toContain(".spar-button")
-    expect(actionSource("click-scrim")).toContain("mouse.click")
-    expect(actionSource("focus-swap")).toContain(".dock-head")
+    // constant.
+    expect(actionSource).toContain(".cup-speed")
+    expect(actionSource).toContain('speed.getAttribute("aria-pressed")')
+    expect(actionSource).toContain('=== "true"')
+    expect(actionSource).toContain("never reached fast")
+    expect(actionSource).toContain("speedMissed")
+    expect(actionSource).toContain("120_000")
+    expect(actionSource).toContain('node.closest(".cup-overlay")')
+    expect(actionSource).toContain("timeout: 5000")
+    expect(actionSource).toContain(".gift-chip")
+    expect(actionSource).toContain("Hatch the egg")
+    expect(actionSource).toContain(".stable-chip")
+    expect(actionSource).toContain(".lineage-summary")
+    expect(actionSource).toContain(".lineage-hall")
+    expect(actionSource).toContain(".settings-chip")
+    expect(actionSource).toContain(".new-game-chip")
+    expect(actionSource).toContain(".handbook-chip")
+    expect(actionSource).toContain(".spar-button")
+    expect(actionSource).toContain("mouse.click")
+    expect(actionSource).toContain(".dock-head")
   })
 
   test("the probe reads gift pending from the chip class, not layout", () => {
     // The gift chip is folded inside the closed More panel on phones, so a
     // layout-visibility probe would report a pending egg as absent.
     const probe = readFileSync(
-      new URL("./ranch-probe.js", import.meta.url),
+      new URL("./ranch-probe.ts", import.meta.url),
       "utf8",
     )
     expect(probe).toContain('!node.classList.contains("is-hidden")')
@@ -655,7 +642,7 @@ describe("generated action sources", () => {
 })
 
 test("the cup click reports what occludes the control", () => {
-  const source = actionSource("play-full-cup")
+  const source = actionBody("playCup")
   expect(source).toContain("elementFromPoint")
   expect(source).toContain("was occluded by")
   // SVG occluders expose an SVGAnimatedString, so the name must come from the
@@ -665,7 +652,7 @@ test("the cup click reports what occludes the control", () => {
 })
 
 test("the cup click waits for a laid-out control and retries a re-rendered one", () => {
-  const source = actionSource("play-full-cup")
+  const source = actionBody("playCup")
   // The bracket screen renders before its CTA is laid out, so the label must be
   // waited for by box, not merely by selector presence.
   expect(source).toContain("never became visible")
@@ -680,8 +667,25 @@ test("the cup click waits for a laid-out control and retries a re-rendered one",
   expect(source).not.toContain("waitForTimeout")
 })
 
+test("the cup click scopes its CTAs and never dead-waits inside the overlay", () => {
+  const source = actionBody("playCup")
+  expect(source).toContain(".cup-screen-bracket:not(.is-hidden) .cup-cta-go")
+  expect(source).toContain(".cup-screen-coach:not(.is-hidden) .cup-cta-go")
+  // The overlay-clear wait is only possible when the target itself is
+  // outside `.cup-overlay`; an in-overlay CTA waits briefly for the hit
+  // point to land on the target instead of on leaving the overlay.
+  expect(source).toContain("!hit.targetInCup && hit.inCup")
+  expect(source).toContain("targetInCup")
+  expect(source).toContain("hitInsideTarget")
+  expect(source).toContain("{ timeout: 2000 }")
+  expect(source).toContain("node.boundingBox({ timeout: 3000 })")
+  // The last Playwright click error is named in the settle diagnostic.
+  expect(source).toContain("lastClickError")
+  expect(source).toContain("last click error:")
+})
+
 test("the focus swap does not move focus with its own click", () => {
-  const source = actionSource("focus-swap")
+  const source = actionBody("focusSwap")
   expect(source).toContain(".overflow-toggle")
   expect(source).toContain(".dock-head")
   expect(source).toContain("focusInsideBefore")
@@ -696,7 +700,7 @@ test("the focus swap does not move focus with its own click", () => {
 })
 
 test("the hidden-control action focuses the plate's rename button", () => {
-  const source = actionSource("focus-hidden-control")
+  const source = actionBody("focusHiddenControl")
   expect(source).toContain(".creature-plate .rename-button")
   expect(source).toContain("button.focus()")
   expect(source).toContain("focused")

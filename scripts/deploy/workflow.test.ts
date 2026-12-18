@@ -26,6 +26,33 @@ const config = readFileSync(
   "utf8",
 )
 
+type WorkflowStep = {
+  id?: string
+  name?: string
+  uses?: string
+  run?: string
+  if?: string
+  env?: Record<string, unknown>
+  with?: Record<string, unknown>
+}
+
+type WorkflowJob = {
+  name?: string
+  if?: string
+  needs?: string[]
+  strategy?: { matrix?: Record<string, unknown> }
+  steps?: WorkflowStep[]
+}
+
+type ParsedWorkflow = {
+  on?: Record<string, unknown>
+  jobs?: Record<string, WorkflowJob>
+}
+
+function parseWorkflow(source: string): ParsedWorkflow {
+  return Bun.YAML.parse(source) as ParsedWorkflow
+}
+
 /** Every `run:` body, in step order, without needing a YAML parser. */
 function runBodies(source: string): string[] {
   const lines = source.split("\n")
@@ -159,6 +186,15 @@ const ci = readFileSync(
   join(import.meta.dir, "../../.github/workflows/ci.yml"),
   "utf8",
 )
+
+const ciYaml = parseWorkflow(ci)
+
+const nightly = readFileSync(
+  join(import.meta.dir, "../../.github/workflows/nightly.yml"),
+  "utf8",
+)
+
+const nightlyYaml = parseWorkflow(nightly)
 
 /**
  * The `jobs:` block split into one source per job, so an assertion can target
@@ -585,27 +621,75 @@ describe("each shard uploads its own failure evidence", () => {
 describe("the browser jobs keep the shared pins", () => {
   // NFR-4: no new dependencies, and both jobs must keep the pins the harness
   // and the browser install depend on.
-  const jobs = jobsOf(ci)
+  const browserJobs = ["ui-regression", "ui-regression-mature"] as const
+
+  function stepsFor(name: (typeof browserJobs)[number]): WorkflowStep[] {
+    return ciYaml.jobs?.[name]?.steps ?? []
+  }
 
   test("both jobs pin Bun 1.4.4 and install the frozen lockfile", () => {
-    for (const name of ["ui-regression", "ui-regression-mature"]) {
-      const job = jobs.get(name) ?? ""
-      expect(job, name).toContain("oven-sh/setup-bun@v2")
-      expect(job, name).toMatch(/bun-version:\s*1\.4\.4/)
-      expect(job, name).toContain("bun install --frozen-lockfile")
+    for (const name of browserJobs) {
+      const steps = stepsFor(name)
+      const setup = steps.find((step) => step.uses === "oven-sh/setup-bun@v2")
+      expect(setup?.with?.["bun-version"], name).toBe("1.4.4")
+      expect(
+        steps.filter(
+          (step) => step.run?.trim() === "bun install --frozen-lockfile",
+        ),
+        name,
+      ).toHaveLength(1)
     }
   })
 
-  test("both jobs install the scoped browser package and its Chromium", () => {
-    // The command is `playwright-cli`; the package is `@playwright/cli`. The
-    // unscoped name is an unrelated 2020 prototype whose pinned version does
-    // not exist, so the browser would never install.
-    for (const name of ["ui-regression", "ui-regression-mature"]) {
-      const job = jobs.get(name) ?? ""
-      expect(job, name).toContain("bun install --global @playwright/cli@0.1.22")
-      expect(job, name).not.toMatch(/bun install --global playwright-cli@/)
-      expect(job, name).toContain(
-        "playwright-cli install-browser chromium --with-deps",
+  test("both jobs install Chromium through the repo Playwright package", () => {
+    // FR-8: the repo already pins `playwright`; installing a global
+    // `@playwright/cli` bypassed that pin and re-downloaded the browser on every
+    // shard without a cache.
+    for (const name of browserJobs) {
+      const steps = stepsFor(name)
+      const install = steps.filter((step) =>
+        step.run?.includes("playwright install"),
+      )
+      expect(install, name).toHaveLength(1)
+      expect(install[0]?.run?.trim(), name).toBe(
+        "bunx playwright install --with-deps chromium",
+      )
+      expect(install[0]?.if, name).toBe("steps.scope.outputs.code == 'true'")
+      for (const step of steps) {
+        expect(step.run ?? "", name).not.toMatch(
+          /bun install --global|@playwright\/cli|playwright-cli/,
+        )
+      }
+    }
+  })
+
+  test("both jobs cache Chromium binaries keyed to the lockfile", () => {
+    for (const name of browserJobs) {
+      const steps = stepsFor(name)
+      const cache = steps.findIndex(
+        (step) =>
+          step.uses === "actions/cache@v4" &&
+          step.with?.path === "~/.cache/ms-playwright",
+      )
+      const install = steps.findIndex((step) =>
+        step.run?.includes("playwright install"),
+      )
+      const frozen = steps.findIndex(
+        (step) => step.run?.trim() === "bun install --frozen-lockfile",
+      )
+      expect(cache, name).toBeGreaterThan(-1)
+      expect(frozen, name).toBeGreaterThan(-1)
+      expect(install, name).toBeGreaterThan(frozen)
+      expect(cache, name).toBeLessThan(install)
+      const step = steps[cache]
+      expect(step?.if, name).toBe("steps.scope.outputs.code == 'true'")
+      // A Playwright version bump lands in bun.lock; hashing it invalidates the
+      // browser cache instead of restoring a stale binary set.
+      expect(step?.with?.key, name).toBe(
+        "${{ runner.os }}-playwright-${{ hashFiles('bun.lock') }}",
+      )
+      expect(String(step?.with?.["restore-keys"] ?? ""), name).toContain(
+        "${{ runner.os }}-playwright-",
       )
     }
   })
@@ -614,6 +698,74 @@ describe("the browser jobs keep the shared pins", () => {
     // The branch-protection bypass this project forbids, pinned as absent.
     expect(ci).not.toContain("--admin")
     expect(ci).not.toContain("--auto")
+  })
+})
+
+describe("the browser matrix contract survives the local Playwright move", () => {
+  // FR-8 / AC-9 / NFR-4: shard counts, tiers, artifact names, scope skips, and
+  // the required aggregator name are the check contract and must not drift.
+  const PR_SHARDS = [
+    "starter-ranch",
+    "ranch-accordion",
+    "modal-focus",
+    "spar-arena",
+  ]
+  const MATURE_VIEWPORTS = ["desktop", "phone-portrait", "phone-landscape"]
+  const ui = ciYaml.jobs?.["ui-regression"]
+  const mature = ciYaml.jobs?.["ui-regression-mature"]
+  const summary = ciYaml.jobs?.["ui-regression-summary"]
+
+  test("keeps four PR scenario shards and three mature viewport shards", () => {
+    expect(ui?.strategy?.matrix?.scenario).toEqual(PR_SHARDS)
+    expect(mature?.strategy?.matrix?.viewport).toEqual(MATURE_VIEWPORTS)
+  })
+
+  test("keeps the job and tier wiring", () => {
+    expect(ui?.name).toBe("UI regression (${{ matrix.scenario }})")
+    expect(mature?.name).toBe("UI regression mature (${{ matrix.viewport }})")
+    expect(ui?.if).toBe(
+      "github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'",
+    )
+    expect(mature?.if).toBe("github.event_name != 'pull_request'")
+    const uiRuns = (ui?.steps ?? []).filter((step) =>
+      step.run?.includes("test:ui:"),
+    )
+    expect(uiRuns).toHaveLength(1)
+    expect(uiRuns[0]?.run?.trim()).toBe("bun run test:ui:pr")
+    expect(uiRuns[0]?.env).toEqual({ UI_SCENARIO: "${{ matrix.scenario }}" })
+    const matureRuns = (mature?.steps ?? []).filter((step) =>
+      step.run?.includes("test:ui:"),
+    )
+    expect(matureRuns).toHaveLength(1)
+    expect(matureRuns[0]?.run?.trim()).toBe("bun run test:ui:mature")
+    expect(matureRuns[0]?.env).toEqual({
+      UI_VIEWPORT: "${{ matrix.viewport }}",
+    })
+  })
+
+  test("keeps per-shard failure artifacts and their scope gates", () => {
+    const uiUpload = (ui?.steps ?? []).find(
+      (step) => step.uses === "actions/upload-artifact@v4",
+    )
+    expect(uiUpload?.with?.name).toBe(
+      "ui-regression-failure-${{ matrix.scenario }}",
+    )
+    expect(uiUpload?.if).toBe("failure() && steps.scope.outputs.code == 'true'")
+    const matureUpload = (mature?.steps ?? []).find(
+      (step) => step.uses === "actions/upload-artifact@v4",
+    )
+    expect(matureUpload?.with?.name).toBe(
+      "ui-regression-mature-failure-${{ matrix.viewport }}",
+    )
+    expect(matureUpload?.if).toBe(
+      "failure() && steps.scope.outputs.code == 'true'",
+    )
+  })
+
+  test("keeps the required aggregator name and both-result semantics", () => {
+    expect(summary?.name).toBe("UI regression (browser matrix)")
+    expect(summary?.needs).toEqual(["ui-regression", "ui-regression-mature"])
+    expect(summary?.if).toBe("always()")
   })
 })
 
@@ -645,70 +797,151 @@ describe("the Verify job keeps its shape", () => {
   })
 })
 
-describe("the main-push filters pin the non-build paths", () => {
-  // FR-4 / NFR-1 / AC-4: Deploy and Server image are not required checks, so a
-  // `paths-ignore` filter here means no run at all for a doc-only push — the
-  // outcome this track wants. Pin the exact six patterns so a later edit cannot
-  // widen the list to a build input (silently skipping a real build) or drop a
-  // pattern (resurrecting the doc-push cost). Text-based like the contracts
-  // above, so no YAML parser is introduced.
-  const IGNORED = [
-    "conductor/**",
-    "docs/**",
-    ".opencode/**",
-    "README.md",
-    "AGENTS.md",
-    "*.png",
+describe("the production workflows use explicit input allow-lists", () => {
+  // FR-9 / AC-10 / NFR-5: Deploy and Server image must react to real inputs
+  // instead of hand-maintained ignore patterns that let a new input slip past.
+  // Parse the real YAML so a malformed trigger is caught, not string-matched.
+  const DEPLOY_PATHS = [
+    ".github/workflows/deploy.yml",
+    "apps/client/**",
+    "packages/sim/**",
+    "packages/voxel/**",
+    "scripts/smoke/**",
+    "scripts/browser/**",
+    "package.json",
+    "bun.lock",
+    "tsconfig.base.json",
+    "tsconfig.json",
+    "biome.json",
+    "wrangler.jsonc",
   ]
+  const SERVER_IMAGE_PATHS = [
+    ".github/workflows/server-image.yml",
+    "apps/server/Dockerfile",
+    "apps/server/Dockerfile.dockerignore",
+    "apps/server/src/**",
+    "apps/server/migrations/**",
+    "apps/server/package.json",
+    "apps/client/package.json",
+    "packages/sim/package.json",
+    "packages/sim/src/**",
+    "packages/voxel/package.json",
+    "package.json",
+    "bun.lock",
+  ]
+  const serverImageSource = readFileSync(
+    join(import.meta.dir, "../../.github/workflows/server-image.yml"),
+    "utf8",
+  )
+  const parsed = {
+    "deploy.yml": parseWorkflow(workflow),
+    "server-image.yml": parseWorkflow(serverImageSource),
+  } as const
 
-  /** Patterns under `paths-ignore:`, in file order, with quotes stripped. */
-  function ignoredPatterns(source: string): string[] {
-    const lines = source.split("\n")
-    const key = lines.findIndex((line) => /^\s*paths-ignore:\s*$/.test(line))
-    if (key === -1) return []
-    const keyLine = lines[key] ?? ""
-    const keyIndent = keyLine.length - keyLine.trimStart().length
-    const patterns: string[] = []
-    for (let index = key + 1; index < lines.length; index++) {
-      const line = lines[index] ?? ""
-      const trimmed = line.trim()
-      if (trimmed === "") continue
-      const indent = line.length - line.trimStart().length
-      if (indent <= keyIndent) break
-      const item = /^-\s+(.+?)\s*$/.exec(trimmed)
-      if (item?.[1]) patterns.push(item[1].replace(/^['"]|['"]$/g, ""))
-    }
-    return patterns
+  function pushOf(flow: ParsedWorkflow): Record<string, unknown> {
+    const push = flow.on?.push
+    return push && typeof push === "object" && !Array.isArray(push)
+      ? (push as Record<string, unknown>)
+      : {}
   }
 
-  for (const name of ["deploy.yml", "server-image.yml"]) {
-    const source = readFileSync(
-      join(import.meta.dir, "../../.github/workflows", name),
-      "utf8",
+  test.each([
+    ["deploy.yml", DEPLOY_PATHS],
+    ["server-image.yml", SERVER_IMAGE_PATHS],
+  ] as const)(
+    "%s pushes on exactly the allow-listed inputs",
+    (name, expected) => {
+      const flow = parsed[name]
+      const push = pushOf(flow)
+      expect(Object.keys(flow.on ?? {})).toEqual(["push", "workflow_dispatch"])
+      expect(push.branches).toEqual(["main"])
+      expect(push.paths).toEqual(expected)
+      expect(push["paths-ignore"]).toBeUndefined()
+      const source = name === "deploy.yml" ? workflow : serverImageSource
+      expect(source).not.toMatch(/^\s*paths-ignore:/m)
+    },
+  )
+
+  test.each(["deploy.yml", "server-image.yml"] as const)(
+    "%s keeps manual workflow_dispatch",
+    (name) => {
+      // Path filters do not apply to workflow_dispatch, so a push the allow-list
+      // skipped can still be deployed or published on demand.
+      const flow = parsed[name]
+      expect(flow.on).toHaveProperty("workflow_dispatch")
+    },
+  )
+
+  test("the two allow-lists are independent and exclude each other's work", () => {
+    const deployPaths = pushOf(parsed["deploy.yml"]).paths as string[]
+    const imagePaths = pushOf(parsed["server-image.yml"]).paths as string[]
+    expect(deployPaths).not.toEqual(imagePaths)
+    expect(deployPaths).not.toContain(".github/workflows/server-image.yml")
+    expect(imagePaths).not.toContain(".github/workflows/deploy.yml")
+    expect(deployPaths.some((path) => path.startsWith("apps/server/"))).toBe(
+      false,
     )
+    expect(imagePaths.some((path) => path.startsWith("apps/server/"))).toBe(
+      true,
+    )
+    expect(deployPaths.some((path) => path.startsWith("apps/client/"))).toBe(
+      true,
+    )
+    expect(
+      imagePaths.some(
+        (path) =>
+          path.startsWith("apps/client/") &&
+          path !== "apps/client/package.json",
+      ),
+    ).toBe(false)
+    expect(imagePaths).not.toContain("scripts/smoke/**")
+    expect(imagePaths).not.toContain("wrangler.jsonc")
+  })
 
-    test(`${name} ignores exactly the six non-build paths, in order`, () => {
-      // Quotes are syntax (`*.png` is a YAML alias indicator when unquoted),
-      // so compare the pattern values after stripping an optional surrounding
-      // quote. Array equality also pins the shipped order and rejects a missing
-      // or extra entry.
-      expect(ignoredPatterns(source)).toEqual(IGNORED)
-    })
+  test.each([
+    ["deploy.yml", "deploy"],
+    ["server-image.yml", "image"],
+  ] as const)("%s runs bun run verify exactly once", (name, jobId) => {
+    const runs = (parsed[name].jobs?.[jobId]?.steps ?? [])
+      .map((step) => step.run?.trim())
+      .filter(Boolean)
+    expect(runs.filter((run) => run === "bun run verify")).toHaveLength(1)
+  })
+})
 
-    test(`${name} has no paths: allow-list`, () => {
-      // An allow-list inverts the filter: a code path omitted by mistake would
-      // stop triggering the workflow altogether. `paths-ignore:` is the only
-      // path key allowed; `paths:` (with no trailing `-ignore`) must be absent.
-      expect(/^\s*paths:/m.test(source)).toBe(false)
-    })
+describe("nightly keeps determinism, an explicit typecheck, and full fuzz", () => {
+  // FR-9 / AC-10: fuzz no longer carries the typecheck flag, so nightly must run
+  // `bun run check` explicitly alongside the determinism gate and full sweep.
+  const job = nightlyYaml.jobs?.determinism
+  const runs = (job?.steps ?? [])
+    .map((step) => step.run?.trim())
+    .filter((run): run is string => Boolean(run))
 
-    test(`${name} keeps its manual trigger`, () => {
-      // Path filters do not apply to workflow_dispatch, so a doc-only change can
-      // still be deployed or published on demand. Removing it removes the only
-      // escape hatch for a push the filter skipped.
-      expect(/^\s{2}workflow_dispatch:\s*$/m.test(source)).toBe(true)
-    })
-  }
+  test("runs the three independent gates once each in order", () => {
+    expect(runs).toEqual([
+      "bun install --frozen-lockfile",
+      "bun run check",
+      "bun run gate:determinism",
+      "bun run test:fuzz",
+    ])
+  })
+
+  test("keeps only schedule and workflow_dispatch triggers", () => {
+    expect(Object.keys(nightlyYaml.on ?? {})).toEqual([
+      "schedule",
+      "workflow_dispatch",
+    ])
+  })
+
+  test("test:fuzz is the full-sweep script, not the PR fuzz slice", () => {
+    const pkg = JSON.parse(
+      readFileSync(join(import.meta.dir, "../../package.json"), "utf8"),
+    ) as { scripts?: Record<string, string> }
+    const fuzz = pkg.scripts?.["test:fuzz"] ?? ""
+    expect(fuzz).toContain("APEX_FUZZ_SWEEP=full")
+    expect(fuzz).toContain("packages/voxel/src/fuzz")
+    expect(runs).not.toContain("bun run verify")
+  })
 })
 
 describe("the runtime can actually typecheck", () => {

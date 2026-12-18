@@ -6,6 +6,6 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "check": "bun check"
+    "check": "bun check --no-script"
   }
 }

@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.base.json",
+  "files": [],
+  "references": [
+    { "path": "./apps/client/tsconfig.json" },
+    { "path": "./apps/client/tsconfig.test.json" },
+    { "path": "./apps/server/tsconfig.json" },
+    { "path": "./packages/sim/tsconfig.json" },
+    { "path": "./packages/voxel/tsconfig.json" },
+    { "path": "./scripts/tsconfig.json" }
+  ]
+}

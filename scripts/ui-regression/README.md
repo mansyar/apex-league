@@ -2,8 +2,10 @@
 
 Drives the **production client build** in real Chromium and checks responsive
 layout, console noise, failed requests and touch behaviour. Each cell is one
-scenario in one viewport, in its own browser session with empty storage, so no
-run can inherit a previous cell's state.
+scenario in one viewport, in its own browser context, so no run can inherit a
+previous cell's state. Scenarios start from empty storage, except
+`mature-ranch`, which seeds a fresh copy of a committed v26 fixture (see
+Seeding).
 
 ## Run it
 
@@ -21,13 +23,13 @@ Prerequisites:
 
 ```sh
 bun install --frozen-lockfile
-bun install --global @playwright/cli@0.1.22
-playwright-cli install-browser chromium --with-deps
+bunx playwright install chromium
 ```
 
-`playwright-cli` is the **command**; the package is `@playwright/cli`. The
-unscoped `playwright-cli` on npm is an unrelated 2020 prototype with no 0.1.22
-release, so installing that name fails and the browser never installs.
+The harness uses the local `playwright` library from the root dev dependencies
+and serves `apps/client/dist` from an in-process loopback server. Chromium must
+match that Playwright version; a missing browser fails setup with the install
+command above as guidance.
 
 ## Matrix
 
@@ -36,7 +38,7 @@ Five scenarios × three viewports = 15 cells.
 | Scenario         | What it drives                                                                 |
 | ---------------- | ------------------------------------------------------------------------------ |
 | `starter-ranch`  | A fresh save's first ranch: board, roster and opening actions                   |
-| `mature-ranch`   | A mature stable with a Silver league: days advance and cups play via the UI     |
+| `mature-ranch`   | A mature stable with a Silver league (seeded fixture): days advance and cups play via the UI |
 | `ranch-accordion`| Ranch panels open, close, and advance through their step order                  |
 | `modal-focus`    | A modal opens, traps focus, and closes without losing the page                  |
 | `spar-arena`     | Spar setup, a bout, and the return to the ranch                                 |
@@ -59,17 +61,16 @@ common ones (each builds the client first, like `test:ui`):
 | `mature`         | 3: `mature-ranch` in all three viewports                                                        | `main` and nightly, `bun run test:ui:mature`     |
 | `all` (default)  | 15: the full matrix                                                                             | pre-merge, `bun run test:ui`                     |
 
-The smoke tier is a fast proxy for end-to-end health, not exhaustive coverage:
-three cells finish in minutes, where the full matrix takes tens of minutes. It
-is not a release gate; the full matrix stays the pre-merge check on `main`.
+The smoke tier is a fast proxy for end-to-end health, not exhaustive coverage.
+It is not a release gate; the full matrix stays the pre-merge check on `main`.
 
-Measured on a 20-core / 32 GB workstation at `c8b293f5`, after killing stale
-Playwright processes: the smoke tier ran its three cells in **147.9 s
-(2 min 28 s)** including a cold client build; one `--tier pr` shard
-(`UI_SCENARIO=modal-focus`) ran its three cells in **179.8 s (3 min 0 s)**; and
-one mature viewport (`UI_VIEWPORT=desktop`) ran its one cell in **710.5 s
-(11 min 51 s)**. The smoke figure includes the client build; the mature cell's
-eleven minutes are what the tier split exists to keep off a pull request.
+Measured on the development workstation during the DX track (2026-12-18,
+in-process harness + seeded fixture): the smoke tier finished 3/3 in **~23 s
+wall-clock including the client build** (cells 4.8–22.6 s); one PR shard
+(`UI_SCENARIO=spar-arena`) finished 3/3 in **~32 s including build**; mature
+cells ran **54–100 s** each; and the full 15-cell matrix finished 15/15 in
+**~225 s including build**. The seeding change is what brought a mature cell
+down from ~11 minutes.
 
 CI splits the tiers across jobs instead of running the matrix as one job:
 
@@ -81,6 +82,11 @@ CI splits the tiers across jobs instead of running the matrix as one job:
 - **`UI regression (browser matrix)`** — an aggregator job that keeps the
   branch-protection check name. A bare matrix reports `... (1)`, `... (2)` and
   so on, which would leave the required context unsatisfied forever.
+- **Browser install** — UI jobs install the repo Playwright Chromium
+  (`bunx playwright install --with-deps chromium`) with the browser binaries cached via
+  `actions/cache` keyed on `bun.lock`. There is no global `@playwright/cli`
+  install in CI UI jobs; the pinned Bun version and frozen installs are
+  unchanged.
 
 The browser jobs are skipped only when every changed path is `conductor/**`,
 `docs/**` or a top-level `*.md`; any other path — including a workflow or script
@@ -93,6 +99,12 @@ trimmed, duplicates are dropped, and the selection is always the tier's cells
 intersected with the selected scenarios and viewports: a filter can narrow a
 tier, never widen it. Order in the report stays scenario-major, then the
 viewport order above.
+
+`UI_CONCURRENCY` bounds how many cells run in parallel (default `2`, ceiling
+`8`). Every cell has its own browser context; scenarios other than
+`mature-ranch` start from empty storage, and `mature-ranch` starts from a
+fresh copy of the seeded fixture. The report and `a11y.json` stay in matrix
+order regardless of completion order.
 
 ```sh
 UI_SCENARIO=modal-focus,spar-arena bun run test:ui
@@ -118,13 +130,32 @@ UI_FORCE_FAIL=starter-ranch/phone-portrait bun run test:ui
 The value is ignored unless it is exactly two non-empty segments. The forced
 cell carries the violation `forced failure for evidence`.
 
+## Seeding
+
+`mature-ranch` does not play a fresh save up to Silver through the UI. It
+seeds a committed, deterministic fixture — PII-free synthetic save data at
+schema v26, Silver-capable — into the cell's fresh browser context before the
+app boots, through the same storage the real save loader reads:
+
+- Fixture: `fixtures/mature-ranch-v26.json` (1,434 bytes,
+  sha256 `3e4605c290eb081fdb31ae42b84ae7720d036dfc8073d83823a335fdc9b2adf4`).
+- Generator: `bun scripts/ui-regression/fixture.ts` rebuilds the fixture
+  byte-identically (asserted by `fixture.test.ts`) and validates it through
+  the real `loadSave` schema path before writing.
+- Every run seeds a fresh copy; the committed fixture is never mutated by a
+  cell. A version mismatch or corrupt fixture fails setup with a clear error
+  and exit 1 — never a partial pass.
+- `starter-ranch` intentionally stays on fresh-save progression, so the
+  first-run flow keeps real coverage. All mature assertions are unchanged;
+  only the starting state is seeded.
+
 ## Reading a failure
 
 The terminal prints one line per cell:
 
 ```text
-ui: starter-ranch/phone-portrait: pass 28.2s
-ui: mature-ranch/desktop: fail 654.5s
+ui: starter-ranch/phone-portrait: pass 9.4s
+ui: mature-ranch/desktop: fail 96.2s
 ui: mature-ranch/desktop: <violations joined by "; ">
 ui: RESULT fail 14/15
 ```
@@ -205,18 +236,17 @@ message for a 3.0 ratio on the 4.5 body threshold.
 
 ## Runtime
 
-This is a slow check by design, not a smoke test. Measured on the track's
-development machine: **15/15 cells in about 47.9 minutes of cell time**, plus
-~25 s to build the client. `mature-ranch` is the bulk of it — roughly 654 s per
-viewport, ~33 minutes total — because it needs a real Silver league played
-through the in-game controls. The other four scenarios total about ten minutes
-across all three viewports.
+Measured on the development workstation during the DX track (2026-12-18,
+in-process harness, seeded fixture): **15/15 cells in ~225 s wall-clock
+including the client build** (1,267 a11y pairs). Smoke is ~23 s, a PR shard
+~32 s, and mature cells 54–100 s each. Before seeding, a mature cell took
+~11 minutes because it played a fresh save to a Silver league through the
+in-game controls; the committed v26 fixture replaced that progression cost
+without weakening any assertion.
 
-Running all 15 cells in one job does not meet a ten-minute target on the
-GitHub Actions runner; the measured deviation is recorded in that track's phase
-evidence rather than bought by weakening an assertion or skipping cells. The
-tier split above is the answer: no pull-request shard carries a mature cell, so
-the slowest shard stays under ten minutes from the recorded cell times. The
-browser jobs remain separate from `Verify` regardless: a long browser matrix
-must never delay the fast type/test gate, and a failing `Verify` must not hide
-the browser result.
+Targets: local smoke ≤ ~60 s, PR shard ≤ ~5 min, mature cell ≤ ~5 min — all
+met locally with headroom. CI shard timings vary with runner size. The tier
+split remains the shape of CI: no pull-request shard carries a mature cell.
+The browser jobs remain separate from `Verify` regardless: a long browser
+matrix must never delay the fast type/test gate, and a failing `Verify` must
+not hide the browser result.

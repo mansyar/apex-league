@@ -1,18 +1,27 @@
+/// <reference lib="dom" />
 /**
- * Observations for the spar-arena scenario (Phase 3).
- *
- * Loaded with `run-code --filename` like `probe.js` and `ranch-probe.js`; it
- * stays one bare expression because the formatter's leading semicolon would
- * break it.
- *
- * biome-ignore format: this file is evaluated as one bare expression.
+ * In-process observations for the spar-arena scenario.
  */
-async (page) => {
+
+import type { PageLike } from "./browser"
+import type { SparObservation } from "./spar"
+
+export async function sparProbePage(page: PageLike): Promise<SparObservation> {
   return await page.evaluate(() => {
-    const one = (selector) => document.querySelector(selector)
-    const all = (selector) => Array.from(document.querySelectorAll(selector))
-    const rectOf = (node) => {
-      if (!node) return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }
+    const one = <T extends Element = HTMLElement>(selector: string) =>
+      document.querySelector<T>(selector)
+    const all = <T extends Element = HTMLElement>(selector: string) =>
+      Array.from(document.querySelectorAll<T>(selector))
+    const rectOf = (node: Element | null) => {
+      if (!node)
+        return {
+          left: 0,
+          top: 0,
+          right: 0,
+          bottom: 0,
+          width: 0,
+          height: 0,
+        }
       const rect = node.getBoundingClientRect()
       return {
         left: Math.round(rect.left),
@@ -23,7 +32,7 @@ async (page) => {
         height: Math.round(rect.height),
       }
     }
-    const visible = (node) => {
+    const visible = (node: Element | null) => {
       if (!node) return false
       const rect = node.getBoundingClientRect()
       return (
@@ -32,7 +41,7 @@ async (page) => {
         getComputedStyle(node).display !== "none"
       )
     }
-    const hit = (node) => {
+    const hit = (node: Element | null) => {
       if (!node || !visible(node)) return false
       const rect = node.getBoundingClientRect()
       const top = document.elementFromPoint(
@@ -41,20 +50,25 @@ async (page) => {
       )
       return Boolean(top && (top === node || node.contains(top)))
     }
-    const labelOf = (node) => {
+    const labelOf = (node: Element | null) => {
       if (!node) return ""
       return (
         node.getAttribute("aria-label") ||
         (node.textContent || "").trim().slice(0, 40)
       )
     }
-    const tactic = (node) => ({
-      label: ((node.querySelector(".spar-tactic-label")?.textContent ?? "") || "").trim().slice(0, 40),
+    const tactic = (node: Element) => ({
+      label: (
+        (node.querySelector(".spar-tactic-label")?.textContent ?? "") ||
+        ""
+      )
+        .trim()
+        .slice(0, 40),
       on: node.classList.contains("on"),
       visible: visible(node),
       hit: hit(node),
     })
-    const rule = (node) => ({
+    const rule = (node: Element) => ({
       label: ((node.textContent ?? "") || "").trim().slice(0, 40),
       on: node.classList.contains("on"),
       visible: visible(node),
@@ -87,7 +101,8 @@ async (page) => {
       startHit: hit(start),
       startRect: rectOf(start),
       summary: (
-        (footer?.querySelector(".spar-start-summary")?.textContent ?? "") || ""
+        (footer?.querySelector(".spar-start-summary")?.textContent ?? "") ||
+        ""
       ).trim(),
       tactics: all(".spar-tactic").map(tactic),
       rules: all(".spar-rule").map(rule),

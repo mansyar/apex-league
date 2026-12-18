@@ -49,9 +49,6 @@ permissions:
     resource: "bun test --timeout 120000 *"
     effect: allow
   - action: shell
-    resource: "bun test --check --parallel=4 --timeout 120000 *"
-    effect: allow
-  - action: shell
     resource: "biome check *"
     effect: allow
   - action: shell
@@ -71,6 +68,18 @@ permissions:
     effect: allow
   - action: shell
     resource: "bun run build *"
+    effect: allow
+  - action: shell
+    resource: "bun run verify *"
+    effect: allow
+  - action: shell
+    resource: "bun run test:fast *"
+    effect: allow
+  - action: shell
+    resource: "bun run test:ui:smoke *"
+    effect: allow
+  - action: shell
+    resource: "bun run lint *"
     effect: allow
 ---
 

@@ -8,10 +8,10 @@
  * token inlined into a `run:` body is printed the first time someone turns on
  * `set -x`.
  *
- * Like `workflow.test.ts` beside it, this reads the workflow as text — no YAML
- * parser exists in the dependency tree and adding one for a test would be a
- * stack decision — and every assertion is paired with the positive fact it
- * depends on, so a deleted workflow cannot make the suite pass vacuously.
+ * Like `workflow.test.ts` beside it, the step bodies are read as text — no YAML
+ * parser dependency is added — while trigger/allow-list contracts parse the real
+ * YAML through `Bun.YAML`, and every assertion is paired with the positive fact
+ * it depends on so a deleted workflow cannot make the suite pass vacuously.
  */
 import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
@@ -23,7 +23,28 @@ function read(name: string): string {
   return readFileSync(join(WORKFLOWS, name), "utf8")
 }
 
+type TriggerWorkflow = {
+  on?: {
+    push?: {
+      branches?: string[]
+      paths?: string[]
+      "paths-ignore"?: string[]
+    }
+    workflow_dispatch?: unknown
+  }
+  jobs?: {
+    image?: {
+      steps?: Array<{ run?: string }>
+    }
+  }
+}
+
+function parseWorkflow(name: string): TriggerWorkflow {
+  return Bun.YAML.parse(read(name)) as TriggerWorkflow
+}
+
 const workflow = read("server-image.yml")
+const parsedWorkflow = parseWorkflow("server-image.yml")
 const dockerfile = readFileSync(
   join(import.meta.dir, "../../apps/server/Dockerfile"),
   "utf8",
@@ -210,5 +231,56 @@ describe("the server image resolves its workspace imports", () => {
     // from the build context before the COPY could ever see it.
     expect(dockerignore).toContain("!packages/sim/src")
     expect(dockerignore).toContain("!packages/sim/src/**")
+  })
+})
+
+describe("the server image reacts only to its real build inputs", () => {
+  // FR-9 / AC-10 / NFR-5: the allow-list mirrors what the Dockerfile copies and
+  // compiles. A new input that is not listed skips the image silently, so pin
+  // the exact list and reject `paths-ignore`.
+  const EXPECTED_PATHS = [
+    ".github/workflows/server-image.yml",
+    "apps/server/Dockerfile",
+    "apps/server/Dockerfile.dockerignore",
+    "apps/server/src/**",
+    "apps/server/migrations/**",
+    "apps/server/package.json",
+    "apps/client/package.json",
+    "packages/sim/package.json",
+    "packages/sim/src/**",
+    "packages/voxel/package.json",
+    "package.json",
+    "bun.lock",
+  ]
+
+  test("parses with the exact push paths and no paths-ignore", () => {
+    const on = parsedWorkflow.on ?? {}
+    expect(Object.keys(on)).toEqual(["push", "workflow_dispatch"])
+    expect(on.push?.branches).toEqual(["main"])
+    expect(on.push?.paths).toEqual(EXPECTED_PATHS)
+    expect(on.push?.["paths-ignore"]).toBeUndefined()
+    expect(workflow).not.toMatch(/^\s*paths-ignore:/m)
+  })
+
+  test("keeps manual workflow_dispatch", () => {
+    expect(parsedWorkflow.on).toHaveProperty("workflow_dispatch")
+  })
+
+  test("stays independent of the deploy workflow's trigger", () => {
+    const deploy = parseWorkflow("deploy.yml")
+    expect(parsedWorkflow.on?.push?.paths).not.toEqual(deploy.on?.push?.paths)
+    expect(parsedWorkflow.on?.push?.paths).not.toContain(
+      ".github/workflows/deploy.yml",
+    )
+    expect(parsedWorkflow.on?.push?.paths).not.toContain("apps/client/**")
+    expect(parsedWorkflow.on?.push?.paths).not.toContain("scripts/smoke/**")
+    expect(Object.keys(deploy.on ?? {})).toEqual(["push", "workflow_dispatch"])
+  })
+
+  test("runs bun run verify exactly once", () => {
+    const runs = (parsedWorkflow.jobs?.image?.steps ?? [])
+      .map((step) => step.run?.trim())
+      .filter(Boolean)
+    expect(runs.filter((run) => run === "bun run verify")).toHaveLength(1)
   })
 })

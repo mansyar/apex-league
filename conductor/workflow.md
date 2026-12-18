@@ -40,10 +40,10 @@ commands:
   setup: "bun install"
   dev: "bun run dev"
   test: "bun test --timeout 120000"
-  test_phase: "bun test --check --parallel=4 --timeout 120000"
+  test_phase: "bun run test:fast"
   coverage: "none"
-  lint: "biome check"
-  format: "biome check --write"
+  lint: "bun run lint"
+  format: "bun run format"
   typecheck: "bun run check"
   build: "bun run build"
   visual: "playwright-cli"
@@ -104,15 +104,24 @@ bun install
 # Vite dev server for the client (http://localhost:5173)
 bun run dev
 
-# Run the test suite
+# API server only, with a managed scratch SQLite database (http://localhost:3457)
+bun run dev:server
+
+# Client and API together
+bun run dev:full
+
+# Fast test lane for the inner loop (excludes voxel fuzz and slow gate suites)
+bun run test:fast
+
+# Full test suite (includes voxel fuzz)
 bun test --timeout 120000
 
-# Typecheck every workspace package
+# One strict root typecheck: workspaces, tests, and scripts/
 bun run check
 
 # Lint and format (Biome)
-biome check
-biome check --write
+bun run lint
+bun run format
 
 # Production client build
 bun run build
@@ -127,9 +136,9 @@ bun run gate:determinism
 bun run verify
 ```
 
-`bun run verify` is the CI gate: workspace typechecks, typed parallel tests,
-Biome, and the voxel determinism gate. The phase verification command adds the
-production build on top of it.
+`bun run verify` is the CI gate: one strict root typecheck, the full parallel
+test suite (voxel fuzz included), Biome, and the voxel determinism gate. The
+phase verification command adds the production build on top of it.
 
 ### Inspecting a fight
 
@@ -211,14 +220,20 @@ Four layers run for this project. Nothing else is required.
 
 - **Static** — typechecks, lint, format, production build.
 - **Unit** — `bun:test` suites for logic-bearing modules, co-located as
-  `*.test.ts` and run with typechecking enabled.
+  `*.test.ts`; typechecking runs through the single root `bun run check`
+  step inside `verify`, not inline with `bun:test`.
 - **Determinism** — the voxel artifact gate: all eighteen creature GLBs and the prop
   digest manifest must hash identically to the committed artifacts.
-- **Visual** — a browser pass with `playwright-cli` for any user-facing change:
-  screenshot plus console-error check at desktop and phone widths. The tool comes
-  from the npm package **`@playwright/cli`** (`playwright-cli` is only the bin
-  name; the unscoped `playwright-cli` is an unrelated 2020 prototype). CI installs
-  it with `bun install --global @playwright/cli@0.1.22`.
+- **Visual** — a browser pass for any user-facing change: screenshot plus
+  console-error check at desktop and phone widths. Two mechanisms exist and
+  must not be confused: (a) an interactive `playwright-cli` pass against
+  `bun run dev` (the npm package is **`@playwright/cli`**; `playwright-cli` is
+  only the bin name, and the unscoped `playwright-cli` is an unrelated 2020
+  prototype) — still what the post-deploy smoke in `deploy.yml` uses; and
+  (b) the UI regression harness (`bun run test:ui*`), which drives the
+  production build with the repo's local Playwright library from an in-process
+  loopback server. CI UI jobs install the repo Chromium with browser caching
+  and use no global CLI.
 
 Integration, contract, and E2E suites do not exist in this project. The ElysiaJS
 server is live on Coolify at `https://apex-api.ansyar-world.top` (SQLite via
@@ -230,48 +245,58 @@ neither a port nor a network.
 
 | Layer | Command | Required |
 | --- | --- | --- |
-| static | `bun run check`, `biome check`, `bun run build` | yes |
-| unit | `bun test --timeout 120000` | yes |
+| static | `bun run check`, `bun run lint`, `bun run build` | yes |
+| unit | `bun test --timeout 120000` (full); `bun run test:fast` (phase loop) | yes |
 | determinism | `bun run gate:determinism` | yes |
-| visual | `playwright-cli` against `bun run dev` | when user-facing |
+| visual | `playwright-cli` against `bun run dev`; harness tiers via `bun run test:ui*` | when user-facing |
 
 ### Phase Test Tiers
 
-- **Phase test legs** run the touched package's co-located suite through
-  `bun run test:phase` (`bun test --check --parallel=4 --timeout 120000`).
-  The runner is capped at 4 workers on purpose: development machines share the
-  CPU with other projects, and a capped runner keeps the suite polite while it
-  runs. The full-suite phase leg measures **53–58 s** with the voxel fuzz smoke
-  slices in place (target ≤ 150 s; measured in the test-suite-speedup track —
-  the smoke slices shrink the critical path so the capped runner also beats the
-  uncapped pre-slice suite at 92 s).
+- **Phase test legs** run through `bun run test:fast` (the `test_phase` config
+  command; `bun run test:phase` is an alias): the parallel suite excluding
+  `**/fuzz/**` and the slow gate suites listed in the root `test:fast` script.
+  Warm it measures **~7 s** (4,721 tests) on the DX track's workstation, versus
+  ~74 s for the full `verify`. The full `bun test` suite remains the coverage
+  contract — fuzz included — and `bun run test:fuzz` runs the fuzz slice
+  standalone. Typechecking is the single root `bun run check` inside `verify`;
+  there is no duplicate `--check` test pass.
 - **Full `verify_phase` (`bun run verify && bun run build`) stays mandatory at
-  every phase acceptance** — the package tier only narrows the in-phase loop,
+  every phase acceptance** — the fast lane only narrows the in-phase loop,
   never the acceptance gate.
-- **CI and the nightly sweep keep uncapped parallelism** (`bun test --check
+- **CI and the nightly sweep keep uncapped parallelism** (`bun test
   --parallel`): GitHub runners have few cores and bun self-caps to them, and
-  the nightly full fuzz sweep wants every worker it can get.
+  the nightly full fuzz sweep wants every worker it can get. Nightly also runs
+  the determinism gate and an explicit `bun run check` alongside the full
+  suite.
 
 ### Services and Fixtures
 
 - **Services:** the Vite dev server, `bun run dev`, at `http://localhost:5173`,
-  plus the ElysiaJS API at `http://localhost:3457`, started with
-  `DATABASE_PATH=/tmp/apex-dev.sqlite PORT=3457
-  ALLOWED_ORIGIN=http://localhost:5173 bun apps/server/src/main.ts`. The dev
-  server is started for the visual layer and stopped afterwards; the API is
-  started only when the touched flow needs cloud save, boards, or ghosts.
+  plus the ElysiaJS API at `http://localhost:3457`. Locally the API runs via
+  `bun run dev:server` (managed scratch SQLite, cross-platform) and both
+  together via `bun run dev:full`; the manual equivalent is
+  `DATABASE_PATH=<scratch> PORT=3457 ALLOWED_ORIGIN=http://localhost:5173 bun apps/server/src/main.ts`.
+  The dev server is started for the visual layer and stopped afterwards; the
+  API is started only when the touched flow needs cloud save, boards, or
+  ghosts.
 - **Containers:** the server image (`docker build -f apps/server/Dockerfile .`,
   published to GHCR as `ghcr.io/mansyar/apex-league-server:<sha>` and pulled by
   Coolify in production). Local development runs the API from source; no local
   container is needed.
 - **Database:** SQLite. Production persists to the Coolify named volume
   `apex-data:/data` (`DATABASE_PATH=/data/apex.sqlite`, single writer —
-  replicas exactly 1). Local development uses a scratch file such as
-  `/tmp/apex-dev.sqlite`. The game remains fully playable offline with no API
-  origin configured.
-- **Fixtures/seed data:** deterministic seeds in unit tests. Browser runs use
-  the in-game starter/hatch flow; exported saves under `.playwright-cli/` are
-  scratch evidence, not tracked fixtures.
+  replicas exactly 1). Local development uses the managed scratch SQLite
+  database from `bun run dev:server`. The game remains fully playable offline
+  with no API origin configured.
+- **Fixtures/seed data:** deterministic seeds in unit tests. In the UI
+  regression harness, `starter-ranch` deliberately stays on fresh-save
+  progression, while `mature-ranch` seeds a fresh copy of the committed,
+  deterministic v26 fixture
+  (`scripts/ui-regression/fixtures/mature-ranch-v26.json`, generated by
+  `bun scripts/ui-regression/fixture.ts` and validated through the real save
+  loader) into each clean context before boot. Exported saves under
+  `.playwright-cli/` from interactive passes remain scratch evidence, not
+  tracked fixtures.
 - **Environment variables:** `APEX_API_ORIGIN` (GitHub Variables; the public
   production API origin, injected as `VITE_API_ORIGIN` at Pages build time —
   build-time, not runtime), `VITE_API_ORIGIN` (the build constant; unset means
@@ -280,8 +305,8 @@ neither a port nor a network.
   exact browser origin, e.g. `https://apex-league.pages.dev` — unset means no
   CORS headers). Local development uses `VITE_API_ORIGIN=http://localhost:3457`
   with `ALLOWED_ORIGIN=http://localhost:5173`; see `.env.example`.
-- **Start/stop commands:** `bun run dev` to start the client (plus the API
-  command above when a cloud flow is under test); `playwright-cli close` and
+- **Start/stop commands:** `bun run dev` to start the client, `bun run dev:server`
+  for the API alone, or `bun run dev:full` for both; `playwright-cli close` and
   stop the dev server when the pass is done.
 
 ### Visual Layer Procedure
@@ -352,9 +377,10 @@ directory is gitignored. The report itself is committed with the track.
 Before a phase is accepted:
 
 - [ ] `bun run check` passes (types)
-- [ ] `biome check` passes (lint + format)
+- [ ] `bun run lint` passes (lint + format)
 - [ ] `bun run build` passes
-- [ ] `bun test --timeout 120000` is green and no slower than the previous run
+- [ ] `bun test --timeout 120000` (full suite, fuzz included) is green and no
+      slower than the previous run; `bun run test:fast` covers the in-phase loop
 - [ ] `bun run gate:determinism` passes
 - [ ] Logic-bearing code has success and failure tests
 - [ ] Modules stay at or under their package cap (12 KB client/sim, 24 KB voxel)
@@ -433,12 +459,17 @@ Before a track PR is opened:
 
 The client has a hosting path and the server is live.
 `.github/workflows/deploy.yml` publishes the built client to Cloudflare Pages
-whenever `main` moves, and `.github/workflows/server-image.yml` publishes the
-API image to GHCR for Coolify on the same trigger.
+when a push to `main` touches the client build/deploy/smoke inputs, and
+`.github/workflows/server-image.yml` publishes the API image to GHCR for
+Coolify when a push to `main` touches the server-image inputs.
 
-- **Trigger.** A push to `main`, or a manual `workflow_dispatch`. A manual run
-  on any other branch lands as a preview deployment, not production; a push to
-  any other branch runs nothing at all.
+- **Trigger.** A push to `main` whose changed paths match the workflow's
+  explicit input allowlist, or a manual `workflow_dispatch`. A manual run on
+  any other branch lands as a preview deployment, not production; a push to
+  any other branch runs nothing at all. The allowlists are asserted by the
+  workflow contract tests in `scripts/deploy/`; rationale per path is recorded
+  in the DX track's phase-4 evidence. PR gates in `ci.yml` are not path-scoped
+  this way — scoping applies only to these two production workflows.
 - **The gate.** The deploy job runs `bun run verify` — types, tests, Biome and
   the voxel determinism gate — then `bun run build`, then uploads
   `apps/client/dist`. A failing check fails the run before the upload, so the
