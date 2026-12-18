@@ -20,6 +20,7 @@ import {
 } from "@apex/sim"
 import type { CloudApi, SaveRecord, ScoreSubmission } from "./api"
 import { readCredentials, TRAINER_KEY, writeCredentials } from "./credentials"
+import { readPendingImport, writePendingImport } from "./pending-import"
 import { type CloudStatus, createCloudSync } from "./sync"
 
 const TRAINER = { id: "trn_abc", name: "Ana", passphrase: "kestrel-42" }
@@ -142,12 +143,16 @@ function harness(options: {
   api: FakeApi
   local?: { state: GameState; savedAt: number } | null
   signedIn?: boolean
+  pending?: number
 }) {
   const storage: SaveAdapter = createMemoryAdapter()
   if (options.local) {
     saveGame(storage, options.local.state, options.local.savedAt, null)
   }
   if (options.signedIn) writeCredentials(storage, TRAINER)
+  if (options.pending !== undefined) {
+    writePendingImport(storage, { savedAt: options.pending })
+  }
   const clock = manualClock()
   const adopted: SaveData[] = []
   const statuses: CloudStatus[] = []
@@ -565,5 +570,572 @@ describe("cloud sync — push behind the autosave", () => {
     expect(readCredentials(h.storage)).toBeNull()
     expect(h.storage.getItem(SAVE_KEY)).toBe(rawOf(local.state, local.savedAt))
     expect(h.last()?.kind).toBe("signed-out")
+  })
+})
+
+describe("cloud sync — pending import authority (FR-3, AC-3)", () => {
+  for (const cloudAt of [500, 1000, 9000]) {
+    test(`a cloud stamp of ${cloudAt} never replaces a pending import`, async () => {
+      const api = fakeApi({
+        pull: async () => ({ ok: true, value: cloudSave(cloudAt, 4) }),
+      })
+      const local = { state: stateOn(9), savedAt: 1000 }
+      const h = harness({ api, local, signedIn: true, pending: 1000 })
+      await h.sync.start()
+      expect(h.adopted).toHaveLength(0)
+      expect(h.storage.getItem(SAVE_KEY)).toBe(
+        rawOf(local.state, local.savedAt),
+      )
+      expect(api.pushes).toHaveLength(1)
+      const ordering = Math.max(1000, cloudAt + 1)
+      expect(api.pushes[0]?.savedAt).toBe(ordering)
+      const pushed = JSON.parse(api.pushes[0]?.payload ?? "null") as SaveData
+      expect(pushed.state.day).toBe(9)
+      expect(pushed.savedAt).toBe(ordering)
+      expect(readPendingImport(h.storage)).toBeNull()
+      expect(h.last()).toEqual({ kind: "synced", at: ordering })
+    })
+  }
+
+  test("a pending import's debounced push pulls and orders above the cloud stamp", async () => {
+    let pulled = 0
+    const api = fakeApi({
+      pull: async () => {
+        pulled += 1
+        return { ok: true, value: cloudSave(5000, 4) }
+      },
+    })
+    const local = { state: stateOn(9), savedAt: 1000 }
+    const h = harness({ api, local, signedIn: true, pending: 1000 })
+    h.sync.noteLocalWrite(rawOf(local.state, local.savedAt))
+    h.clock.advance(2000)
+    await settle()
+    expect(pulled).toBe(1)
+    expect(api.pushes).toHaveLength(1)
+    expect(api.pushes[0]?.savedAt).toBe(5001)
+    expect(h.adopted).toHaveLength(0)
+    expect(readPendingImport(h.storage)).toBeNull()
+    expect(h.last()).toEqual({ kind: "synced", at: 5001 })
+  })
+
+  test("an offline upload keeps authority and the local imported save", async () => {
+    const api = fakeApi({
+      pull: async () => ({ ok: true, value: cloudSave(5000, 4) }),
+      push: async () => ({ ok: false, reason: "offline" }),
+    })
+    const local = { state: stateOn(9), savedAt: 1000 }
+    const h = harness({ api, local, signedIn: true, pending: 1000 })
+    await h.sync.start()
+    expect(h.adopted).toHaveLength(0)
+    expect(readPendingImport(h.storage)).toEqual({ savedAt: 1000 })
+    expect(h.storage.getItem(SAVE_KEY)).toBe(rawOf(local.state, local.savedAt))
+    expect(h.last()?.kind).toBe("offline")
+  })
+
+  test("a rejected upload keeps authority and never adopts", async () => {
+    const api = fakeApi({
+      pull: async () => ({ ok: true, value: cloudSave(5000, 4) }),
+      push: async () => ({
+        ok: false,
+        reason: "rejected",
+        error: "payload_too_large",
+      }),
+    })
+    const local = { state: stateOn(9), savedAt: 1000 }
+    const h = harness({ api, local, signedIn: true, pending: 1000 })
+    await h.sync.start()
+    expect(h.adopted).toHaveLength(0)
+    expect(readPendingImport(h.storage)).toEqual({ savedAt: 1000 })
+    expect(h.sync.status()).toEqual({ kind: "error" })
+  })
+
+  test("an offline boot pull keeps authority and never adopts", async () => {
+    const api = fakeApi({
+      pull: async () => ({ ok: false, reason: "offline" }),
+    })
+    const local = { state: stateOn(9), savedAt: 1000 }
+    const h = harness({ api, local, signedIn: true, pending: 1000 })
+    await h.sync.start()
+    expect(h.adopted).toHaveLength(0)
+    expect(api.pushes).toHaveLength(0)
+    expect(readPendingImport(h.storage)).toEqual({ savedAt: 1000 })
+    expect(h.last()?.kind).toBe("offline")
+  })
+
+  test("a server that keeps its own copy leaves authority pending", async () => {
+    const api = fakeApi({
+      pull: async () => ({ ok: true, value: cloudSave(5000, 4) }),
+      push: async () => ({
+        ok: true,
+        value: { stored: false, winner: "stored" },
+      }),
+    })
+    const local = { state: stateOn(9), savedAt: 1000 }
+    const h = harness({ api, local, signedIn: true, pending: 1000 })
+    await h.sync.start()
+    expect(h.adopted).toHaveLength(0)
+    expect(readPendingImport(h.storage)).toEqual({ savedAt: 1000 })
+    expect(h.last()?.kind).toBe("ahead")
+  })
+
+  test("signing in never adopts over a pending import and uploads above the cloud stamp", async () => {
+    const api = fakeApi({
+      pull: async () => ({ ok: true, value: cloudSave(5000, 4) }),
+    })
+    const local = { state: stateOn(9), savedAt: 1000 }
+    const h = harness({ api, local, pending: 1000 })
+    const result = await h.sync.signIn(TRAINER.id, TRAINER.passphrase)
+    expect(result).toEqual({ ok: true })
+    expect(h.adopted).toHaveLength(0)
+    expect(api.pushes).toHaveLength(1)
+    expect(api.pushes[0]?.savedAt).toBe(5001)
+    expect(readPendingImport(h.storage)).toBeNull()
+  })
+
+  test("signing out clears pending import authority", () => {
+    const local = { state: stateOn(9), savedAt: 1000 }
+    const h = harness({
+      api: fakeApi(),
+      local,
+      signedIn: true,
+      pending: 1000,
+    })
+    h.sync.signOut()
+    expect(readPendingImport(h.storage)).toBeNull()
+    expect(h.storage.getItem(SAVE_KEY)).toBe(rawOf(local.state, local.savedAt))
+    expect(h.last()?.kind).toBe("signed-out")
+  })
+
+  test("without authority a newer cloud copy is still adopted (FR-6)", async () => {
+    const api = fakeApi({
+      pull: async () => ({ ok: true, value: cloudSave(9000, 4) }),
+    })
+    const h = harness({
+      api,
+      local: { state: stateOn(1), savedAt: 100 },
+      signedIn: true,
+    })
+    await h.sync.start()
+    expect(h.adopted).toHaveLength(1)
+    expect(h.adopted[0]?.state.day).toBe(4)
+    expect(readPendingImport(h.storage)).toBeNull()
+    expect(h.last()?.kind).toBe("synced")
+  })
+
+  test("an orphaned pending marker with no local save is cleared so the cloud copy is adopted (F5)", async () => {
+    const api = fakeApi({
+      pull: async () => ({ ok: true, value: cloudSave(900, 4) }),
+    })
+    const h = harness({ api, local: null, signedIn: true, pending: 1000 })
+    await h.sync.start()
+    expect(readPendingImport(h.storage)).toBeNull()
+    expect(h.adopted).toHaveLength(1)
+    expect(h.adopted[0]?.state.day).toBe(4)
+    expect(h.last()).toEqual({ kind: "synced", at: 900 })
+  })
+
+  test("sign-in clears an orphaned pending marker before adopting the cloud copy (F5)", async () => {
+    const api = fakeApi({
+      pull: async () => ({ ok: true, value: cloudSave(900, 4) }),
+    })
+    const h = harness({ api, local: null, pending: 1000 })
+    const result = await h.sync.signIn(TRAINER.id, TRAINER.passphrase)
+    expect(result).toEqual({ ok: true })
+    expect(readPendingImport(h.storage)).toBeNull()
+    expect(h.adopted).toHaveLength(1)
+    expect(h.adopted[0]?.state.day).toBe(4)
+  })
+})
+
+describe("cloud sync — compatibility regressions (FR-6)", () => {
+  test("an ordinary local write pushes directly without a pending authority pull", async () => {
+    const api = fakeApi()
+    const local = { state: stateOn(2), savedAt: 100 }
+    const h = harness({ api, local, signedIn: true })
+    const fresh = rawOf(stateOn(3), 200)
+    h.sync.noteLocalWrite(fresh)
+    h.clock.advance(2000)
+    await settle()
+    expect(api.calls.filter((call) => call.startsWith("pull:"))).toEqual([])
+    expect(api.calls.filter((call) => call.startsWith("push:"))).toEqual([
+      "push:trn_abc",
+    ])
+    expect(api.pushes).toHaveLength(1)
+    expect(api.pushes[0]?.payload).toBe(fresh)
+    expect(h.adopted).toHaveLength(0)
+    expect(h.sync.status()).toEqual({ kind: "synced", at: 200 })
+    expect(readPendingImport(h.storage)).toBeNull()
+  })
+
+  test("a signed-out ranch stays local and makes no request", async () => {
+    const api = fakeApi()
+    const local = { state: stateOn(2), savedAt: 100 }
+    const h = harness({ api, local })
+    await h.sync.start()
+    h.sync.noteLocalWrite(rawOf(stateOn(3), 200))
+    h.clock.advance(10_000)
+    await settle()
+    expect(api.calls).toEqual([])
+    expect(h.adopted).toHaveLength(0)
+    expect(h.sync.status()).toEqual({ kind: "signed-out" })
+    expect(h.storage.getItem(SAVE_KEY)).toBe(rawOf(local.state, local.savedAt))
+  })
+})
+
+describe("cloud sync — error status and retry (FR-4, FR-5)", () => {
+  test("a refused boot pull is the distinct error status and keeps the ranch", async () => {
+    for (const reason of ["conflict", "rejected"] as const) {
+      const api = fakeApi({
+        pull: async () => ({ ok: false, reason, error: "request_failed" }),
+      })
+      const local = { state: stateOn(2), savedAt: 100 }
+      const h = harness({ api, local, signedIn: true })
+      await h.sync.start()
+      expect(h.adopted).toHaveLength(0)
+      expect(h.sync.status()).toEqual({ kind: "error" })
+      expect(h.storage.getItem(SAVE_KEY)).toBe(
+        rawOf(local.state, local.savedAt),
+      )
+    }
+  })
+
+  test("retry resends a failed local push and returns to error on repeat failure", async () => {
+    let failing = true
+    const api = fakeApi({
+      push: async (id, _passphrase, payload, savedAt) => {
+        api.pushes.push({ id, payload, savedAt })
+        if (failing) return { ok: false, reason: "rejected" }
+        return { ok: true, value: { stored: true, winner: "incoming" } }
+      },
+    })
+    const local = { state: stateOn(2), savedAt: 100 }
+    const h = harness({ api, local, signedIn: true })
+    h.sync.noteLocalWrite(rawOf(local.state, local.savedAt))
+    h.clock.advance(2000)
+    await settle()
+    expect(h.sync.status()).toEqual({ kind: "error" })
+    expect(h.storage.getItem(SAVE_KEY)).toBe(rawOf(local.state, local.savedAt))
+
+    await h.sync.retry()
+    expect(api.pushes).toHaveLength(2)
+    expect(h.sync.status()).toEqual({ kind: "error" })
+    expect(h.storage.getItem(SAVE_KEY)).toBe(rawOf(local.state, local.savedAt))
+
+    failing = false
+    const before = h.statuses.length
+    await h.sync.retry()
+    expect(api.pushes).toHaveLength(3)
+    expect(h.statuses.slice(before).map((status) => status.kind)).toContain(
+      "syncing",
+    )
+    expect(h.sync.status()).toEqual({ kind: "synced", at: 100 })
+    expect(h.storage.getItem(SAVE_KEY)).toBe(rawOf(local.state, local.savedAt))
+  })
+
+  test("concurrent retries share one in-flight attempt", async () => {
+    let pulls = 0
+    let release: (value: Awaited<ReturnType<CloudApi["pull"]>>) => void = () =>
+      undefined
+    const api = fakeApi({
+      pull: () => {
+        pulls += 1
+        if (pulls === 1)
+          return Promise.resolve({ ok: false, reason: "rejected" })
+        return new Promise((resolve) => {
+          release = resolve
+        })
+      },
+    })
+    const h = harness({
+      api,
+      local: { state: stateOn(2), savedAt: 100 },
+      signedIn: true,
+    })
+    await h.sync.start()
+    expect(h.sync.status()).toEqual({ kind: "error" })
+    const first = h.sync.retry()
+    const second = h.sync.retry()
+    expect(second).toBe(first)
+    expect(pulls).toBe(2)
+    expect(h.sync.status()).toEqual({ kind: "syncing" })
+    release({ ok: false, reason: "offline" })
+    await first
+    expect(h.sync.status()).toEqual({ kind: "offline" })
+    expect(pulls).toBe(2)
+  })
+
+  test("retry uploads a waiting local change before pulling the cloud", async () => {
+    let pulls = 0
+    const api = fakeApi({
+      pull: async () => {
+        pulls += 1
+        return { ok: false, reason: "rejected" }
+      },
+    })
+    const local = { state: stateOn(2), savedAt: 100 }
+    const h = harness({ api, local, signedIn: true })
+    await h.sync.start()
+    expect(h.sync.status()).toEqual({ kind: "error" })
+    const fresh = rawOf(stateOn(3), 200)
+    h.sync.noteLocalWrite(fresh)
+    await h.sync.retry()
+    expect(pulls).toBe(1)
+    expect(api.pushes).toHaveLength(1)
+    expect(api.pushes[0]?.payload).toBe(fresh)
+    expect(api.pushes[0]?.savedAt).toBe(200)
+    expect(h.sync.status()).toEqual({ kind: "synced", at: 200 })
+  })
+
+  test("retry with no local work repeats the boot pull and adopts a newer cloud copy", async () => {
+    let pulls = 0
+    const api = fakeApi({
+      pull: async () => {
+        pulls += 1
+        if (pulls === 1) return { ok: false, reason: "rejected" }
+        return { ok: true, value: cloudSave(900, 7) }
+      },
+    })
+    const h = harness({
+      api,
+      local: { state: stateOn(2), savedAt: 100 },
+      signedIn: true,
+    })
+    await h.sync.start()
+    expect(h.sync.status()).toEqual({ kind: "error" })
+    await h.sync.retry()
+    expect(pulls).toBe(2)
+    expect(h.adopted[0]?.state.day).toBe(7)
+    expect(h.sync.status()).toEqual({ kind: "synced", at: 900 })
+  })
+
+  test("retry prioritizes a pending import above the cloud stamp", async () => {
+    let allowPush = false
+    const api = fakeApi({
+      pull: async () => ({ ok: true, value: cloudSave(5000, 4) }),
+      push: async (id, _passphrase, payload, savedAt) => {
+        api.pushes.push({ id, payload, savedAt })
+        if (!allowPush) return { ok: false, reason: "rejected" }
+        return { ok: true, value: { stored: true, winner: "incoming" } }
+      },
+    })
+    const local = { state: stateOn(9), savedAt: 1000 }
+    const h = harness({ api, local, signedIn: true, pending: 1000 })
+    await h.sync.start()
+    expect(h.sync.status()).toEqual({ kind: "error" })
+    expect(h.adopted).toHaveLength(0)
+    allowPush = true
+    await h.sync.retry()
+    expect(h.adopted).toHaveLength(0)
+    expect(api.pushes[1]?.savedAt).toBe(5001)
+    expect(readPendingImport(h.storage)).toBeNull()
+    expect(h.sync.status()).toEqual({ kind: "synced", at: 5001 })
+  })
+
+  test("retry re-uploads after a failed first sign-in upload (F1)", async () => {
+    let attempts = 0
+    const api = fakeApi({
+      push: async (id, _passphrase, payload, savedAt) => {
+        attempts += 1
+        api.pushes.push({ id, payload, savedAt })
+        if (attempts === 1) return { ok: false, reason: "rejected" }
+        return { ok: true, value: { stored: true, winner: "incoming" } }
+      },
+    })
+    const local = { state: stateOn(3), savedAt: 300 }
+    const h = harness({ api, local })
+    expect(await h.sync.signIn(TRAINER.id, TRAINER.passphrase)).toEqual({
+      ok: true,
+    })
+    expect(attempts).toBe(1)
+    expect(h.sync.status()).toEqual({ kind: "error" })
+    await h.sync.retry()
+    expect(attempts).toBe(2)
+    expect(api.pushes[1]?.payload).toBe(rawOf(local.state, local.savedAt))
+    expect(api.pushes[1]?.savedAt).toBe(300)
+    expect(h.sync.status()).toEqual({ kind: "synced", at: 300 })
+  })
+
+  test("retry re-uploads after a failed create-trainer upload (F1)", async () => {
+    let attempts = 0
+    const api = fakeApi({
+      push: async (id, _passphrase, payload, savedAt) => {
+        attempts += 1
+        api.pushes.push({ id, payload, savedAt })
+        if (attempts === 1) return { ok: false, reason: "offline" }
+        return { ok: true, value: { stored: true, winner: "incoming" } }
+      },
+    })
+    const local = { state: stateOn(5), savedAt: 500 }
+    const h = harness({ api, local })
+    expect(await h.sync.createTrainer("Ana", "kestrel-42")).toEqual({
+      ok: true,
+    })
+    expect(attempts).toBe(1)
+    expect(h.sync.status()).toEqual({ kind: "offline" })
+    await h.sync.retry()
+    expect(attempts).toBe(2)
+    expect(api.pushes[1]?.id).toBe("trn_new")
+    expect(api.pushes[1]?.payload).toBe(rawOf(local.state, local.savedAt))
+    expect(h.sync.status()).toEqual({ kind: "synced", at: 500 })
+  })
+
+  test("pending-import retry drains queued work so no unraised push follows (F3)", async () => {
+    let allowPush = false
+    const api = fakeApi({
+      pull: async () => ({ ok: true, value: cloudSave(5000, 4) }),
+      push: async (id, _passphrase, payload, savedAt) => {
+        api.pushes.push({ id, payload, savedAt })
+        if (!allowPush) return { ok: false, reason: "rejected" }
+        return { ok: true, value: { stored: true, winner: "incoming" } }
+      },
+    })
+    const local = { state: stateOn(9), savedAt: 1000 }
+    const h = harness({ api, local, signedIn: true, pending: 1000 })
+    await h.sync.start()
+    expect(h.sync.status()).toEqual({ kind: "error" })
+    h.sync.noteLocalWrite(rawOf(stateOn(10), 1500))
+    h.clock.advance(500)
+    allowPush = true
+    await h.sync.retry()
+    expect(api.pushes).toHaveLength(2)
+    expect(api.pushes[1]?.savedAt).toBe(5001)
+    expect(readPendingImport(h.storage)).toBeNull()
+    expect(h.sync.status()).toEqual({ kind: "synced", at: 5001 })
+    h.clock.advance(20_000)
+    expect(api.pushes).toHaveLength(2)
+  })
+
+  test("an older in-flight retry cannot clobber a newer payload or regress status (F3)", async () => {
+    let call = 0
+    let releaseRetry: (value: Awaited<ReturnType<CloudApi["push"]>>) => void =
+      () => undefined
+    const api = fakeApi({
+      push: (id, _passphrase, payload, savedAt) => {
+        call += 1
+        api.pushes.push({ id, payload, savedAt })
+        if (call === 1)
+          return Promise.resolve({
+            ok: false as const,
+            reason: "rejected" as const,
+          })
+        if (call === 2)
+          return new Promise<Awaited<ReturnType<CloudApi["push"]>>>(
+            (resolve) => {
+              releaseRetry = resolve
+            },
+          )
+        return Promise.resolve({
+          ok: true as const,
+          value: { stored: true, winner: "incoming" as const },
+        })
+      },
+    })
+    const local = { state: stateOn(2), savedAt: 100 }
+    const h = harness({ api, local, signedIn: true })
+    h.sync.noteLocalWrite(rawOf(local.state, local.savedAt))
+    h.clock.advance(2000)
+    await settle()
+    expect(h.sync.status()).toEqual({ kind: "error" })
+    expect(api.pushes).toHaveLength(1)
+
+    const pendingRetry = h.sync.retry()
+    await settle()
+    const newer = rawOf(stateOn(3), 200)
+    h.sync.noteLocalWrite(newer)
+    h.clock.advance(2000)
+    await settle()
+    expect(h.sync.status()).toEqual({ kind: "synced", at: 200 })
+
+    releaseRetry({ ok: false, reason: "rejected" })
+    await pendingRetry
+    expect(api.pushes).toHaveLength(3)
+    expect(h.sync.status()).toEqual({ kind: "synced", at: 200 })
+
+    const pullsBefore = api.calls.filter((c) => c.startsWith("pull:")).length
+    await h.sync.retry()
+    expect(api.pushes).toHaveLength(3)
+    expect(api.calls.filter((c) => c.startsWith("pull:"))).toHaveLength(
+      pullsBefore + 1,
+    )
+  })
+
+  test("a queued write from trainer A never pushes as trainer B after sign-out (F4)", async () => {
+    const api = fakeApi()
+    const local = { state: stateOn(2), savedAt: 100 }
+    const h = harness({ api, local, signedIn: true })
+    await h.sync.start()
+    h.sync.noteLocalWrite(rawOf(stateOn(3), 150))
+    h.sync.signOut()
+    expect(await h.sync.signIn("trn_b", "kestrel-42")).toEqual({ ok: true })
+    h.clock.advance(20_000)
+    await settle()
+    expect(api.pushes).toHaveLength(1)
+    expect(api.pushes[0]?.id).toBe("trn_b")
+    expect(api.pushes[0]?.payload).toBe(rawOf(local.state, local.savedAt))
+  })
+
+  test("a failed payload from trainer A is never retried for trainer B (F4)", async () => {
+    let failFirst = true
+    const api = fakeApi({
+      push: async (id, _passphrase, payload, savedAt) => {
+        api.pushes.push({ id, payload, savedAt })
+        if (failFirst) {
+          failFirst = false
+          return { ok: false, reason: "offline" }
+        }
+        return { ok: true, value: { stored: true, winner: "incoming" } }
+      },
+      pull: async (id) => {
+        api.calls.push(`pull:${id}`)
+        if (id === TRAINER.id) return { ok: false, reason: "not-found" }
+        return { ok: true, value: cloudSave(900, 7) }
+      },
+    })
+    const local = { state: stateOn(2), savedAt: 100 }
+    const h = harness({ api, local, signedIn: true })
+    const stale = rawOf(stateOn(3), 150)
+    h.sync.noteLocalWrite(stale)
+    h.clock.advance(2000)
+    await settle()
+    expect(h.sync.status()).toEqual({ kind: "offline" })
+    expect(api.pushes).toHaveLength(1)
+    h.sync.signOut()
+    expect(await h.sync.signIn("trn_b", "kestrel-42")).toEqual({ ok: true })
+    expect(h.adopted[0]?.state.day).toBe(7)
+    await h.sync.retry()
+    expect(api.pushes).toHaveLength(1)
+    expect(api.pushes[0]?.id).toBe(TRAINER.id)
+  })
+
+  test("switching trainer id in remember drops the previous trainer's parked payload (F4)", async () => {
+    let failFirst = true
+    const api = fakeApi({
+      push: async (id, _passphrase, payload, savedAt) => {
+        api.pushes.push({ id, payload, savedAt })
+        if (failFirst) {
+          failFirst = false
+          return { ok: false, reason: "offline" }
+        }
+        return { ok: true, value: { stored: true, winner: "incoming" } }
+      },
+      pull: async (id) => {
+        api.calls.push(`pull:${id}`)
+        if (id === TRAINER.id) return { ok: false, reason: "not-found" }
+        return { ok: true, value: cloudSave(900, 7) }
+      },
+    })
+    const local = { state: stateOn(2), savedAt: 100 }
+    const h = harness({ api, local, signedIn: true })
+    const stale = rawOf(stateOn(3), 150)
+    h.sync.noteLocalWrite(stale)
+    h.clock.advance(2000)
+    await settle()
+    expect(h.sync.status()).toEqual({ kind: "offline" })
+    expect(api.pushes).toHaveLength(1)
+    expect(await h.sync.signIn("trn_b", "kestrel-42")).toEqual({ ok: true })
+    expect(h.adopted[0]?.state.day).toBe(7)
+    await h.sync.retry()
+    expect(api.pushes).toHaveLength(1)
+    expect(api.pushes[0]?.id).toBe(TRAINER.id)
   })
 })

@@ -111,10 +111,13 @@ export function buildCloudPanel(opts: {
   // Two rows: the pair a player acts with, then the quieter sign-out beside
   // Done. Three chips in one row wrap their own labels at 393px.
   const actions = document.createElement("div")
-  actions.className = "kit-modal-actions"
+  actions.className = "kit-modal-actions cloud-actions"
+  const retryChip = chip({ label: "Retry", variant: "accent" })
+  retryChip.classList.add("cloud-retry", "is-hidden")
+  retryChip.setAttribute("aria-label", "Retry cloud sync")
   const signIn = chip({ label: "Sign in" })
   const create = button({ label: "Create trainer" })
-  actions.append(signIn, create)
+  actions.append(retryChip, signIn, create)
 
   const signOut = chip({ label: "Sign out", variant: "dim" })
   const closeChip = chip({ label: "Done", variant: "dim" })
@@ -170,8 +173,11 @@ export function buildCloudPanel(opts: {
     nameInput.value = stored?.name ?? nameInput.value
   }
 
-  function paint(next: CloudStatus): void {
-    say(cloudStatusLine(next))
+  let retrying = false
+
+  function paint(next: CloudStatus, note?: string): void {
+    const message = note ?? cloudStatusLine(next)
+    say(message)
     // Logged-out, offline-with-queue, and stale-snapshot states read
     // differently in words (FR-14): the queue count is its own sentence.
     const line = cloudQueueLine(queued?.() ?? 0)
@@ -181,6 +187,15 @@ export function buildCloudPanel(opts: {
     // Text carries the meaning; the dot only reinforces it (accessibility:
     // colour is never the only carrier).
     chipEl.title = cloudStatusLine(next)
+    // FR-5: Retry is offered only when the cloud actually failed, and only
+    // when a signed-in trainer can retry (F6). While an attempt is in flight
+    // it stays put, disabled, so keyboard focus never drops out of the modal
+    // (F2); when it is finally hidden while focused, hand focus to Done first.
+    const hideRetry =
+      credentials() === null || (!retrying && next.kind !== "error")
+    if (hideRetry && document.activeElement === retryChip) closeChip.focus()
+    retryChip.classList.toggle("is-hidden", hideRetry)
+    if (retrying) retryChip.setAttribute("aria-disabled", "true")
   }
 
   async function run(action: () => Promise<{ ok: boolean; reason?: string }>) {
@@ -189,14 +204,35 @@ export function buildCloudPanel(opts: {
     const result = await action()
     signIn.removeAttribute("aria-disabled")
     create.removeAttribute("aria-disabled")
-    if (!result.ok && result.reason) say(signInFailureLine(result.reason))
-    else passInput.value = ""
+    const failure =
+      !result.ok && result.reason ? signInFailureLine(result.reason) : null
+    if (failure === null) passInput.value = ""
     paintFields()
+    if (failure !== null && credentials() === null) {
+      // Signed out, the failed action's own line must survive the paint (F6).
+      paint(sync.status(), failure)
+      return
+    }
+    if (failure !== null) say(failure)
     paint(sync.status())
   }
 
   signIn.addEventListener("click", () => {
     void run(() => sync.signIn(idInput.value, passInput.value))
+  })
+  retryChip.addEventListener("click", () => {
+    if (retrying || sync.status().kind !== "error" || credentials() === null)
+      return
+    retrying = true
+    retryChip.setAttribute("aria-disabled", "true")
+    void sync
+      .retry()
+      .catch(() => undefined)
+      .finally(() => {
+        retrying = false
+        retryChip.removeAttribute("aria-disabled")
+        paint(sync.status())
+      })
   })
   create.addEventListener("click", () => {
     void run(() => sync.createTrainer(nameInput.value, passInput.value))
@@ -214,4 +250,19 @@ export function buildCloudPanel(opts: {
   })
 
   return { root, chip: chipEl, open, close, paint }
+}
+
+/**
+ * Append the trainer card and keep it painted from the live sync status.
+ * The composition root calls this last so the card stacks above every other
+ * overlay (same kit-modal layer; DOM order wins).
+ */
+export function mountCloudPanel(
+  parent: HTMLElement,
+  panel: CloudPanel,
+  sync: CloudSync,
+): void {
+  parent.append(panel.root)
+  sync.subscribe((status) => panel.paint(status))
+  panel.paint(sync.status())
 }

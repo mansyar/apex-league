@@ -43,6 +43,8 @@ export function cloudStatusLine(status: CloudStatus): string {
       return "The cloud didn't accept these credentials — sign in again to resume syncing."
     case "unreadable":
       return "The cloud copy can't be read by this build — this ranch keeps playing."
+    case "error":
+      return "The cloud didn't finish syncing — this ranch is safe on this device. You can try again."
   }
 }
 

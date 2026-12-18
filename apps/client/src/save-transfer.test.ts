@@ -1,5 +1,24 @@
 import { describe, expect, test } from "bun:test"
-import type { CupSession, SaveData } from "@apex/sim"
+import {
+  advanceDay,
+  type CupSession,
+  chooseStarter,
+  createInitialState,
+  createMemoryAdapter,
+  type GameState,
+  loadSave,
+  readRawSave,
+  SAVE_KEY,
+  SAVE_VERSION,
+  type SaveAdapter,
+  type SaveData,
+  saveGame,
+  serializeSave,
+} from "@apex/sim"
+import { createCloudSave } from "./cloud/cloud-save"
+import { readCredentials, writeCredentials } from "./cloud/credentials"
+import { readPendingImport } from "./cloud/pending-import"
+import { applySaveImport } from "./cloud/save-import"
 import { importBlocked, importSummary, transferNotice } from "./save-transfer"
 
 const save = (overrides: Partial<SaveData["state"]> = {}): SaveData =>
@@ -75,5 +94,230 @@ describe("importSummary", () => {
     expect(importSummary(save({ creature: null, cupsWon: 0 }))).toBe(
       "Day 70 · no partner yet · Gen 2 · 0 cups",
     )
+  })
+})
+
+const TRAINER = { id: "trn_abc", name: "Ana", passphrase: "kestrel-42" }
+
+/** A real, valid ranch state at `day` for round-trip save tests. */
+function stateOn(day: number): GameState {
+  let state = chooseStarter(createInitialState(), "fire_drake", 42)
+  while (state.day < day) state = advanceDay(state)
+  return state
+}
+
+function rawOf(state: GameState, savedAt: number): string {
+  return serializeSave({
+    version: SAVE_VERSION,
+    state,
+    savedAt,
+    session: null,
+  })
+}
+
+/** An imported file with a historical stamp that the import must replace. */
+function importedData(state: GameState): SaveData {
+  return { version: SAVE_VERSION, state, savedAt: 5, session: null }
+}
+
+interface RecordedRequest {
+  method: string
+  url: string
+  body: string
+}
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  })
+}
+
+describe("import write-through and authority (FR-2, FR-3, AC-2, AC-3)", () => {
+  test("stamps the injected clock and writes locally without a cloud", () => {
+    const storage = createMemoryAdapter()
+    saveGame(storage, stateOn(2), 100, null)
+    const events: string[] = []
+    const ok = applySaveImport(importedData(stateOn(7)), {
+      storage,
+      cloud: null,
+      now: () => 4242,
+      onImported: () => events.push("imported"),
+      onFailed: () => events.push("failed"),
+    })
+    expect(ok).toBe(true)
+    expect(events).toEqual(["imported"])
+    const parsed = JSON.parse(readRawSave(storage) ?? "null") as SaveData
+    expect(parsed.savedAt).toBe(4242)
+    expect(parsed.state.day).toBe(7)
+    expect(parsed.version).toBe(SAVE_VERSION)
+    expect(readPendingImport(storage)).toBeNull()
+  })
+
+  test("a signed-in import writes through the cloud adapter and marks authority", () => {
+    const storage = createMemoryAdapter()
+    saveGame(storage, stateOn(2), 100, null)
+    writeCredentials(storage, TRAINER)
+    const writes: string[] = []
+    const adapter: SaveAdapter = {
+      getItem: (key) => storage.getItem(key),
+      setItem: (key, value) => {
+        writes.push(key)
+        storage.setItem(key, value)
+      },
+      removeItem: (key) => storage.removeItem(key),
+    }
+    let imported = 0
+    const ok = applySaveImport(importedData(stateOn(7)), {
+      storage,
+      cloud: { adapter },
+      now: () => 4242,
+      onImported: () => {
+        imported += 1
+      },
+      onFailed: () => {},
+    })
+    expect(ok).toBe(true)
+    expect(imported).toBe(1)
+    expect(writes).toEqual([SAVE_KEY])
+    const parsed = JSON.parse(readRawSave(storage) ?? "null") as SaveData
+    expect(parsed.savedAt).toBe(4242)
+    expect(parsed.state.day).toBe(7)
+    expect(readPendingImport(storage)).toEqual({ savedAt: 4242 })
+    expect(readCredentials(storage)).toEqual(TRAINER)
+  })
+
+  test("a failed cloud-adapter write preserves the prior save and reports it", () => {
+    const storage = createMemoryAdapter()
+    saveGame(storage, stateOn(2), 100, null)
+    writeCredentials(storage, TRAINER)
+    const before = readRawSave(storage)
+    const failing: SaveAdapter = {
+      getItem: (key) => storage.getItem(key),
+      setItem: () => {
+        throw new Error("quota")
+      },
+      removeItem: (key) => storage.removeItem(key),
+    }
+    const events: string[] = []
+    const ok = applySaveImport(importedData(stateOn(7)), {
+      storage,
+      cloud: { adapter: failing },
+      now: () => 4242,
+      onImported: () => events.push("imported"),
+      onFailed: () => events.push("failed"),
+    })
+    expect(ok).toBe(false)
+    expect(events).toEqual(["failed"])
+    expect(readRawSave(storage)).toBe(before)
+    expect(readPendingImport(storage)).toBeNull()
+  })
+
+  test("a failed local write preserves the prior save and reports it", () => {
+    const base = createMemoryAdapter()
+    saveGame(base, stateOn(2), 100, null)
+    const before = readRawSave(base)
+    const failing: SaveAdapter = {
+      getItem: (key) => base.getItem(key),
+      setItem: () => {
+        throw new Error("quota")
+      },
+      removeItem: (key) => base.removeItem(key),
+    }
+    const events: string[] = []
+    const ok = applySaveImport(importedData(stateOn(7)), {
+      storage: failing,
+      cloud: null,
+      now: () => 4242,
+      onImported: () => events.push("imported"),
+      onFailed: () => events.push("failed"),
+    })
+    expect(ok).toBe(false)
+    expect(events).toEqual(["failed"])
+    expect(readRawSave(base)).toBe(before)
+    expect(readPendingImport(base)).toBeNull()
+  })
+
+  test("an imported ranch survives reload over a newer cloud copy and uploads above it", async () => {
+    const storage = createMemoryAdapter()
+    saveGame(storage, stateOn(2), 100, null)
+    writeCredentials(storage, TRAINER)
+    const live = createCloudSave({
+      origin: "https://api.example.test",
+      local: storage,
+      now: () => 2000,
+      schedule: () => 0,
+      cancel: () => {},
+      fetch: async () => json(404, { error: "save_not_found" }),
+      signal: () => undefined,
+    })
+    expect(live).not.toBeNull()
+    applySaveImport(importedData(stateOn(7)), {
+      storage,
+      cloud: live,
+      now: () => 4242,
+      onImported: () => {},
+      onFailed: () => {},
+    })
+    expect(readPendingImport(storage)).toEqual({ savedAt: 4242 })
+    expect(loadSave(storage)?.state.day).toBe(7)
+
+    // Reload: a fresh cloud seam on the same storage with a newer cloud copy.
+    const requests: RecordedRequest[] = []
+    const reloaded = createCloudSave({
+      origin: "https://api.example.test",
+      local: storage,
+      now: () => 5000,
+      schedule: () => 0,
+      cancel: () => {},
+      fetch: async (url, init) => {
+        const method = init?.method ?? "GET"
+        const body = String(init?.body ?? "")
+        requests.push({ method, url, body })
+        if (method === "GET") {
+          return json(200, {
+            payload: rawOf(stateOn(4), 9000),
+            savedAt: 9000,
+          })
+        }
+        return json(200, { stored: true, winner: "incoming" })
+      },
+      signal: () => undefined,
+    })
+    const adopted: SaveData[] = []
+    reloaded?.sync.adoptWith((data) => adopted.push(data))
+    await reloaded?.sync.start()
+
+    expect(adopted).toEqual([])
+    const puts = requests.filter((request) => request.method === "PUT")
+    expect(puts).toHaveLength(1)
+    const pushed = JSON.parse(puts[0]?.body ?? "null") as {
+      payload: string
+      savedAt: number
+    }
+    expect(pushed.savedAt).toBe(9001)
+    const uploaded = JSON.parse(pushed.payload) as SaveData
+    expect(uploaded.savedAt).toBe(9001)
+    expect(uploaded.state.day).toBe(7)
+    expect(readPendingImport(storage)).toBeNull()
+    expect(loadSave(storage)?.state.day).toBe(7)
+  })
+
+  test("without a cloud an imported ranch stays local and reloads", () => {
+    const storage = createMemoryAdapter()
+    saveGame(storage, stateOn(2), 100, null)
+    // A local-only build has no cloud seam even if credentials linger.
+    writeCredentials(storage, TRAINER)
+    applySaveImport(importedData(stateOn(7)), {
+      storage,
+      cloud: null,
+      now: () => 4242,
+      onImported: () => {},
+      onFailed: () => {},
+    })
+    expect(readPendingImport(storage)).toBeNull()
+    expect(loadSave(storage)?.state.day).toBe(7)
+    const parsed = JSON.parse(readRawSave(storage) ?? "null") as SaveData
+    expect(parsed.savedAt).toBe(4242)
   })
 })

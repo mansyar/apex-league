@@ -23,6 +23,8 @@ export interface PushQueue {
   note(payload: string): void
   /** Ship the pending payload now (a first sign-in cannot wait). */
   flush(): void
+  /** Remove and return the waiting payload without sending it. */
+  take(): string | null
   /** How many payloads are waiting for their window (0 or 1). */
   pending(): number
 }
@@ -45,10 +47,15 @@ export function createPushQueue(opts: PushQueueOptions): PushQueue {
     cap = null
   }
 
-  function flush(): void {
+  function take(): string | null {
     clearTimers()
     const payload = latest
     latest = null
+    return payload
+  }
+
+  function flush(): void {
+    const payload = take()
     if (payload === null) return
     try {
       send(payload)
@@ -68,6 +75,7 @@ export function createPushQueue(opts: PushQueueOptions): PushQueue {
       cap ??= schedule(flush, capMs)
     },
     flush,
+    take,
     pending() {
       return latest === null ? 0 : 1
     },

@@ -32,6 +32,7 @@ const STATUSES: CloudStatus[] = [
   { kind: "offline" },
   { kind: "locked" },
   { kind: "unreadable" },
+  { kind: "error" },
 ]
 
 describe("cloud copy", () => {
@@ -76,6 +77,14 @@ describe("cloud copy", () => {
   test("an unreachable cloud says what happened and what to do", () => {
     const line = cloudStatusLine({ kind: "offline" })
     expect(line).toContain("back online")
+    expect(sentences(line)).toBeLessThanOrEqual(2)
+    expect(line).not.toContain("!")
+  })
+
+  test("an error status stays calm and points back to the local ranch", () => {
+    const line = cloudStatusLine({ kind: "error" })
+    expect(line.toLowerCase()).toContain("safe on this device")
+    expect(line.toLowerCase()).toContain("try again")
     expect(sentences(line)).toBeLessThanOrEqual(2)
     expect(line).not.toContain("!")
   })

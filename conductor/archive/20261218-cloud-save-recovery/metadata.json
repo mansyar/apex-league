@@ -1,0 +1,31 @@
+{
+  "id": "20261218-cloud-save-recovery",
+  "title": "Protect cloud save boot and import flows from corrupt-save overwrite and clobbering",
+  "type": "bug",
+  "status": "complete",
+  "priority": "high",
+  "depends_on": [],
+  "created_at": "2026-12-19T07:46:13+11:00",
+  "updated_at": "2026-12-19T09:16:13+11:00",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "t3/cloud-save-recovery",
+  "base_branch": "main",
+  "base_sha": "88c83988959ad9a02a3017d9dfb72b0c7af2d764",
+  "progress": {
+    "phases_total": 3,
+    "phases_verified": 3,
+    "tasks_total": 9,
+    "tasks_done": 9
+  },
+  "last_checkpoint": "14ce3ca1",
+  "review_verdict": "PASS",
+  "review_rounds": 2,
+  "doc_sync": "done",
+  "pr_url": "https://github.com/mansyar/apex-league/pull/113",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-19T09:16:13+11:00",
+  "archive_path": "conductor/archive/20261218-cloud-save-recovery"
+}

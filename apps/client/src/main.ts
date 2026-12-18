@@ -4,7 +4,6 @@ import {
   createInitialState,
   loadBoot,
   readRawSave,
-  saveGame,
 } from "@apex/sim"
 import { createArena } from "./app/arena"
 import { createAudioWiring } from "./app/audio"
@@ -20,15 +19,15 @@ import {
 import { buildArena } from "./arena"
 import { careCueForEvent } from "./audio/careCues"
 import { bootBoardsPanel } from "./board/boot"
-import { timeoutSignal } from "./cloud/api"
-import { createCloudSave } from "./cloud/cloud-save"
+import { bootBrowserCloud } from "./cloud/boot"
 import { readCredentials } from "./cloud/credentials"
-import { buildCloudPanel } from "./cloud/panel"
+import { buildCloudPanel, mountCloudPanel } from "./cloud/panel"
+import { clearPendingImport } from "./cloud/pending-import"
+import { buildSaveImport } from "./cloud/save-import"
 import { showFailurePlate } from "./failure-plate"
 import { createLiveInvite } from "./live/invite"
 import { mountMoveLabIfRequested } from "./movelab/entry"
 import { buildRecoveryModal, recoveryFileName } from "./recovery"
-import { buildImportModal } from "./save-transfer"
 import { createScene, type SceneHandle } from "./scene"
 import { createStaging } from "./staging"
 import { createStarterChoice } from "./starter"
@@ -116,6 +115,7 @@ const recovery = buildRecoveryModal({
   onReset: () => {
     try {
       clearSave(storage)
+      clearPendingImport(storage)
     } finally {
       window.location.reload()
     }
@@ -130,15 +130,12 @@ const restoredSession =
     : null
 
 // The cloud, if this build has one (FR-11, AC-11): an unset origin means
-// no cloud object, adapter, or request (NFR-2); boot stays local either way.
-const cloud = createCloudSave({
-  origin: import.meta.env.VITE_API_ORIGIN,
+// no cloud object, adapter, or request (NFR-2); a corrupt boot gates the
+// cloud off until an explicit reset/reload (FR-1, AC-1).
+const cloud = bootBrowserCloud({
+  boot,
   local: storage,
-  now: () => Date.now(),
-  schedule: (fn, ms) => window.setTimeout(fn, ms),
-  cancel: (handle) => window.clearTimeout(handle as number),
-  fetch: (input, init) => fetch(input, init),
-  signal: timeoutSignal,
+  origin: import.meta.env.VITE_API_ORIGIN,
 })
 
 // The store is the single mutation path: handlers adopt a new state with
@@ -200,12 +197,11 @@ const graduation = createGraduationScreen({
   getHud: () => hud,
 })
 
-const importModal = buildImportModal((data) => {
-  if (saveGame(storage, data.state, data.savedAt, null)) {
-    window.location.reload()
-    return
-  }
-  hud.noticeSettings("Couldn't write that save — try again.", true)
+const importModal = buildSaveImport({
+  storage,
+  cloud,
+  onFailed: () =>
+    hud.noticeSettings("Couldn't write that save — try again.", true),
 })
 
 // The trainer surface (FR-8, FR-11): id, passphrase, sign-in, sync line.
@@ -254,12 +250,7 @@ const hud = createHudScreen({
 // (both are kit-modals at the same z-index; DOM order wins).
 app.append(importModal.root)
 
-if (cloudPanel && cloud) {
-  // Appended last so the trainer card stacks above every other overlay.
-  app.append(cloudPanel.root)
-  cloud.sync.subscribe((status) => cloudPanel.paint(status))
-  cloudPanel.paint(cloud.sync.status())
-}
+if (cloudPanel && cloud) mountCloudPanel(app, cloudPanel, cloud.sync)
 
 if (boardPanel) {
   // Above the trainer card (same kit-modal layer; DOM order wins).

@@ -29,3 +29,27 @@ export function savedAtOf(payload: string): number | null {
     return null
   }
 }
+
+/**
+ * Return `payload` with its `savedAt` raised to at least `at`. A pending
+ * import uploads with its ordering stamp so the pushed payload and the
+ * server's ordering column agree; null when the payload is not an object.
+ */
+export function payloadAt(payload: string, at: number): string | null {
+  try {
+    const parsed: unknown = JSON.parse(payload)
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      Array.isArray(parsed)
+    ) {
+      return null
+    }
+    const record = parsed as Record<string, unknown>
+    const current = record.savedAt
+    if (typeof current === "number" && current >= at) return payload
+    return JSON.stringify({ ...record, savedAt: at })
+  } catch {
+    return null
+  }
+}
