@@ -52,3 +52,12 @@ The configured `verify_phase` command is `bun run verify && bun run build`; both
 - Phase commits: `24a6b0ca` (phase 1), `915b11a5` (phase 2), `4f8f46c0` (phase 3); primary verification checkpoints `75c29708` (in-progress mark), `8a1e9793`, `86329226`, `442b58a9`.
 - `bun run format` was not run project-wide (would reformat unrelated files); changed files are Biome-clean per `bun run lint`.
 - No save-schema, server API, or credential-format changes: pending-import authority lives in its own `apex.import-pending` sidecar key.
+
+## Post-review addendum (`2026-12-19T08:56:43+11:00`)
+
+Round-1 review returned BLOCK (F1–F6); fix round 1 (`799a60c5`, evidence `verification/phase-4.md`) and round-2 review PASS changed the tree after the run above. The configured `verify_phase` command was re-run on the final head:
+
+- **Head:** `3f1439d98b9700495b13d88d665081609beb8cf5`
+- **`bun run verify`:** exit 0 (typecheck clean, full suite green, lint 15 pre-existing warnings, `gate:determinism` OK)
+- **`bun run build`:** exit 0
+- **Result:** `verified` (unchanged)

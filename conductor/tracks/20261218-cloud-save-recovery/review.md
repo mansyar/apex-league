@@ -5,11 +5,11 @@
 - **Branch:** `t3/cloud-save-recovery`
 - **Range:** `88c83988959ad9a02a3017d9dfb72b0c7af2d764..501420151ae6e7df0f7abf89c3849df52ab5a85f`
 - **Date:** `2026-12-19T08:39:03+11:00`
-- **Verdict:** `BLOCK`
+- **Verdict:** `PASS`
 
 ## Summary
 
-Phases 1–3 deliver clean corrupt-boot isolation, sidecar pending-import authority, error-status classification, deterministic tests, and browser evidence within scope and under the 12 KB cap. Round-1 review (antigravity:gemini-4-neon) found five blocking correctness/accessibility bugs plus one low defect; primary spot-checked each cite against source (sync.ts signIn/createTrainer/bootPull/runRetry/signOut, panel.ts paint/run, main.ts onReset) and confirmed all six. Fix round 1 of 2 authorized.
+Phases 1–3 deliver clean corrupt-boot isolation, sidecar pending-import authority, error-status classification, deterministic tests, and browser evidence within scope and under the 12 KB cap. Round-1 review (antigravity:gemini-4-neon) found five blocking correctness/accessibility bugs plus one low defect; primary spot-checked each cite against source (sync.ts signIn/createTrainer/bootPull/runRetry/signOut, panel.ts paint/run, main.ts onReset) and confirmed all six. Fix round 1 (`799a60c5`, evidence `verification/phase-4.md` incl. primary re-run) resolved F1–F6; round-2 review returned **PASS with no findings**, verifying each fix in source and tests and no regressions from the `reconcile.ts`/`upload-tracker.ts` extraction. Final head `3f1439d9` re-verified with `bun run verify && bun run build` (both exit 0; see `verification/integrated.md` post-review addendum).
 
 ## Verification
 
@@ -113,10 +113,11 @@ All 3 phases and 9 T-level tasks are marked verified with per-phase primary re-r
 
 ## Doc sync
 
-`pending` — fix round 1 in progress; README/docs sync re-checked after fixes (no copy changes expected from F1–F6 fixes beyond internal behavior; re-verify at doc-sync gate).
+`none` — README checked (grep for cloud/Retry/sync): it documents only generic "cloud save sync" hosting/architecture lines, no error-copy or Retry semantics that this track changes. No doc edits required.
 
 ## History
 
 | Round | Verdict | Critical | High | Medium | Low | Fixed |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | BLOCK | 0 | 2 | 3 | 1 | 0 |
+| 2 | PASS | 0 | 0 | 0 | 0 | 6 (F1–F6 fixed in `799a60c5`, primary-verified in `verification/phase-4.md`) |
