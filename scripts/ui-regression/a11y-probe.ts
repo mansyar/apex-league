@@ -1,27 +1,49 @@
+/// <reference lib="dom" />
 /**
  * Rendered contrast collector for the accessibility audit.
  *
- * Loaded with `run-code --filename`, like `probe.js`, so it stays one bare
- * expression: the formatter's leading semicolon would break it. It walks every
- * visible text node, aggregates by rendered style, resolves the effective
- * background through translucent ancestors against both scene extremes, and
- * folds ancestor opacity into the foreground so a dimmed token is measured as
- * it renders. Hover/focus overrides are resolved from `document.styleSheets`
- * without sampling any animation.
- *
- * biome-ignore format: this file is evaluated as one bare expression.
+ * Runs in-process through the injectable page adapter. It walks every visible
+ * text node, aggregates by rendered style, resolves the effective background
+ * through translucent ancestors against both scene extremes, and folds ancestor
+ * opacity into the foreground so a dimmed token is measured as it renders.
+ * Hover/focus overrides are resolved from `document.styleSheets` without
+ * sampling any animation.
  */
-async (page) => {
+
+import type { A11yPair, A11yState } from "./a11y-report"
+import type { PageLike } from "./browser"
+
+export interface A11yProbeResult {
+  readonly pairs: A11yPair[]
+  readonly skippedRules: string[]
+}
+
+export async function a11yProbePage(page: PageLike): Promise<A11yProbeResult> {
   return await page.evaluate(() => {
-    const TRANSPARENT = { r: 0, g: 0, b: 0, a: 0 }
-    const BLACK = { r: 0, g: 0, b: 0, a: 1 }
-    const WHITE = { r: 255, g: 255, b: 255, a: 1 }
-    const SURFACE_NAMES = [
-      "ranch",
-      "command-dock",
-      "train-picker",
-      "kit-modal",
-    ]
+    interface Rgba {
+      r: number
+      g: number
+      b: number
+      a: number
+    }
+    interface Row {
+      selector: string
+      surface: string
+      text: string
+      color: string
+      background: string
+      ratio: number
+      fontSize: number
+      fontWeight: number
+      large: boolean
+      disabled: boolean
+      state: A11yState
+      count: number
+    }
+    const TRANSPARENT: Rgba = { r: 0, g: 0, b: 0, a: 0 }
+    const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 }
+    const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 }
+    const SURFACE_NAMES = ["ranch", "command-dock", "train-picker", "kit-modal"]
     const SURFACE_PREFIXES = [
       "hud-",
       "spar-",
@@ -33,15 +55,17 @@ async (page) => {
     const MAX_TEXT = 40
     const MAX_SELECTOR_DEPTH = 5
 
-    const skipped = new Set()
-    function skipRule(selector, reason) {
+    const skipped = new Set<string>()
+    function skipRule(selector: string, reason: string): void {
       skipped.add(`${selector} — ${reason}`)
     }
 
-    const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
-    const roundAlpha = (value) => Math.round(clamp(value, 0, 1) * 1000) / 1000
+    const clamp = (value: number, min: number, max: number): number =>
+      Math.min(max, Math.max(min, value))
+    const roundAlpha = (value: number): number =>
+      Math.round(clamp(value, 0, 1) * 1000) / 1000
 
-    function normalize(color) {
+    function normalize(color: Rgba): Rgba {
       return {
         r: Math.round(clamp(color.r, 0, 255)),
         g: Math.round(clamp(color.g, 0, 255)),
@@ -50,7 +74,7 @@ async (page) => {
       }
     }
 
-    function channelComponent(token) {
+    function channelComponent(token: string): number | null {
       if (token.endsWith("%")) {
         const percent = Number(token.slice(0, -1))
         return Number.isFinite(percent) ? (percent / 100) * 255 : null
@@ -59,7 +83,7 @@ async (page) => {
       return Number.isFinite(value) ? value : null
     }
 
-    function alphaComponent(token) {
+    function alphaComponent(token: string): number | null {
       if (token.endsWith("%")) {
         const percent = Number(token.slice(0, -1))
         return Number.isFinite(percent) ? percent / 100 : null
@@ -68,7 +92,7 @@ async (page) => {
       return Number.isFinite(value) ? value : null
     }
 
-    function parseColor(value) {
+    function parseColor(value: unknown): Rgba | null {
       if (typeof value !== "string") return null
       const text = value.trim()
       if (!text) return null
@@ -77,10 +101,10 @@ async (page) => {
       if (func) {
         const parts = (func[1] || "").split(/[\s,/]+/).filter(Boolean)
         if (parts.length < 3) return null
-        const r = channelComponent(parts[0])
-        const g = channelComponent(parts[1])
-        const b = channelComponent(parts[2])
-        const a = parts.length > 3 ? alphaComponent(parts[3]) : 1
+        const r = channelComponent(parts[0] ?? "")
+        const g = channelComponent(parts[1] ?? "")
+        const b = channelComponent(parts[2] ?? "")
+        const a = parts.length > 3 ? alphaComponent(parts[3] ?? "") : 1
         if (r === null || g === null || b === null || a === null) return null
         return normalize({ r, g, b, a })
       }
@@ -90,49 +114,48 @@ async (page) => {
       if (srgb) {
         const parts = (srgb[1] || "").split(/[\s/]+/).filter(Boolean)
         if (parts.length < 3) return null
-        const channel = (token) => {
+        const channel = (token: string): number | null => {
           if (token.endsWith("%")) return channelComponent(token)
           const value = Number(token)
           return Number.isFinite(value) ? value * 255 : null
         }
-        const r = channel(parts[0])
-        const g = channel(parts[1])
-        const b = channel(parts[2])
-        const a = parts.length > 3 ? alphaComponent(parts[3]) : 1
+        const r = channel(parts[0] ?? "")
+        const g = channel(parts[1] ?? "")
+        const b = channel(parts[2] ?? "")
+        const a = parts.length > 3 ? alphaComponent(parts[3] ?? "") : 1
         if (r === null || g === null || b === null || a === null) return null
         return normalize({ r, g, b, a })
       }
       const hex = /^#([0-9a-f]{3,8})$/i.exec(text)
       if (!hex) return null
-      const digits = hex[1]
+      const digits = hex[1] ?? ""
       if (digits.length === 3 || digits.length === 4) {
         const cells = digits.split("")
         const r = parseInt(`${cells[0]}${cells[0]}`, 16)
         const g = parseInt(`${cells[1]}${cells[1]}`, 16)
         const b = parseInt(`${cells[2]}${cells[2]}`, 16)
         const a =
-          digits.length === 4
-            ? parseInt(`${cells[3]}${cells[3]}`, 16) / 255
-            : 1
+          digits.length === 4 ? parseInt(`${cells[3]}${cells[3]}`, 16) / 255 : 1
         return normalize({ r, g, b, a })
       }
       if (digits.length === 6 || digits.length === 8) {
         const r = parseInt(digits.slice(0, 2), 16)
         const g = parseInt(digits.slice(2, 4), 16)
         const b = parseInt(digits.slice(4, 6), 16)
-        const a = digits.length === 8 ? parseInt(digits.slice(6, 8), 16) / 255 : 1
+        const a =
+          digits.length === 8 ? parseInt(digits.slice(6, 8), 16) / 255 : 1
         return normalize({ r, g, b, a })
       }
       return null
     }
 
-    function cssColor(color) {
+    function cssColor(color: Rgba): string {
       const value = normalize(color)
       if (value.a >= 1) return `rgb(${value.r}, ${value.g}, ${value.b})`
       return `rgba(${value.r}, ${value.g}, ${value.b}, ${value.a})`
     }
 
-    function composite(foreground, background) {
+    function composite(foreground: Rgba, background: Rgba): Rgba {
       const front = normalize(foreground)
       const back = normalize(background)
       const alpha = front.a + back.a * (1 - front.a)
@@ -145,12 +168,12 @@ async (page) => {
       })
     }
 
-    function linearChannel(channel) {
+    function linearChannel(channel: number): number {
       const value = channel / 255
       return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
     }
 
-    function luminance(color) {
+    function luminance(color: Rgba): number {
       const value = normalize(color)
       return (
         0.2126 * linearChannel(value.r) +
@@ -159,7 +182,7 @@ async (page) => {
       )
     }
 
-    function contrast(first, second) {
+    function contrast(first: Rgba, second: Rgba): number {
       const a = luminance(first)
       const b = luminance(second)
       const light = Math.max(a, b)
@@ -167,14 +190,14 @@ async (page) => {
       return (light + 0.05) / (dark + 0.05)
     }
 
-    function isLarge(fontSize, fontWeight) {
+    function isLarge(fontSize: number, fontWeight: number): boolean {
       if (!Number.isFinite(fontSize)) return false
       return fontSize >= 24 || (fontSize >= 18.66 && fontWeight >= 700)
     }
 
-    function opacityOf(element) {
+    function opacityOf(element: Element): number {
       let value = 1
-      let node = element
+      let node: Element | null = element
       while (node && node.nodeType === 1) {
         const opacity = Number.parseFloat(getComputedStyle(node).opacity)
         if (Number.isFinite(opacity)) value *= opacity
@@ -190,7 +213,7 @@ async (page) => {
      * contrast failure. The clip requirement keeps ordinary absolutely
      * positioned text in scope.
      */
-    function visuallyHidden(style) {
+    function visuallyHidden(style: CSSStyleDeclaration): boolean {
       if (style.position !== "absolute") return false
       const width = Number.parseFloat(style.width)
       const height = Number.parseFloat(style.height)
@@ -203,7 +226,7 @@ async (page) => {
       return Boolean(clipped)
     }
 
-    function visibleTextNode(node) {
+    function visibleTextNode(node: Node): boolean {
       const element = node.parentElement
       if (!element) return false
       if (!node.nodeValue?.trim()) return false
@@ -219,11 +242,14 @@ async (page) => {
       if (own.visibility === "hidden" || own.visibility === "collapse") {
         return false
       }
-      let ancestor = element
+      let ancestor: Element | null = element
       while (ancestor && ancestor.nodeType === 1) {
         const style = getComputedStyle(ancestor)
         if (style.display === "none") return false
-        if (style.contentVisibility === "hidden") return false
+        const contentVisibility = (
+          style as CSSStyleDeclaration & { contentVisibility?: string }
+        ).contentVisibility
+        if (contentVisibility === "hidden") return false
         if (Number.parseFloat(style.opacity) === 0) return false
         if (visuallyHidden(style)) return false
         ancestor = ancestor.parentElement
@@ -235,8 +261,8 @@ async (page) => {
       )
     }
 
-    function surfaceClass(element) {
-      for (const name of element.classList) {
+    function surfaceClass(element: Element): string | null {
+      for (const name of Array.from(element.classList)) {
         if (SURFACE_NAMES.includes(name)) return name
         if (SURFACE_PREFIXES.some((prefix) => name.startsWith(prefix))) {
           return name
@@ -245,8 +271,8 @@ async (page) => {
       return null
     }
 
-    function surfaceOf(element) {
-      let node = element
+    function surfaceOf(element: Element): string {
+      let node: Element | null = element
       while (node && node.nodeType === 1) {
         const name = surfaceClass(node)
         if (name) return `.${name}`
@@ -255,7 +281,7 @@ async (page) => {
       return "body"
     }
 
-    function segmentOf(element) {
+    function segmentOf(element: Element): string {
       const tag = element.tagName.toLowerCase()
       const id = element.id ? `#${element.id}` : ""
       const classes = Array.from(element.classList)
@@ -274,9 +300,9 @@ async (page) => {
       return segment
     }
 
-    function selectorOf(element) {
-      const parts = []
-      let node = element
+    function selectorOf(element: Element): string {
+      const parts: string[] = []
+      let node: Element | null = element
       let depth = 0
       while (
         node &&
@@ -293,8 +319,8 @@ async (page) => {
     }
 
     /** Split a CSS value on separators that are not inside parentheses. */
-    function splitTopLevel(value, separator) {
-      const parts = []
+    function splitTopLevel(value: string, separator: string): string[] {
+      const parts: string[] = []
       let depth = 0
       let current = ""
       for (const char of value) {
@@ -317,27 +343,29 @@ async (page) => {
      * `color(srgb …)`, and a stop position may trail the colour, so both forms
      * are accepted; anything else is reported through `skippedRules`.
      */
-    function flatLayerColor(layer) {
+    function flatLayerColor(layer: string): Rgba | null {
       const text = layer
         .replace(/\s+(?:padding|border|content)-box\s*$/i, "")
         .trim()
       const gradient = /^linear-gradient\((.*)\)$/i.exec(text)
       if (!gradient) return null
-      const colors = []
+      const colors: Rgba[] = []
       for (const arg of splitTopLevel(gradient[1] || "", ",")) {
-        if (/^to\s/i.test(arg) || /^[-+]?[\d.]+(?:deg|grad|rad|turn)$/i.test(arg)) {
+        if (
+          /^to\s/i.test(arg) ||
+          /^[-+]?[\d.]+(?:deg|grad|rad|turn)$/i.test(arg)
+        ) {
           continue
         }
         const color =
           parseColor(arg) ||
-          parseColor(
-            arg.replace(/\s+[-+]?[\d.]+(?:%|px|em|rem)\s*$/i, ""),
-          )
+          parseColor(arg.replace(/\s+[-+]?[\d.]+(?:%|px|em|rem)\s*$/i, ""))
         if (!color) return null
         colors.push(color)
       }
       if (colors.length === 0) return null
       const first = colors[0]
+      if (!first) return null
       for (const color of colors) {
         if (
           color.r !== first.r ||
@@ -351,9 +379,9 @@ async (page) => {
       return first
     }
 
-    function backgroundCandidates(element, override) {
-      const layers = []
-      let node = element
+    function backgroundCandidates(element: Element, override?: string): Rgba[] {
+      const layers: Rgba[] = []
+      let node: Element | null = element
       let useOverride = Boolean(override)
       while (node && node.nodeType === 1) {
         const style = getComputedStyle(node)
@@ -383,16 +411,27 @@ async (page) => {
         }
         node = node.parentElement
       }
-      let flat = { ...TRANSPARENT }
+      let flat: Rgba = { ...TRANSPARENT }
       for (let index = layers.length - 1; index >= 0; index -= 1) {
-        flat = composite(layers[index], flat)
+        const layer = layers[index]
+        if (layer) flat = composite(layer, flat)
       }
       if (flat.a >= 1) return [flat]
       // The chain ends at the scene: judge both extremes and keep the worse.
       return [composite(flat, BLACK), composite(flat, WHITE)]
     }
 
-    function measure(element, override) {
+    function measure(
+      element: Element,
+      override?: { color?: string; background?: string },
+    ): {
+      ratio: number
+      color: Rgba
+      background: Rgba
+      fontSize: number
+      fontWeight: number
+      large: boolean
+    } | null {
       const style = getComputedStyle(element)
       const opacity = opacityOf(element)
       const rawColor = override?.color ? override.color : style.color
@@ -402,7 +441,7 @@ async (page) => {
         element,
         override?.background ? override.background : undefined,
       )
-      let best = null
+      let best: { ratio: number; color: Rgba; background: Rgba } | null = null
       for (const candidate of candidates) {
         const color = composite(foreground, candidate)
         const ratio = contrast(color, candidate)
@@ -410,6 +449,7 @@ async (page) => {
           best = { ratio, color, background: candidate }
         }
       }
+      if (!best) return null
       const fontSize = Number.parseFloat(style.fontSize)
       const weightText = style.fontWeight
       const fontWeight =
@@ -428,13 +468,13 @@ async (page) => {
       }
     }
 
-    function isDisabled(element) {
+    function isDisabled(element: Element): boolean {
       return Boolean(
         element.closest('[disabled], [aria-disabled="true"], .is-disabled'),
       )
     }
 
-    function isSelected(element) {
+    function isSelected(element: Element): boolean {
       return Boolean(
         element.closest(
           '[aria-selected="true"], [aria-pressed="true"], .is-selected',
@@ -442,9 +482,9 @@ async (page) => {
       )
     }
 
-    const textEntries = []
-    const countByElement = new Map()
-    const sampleByElement = new Map()
+    const textEntries: { element: Element; text: string }[] = []
+    const countByElement = new Map<Element, number>()
+    const sampleByElement = new Map<Element, string>()
     const walker = document.createTreeWalker(
       document.body,
       NodeFilter.SHOW_TEXT,
@@ -453,19 +493,21 @@ async (page) => {
     while (current) {
       if (visibleTextNode(current)) {
         const element = current.parentElement
-        const text = (current.nodeValue || "")
-          .replace(/\s+/g, " ")
-          .trim()
-          .slice(0, MAX_TEXT)
-        textEntries.push({ element, text })
-        countByElement.set(element, (countByElement.get(element) || 0) + 1)
-        if (!sampleByElement.has(element)) sampleByElement.set(element, text)
+        if (element) {
+          const text = (current.nodeValue || "")
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, MAX_TEXT)
+          textEntries.push({ element, text })
+          countByElement.set(element, (countByElement.get(element) || 0) + 1)
+          if (!sampleByElement.has(element)) sampleByElement.set(element, text)
+        }
       }
       current = walker.nextNode()
     }
 
-    const rows = new Map()
-    function add(pair) {
+    const rows = new Map<string, Row>()
+    function add(pair: Row): void {
       const key = [
         pair.selector,
         pair.color,
@@ -502,14 +544,14 @@ async (page) => {
       })
     }
 
-    function resolveValue(element, raw) {
+    function resolveValue(element: Element, raw: string): string | null {
       let value = raw.trim()
       if (!value) return null
       const style = getComputedStyle(element)
       for (let step = 0; step < 8 && value.includes("var("); step += 1) {
         value = value.replace(
           /var\(\s*(--[^,)]+?)\s*(?:,\s*([^)]*))?\)/g,
-          (_whole, name, fallback) => {
+          (_whole: string, name: string, fallback: string | undefined) => {
             const token = style.getPropertyValue(name).trim()
             return token || (fallback || "").trim()
           },
@@ -518,7 +560,7 @@ async (page) => {
       return value.includes("var(") ? null : value
     }
 
-    function resolveColor(element, raw) {
+    function resolveColor(element: Element, raw: string): string | null {
       const value = resolveValue(element, raw)
       if (value === null) return null
       const lower = value.toLowerCase()
@@ -533,14 +575,14 @@ async (page) => {
     const STATE_PATTERN =
       /:hover(?![\w-])|:focus-visible(?![\w-])|:focus(?![\w-])/
 
-    function stateOf(selector) {
+    function stateOf(selector: string): A11yState | null {
       if (/:focus-visible(?![\w-])/.test(selector)) return "focus-visible"
       if (/:focus(?![\w-])/.test(selector)) return "focus"
       if (/:hover(?![\w-])/.test(selector)) return "hover"
       return null
     }
 
-    function addStateRows(selector, rule) {
+    function addStateRows(selector: string, rule: CSSStyleRule): void {
       const state = stateOf(selector)
       if (state === null) return
       const base = selector
@@ -558,7 +600,7 @@ async (page) => {
         skipRule(selector, "unsupported pseudo-class")
         return
       }
-      let elements
+      let elements: Element[]
       try {
         elements = Array.from(document.querySelectorAll(base))
       } catch (_error) {
@@ -601,7 +643,10 @@ async (page) => {
           skipRule(selector, `unsupported background ${background}`)
           continue
         }
-        const measured = measure(element, { color, background })
+        const measured = measure(element, {
+          color: color ?? "",
+          background: background ?? "",
+        })
         if (!measured) continue
         add({
           selector: selectorOf(element),
@@ -620,45 +665,45 @@ async (page) => {
       }
     }
 
-    function collectRule(rule) {
+    function collectRule(rule: CSSRule): void {
       // A style rule exposes an empty but truthy `cssRules` list, so the
       // selector branch has to come first; only grouping rules carry nested
       // rules worth recursing into.
-      if (typeof rule.selectorText === "string" && rule.style) {
-        if (STATE_PATTERN.test(rule.selectorText)) {
-          for (const selector of rule.selectorText.split(",")) {
-            addStateRows(selector.trim(), rule)
+      const styleRule = rule as CSSStyleRule
+      if (typeof styleRule.selectorText === "string" && styleRule.style) {
+        if (STATE_PATTERN.test(styleRule.selectorText)) {
+          for (const selector of styleRule.selectorText.split(",")) {
+            addStateRows(selector.trim(), styleRule)
           }
         }
         return
       }
-      let nested = null
+      let nested: CSSRuleList | null = null
       try {
-        nested = rule.cssRules
+        nested = (rule as CSSGroupingRule).cssRules
       } catch (_error) {
         nested = null
       }
       if (!nested || nested.length === 0) return
-      if (
-        typeof CSSMediaRule !== "undefined" &&
-        rule instanceof CSSMediaRule
-      ) {
+      if (typeof CSSMediaRule !== "undefined" && rule instanceof CSSMediaRule) {
         const condition = rule.conditionText || rule.media.mediaText
         if (!window.matchMedia(condition).matches) return
       }
-      for (const child of nested) collectRule(child)
+      for (const child of Array.from(nested)) collectRule(child)
     }
 
     const sheets = Array.from(document.styleSheets)
     for (let index = 0; index < sheets.length; index += 1) {
-      let rules
+      const sheet = sheets[index]
+      if (!sheet) continue
+      let rules: CSSRuleList
       try {
-        rules = sheets[index].cssRules
+        rules = sheet.cssRules
       } catch (_error) {
         skipRule(`stylesheet ${index}`, "cross-origin stylesheet")
         continue
       }
-      for (const rule of rules) collectRule(rule)
+      for (const rule of Array.from(rules)) collectRule(rule)
     }
 
     const pairs = Array.from(rows.values()).sort((left, right) => {

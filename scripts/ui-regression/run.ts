@@ -1,15 +1,17 @@
 /**
  * Local UI-regression run over the production client build.
  *
- * `bun run test:ui` builds the client, then this command serves `dist/` on an
- * ephemeral port and drives five scenarios (fresh ranch, mature ranch,
- * accordion, modal focus and the spar arena) in three viewports. Every cell
- * gets its own browser session and empty storage, writes its screenshot plus
- * mid-flow stills, and contributes one entry to the JSON report under
- * `.conductor/evidence/`, so no run can inherit a previous one's state.
+ * `bun run test:ui` builds the client, then this command serves `dist/` from an
+ * in-process loopback server and drives five scenarios (fresh ranch, mature
+ * ranch, accordion, modal focus and the spar arena) in three viewports through
+ * the local `playwright` library. Every cell gets its own browser context and
+ * empty storage, writes its screenshot plus mid-flow stills, and contributes
+ * one entry to the JSON report under `.conductor/evidence/`, so no run can
+ * inherit a previous one's state.
  *
  * `--tier smoke|pr|mature|all` narrows that matrix to a named cell set, and
  * `UI_SCENARIO`/`UI_VIEWPORT` accept comma-separated lists that intersect it.
+ * `UI_CONCURRENCY` bounds how many cells run in parallel.
  *
  * Exit 0: every cell passed. Exit 1: any cell, an unknown selection value, an
  * empty filter entry, an unknown tier, or the build setup failed.
@@ -17,18 +19,14 @@
 
 import { mkdirSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { cli, resolveCli } from "../browser/cli"
 import {
   type ConsoleReport,
-  type Probe,
-  parseConsoleReport,
-  parseRequests,
   type RequestLine,
-  resultText,
   statusOk,
   transportViolations,
   violations,
 } from "../smoke/smoke"
+import { type A11yProbeResult, a11yProbePage } from "./a11y-probe"
 import {
   A11Y_SCHEMA,
   type A11yCell,
@@ -37,11 +35,25 @@ import {
 } from "./a11y-report"
 import {
   type ActionName,
-  actionSource,
+  type ActionOutcome,
+  careAction,
+  runRanchAction,
+} from "./actions"
+import {
+  type BrowserContextHandle,
+  type BrowserHandle,
+  type BrowserLauncher,
+  captureTransport,
+  launchChromium,
+  type PageLike,
+  type TransportCapture,
+  withTimeout,
+} from "./browser"
+import { probePage, type UiProbe } from "./probe"
+import {
   batchedOrderViolations,
   calloutViolations,
   type HintObservation,
-  type MatrixRun,
   type ModalObservation,
   matureViolations,
   modalCloseViolations,
@@ -50,11 +62,10 @@ import {
   PANEL_KEYS,
   type PanelKey,
   type PanelObservation,
-  type PanelView,
   panelCloseViolations,
   panelStepViolations,
-  type RanchObservation,
 } from "./ranch"
+import { type RanchProbe, ranchProbePage } from "./ranch-probe"
 import {
   artifactName,
   buildReport,
@@ -62,18 +73,24 @@ import {
   type RunResult,
   SCENARIO_ORDER,
 } from "./report"
-import { startBuildServer } from "./server"
+import { type BuildServer, startBuildServer } from "./server"
 import {
   arenaViolations,
   armViolations,
   exitViolations,
   returnViolations,
-  SPAR_ACTIONS,
-  type SparActionName,
   type SparObservation,
   setupViolations,
-  sparActionSource,
 } from "./spar"
+import {
+  runSparAction as executeSparAction,
+  type SparActionName,
+} from "./spar-actions"
+import { sparProbePage } from "./spar-probe"
+
+export type { ActionOutcome } from "./actions"
+export type { CareControl, UiProbe } from "./probe"
+export type { RanchProbe } from "./ranch-probe"
 
 const BOOT_TIMEOUT_MS = 60_000
 const DRAFT_TIMEOUT_MS = 30_000
@@ -95,159 +112,20 @@ const POLL_INTERVAL_MS = 250
 const MAX_CUP_CYCLES = 16
 
 /**
- * One cell at a time: the browser CLI seam is synchronous (`Bun.spawnSync`), so
- * every call blocks the single JS thread and parallel workers cannot overlap.
- * A full 15-cell pass measures ~48 minutes; `mature-ranch` is ~10-12 of them.
+ * Cells run in isolated browser contexts, so a bounded worker pool can overlap
+ * them. The default stays small so a two-core CI runner is not oversubscribed;
+ * `UI_CONCURRENCY` overrides it within a fixed ceiling. Report order is the
+ * matrix order regardless of completion order.
  */
-const CELL_CONCURRENCY = 1
+export const DEFAULT_CELL_CONCURRENCY = 2
+export const MAX_CELL_CONCURRENCY = 8
 
 const EVIDENCE_DIR = resolve(
   import.meta.dir,
   "../../.conductor/evidence/20261130-responsive-ui-regression",
 )
-const PROBE_FILE = resolve(import.meta.dir, "probe.js")
-const A11Y_PROBE_FILE = resolve(import.meta.dir, "a11y-probe.js")
-const RANCH_PROBE_FILE = resolve(import.meta.dir, "ranch-probe.js")
-const SPAR_PROBE_FILE = resolve(import.meta.dir, "spar-probe.js")
-const ACTION_FILE = resolve(EVIDENCE_DIR, "care-action.js")
-const ACTION_FILES: Record<ActionName, string> = {
-  "dismiss-hints": resolve(EVIDENCE_DIR, "dismiss-hints.js"),
-  "advance-to-cup": resolve(EVIDENCE_DIR, "advance-to-cup.js"),
-  "assign-training": resolve(EVIDENCE_DIR, "assign-training.js"),
-  "daily-routine": resolve(EVIDENCE_DIR, "daily-routine.js"),
-  "advance-days-1": resolve(EVIDENCE_DIR, "advance-days-1.js"),
-  "advance-days-2": resolve(EVIDENCE_DIR, "advance-days-2.js"),
-  "advance-days-3": resolve(EVIDENCE_DIR, "advance-days-3.js"),
-  "advance-days-4": resolve(EVIDENCE_DIR, "advance-days-4.js"),
-  "advance-days-5": resolve(EVIDENCE_DIR, "advance-days-5.js"),
-  "advance-days-6": resolve(EVIDENCE_DIR, "advance-days-6.js"),
-  "advance-days-7": resolve(EVIDENCE_DIR, "advance-days-7.js"),
-  "accordion-orders": resolve(EVIDENCE_DIR, "accordion-orders.js"),
-  "advance-day": resolve(EVIDENCE_DIR, "advance-day.js"),
-  "panel-open-creature": resolve(EVIDENCE_DIR, "panel-open-creature.js"),
-  "panel-open-overflow": resolve(EVIDENCE_DIR, "panel-open-overflow.js"),
-  "panel-open-dock": resolve(EVIDENCE_DIR, "panel-open-dock.js"),
-  "panel-close-creature": resolve(EVIDENCE_DIR, "panel-close-creature.js"),
-  "panel-close-overflow": resolve(EVIDENCE_DIR, "panel-close-overflow.js"),
-  "panel-close-dock": resolve(EVIDENCE_DIR, "panel-close-dock.js"),
-  "focus-swap": resolve(EVIDENCE_DIR, "focus-swap.js"),
-  "focus-hidden-control": resolve(EVIDENCE_DIR, "focus-hidden-control.js"),
-  "enter-cup": resolve(EVIDENCE_DIR, "enter-cup.js"),
-  "cup-bracket-go": resolve(EVIDENCE_DIR, "cup-bracket-go.js"),
-  "cup-coach-go": resolve(EVIDENCE_DIR, "cup-coach-go.js"),
-  "cup-speed": resolve(EVIDENCE_DIR, "cup-speed.js"),
-  "cup-back": resolve(EVIDENCE_DIR, "cup-back.js"),
-  "play-cup": resolve(EVIDENCE_DIR, "play-cup.js"),
-  "play-full-cup": resolve(EVIDENCE_DIR, "play-full-cup.js"),
-  "open-gift": resolve(EVIDENCE_DIR, "open-gift.js"),
-  "hatch-gift": resolve(EVIDENCE_DIR, "hatch-gift.js"),
-  "open-stable": resolve(EVIDENCE_DIR, "open-stable.js"),
-  "open-lineage": resolve(EVIDENCE_DIR, "open-lineage.js"),
-  "open-hall": resolve(EVIDENCE_DIR, "open-hall.js"),
-  "open-settings": resolve(EVIDENCE_DIR, "open-settings.js"),
-  "open-reset": resolve(EVIDENCE_DIR, "open-reset.js"),
-  "open-handbook": resolve(EVIDENCE_DIR, "open-handbook.js"),
-  "open-detail": resolve(EVIDENCE_DIR, "open-detail.js"),
-  "open-spar": resolve(EVIDENCE_DIR, "open-spar.js"),
-  "open-picker": resolve(EVIDENCE_DIR, "open-picker.js"),
-  "click-scrim": resolve(EVIDENCE_DIR, "click-scrim.js"),
-}
-const SPAR_ACTION_FILES: Record<SparActionName, string> = {
-  "spar-arm": resolve(EVIDENCE_DIR, "spar-arm.js"),
-  "spar-rule": resolve(EVIDENCE_DIR, "spar-rule.js"),
-  "spar-start": resolve(EVIDENCE_DIR, "spar-start.js"),
-  "spar-speed": resolve(EVIDENCE_DIR, "spar-speed.js"),
-  "spar-exit": resolve(EVIDENCE_DIR, "spar-exit.js"),
-}
-const REPORT_FILE = resolve(EVIDENCE_DIR, "report.json")
-const A11Y_FILE = resolve(EVIDENCE_DIR, "a11y.json")
-
-/**
- * The care action is run through `run-code --filename` rather than an inline
- * snippet: a snippet is full of cmd.exe metacharacters on Windows, and the
- * locator is chosen from the page's own "Ready" state rather than a species or
- * a fixed button label.
- */
-const ACTION_SOURCE = `async (page) => {
-  const buttons = page.locator(".command-dock .dock-row button")
-  const count = await buttons.count()
-  for (let index = 0; index < count; index += 1) {
-    const button = buttons.nth(index)
-    const state = await button.locator(".kit-button-state").innerText()
-    if (!state.startsWith("Ready")) continue
-    const box = await button.boundingBox()
-    if (!box || box.width <= 0 || box.height <= 0) continue
-    await button.click()
-    return { index, state }
-  }
-  return { index: -1, state: "" }
-}
-`
-
-export interface CareControl {
-  readonly name: string
-  readonly state: string
-  readonly ready: boolean
-  readonly disabled: boolean
-  readonly visible: boolean
-  readonly hitTestable: boolean
-  readonly width: number
-  readonly height: number
-}
-
-export interface UiProbe extends Probe {
-  readonly starter: { readonly cards: CareControl[] }
-  readonly viewport: { readonly width: number; readonly height: number }
-  readonly layout: {
-    readonly clientWidth: number
-    readonly scrollWidth: number
-    readonly horizontalOverflow: boolean
-  }
-  readonly media: { readonly coarsePointer: boolean; readonly noHover: boolean }
-  readonly creature: { readonly expanded: string | null }
-  readonly dock: {
-    readonly expanded: string | null
-    readonly care: CareControl[]
-  }
-  readonly ap: { readonly total: number; readonly filled: number }
-}
-
-export interface RanchProbe {
-  readonly panels: Record<PanelKey, PanelView>
-  readonly pickerVisible: boolean
-  readonly focusHidden: boolean
-  readonly focusLabel: string
-  readonly focusOnBody: boolean
-  readonly focusVisible: boolean
-  readonly focusFocusable: boolean
-  readonly modal: {
-    readonly open: boolean
-    readonly label: string | null
-    readonly ariaModal: boolean
-    readonly focusInModal: boolean
-    readonly focusHidden: boolean
-    readonly focusLabel: string
-    readonly scrimHit: boolean
-    readonly backgroundCount: number
-    readonly inertCount: number
-    readonly ariaHiddenCount: number
-    readonly restoredCount: number
-  }
-  readonly ranch: RanchObservation
-  readonly layout: {
-    readonly clientWidth: number
-    readonly scrollWidth: number
-    readonly horizontalOverflow: boolean
-  }
-  readonly viewport: { readonly width: number; readonly height: number }
-}
-
-interface Gathered {
-  readonly probe: UiProbe
-  readonly ranch: RanchProbe
-  readonly console: ConsoleReport
-  readonly requests: RequestLine[]
-}
+const REPORT_FILE_NAME = "report.json"
+const A11Y_FILE_NAME = "a11y.json"
 
 export interface A11yProbe {
   readonly pairs: readonly A11yPair[]
@@ -256,37 +134,16 @@ export interface A11yProbe {
   readonly error: string | null
 }
 
-interface CellRun {
+export interface CellRun {
   readonly result: RunResult
   readonly a11y: A11yProbe
 }
 
-export interface ActionOutcome {
-  readonly clicked?: boolean
-  readonly label?: string
-  readonly index?: number
-  readonly reason?: string
-  readonly failed?: string | null
-  readonly day?: number | null
-  readonly advances?: number
-  readonly assigned?: boolean
-  readonly program?: string
-  readonly cared?: number
-  readonly played?: boolean
-  readonly screen?: string
-  readonly matches?: number
-  readonly rows?: MatrixRun["rows"]
-  readonly dismissed?: boolean
-  readonly focusInsideBefore?: boolean
-  readonly focusHidden?: boolean
-  readonly focusOnBody?: boolean
-  readonly survivorVisible?: boolean
-  readonly survivorFocusable?: boolean
-  readonly overflowOpen?: boolean
-  readonly dockOpen?: boolean
-  readonly focusLabel?: string
-  readonly focused?: boolean
-  readonly visible?: boolean
+interface Gathered {
+  readonly probe: UiProbe
+  readonly ranch: RanchProbe
+  readonly console: ConsoleReport
+  readonly requests: RequestLine[]
 }
 
 export interface ViewportSpec {
@@ -468,25 +325,19 @@ function emptyRanchProbe(): RanchProbe {
     ranch: {
       starterOverlay: false,
       day: null,
-      cupCycles: 0,
-      cupEntered: false,
       giftPending: false,
-      stableBefore: 0,
-      stableAfter: 0,
-      hatchClicked: false,
-      giftCleared: false,
       stage: null,
       generation: 0,
       lineageVisible: false,
       hudNodes: 0,
       graduateVisible: false,
+      calloutVisible: false,
       tier: "",
       cupOpen: false,
       cupScreen: null,
       cupReady: false,
       rewardText: [],
       stableCount: 0,
-      blocker: null,
     },
     layout: { clientWidth: 0, scrollWidth: 0, horizontalOverflow: false },
     viewport: { width: 0, height: 0 },
@@ -591,6 +442,24 @@ export function parseTierArgv(argv: readonly string[]): TierName {
     )
   }
   return tier
+}
+
+/** Read `UI_CONCURRENCY`; absent keeps the bounded default. */
+export function parseConcurrency(value: string | undefined): number {
+  if (value === undefined || value.trim() === "") {
+    return DEFAULT_CELL_CONCURRENCY
+  }
+  const parsed = Number(value.trim())
+  if (
+    !Number.isInteger(parsed) ||
+    parsed < 1 ||
+    parsed > MAX_CELL_CONCURRENCY
+  ) {
+    throw new Error(
+      `UI_CONCURRENCY "${value}" must be an integer between 1 and ${MAX_CELL_CONCURRENCY}`,
+    )
+  }
+  return parsed
 }
 
 /**
@@ -856,69 +725,48 @@ function modalObservation(state: RanchProbe): ModalObservation {
   }
 }
 
-async function driveCell(
-  binary: string,
+export async function driveCell(
+  browser: BrowserHandle,
   url: string,
   spec: ViewportSpec,
   scenario: string,
-  session: string,
+  evidenceDir: string,
+  emit: (message: string) => void = log,
 ): Promise<CellRun> {
-  const call = (...args: string[]) => cli(binary, [`-s=${session}`, ...args])
-  const probe = (): UiProbe => {
-    const out = call("run-code", `--filename=${PROBE_FILE}`, "--json")
-    const text = resultText(out)
-    try {
-      return JSON.parse(text) as UiProbe
-    } catch {
-      throw new Error(`could not read the page probe:\n${out}`)
+  let context: BrowserContextHandle | null = null
+  let page: PageLike | null = null
+  let transport: TransportCapture | null = null
+  let opened = false
+
+  const requirePage = (): PageLike => {
+    if (page === null) throw new Error("the browser page is not open")
+    return page
+  }
+  const probe = (): Promise<UiProbe> => probePage(requirePage())
+  const ranchProbe = (): Promise<RanchProbe> => ranchProbePage(requirePage())
+  const sparProbe = (): Promise<SparObservation> => sparProbePage(requirePage())
+  const runAction = (name: ActionName): Promise<ActionOutcome> =>
+    runRanchAction(requirePage(), name)
+  const runSparAction = (name: SparActionName): Promise<ActionOutcome> =>
+    executeSparAction(requirePage(), name)
+  const gather = async (): Promise<Gathered> => {
+    const active = requirePage()
+    if (transport === null) throw new Error("transport capture is not attached")
+    return {
+      probe: await probePage(active),
+      ranch: await ranchProbePage(active),
+      console: transport.consoleReport(),
+      requests: transport.requests(),
     }
   }
-  const ranchProbe = (): RanchProbe => {
-    const out = call("run-code", `--filename=${RANCH_PROBE_FILE}`, "--json")
-    const text = resultText(out)
-    try {
-      return JSON.parse(text) as RanchProbe
-    } catch {
-      throw new Error(`could not read the ranch probe:\n${out}`)
-    }
-  }
-  const sparProbe = (): SparObservation => {
-    const out = call("run-code", `--filename=${SPAR_PROBE_FILE}`, "--json")
-    const text = resultText(out)
-    try {
-      return JSON.parse(text) as SparObservation
-    } catch {
-      throw new Error(`could not read the spar probe:\n${out}`)
-    }
-  }
-  const actionOutcome = (file: string, name: string): ActionOutcome => {
-    const out = call("run-code", `--filename=${file}`, "--json")
-    const text = resultText(out)
-    try {
-      return JSON.parse(text) as ActionOutcome
-    } catch {
-      throw new Error(`could not read the ${name} action:\n${out}`)
-    }
-  }
-  const runAction = (name: ActionName): ActionOutcome =>
-    actionOutcome(ACTION_FILES[name], name)
-  const runSparAction = (name: SparActionName): ActionOutcome =>
-    actionOutcome(SPAR_ACTION_FILES[name], name)
-  const gather = (): Gathered => ({
-    probe: probe(),
-    ranch: ranchProbe(),
-    console: parseConsoleReport(call("console", "--json")),
-    requests: parseRequests(call("requests", "--static", "--json")),
-  })
   /**
    * One collector round trip. A crash is kept as an error sentinel: the caller
    * fails the cell on it, while the empty pair list is still written for
    * reporting.
    */
-  const readA11y = (): A11yProbe => {
+  const readA11y = async (): Promise<A11yProbe> => {
     try {
-      const out = call("run-code", `--filename=${A11Y_PROBE_FILE}`, "--json")
-      const parsed = JSON.parse(resultText(out)) as Partial<A11yProbe>
+      const parsed: A11yProbeResult = await a11yProbePage(requirePage())
       return {
         pairs: Array.isArray(parsed.pairs) ? parsed.pairs : [],
         skippedRules: Array.isArray(parsed.skippedRules)
@@ -928,26 +776,26 @@ async function driveCell(
       }
     } catch (error) {
       const message = messageOf(error)
-      log(`${scenario}/${spec.name}: a11y probe failed: ${message}`)
+      emit(`${scenario}/${spec.name}: a11y probe failed: ${message}`)
       return { pairs: [], skippedRules: [], error: message }
     }
   }
 
   // The onboarding callout is a real overlay that intercepts taps. All
-  // generated actions tap its Got it button first; direct CLI gestures need
-  // the same treatment after each screen transition.
+  // generated actions tap its Got it button first; direct gestures need the
+  // same treatment after each screen transition.
   const hints: HintObservation[] = []
   const clearCallouts = async (stage: string): Promise<void> => {
-    runAction("dismiss-hints")
+    await runAction("dismiss-hints")
     await waitFor(
       `callouts to be dismissed after ${stage}`,
       DRAFT_TIMEOUT_MS,
-      async () => !ranchProbe().ranch.calloutVisible,
+      async () => !(await ranchProbe()).ranch.calloutVisible,
     )
-    hints.push({ stage, visible: Boolean(ranchProbe().ranch.calloutVisible) })
+    const after = await ranchProbe()
+    hints.push({ stage, visible: Boolean(after.ranch.calloutVisible) })
   }
 
-  let opened = false
   let last: Gathered | null = null
   /**
    * Samples accumulate across the cell: every dialog is measured while it is
@@ -959,8 +807,39 @@ async function driveCell(
   const a11yPairs = new Map<string, A11yPair>()
   const a11ySkipped = new Set<string>()
   const a11yErrors: string[] = []
-  const sampleA11y = (): void => {
-    const probe = readA11y()
+  /**
+   * Panels slide and fade in (0.5s settle animations with a short delay), and
+   * the contrast collector folds ancestor opacity into the foreground. Wait for
+   * finite animations to finish before measuring so a sample never catches a
+   * plate mid-fade. Infinite pulses are ignored; the wait is bounded.
+   */
+  const settleAnimations = async (): Promise<void> => {
+    if (page === null) return
+    try {
+      await page.evaluate(async () => {
+        const deadline = Date.now() + 5000
+        const settled = (): boolean => {
+          if (typeof document.getAnimations !== "function") return true
+          return document.getAnimations().every((animation) => {
+            if (animation.playState !== "running") return true
+            const timing = animation.effect?.getComputedTiming()
+            const iterations = timing?.iterations ?? 1
+            return !Number.isFinite(iterations)
+          })
+        }
+        while (!settled() && Date.now() < deadline) {
+          await new Promise<void>((resolve) => {
+            requestAnimationFrame(() => resolve())
+          })
+        }
+      })
+    } catch {
+      // The probe that follows reports any page failure itself.
+    }
+  }
+  const sampleA11y = async (): Promise<void> => {
+    await settleAnimations()
+    const probe = await readA11y()
     if (probe.error) a11yErrors.push(probe.error)
     for (const pair of probe.pairs) {
       const key = [
@@ -980,16 +859,17 @@ async function driveCell(
   let reason: string | null = null
   const scenarioFound: string[] = []
   let screenshot: string | null = null
-  const shoot = (): void => {
-    if (!opened) return
-    screenshot = resolve(
-      EVIDENCE_DIR,
+  const shoot = async (): Promise<void> => {
+    if (!opened || page === null) return
+    const target = resolve(
+      evidenceDir,
       `${artifactName(scenario, spec.name)}.png`,
     )
+    screenshot = target
     try {
-      call("screenshot", `--filename=${screenshot}`)
+      await page.screenshot({ path: target })
     } catch (error) {
-      log(`${scenario}/${spec.name}: screenshot failed: ${messageOf(error)}`)
+      emit(`${scenario}/${spec.name}: screenshot failed: ${messageOf(error)}`)
       screenshot = null
     }
   }
@@ -997,96 +877,108 @@ async function driveCell(
    * A mid-flow still, so the evidence shows the screen under test rather than
    * only where the cell ended. Failure here is logged and never fails the cell.
    */
-  const shot = (label: string): void => {
-    if (!opened) return
+  const shot = async (label: string): Promise<void> => {
+    if (!opened || page === null) return
     try {
-      call(
-        "screenshot",
-        `--filename=${resolve(EVIDENCE_DIR, `${label}__${spec.name}.png`)}`,
-      )
+      await page.screenshot({
+        path: resolve(evidenceDir, `${label}__${spec.name}.png`),
+      })
     } catch (error) {
-      log(
+      emit(
         `${scenario}/${spec.name}: ${label} still failed: ${messageOf(error)}`,
       )
     }
   }
 
   try {
-    if (spec.touch) {
-      call("open", url, "--mobile", "--json")
-    } else {
-      call("open", url, "--json")
-    }
+    context = await browser.newContext({
+      viewport: { width: spec.width, height: spec.height },
+      hasTouch: spec.touch,
+      isMobile: spec.touch,
+    })
+    page = await withTimeout(
+      context.newPage(),
+      BOOT_TIMEOUT_MS,
+      "opening the browser page",
+    )
+    transport = captureTransport(page)
+    await withTimeout(
+      page.goto(url),
+      BOOT_TIMEOUT_MS,
+      "loading the production build",
+    )
     opened = true
-    call("resize", String(spec.width), String(spec.height), "--json")
 
-    const stored = resultText(call("localstorage-list", "--json"))
-    if (!/No localStorage items found/.test(stored)) {
-      throw new Error(`the browser context was not empty:\n${stored}`)
+    const stored = await page.evaluate(() => window.localStorage.length)
+    if (stored !== 0) {
+      throw new Error(
+        `the browser context was not empty: ${stored} localStorage item(s)`,
+      )
     }
 
     await waitFor("the ranch to boot", BOOT_TIMEOUT_MS, async () => {
-      const state = probe()
+      const state = await probe()
       return !state.bootPlate && state.canvas !== null
     })
     await waitFor(
       "the starter picker to open",
       BOOT_TIMEOUT_MS,
-      async () => probe().starterOverlay,
+      async () => (await probe()).starterOverlay,
     )
 
-    const picker = probe()
+    const picker = await probe()
     const pickerFound = pickerViolations(picker, spec)
     if (pickerFound.length > 0) throw new Error(pickerFound.join("; "))
 
     // Enter drafts (and hatches) the focused first species card: no species
     // name, fixed index or save fixture is involved.
-    call("press", "Enter")
+    await requirePage().keyboard.press("Enter")
     await waitFor(
       "the drafted starter to reach the ranch",
       DRAFT_TIMEOUT_MS,
       async () => {
-        const state = probe()
+        const state = await probe()
         return !state.starterOverlay && state.hudStack && state.canvas !== null
       },
     )
 
     const openDock = async (): Promise<void> => {
-      const initial = probe()
+      const initial = await probe()
       if (initial.dock.expanded !== "true") {
         // On phone tiers the expanded creature plate hides the whole dock
         // (:has in ranch.css), so its head cannot be tapped until the plate
         // folds. This is a real user gesture, not a state injection.
         if (spec.touch && initial.creature.expanded === "true") {
-          call("click", ".creature-plate .collapse-toggle", "--json")
+          await requirePage()
+            .locator(".creature-plate .collapse-toggle")
+            .click({ timeout: DRAFT_TIMEOUT_MS })
           await waitFor(
             "the creature plate to fold",
             DRAFT_TIMEOUT_MS,
-            async () => probe().creature.expanded === "false",
+            async () => (await probe()).creature.expanded === "false",
           )
         }
-        call("click", ".dock-head", "--json")
+        await requirePage()
+          .locator(".dock-head")
+          .click({ timeout: DRAFT_TIMEOUT_MS })
         await waitFor(
           "the action dock to open",
           DRAFT_TIMEOUT_MS,
-          async () => probe().dock.expanded === "true",
+          async () => (await probe()).dock.expanded === "true",
         )
       }
     }
 
     const care = async (): Promise<void> => {
       await openDock()
-      const before = probe().ap.filled
-      const acted = resultText(
-        call("run-code", `--filename=${ACTION_FILE}`, "--json"),
-      )
-      const action = JSON.parse(acted) as { index: number; state: string }
+      const before = (await probe()).ap.filled
+      const action = await careAction(requirePage())
       if (action.index < 0)
         throw new Error("no ready care action was clickable")
       await waitFor(
         "the care action to spend AP",
         DRAFT_TIMEOUT_MS,
-        async () => probe().ap.filled === before - 1,
+        async () => (await probe()).ap.filled === before - 1,
       )
     }
 
@@ -1098,7 +990,7 @@ async function driveCell(
     }
 
     if (scenario === "mature-ranch") {
-      const training = runAction("assign-training")
+      const training = await runAction("assign-training")
       if (!training.assigned) {
         throw new Error(
           `scenario blocker: ${training.failed ?? "no training plan was assigned"}`,
@@ -1120,16 +1012,16 @@ async function driveCell(
       // day-1 starter cannot win. Consecutive days ride one browser round trip
       // so the suite stays inside its runtime target.
       const dailyToCup = async (targetDay: number): Promise<void> => {
-        const start = ranchProbe().ranch.day
+        const start = (await ranchProbe()).ranch.day
         if (start == null) {
           throw new Error("scenario blocker: no visible day number")
         }
         for (let step = 0; step < 12; step += 1) {
-          const current = ranchProbe().ranch.day
+          const current = (await ranchProbe()).ranch.day
           if (current != null && current >= targetDay) return
           const from = current ?? start
           const days = Math.min(7, targetDay - from)
-          const routine = runAction(`advance-days-${days}` as ActionName)
+          const routine = await runAction(`advance-days-${days}` as ActionName)
           if (routine.failed) {
             throw new Error(`scenario blocker: ${routine.failed}`)
           }
@@ -1148,7 +1040,7 @@ async function driveCell(
 
       const clickCup = async (name: ActionName): Promise<boolean> => {
         for (let attempt = 0; attempt < 8; attempt += 1) {
-          if (runAction(name).clicked !== false) return true
+          if ((await runAction(name)).clicked !== false) return true
           await sleep(POLL_INTERVAL_MS * 2)
         }
         return false
@@ -1157,14 +1049,14 @@ async function driveCell(
       const giftPendingSoon = async (): Promise<boolean> => {
         const deadline = Date.now() + 3_000
         while (Date.now() < deadline) {
-          if (ranchProbe().ranch.giftPending) return true
+          if ((await ranchProbe()).ranch.giftPending) return true
           await sleep(POLL_INTERVAL_MS)
         }
         return false
       }
 
       const playOneCup = async (): Promise<void> => {
-        const cup = runAction("play-full-cup")
+        const cup = await runAction("play-full-cup")
         if (!cup.played) {
           throw new Error(
             `scenario blocker: ${cup.failed ?? "the cup could not be played"}`,
@@ -1174,7 +1066,7 @@ async function driveCell(
         await waitFor(
           "the cup overlay to close",
           DRAFT_TIMEOUT_MS,
-          async () => !ranchProbe().ranch.cupOpen,
+          async () => !(await ranchProbe()).ranch.cupOpen,
         )
         cupCycles += 1
       }
@@ -1199,7 +1091,7 @@ async function driveCell(
           `no Silver league gift after ${cupCycles} real cup cycles; ` +
           "missing stage: Silver tier promotion"
       } else {
-        const baselineOpened = runAction("open-stable")
+        const baselineOpened = await runAction("open-stable")
         if (baselineOpened.clicked === false) {
           scenarioFound.push(
             "the stable could not be opened for the hatch baseline",
@@ -1208,22 +1100,26 @@ async function driveCell(
           await waitFor(
             "the stable to open for the baseline",
             DRAFT_TIMEOUT_MS,
-            async () => ranchProbe().modal.open,
+            async () => (await ranchProbe()).modal.open,
           )
-          sampleA11y()
+          await sampleA11y()
           // A fresh save has one partner, so the stable list may legitimately
           // hold zero rows: the baseline is whatever the painted list shows.
-          stableBefore = ranchProbe().ranch.stableCount ?? 0
-          call("press", "Escape")
+          stableBefore = (await ranchProbe()).ranch.stableCount ?? 0
+          await requirePage().keyboard.press("Escape")
           await waitFor(
             "the stable to close after the baseline",
             DRAFT_TIMEOUT_MS,
-            async () => !ranchProbe().modal.open,
+            async () => !(await ranchProbe()).modal.open,
           )
         }
         // A Silver promotion can grant several species eggs at once, so
         // hatch every pending gift the same way a player would.
-        for (let egg = 0; egg < 6 && ranchProbe().ranch.giftPending; egg += 1) {
+        for (
+          let egg = 0;
+          egg < 6 && (await ranchProbe()).ranch.giftPending;
+          egg += 1
+        ) {
           if (!(await clickCup("open-gift"))) {
             throw new Error(
               "scenario blocker: the pending gift chip could not be clicked",
@@ -1233,14 +1129,14 @@ async function driveCell(
             "the gift modal to open",
             DRAFT_TIMEOUT_MS,
             async () => {
-              const state = ranchProbe()
+              const state = await ranchProbe()
               return (
                 state.modal.open && (state.modal.label ?? "").includes("Reward")
               )
             },
           )
-          sampleA11y()
-          const hatched = runAction("hatch-gift").clicked === true
+          await sampleA11y()
+          const hatched = (await runAction("hatch-gift")).clicked === true
           hatchClicked = hatchClicked || hatched
           if (!hatched) {
             throw new Error(
@@ -1250,23 +1146,23 @@ async function driveCell(
           await waitFor(
             "the gift modal to close after hatching",
             DRAFT_TIMEOUT_MS,
-            async () => !ranchProbe().modal.open,
+            async () => !(await ranchProbe()).modal.open,
           )
         }
-        giftCleared = !ranchProbe().ranch.giftPending
-        const stableOpened = runAction("open-stable")
+        giftCleared = !(await ranchProbe()).ranch.giftPending
+        const stableOpened = await runAction("open-stable")
         if (stableOpened.clicked !== false) {
           await waitFor("the stable to open", DRAFT_TIMEOUT_MS, async () => {
-            const state = ranchProbe()
+            const state = await ranchProbe()
             return state.modal.open && (state.ranch.stableCount ?? 0) > 0
           })
-          sampleA11y()
-          stableAfter = ranchProbe().ranch.stableCount ?? 0
-          call("press", "Escape")
+          await sampleA11y()
+          stableAfter = (await ranchProbe()).ranch.stableCount ?? 0
+          await requirePage().keyboard.press("Escape")
           await waitFor(
             "the stable to close",
             DRAFT_TIMEOUT_MS,
-            async () => !ranchProbe().modal.open,
+            async () => !(await ranchProbe()).modal.open,
           )
         }
         await clearCallouts("hatch")
@@ -1274,13 +1170,13 @@ async function driveCell(
 
       // Re-run the fresh ranch geometry/care checks on the grown ranch.
       await care()
-      runAction("open-lineage")
+      await runAction("open-lineage")
       await waitFor(
         "the lineage plate to open",
         DRAFT_TIMEOUT_MS,
-        async () => ranchProbe().ranch.lineageVisible,
+        async () => (await ranchProbe()).ranch.lineageVisible,
       )
-      const mature = ranchProbe()
+      const mature = await ranchProbe()
       scenarioFound.push(
         ...matureViolations({
           ...mature.ranch,
@@ -1296,19 +1192,19 @@ async function driveCell(
       )
       // The Hall of Fame opens from the expanded lineage plate; sample it while
       // it is on screen, then Escape back to the ranch.
-      const hallOpened = runAction("open-hall")
+      const hallOpened = await runAction("open-hall")
       if (hallOpened.clicked) {
         await waitFor(
           "the Hall of Fame to open",
           DRAFT_TIMEOUT_MS,
-          async () => ranchProbe().modal.open,
+          async () => (await ranchProbe()).modal.open,
         )
-        sampleA11y()
-        call("press", "Escape")
+        await sampleA11y()
+        await requirePage().keyboard.press("Escape")
         await waitFor(
           "the Hall of Fame to close",
           DRAFT_TIMEOUT_MS,
-          async () => !ranchProbe().modal.open,
+          async () => !(await ranchProbe()).modal.open,
         )
       }
     }
@@ -1316,7 +1212,7 @@ async function driveCell(
     if (scenario === "ranch-accordion") {
       if (!spec.touch) {
         for (const key of PANEL_KEYS) {
-          const openedPanel = runAction(`panel-open-${key}`)
+          const openedPanel = await runAction(`panel-open-${key}`)
           if (openedPanel.clicked === false) {
             scenarioFound.push(`${key} toggle could not be clicked open`)
             continue
@@ -1324,12 +1220,15 @@ async function driveCell(
           await waitFor(
             `${key} panel to open`,
             DRAFT_TIMEOUT_MS,
-            async () => ranchProbe().panels[key].open,
+            async () => (await ranchProbe()).panels[key].open,
           )
           scenarioFound.push(
-            ...panelStepViolations(panelObservation(ranchProbe(), key), false),
+            ...panelStepViolations(
+              panelObservation(await ranchProbe(), key),
+              false,
+            ),
           )
-          const closedPanel = runAction(`panel-close-${key}`)
+          const closedPanel = await runAction(`panel-close-${key}`)
           if (closedPanel.clicked === false) {
             scenarioFound.push(`${key} toggle could not be clicked closed`)
             continue
@@ -1337,10 +1236,13 @@ async function driveCell(
           await waitFor(
             `${key} panel to close`,
             DRAFT_TIMEOUT_MS,
-            async () => !ranchProbe().panels[key].open,
+            async () => !(await ranchProbe()).panels[key].open,
           )
           scenarioFound.push(
-            ...panelCloseViolations(panelObservation(ranchProbe(), key), false),
+            ...panelCloseViolations(
+              panelObservation(await ranchProbe(), key),
+              false,
+            ),
           )
         }
         // The only live tier change in the matrix: open the plate and the dock,
@@ -1353,30 +1255,30 @@ async function driveCell(
         const settleFocus = async () => {
           const deadline = Date.now() + 20_000
           while (Date.now() < deadline) {
-            const probe = ranchProbe()
+            const state = await ranchProbe()
             if (
-              !probe.focusOnBody &&
-              probe.focusFocusable &&
-              probe.focusVisible
+              !state.focusOnBody &&
+              state.focusFocusable &&
+              state.focusVisible
             )
               return
-            await new Promise((done) => setTimeout(done, POLL_INTERVAL_MS))
+            await sleep(POLL_INTERVAL_MS)
           }
         }
-        const hiddenFocus = runAction("focus-hidden-control")
+        const hiddenFocus = await runAction("focus-hidden-control")
         if (!hiddenFocus.focused || !hiddenFocus.visible) {
           scenarioFound.push(
             "the rename control could not take focus before the tier round trip",
           )
         }
-        call("resize", "393", "852", "--json")
+        await requirePage().setViewportSize({ width: 393, height: 852 })
         await waitFor(
           "the phone tier to apply",
           DRAFT_TIMEOUT_MS,
-          async () => ranchProbe().viewport.width === 393,
+          async () => (await ranchProbe()).viewport.width === 393,
         )
         await settleFocus()
-        const shrunk = ranchProbe()
+        const shrunk = await ranchProbe()
         scenarioFound.push(...foldViolations(shrunk.panels.creature))
         scenarioFound.push(
           ...tierRoundTripViolations({
@@ -1388,15 +1290,18 @@ async function driveCell(
             survivorFocusable: shrunk.focusFocusable,
           }),
         )
-        scenarioFound.push(...swapViolations(runAction("focus-swap")))
-        call("resize", String(spec.width), String(spec.height), "--json")
+        scenarioFound.push(...swapViolations(await runAction("focus-swap")))
+        await requirePage().setViewportSize({
+          width: spec.width,
+          height: spec.height,
+        })
         await waitFor(
           "the desktop tier to return",
           DRAFT_TIMEOUT_MS,
-          async () => ranchProbe().viewport.width === spec.width,
+          async () => (await ranchProbe()).viewport.width === spec.width,
         )
         await settleFocus()
-        const restored = ranchProbe()
+        const restored = await ranchProbe()
         scenarioFound.push(
           ...tierRoundTripViolations({
             width: restored.viewport.width,
@@ -1408,9 +1313,9 @@ async function driveCell(
           }),
         )
       } else {
-        // One browser call runs all six orders with real locator clicks and
-        // in-page observations; the pure assertions below stay unchanged.
-        const matrix = runAction("accordion-orders")
+        // One action runs all six orders with real locator clicks and in-page
+        // observations; the pure assertions below stay unchanged.
+        const matrix = await runAction("accordion-orders")
         if ((matrix.rows?.length ?? 0) !== openingOrders().length) {
           scenarioFound.push(
             "the batched accordion run did not cover all six opening orders",
@@ -1425,15 +1330,15 @@ async function driveCell(
         // Phone tiers keep one surface open. The swap action opens More, proves
         // focus landed inside it, then clicks only the dock head, so the
         // accordion - not the harness - closes More and rescues focus.
-        scenarioFound.push(...swapViolations(runAction("focus-swap")))
+        scenarioFound.push(...swapViolations(await runAction("focus-swap")))
       }
     }
 
     if (scenario === "modal-focus") {
       const modalFlow = async (): Promise<string> => {
         await clearCallouts("before Spar")
-        const opened = runAction("open-spar")
-        if (!opened.clicked) {
+        const openedModal = await runAction("open-spar")
+        if (!openedModal.clicked) {
           throw new Error(
             "scenario blocker: the Spar chip could not open the setup modal",
           )
@@ -1441,28 +1346,28 @@ async function driveCell(
         await waitFor(
           "the ranch modal to open",
           DRAFT_TIMEOUT_MS,
-          async () => ranchProbe().modal.open,
+          async () => (await ranchProbe()).modal.open,
         )
         await clearCallouts("Spar setup")
         scenarioFound.push(
-          ...modalOpenViolations(modalObservation(ranchProbe())),
+          ...modalOpenViolations(modalObservation(await ranchProbe())),
         )
-        sampleA11y()
-        call("press", "Tab")
-        if (!ranchProbe().modal.focusInModal) {
+        await sampleA11y()
+        await requirePage().keyboard.press("Tab")
+        if (!(await ranchProbe()).modal.focusInModal) {
           scenarioFound.push("Tab escaped the modal focus trap")
         }
-        return opened.label || "Spar"
+        return openedModal.label || "Spar"
       }
 
       const firstInvoker = await modalFlow()
-      call("press", "Escape")
+      await requirePage().keyboard.press("Escape")
       await waitFor(
         "the modal to close on Escape",
         DRAFT_TIMEOUT_MS,
-        async () => !ranchProbe().modal.open,
+        async () => !(await ranchProbe()).modal.open,
       )
-      const escaped = ranchProbe()
+      const escaped = await ranchProbe()
       scenarioFound.push(
         ...modalCloseViolations(
           {
@@ -1474,13 +1379,13 @@ async function driveCell(
       )
 
       const secondInvoker = await modalFlow()
-      runAction("click-scrim")
+      await runAction("click-scrim")
       await waitFor(
         "the modal to close on the scrim",
         DRAFT_TIMEOUT_MS,
-        async () => !ranchProbe().modal.open,
+        async () => !(await ranchProbe()).modal.open,
       )
-      const scrimmed = ranchProbe()
+      const scrimmed = await ranchProbe()
       scenarioFound.push(
         ...modalCloseViolations(
           {
@@ -1493,7 +1398,7 @@ async function driveCell(
 
       // Settings, the nested reset confirm and the Handbook are only reachable
       // from the ranch HUD, so sample each while it is open.
-      const settingsOpened = runAction("open-settings")
+      const settingsOpened = await runAction("open-settings")
       if (!settingsOpened.clicked) {
         throw new Error(
           "scenario blocker: the Settings chip could not open the settings modal",
@@ -1502,26 +1407,26 @@ async function driveCell(
       await waitFor(
         "the settings modal to open",
         DRAFT_TIMEOUT_MS,
-        async () => ranchProbe().modal.open,
+        async () => (await ranchProbe()).modal.open,
       )
-      sampleA11y()
-      const resetOpened = runAction("open-reset")
+      await sampleA11y()
+      const resetOpened = await runAction("open-reset")
       if (!resetOpened.clicked) {
         throw new Error(
           "scenario blocker: the New game chip could not open the reset confirm",
         )
       }
-      sampleA11y()
-      call("press", "Escape")
+      await sampleA11y()
+      await requirePage().keyboard.press("Escape")
       // Escape returns to Settings, which is still open, so sample that state.
-      sampleA11y()
-      call("press", "Escape")
+      await sampleA11y()
+      await requirePage().keyboard.press("Escape")
       await waitFor(
         "the settings modal to close",
         DRAFT_TIMEOUT_MS,
-        async () => !ranchProbe().modal.open,
+        async () => !(await ranchProbe()).modal.open,
       )
-      const handbookOpened = runAction("open-handbook")
+      const handbookOpened = await runAction("open-handbook")
       if (!handbookOpened.clicked) {
         throw new Error(
           "scenario blocker: the Handbook chip could not open the handbook",
@@ -1530,16 +1435,16 @@ async function driveCell(
       await waitFor(
         "the handbook to open",
         DRAFT_TIMEOUT_MS,
-        async () => ranchProbe().modal.open,
+        async () => (await ranchProbe()).modal.open,
       )
-      sampleA11y()
-      call("press", "Escape")
+      await sampleA11y()
+      await requirePage().keyboard.press("Escape")
       await waitFor(
         "the handbook to close",
         DRAFT_TIMEOUT_MS,
-        async () => !ranchProbe().modal.open,
+        async () => !(await ranchProbe()).modal.open,
       )
-      const detailOpened = runAction("open-detail")
+      const detailOpened = await runAction("open-detail")
       if (!detailOpened.clicked) {
         throw new Error(
           "scenario blocker: the partner-details head could not be clicked",
@@ -1548,27 +1453,27 @@ async function driveCell(
       await waitFor(
         "the partner details to open",
         DRAFT_TIMEOUT_MS,
-        async () => ranchProbe().modal.open,
+        async () => (await ranchProbe()).modal.open,
       )
-      sampleA11y()
+      await sampleA11y()
       // Partner details has four tabs; the dialog opens on Stats, so sample
       // Growth, Training and Moves before closing it.
       for (const tab of ["#detail-tab-1", "#detail-tab-2", "#detail-tab-3"]) {
-        call("click", tab)
-        sampleA11y()
+        await requirePage().locator(tab).click({ timeout: DRAFT_TIMEOUT_MS })
+        await sampleA11y()
       }
-      call("press", "Escape")
+      await requirePage().keyboard.press("Escape")
       await waitFor(
         "the partner details to close",
         DRAFT_TIMEOUT_MS,
-        async () => !ranchProbe().modal.open,
+        async () => !(await ranchProbe()).modal.open,
       )
     }
 
     if (scenario === "spar-arena") {
       await clearCallouts("before Spar")
-      const opened = runAction("open-spar")
-      if (!opened.clicked) {
+      const openedSpar = await runAction("open-spar")
+      if (!openedSpar.clicked) {
         throw new Error(
           "scenario blocker: the Spar chip could not open the setup modal",
         )
@@ -1576,16 +1481,16 @@ async function driveCell(
       await waitFor(
         "the Spar setup modal to open",
         DRAFT_TIMEOUT_MS,
-        async () => sparProbe().overlayOpen,
+        async () => (await sparProbe()).overlayOpen,
       )
-      sampleA11y()
-      const setup = sparProbe()
+      await sampleA11y()
+      const setup = await sparProbe()
       const setupFound = setupViolations(setup)
       scenarioFound.push(...setupFound)
       // A broken setup cannot be armed or launched; the violations above are
       // the evidence, and the remaining steps would only pile on noise.
       if (setupFound.length === 0) {
-        const tactic = runSparAction("spar-arm")
+        const tactic = await runSparAction("spar-arm")
         if (!tactic.clicked) {
           throw new Error(
             `scenario blocker: ${
@@ -1593,7 +1498,7 @@ async function driveCell(
             }`,
           )
         }
-        const rule = runSparAction("spar-rule")
+        const rule = await runSparAction("spar-rule")
         if (!rule.clicked) {
           throw new Error(
             `scenario blocker: ${
@@ -1604,34 +1509,34 @@ async function driveCell(
         scenarioFound.push(
           ...armViolations(
             setup,
-            sparProbe(),
+            await sparProbe(),
             tactic.label ?? "",
             rule.label ?? "",
           ),
         )
-        shot("spar-setup")
-        const started = runSparAction("spar-start")
+        await shot("spar-setup")
+        const started = await runSparAction("spar-start")
         if (!started.clicked) {
           throw new Error(
             "scenario blocker: the Start bout control did not start the bout",
           )
         }
         await waitFor("the arena HUD", DRAFT_TIMEOUT_MS, async () => {
-          const state = sparProbe()
+          const state = await sparProbe()
           return state.arena && state.hudVisible
         })
-        scenarioFound.push(...arenaViolations(sparProbe()))
-        shot("spar-bout")
+        scenarioFound.push(...arenaViolations(await sparProbe()))
+        await shot("spar-bout")
         // The exit only exists after the verdict; the real fast-forward pill
         // shortens the paced playback without skipping an event.
-        runSparAction("spar-speed")
+        await runSparAction("spar-speed")
         await waitFor(
           "the bout to finish and offer the exit",
           BOUT_TIMEOUT_MS,
-          async () => sparProbe().exitVisible,
+          async () => (await sparProbe()).exitVisible,
         )
-        scenarioFound.push(...exitViolations(sparProbe()))
-        const exited = runSparAction("spar-exit")
+        scenarioFound.push(...exitViolations(await sparProbe()))
+        const exited = await runSparAction("spar-exit")
         if (!exited.clicked) {
           throw new Error(
             `scenario blocker: ${
@@ -1643,18 +1548,19 @@ async function driveCell(
           "the ranch to return after the bout",
           DRAFT_TIMEOUT_MS,
           async () => {
-            const state = sparProbe()
+            const state = await sparProbe()
             return !state.arena && !state.overlayOpen
           },
         )
         await clearCallouts("return to the ranch")
-        scenarioFound.push(...returnViolations(sparProbe()))
+        scenarioFound.push(...returnViolations(await sparProbe()))
       }
     }
 
-    last = gather()
-    sampleA11y()
-    shoot()
+    await settleAnimations()
+    last = await gather()
+    await sampleA11y()
+    await shoot()
     hints.push({
       stage: "final",
       visible: Boolean(last.ranch.ranch.calloutVisible),
@@ -1671,10 +1577,10 @@ async function driveCell(
     if (found.length > 0) reason = found.join("; ")
   } catch (error) {
     reason = messageOf(error)
-    shoot()
-    if (last === null) {
+    await shoot()
+    if (last === null && page !== null && transport !== null) {
       try {
-        last = gather()
+        last = await gather()
         // A cup owns the screen while it runs and hides the ranch HUD on
         // purpose, so the ranch rules do not describe this state; the console
         // and request rules still do.
@@ -1691,17 +1597,17 @@ async function driveCell(
             ]
         if (found.length > 0) reason = `${reason} - ${found.join("; ")}`
       } catch (caught) {
-        log(
+        emit(
           `${scenario}/${spec.name}: could not gather evidence: ${messageOf(caught)}`,
         )
       }
     }
   } finally {
-    if (opened) {
+    if (context !== null) {
       try {
-        call("close", "--json")
+        await context.close()
       } catch (error) {
-        log(
+        emit(
           `${scenario}/${spec.name}: could not close session: ${messageOf(error)}`,
         )
       }
@@ -1738,57 +1644,97 @@ async function driveCell(
   }
 }
 
-export async function main(): Promise<number> {
-  mkdirSync(EVIDENCE_DIR, { recursive: true })
-  writeFileSync(ACTION_FILE, ACTION_SOURCE)
-  for (const name of Object.keys(ACTION_FILES) as ActionName[]) {
-    writeFileSync(ACTION_FILES[name], actionSource(name))
-  }
-  for (const name of SPAR_ACTIONS) {
-    writeFileSync(SPAR_ACTION_FILES[name], sparActionSource(name))
-  }
+/** Injectable seams so harness logic can be tested without a real browser. */
+export interface HarnessDeps {
+  readonly launch?: BrowserLauncher
+  readonly startServer?: () => BuildServer | Promise<BuildServer>
+  readonly evidenceDir?: string
+  readonly driveCell?: (
+    browser: BrowserHandle,
+    url: string,
+    spec: ViewportSpec,
+    scenario: string,
+    evidenceDir: string,
+  ) => Promise<CellRun>
+  readonly log?: (message: string) => void
+  /** Terminal JSON line; injectable so tests stay quiet and can assert it. */
+  readonly print?: (line: string) => void
+}
 
-  const server = await startBuildServer()
-  const url = server.url.replace(/\/$/, "")
-  const results: RunResult[] = []
-  let binary: string | null = null
+export async function main(
+  argv: readonly string[] = process.argv.slice(2),
+  env: Record<string, string | undefined> = process.env,
+  deps: HarnessDeps = {},
+): Promise<number> {
+  const evidenceDir = deps.evidenceDir ?? EVIDENCE_DIR
+  const emit = deps.log ?? log
+  mkdirSync(evidenceDir, { recursive: true })
+
+  let server: BuildServer | null = null
   let setupError: string | null = null
   try {
-    const page = await fetch(`${url}/`)
-    if (!page.ok) {
-      throw new Error(`the production build has no index.html (${page.status})`)
-    }
-    const html = await page.text()
-    if (!/<script[^>]+type="module"/.test(html)) {
-      throw new Error("the production index.html has no module script")
-    }
-    binary = resolveCli()
+    server = await (deps.startServer ? deps.startServer() : startBuildServer())
   } catch (error) {
     setupError = messageOf(error)
   }
+  const url = (server?.url ?? "").replace(/\/$/, "")
+  let concurrency = DEFAULT_CELL_CONCURRENCY
+  if (server !== null) {
+    try {
+      const page = await fetch(`${url}/`)
+      if (!page.ok) {
+        throw new Error(
+          `the production build has no index.html (${page.status})`,
+        )
+      }
+      const html = await page.text()
+      if (!/<script[^>]+type="module"/.test(html)) {
+        throw new Error("the production index.html has no module script")
+      }
+      concurrency = parseConcurrency(env.UI_CONCURRENCY)
+    } catch (error) {
+      setupError = messageOf(error)
+    }
+  }
 
-  const forceFailTarget = parseForceFail(process.env.UI_FORCE_FAIL)
+  const forceFailTarget = parseForceFail(env.UI_FORCE_FAIL)
   let selection: Selection | null = null
   let selectionError: string | null = null
   try {
     selection = resolveSelection(
-      process.env.UI_SCENARIO,
-      process.env.UI_VIEWPORT,
+      env.UI_SCENARIO,
+      env.UI_VIEWPORT,
       forceFailTarget,
-      parseTierArgv(process.argv.slice(2)),
+      parseTierArgv(argv),
     )
   } catch (error) {
     selectionError = messageOf(error)
   }
 
+  let browser: BrowserHandle | null = null
+  if (setupError === null && selection !== null) {
+    try {
+      browser = await (deps.launch ?? launchChromium)()
+    } catch (error) {
+      setupError = messageOf(error)
+    }
+  }
+
   const a11yOrdered: (A11yCell | undefined)[] = []
   const skippedRules = new Set<string>()
+  const results: RunResult[] = []
   try {
-    if (setupError === null && binary !== null && selection !== null) {
-      const command = binary
+    if (
+      setupError === null &&
+      browser !== null &&
+      selection !== null &&
+      server !== null
+    ) {
+      const activeBrowser = browser
+      const activeUrl = url
       const forceFail = forceFailTarget
       if (forceFail) {
-        log(`forcing failure for ${forceFail.scenario}/${forceFail.viewport}`)
+        emit(`forcing failure for ${forceFail.scenario}/${forceFail.viewport}`)
       }
       const cells = selection.cells
       const ordered: RunResult[] = new Array(cells.length)
@@ -1802,8 +1748,30 @@ export async function main(): Promise<number> {
           if (!cell) return
           const { scenario, viewport: spec } = cell
           const cellStarted = Date.now()
-          const session = `ui-${scenario}-${spec.name}-${Date.now().toString(36)}-${index}`
-          const cellRun = await driveCell(command, url, spec, scenario, session)
+          let cellRun: CellRun
+          try {
+            cellRun = deps.driveCell
+              ? await deps.driveCell(
+                  activeBrowser,
+                  activeUrl,
+                  spec,
+                  scenario,
+                  evidenceDir,
+                )
+              : await driveCell(
+                  activeBrowser,
+                  activeUrl,
+                  spec,
+                  scenario,
+                  evidenceDir,
+                  emit,
+                )
+          } catch (error) {
+            cellRun = {
+              result: emptyResult(spec, scenario, messageOf(error)),
+              a11y: { pairs: [], skippedRules: [], error: null },
+            }
+          }
           const a11yFound = a11yProbeViolations(cellRun.a11y)
           const withA11y =
             a11yFound.length === 0
@@ -1821,18 +1789,17 @@ export async function main(): Promise<number> {
             pairs: cellRun.a11y.pairs,
           }
           for (const rule of cellRun.a11y.skippedRules) skippedRules.add(rule)
-          log(
+          emit(
             `${scenario}/${spec.name}: ${result.pass ? "pass" : "fail"} ` +
               `${((Date.now() - cellStarted) / 1000).toFixed(1)}s`,
           )
         }
       }
-      await Promise.all(
-        Array.from({ length: CELL_CONCURRENCY }, () => worker()),
-      )
+      await Promise.all(Array.from({ length: concurrency }, () => worker()))
       results.push(...ordered)
     } else {
-      const reason = setupError ?? selectionError ?? "the CLI did not resolve"
+      const reason =
+        setupError ?? selectionError ?? "the browser did not launch"
       for (const scenario of SCENARIO_ORDER) {
         for (const spec of VIEWPORTS) {
           results.push(emptyResult(spec, scenario, reason))
@@ -1840,11 +1807,26 @@ export async function main(): Promise<number> {
       }
     }
   } finally {
-    await server.stop()
+    if (browser !== null) {
+      try {
+        await browser.close()
+      } catch (error) {
+        emit(`could not close the browser: ${messageOf(error)}`)
+      }
+    }
+    if (server !== null) {
+      try {
+        await server.stop()
+      } catch (error) {
+        emit(`could not stop the static server: ${messageOf(error)}`)
+      }
+    }
   }
 
+  const reportFile = resolve(evidenceDir, REPORT_FILE_NAME)
+  const a11yFile = resolve(evidenceDir, A11Y_FILE_NAME)
   const report = buildReport(results)
-  writeFileSync(REPORT_FILE, `${JSON.stringify(report, null, 2)}\n`)
+  writeFileSync(reportFile, `${JSON.stringify(report, null, 2)}\n`)
   const a11y = {
     schema: A11Y_SCHEMA,
     results: a11yOrdered.filter(
@@ -1852,32 +1834,32 @@ export async function main(): Promise<number> {
     ),
     skippedRules: [...skippedRules].sort(),
   }
-  writeFileSync(A11Y_FILE, `${JSON.stringify(a11y, null, 2)}\n`)
-  log(
+  writeFileSync(a11yFile, `${JSON.stringify(a11y, null, 2)}\n`)
+  emit(
     `a11y ${a11y.results.length} cells, ` +
       `${a11y.results.reduce((total, entry) => total + entry.pairs.length, 0)} pairs`,
   )
-  log(`target ${url}`)
-  log(
+  emit(`target ${url}`)
+  emit(
     `RESULT ${report.status} ${report.summary.passed}/${report.summary.total}`,
   )
   for (const failure of report.failures) {
-    log(
+    emit(
       `${failure.scenario}/${failure.viewport}: ${failure.violations.join("; ")}`,
     )
   }
-  console.log(
-    JSON.stringify({
-      ui: report.status,
-      summary: report.summary,
-      failures: report.failures.map((item) => ({
-        scenario: item.scenario,
-        viewport: item.viewport,
-        violations: item.violations,
-      })),
-      report: REPORT_FILE,
-    }),
-  )
+  const terminal = JSON.stringify({
+    ui: report.status,
+    summary: report.summary,
+    failures: report.failures.map((item) => ({
+      scenario: item.scenario,
+      viewport: item.viewport,
+      violations: item.violations,
+    })),
+    report: reportFile,
+  })
+  if (deps.print) deps.print(terminal)
+  else console.log(terminal)
   return exitCode(report)
 }
 

@@ -7,15 +7,15 @@
 import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 
-const probe = readFileSync(new URL("./a11y-probe.js", import.meta.url), "utf8")
+const probe = readFileSync(new URL("./a11y-probe.ts", import.meta.url), "utf8")
 
 describe("rendered probe contract", () => {
   test("handles a style rule before recursing into cssRules", () => {
     const selectorBranch = probe.indexOf(
-      'typeof rule.selectorText === "string"',
+      'typeof styleRule.selectorText === "string"',
     )
     const recursion = probe.indexOf(
-      "for (const child of nested) collectRule(child)",
+      "for (const child of Array.from(nested)) collectRule(child)",
     )
     expect(selectorBranch).toBeGreaterThan(-1)
     expect(recursion).toBeGreaterThan(selectorBranch)

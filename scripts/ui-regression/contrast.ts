@@ -1,7 +1,8 @@
 /**
  * Pure WCAG 2.2 contrast math for the accessibility audit.
  *
- * The rendered probe cannot import TypeScript, so `a11y-probe.js` mirrors these
+ * The in-page probe mirrors these values as plain arithmetic so the page does
+ * not need to load the harness; `a11y-probe.ts` keeps the same formulas.
  * formulas in-page. Keeping them here, DOM-free, is what makes the thresholds,
  * the alpha compositing and the worst-case scene rule provable in tests.
  *

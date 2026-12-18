@@ -1,17 +1,77 @@
+/// <reference lib="dom" />
 /**
- * Observations for the mature-ranch, accordion and modal scenarios.
- *
- * Loaded with `run-code --filename` like `probe.js`; it stays one bare
- * expression because the formatter's leading semicolon would break it.
- *
- * biome-ignore format: this file is evaluated as one bare expression.
+ * In-process observations for the mature-ranch, accordion and modal scenarios.
  */
-async (page) => {
+
+import type { PageLike } from "./browser"
+import type { PanelKey, PanelView, RanchObservation } from "./ranch"
+
+/** The probe-visible subset of the mature ranch state; the runner fills the rest. */
+export type RanchProbeState = Pick<
+  RanchObservation,
+  | "starterOverlay"
+  | "day"
+  | "stage"
+  | "generation"
+  | "lineageVisible"
+  | "hudNodes"
+  | "graduateVisible"
+  | "calloutVisible"
+  | "tier"
+  | "cupOpen"
+  | "cupScreen"
+  | "cupReady"
+  | "giftPending"
+  | "rewardText"
+  | "stableCount"
+>
+
+export interface RanchProbe {
+  readonly panels: Record<PanelKey, PanelView>
+  readonly pickerVisible: boolean
+  readonly focusHidden: boolean
+  readonly focusLabel: string
+  readonly focusOnBody: boolean
+  readonly focusVisible: boolean
+  readonly focusFocusable: boolean
+  readonly modal: {
+    readonly open: boolean
+    readonly label: string | null
+    readonly ariaModal: boolean
+    readonly focusInModal: boolean
+    readonly focusHidden: boolean
+    readonly focusLabel: string
+    readonly scrimHit: boolean
+    readonly backgroundCount: number
+    readonly inertCount: number
+    readonly ariaHiddenCount: number
+    readonly restoredCount: number
+  }
+  readonly ranch: RanchProbeState
+  readonly layout: {
+    readonly clientWidth: number
+    readonly scrollWidth: number
+    readonly horizontalOverflow: boolean
+  }
+  readonly viewport: { readonly width: number; readonly height: number }
+}
+
+export async function ranchProbePage(page: PageLike): Promise<RanchProbe> {
   return await page.evaluate(() => {
-    const one = (selector) => document.querySelector(selector)
-    const all = (selector) => Array.from(document.querySelectorAll(selector))
-    const rectOf = (node) => {
-      if (!node) return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }
+    const one = <T extends Element = HTMLElement>(selector: string) =>
+      document.querySelector<T>(selector)
+    const all = <T extends Element = HTMLElement>(selector: string) =>
+      Array.from(document.querySelectorAll<T>(selector))
+    const rectOf = (node: Element | null) => {
+      if (!node)
+        return {
+          left: 0,
+          top: 0,
+          right: 0,
+          bottom: 0,
+          width: 0,
+          height: 0,
+        }
       const rect = node.getBoundingClientRect()
       return {
         left: Math.round(rect.left),
@@ -22,7 +82,7 @@ async (page) => {
         height: Math.round(rect.height),
       }
     }
-    const visible = (node) => {
+    const visible = (node: Element | null) => {
       if (!node) return false
       const rect = node.getBoundingClientRect()
       return (
@@ -31,7 +91,7 @@ async (page) => {
         getComputedStyle(node).display !== "none"
       )
     }
-    const hit = (node) => {
+    const hit = (node: Element | null) => {
       if (!node || !visible(node)) return false
       const rect = node.getBoundingClientRect()
       const top = document.elementFromPoint(
@@ -40,18 +100,22 @@ async (page) => {
       )
       return Boolean(top && (top === node || node.contains(top)))
     }
-    const labelOf = (node) => {
+    const labelOf = (node: Element | null) => {
       if (!node) return ""
       return (
         node.getAttribute("aria-label") ||
         (node.textContent || "").trim().slice(0, 40)
       )
     }
-    const panelView = (rootSelector, toggleSelector, isOpen) => {
+    const panelView = (
+      rootSelector: string,
+      toggleSelector: string,
+      isOpen: (root: Element) => boolean,
+    ) => {
       const root = one(rootSelector)
       const toggle = one(toggleSelector)
       let bodyHit = false
-      if (visible(root)) {
+      if (visible(root) && root) {
         for (const button of all(`${rootSelector} button`)) {
           if (hit(button)) {
             bodyHit = true
@@ -97,11 +161,13 @@ async (page) => {
     const scrimTop = document.elementFromPoint(6, 6)
     const scrimHit = Boolean(modalRoot && scrimTop === modalRoot)
     const app = one("#app")
-    const background = app
-      ? Array.from(app.children).filter(
-          (node) =>
-            node !== modalRoot && !node.classList.contains("is-hidden"),
-        )
+    const background: HTMLElement[] = app
+      ? Array.from(app.children)
+          .map((node) => node as HTMLElement)
+          .filter(
+            (node) =>
+              node !== modalRoot && !node.classList.contains("is-hidden"),
+          )
       : []
     const inertCount = background.filter((node) => node.inert === true).length
     const ariaHiddenCount = background.filter(
@@ -126,7 +192,9 @@ async (page) => {
       ariaModal: modalRoot?.getAttribute("aria-modal") === "true",
       focusInModal: Boolean(modalBox && active && modalBox.contains(active)),
       focusHidden: Boolean(
-        active && active !== document.body && active.getClientRects().length === 0,
+        active &&
+          active !== document.body &&
+          active.getClientRects().length === 0,
       ),
       focusLabel: labelOf(active),
       scrimHit,
@@ -135,9 +203,10 @@ async (page) => {
       ariaHiddenCount,
       restoredCount,
     }
-    const cupScreen = all(".cup-screen:not(.is-hidden)")
-      .map((node) => node.className.match(/cup-screen-(\w+)/)?.[1] ?? null)
-      .find((name) => name !== null) ?? null
+    const cupScreen =
+      all(".cup-screen:not(.is-hidden)")
+        .map((node) => node.className.match(/cup-screen-(\w+)/)?.[1] ?? null)
+        .find((name) => name !== null) ?? null
     const doc = document.documentElement
     const dayText = (one(".score-day-num")?.textContent ?? "").trim()
     const generationMatch = (one(".lineage-meta")?.textContent ?? "").match(
@@ -155,7 +224,9 @@ async (page) => {
       panels,
       pickerVisible: visible(one(".train-picker")),
       focusHidden: Boolean(
-        active && active !== document.body && active.getClientRects().length === 0,
+        active &&
+          active !== document.body &&
+          active.getClientRects().length === 0,
       ),
       focusLabel: labelOf(active),
       focusOnBody: !active || active === document.body,
@@ -169,7 +240,9 @@ async (page) => {
         active &&
           active !== document.body &&
           typeof active.matches === "function" &&
-          active.matches("a[href], button, input, select, textarea, [tabindex]"),
+          active.matches(
+            "a[href], button, input, select, textarea, [tabindex]",
+          ),
       ),
       modal,
       ranch: {
@@ -187,9 +260,7 @@ async (page) => {
         tier: (one(".score-ladder-rank")?.textContent ?? "").trim(),
         cupOpen: Boolean(one(".cup-overlay:not(.is-hidden)")),
         cupScreen,
-        cupReady: Boolean(
-          one(".cup-button:not(.is-hidden):not([disabled])"),
-        ),
+        cupReady: Boolean(one(".cup-button:not(.is-hidden):not([disabled])")),
         giftPending: all(".gift-chip").some(
           (node) => !node.classList.contains("is-hidden"),
         ),

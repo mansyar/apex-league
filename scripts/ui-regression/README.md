@@ -21,13 +21,13 @@ Prerequisites:
 
 ```sh
 bun install --frozen-lockfile
-bun install --global @playwright/cli@0.1.22
-playwright-cli install-browser chromium --with-deps
+bunx playwright install chromium
 ```
 
-`playwright-cli` is the **command**; the package is `@playwright/cli`. The
-unscoped `playwright-cli` on npm is an unrelated 2020 prototype with no 0.1.22
-release, so installing that name fails and the browser never installs.
+The harness uses the local `playwright` library from the root dev dependencies
+and serves `apps/client/dist` from an in-process loopback server. Chromium must
+match that Playwright version; a missing browser fails setup with the install
+command above as guidance.
 
 ## Matrix
 
@@ -93,6 +93,10 @@ trimmed, duplicates are dropped, and the selection is always the tier's cells
 intersected with the selected scenarios and viewports: a filter can narrow a
 tier, never widen it. Order in the report stays scenario-major, then the
 viewport order above.
+
+`UI_CONCURRENCY` bounds how many cells run in parallel (default `2`, ceiling
+`8`). Every cell has its own browser context and empty storage, and the report
+and `a11y.json` stay in matrix order regardless of completion order.
 
 ```sh
 UI_SCENARIO=modal-focus,spar-arena bun run test:ui

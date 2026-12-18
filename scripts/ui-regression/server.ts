@@ -1,71 +1,83 @@
-import { resolve } from "node:path"
+/**
+ * In-process static server for the production client build.
+ *
+ * The UI-regression harness used to spawn a child static server and scrape its
+ * banner for a URL. Serving `apps/client/dist` in-process removes the child
+ * process, the port race and the teardown ambiguity: the server is bound to an
+ * ephemeral loopback port, its URL is known synchronously, and `stop()` closes
+ * it before the run reports.
+ *
+ * Like the deploy smoke server this serves real files out of `dist/`,
+ * `index.html` at `/`, and a genuine 404 for anything missing. No SPA fallback
+ * on purpose — a fallback would turn a missing GLB into a 200 and hide the
+ * exact failure the harness exists to catch.
+ */
 
-const SERVER_FILE = resolve(import.meta.dir, "../smoke/serve.ts")
+import { resolve, sep } from "node:path"
+
 const DEFAULT_ROOT = resolve(import.meta.dir, "../../apps/client/dist")
-const STARTUP_TIMEOUT_MS = 15_000
+
+const MIME: Record<string, string> = {
+  ".css": "text/css; charset=utf-8",
+  ".glb": "model/gltf-binary",
+  ".html": "text/html; charset=utf-8",
+  ".ico": "image/x-icon",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".mp3": "audio/mpeg",
+  ".ogg": "audio/ogg",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".txt": "text/plain; charset=utf-8",
+  ".wasm": "application/wasm",
+  ".webp": "image/webp",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+}
 
 export interface BuildServer {
   readonly url: string
+  readonly port: number
   stop(): Promise<void>
 }
 
-/** Read the child server's one-line banner and reject non-loopback targets. */
-export function parseServerUrl(line: string): string {
-  const match = /\bat (http:\/\/\S+)/.exec(line)
-  if (!match?.[1]) throw new Error("could not read the static server URL")
-  const url = new URL(match[1])
-  if (!["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) {
-    throw new Error("the static server URL was not loopback")
-  }
-  return url.href
-}
-
-/**
- * Serve the production build in a child process.
- *
- * The UI runner drives Playwright through synchronous CLI calls. Hosting in the
- * same Bun process would block its event loop while those calls wait, leaving
- * the browser's GET request unanswered; the child keeps serving independently.
- */
-export async function startBuildServer(
-  root = DEFAULT_ROOT,
-): Promise<BuildServer> {
-  const child = Bun.spawn(
-    [process.execPath, SERVER_FILE, "--root", root, "--port", "0"],
-    { stdout: "pipe", stderr: "pipe" },
-  )
-  const reader = child.stdout.getReader()
-  const decoder = new TextDecoder()
-  let output = ""
-  let stopped = false
-  const timer = setTimeout(() => child.kill(), STARTUP_TIMEOUT_MS)
-  try {
-    while (!output.includes("\n")) {
-      const chunk = await reader.read()
-      if (chunk.done) {
-        const detail = (await new Response(child.stderr).text()).trim()
-        throw new Error(
-          `the static server exited before reporting its URL${detail ? `: ${detail}` : ""}`,
-        )
+/** Serve `root` on an ephemeral loopback port (or the given port). */
+export function startBuildServer(
+  root: string = DEFAULT_ROOT,
+  port = 0,
+): BuildServer {
+  const base = resolve(root)
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port,
+    fetch(request) {
+      let path: string
+      try {
+        path = decodeURIComponent(new URL(request.url).pathname)
+      } catch {
+        return new Response("Bad request", { status: 400 })
       }
-      output += decoder.decode(chunk.value, { stream: true })
-    }
-    const url = parseServerUrl(output)
-    return {
-      url,
-      async stop() {
-        if (stopped) return
-        stopped = true
-        child.kill()
-        await child.exited
-      },
-    }
-  } catch (error) {
-    child.kill()
-    await child.exited
-    throw error
-  } finally {
-    clearTimeout(timer)
-    reader.releaseLock()
+      const file = resolve(base, `.${path === "/" ? "/index.html" : path}`)
+      // Never serve outside the build directory, whatever the request says.
+      if (file !== base && !file.startsWith(`${base}${sep}`)) {
+        return new Response("Forbidden", { status: 403 })
+      }
+      const body = Bun.file(file)
+      return body.exists().then((exists) => {
+        if (!exists) return new Response("Not found", { status: 404 })
+        const ext = file.slice(file.lastIndexOf("."))
+        return new Response(body, {
+          headers: { "content-type": MIME[ext] ?? "application/octet-stream" },
+        })
+      })
+    },
+  })
+  return {
+    url: server.url.href,
+    port: server.port ?? port,
+    stop: async () => {
+      await server.stop(true)
+    },
   }
 }
