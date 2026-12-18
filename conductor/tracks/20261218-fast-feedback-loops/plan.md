@@ -67,19 +67,23 @@
 - **Covers:** FR-6, FR-7, NFR-1, NFR-2, NFR-4, AC-6, AC-7, AC-8
 - **Touches:** `scripts/ui-regression/**`
 - **Verification:** `bun run verify && bun run build && bun run test:ui:smoke && bun run test:ui:mature`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P3.T1: Committed mature fixture and loader** — covers: FR-6
-  - [ ] **P3.T1.1: Create deterministic synthetic v26 mature-ranch fixture** — add a PII-free Silver-capable fixture with documented generation and schema/loadSave validation.
-  - [ ] **P3.T1.2: Seed clean contexts through the real save loader** — seed fixture before boot with clear fixture-version/parse errors, leaving other scenarios on empty storage.
-  - [ ] **P3.T1.3: Add fixture tests** — validate schema/version, loader seeding, mismatch/corrupt failure behavior, and no external dependencies.
-- [ ] **P3.T2: Fresh progression smoke and scenario parity** — covers: FR-6, FR-7
-  - [ ] **P3.T2.1: Keep fresh starter progression and mature parity** — keep `starter-ranch` on fresh-save progression and preserve mature scenario assertions after seeding.
-  - [ ] **P3.T2.2: Preserve full matrix contracts** — verify all 15 cells, tiers, filters, `UI_FORCE_FAIL`, evidence artifacts, and report/a11y schemas remain covered.
-  - [ ] **P3.T2.3: Run smoke, PR, and mature coverage** — execute representative PR shard, smoke, and mature tiers; capture reports and evidence.
-- [ ] **P3.T3: Performance validation** — covers: AC-8, NFR-1
-  - [ ] **P3.T3.1: Measure targets against baseline** — record local smoke ≤~60s, PR shard ≤~5 min, mature cell ≤~5 min, and full matrix timings.
-  - [ ] **P3.T3.2: Tune only safe harness settings** — adjust concurrency/waits without weakening assertions or skipping cells if targets are missed, then rerun.
+- [x] **P3.T1: Committed mature fixture and loader** — covers: FR-6
+  - [x] **P3.T1.1: Create deterministic synthetic v26 mature-ranch fixture** — add a PII-free Silver-capable fixture with documented generation and schema/loadSave validation.
+  - [x] **P3.T1.2: Seed clean contexts through the real save loader** — seed fixture before boot with clear fixture-version/parse errors, leaving other scenarios on empty storage.
+  - [x] **P3.T1.3: Add fixture tests** — validate schema/version, loader seeding, mismatch/corrupt failure behavior, and no external dependencies.
+- [x] **P3.T2: Fresh progression smoke and scenario parity** — covers: FR-6, FR-7
+  - [x] **P3.T2.1: Keep fresh starter progression and mature parity** — keep `starter-ranch` on fresh-save progression and preserve mature scenario assertions after seeding.
+  - [x] **P3.T2.2: Preserve full matrix contracts** — verify all 15 cells, tiers, filters, `UI_FORCE_FAIL`, evidence artifacts, and report/a11y schemas remain covered.
+  - [x] **P3.T2.3: Run smoke, PR, and mature coverage** — execute representative PR shard, smoke, and mature tiers; capture reports and evidence.
+- [x] **P3.T3: Performance validation** — covers: AC-8, NFR-1
+  - [x] **P3.T3.1: Measure targets against baseline** — record local smoke ≤~60s, PR shard ≤~5 min, mature cell ≤~5 min, and full matrix timings.
+  - [x] **P3.T3.2: Tune only safe harness settings** — adjust concurrency/waits without weakening assertions or skipping cells if targets are missed, then rerun.
+
+**Result:** verified
+**Checkpoint:** 3613977b
+**Evidence:** conductor/tracks/20261218-fast-feedback-loops/verification/phase-3.md
 
 ## Phase 4: CI workflow scoping and browser job modernization
 
@@ -88,7 +92,7 @@
 - **Covers:** FR-8, FR-9, NFR-3, NFR-4, NFR-5, NFR-7, NFR-8, AC-9, AC-10
 - **Touches:** `.github/workflows/ci.yml`, `.github/workflows/deploy.yml`, `.github/workflows/server-image.yml`, `.github/workflows/nightly.yml`, `scripts/deploy/**`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P4.T1: Modernize CI UI browser jobs** — covers: FR-8
   - [ ] **P4.T1.1: Use local Playwright and browser cache** — replace global `@playwright/cli` installs with repo Playwright Chromium install and cached browser binaries; keep pinned Bun and frozen installs.
