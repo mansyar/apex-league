@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test"
 import {
   existsSync,
-  mkdirSync,
+  mkdtempSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs"
+import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 
 const REPO_ROOT = resolve(import.meta.dir, "../..")
@@ -121,30 +122,65 @@ describe("client type boundary", () => {
   })
 
   test("Bun globals are rejected in client browser source", () => {
-    const fixture = join(CLIENT_DIR, "src/__type_boundary_browser__.ts")
-    writeFileSync(fixture, "export const bunVersion = Bun.version\n")
+    // A temp fixture keeps the check out of the live tree: a parallel
+    // walker of `apps/client/src/` can never race the fixture's lifetime,
+    // and a killed run cannot leave it behind.
+    const dir = mkdtempSync(join(tmpdir(), "apex-type-boundary-"))
     try {
-      const result = runCheck(CLIENT_DIR, "tsconfig.json")
+      writeFileSync(
+        join(dir, "fixture.ts"),
+        "export const bunVersion = Bun.version\n",
+      )
+      writeFileSync(
+        join(dir, "tsconfig.json"),
+        JSON.stringify({
+          extends: join(CLIENT_DIR, "tsconfig.json").replaceAll("\\", "/"),
+          // Out-of-tree, the inherited `types` entries only resolve against
+          // this repo's installed packages.
+          compilerOptions: {
+            typeRoots: [
+              join(REPO_ROOT, "node_modules/@types").replaceAll("\\", "/"),
+              join(CLIENT_DIR, "node_modules").replaceAll("\\", "/"),
+            ],
+          },
+          include: ["fixture.ts"],
+        }),
+      )
+      const result = runCheck(dir, "tsconfig.json")
       const output = `${result.stdout.toString()}\n${result.stderr.toString()}`
       expect(result.exitCode).not.toBe(0)
       expect(output).toContain("Cannot find name 'Bun'")
     } finally {
-      rmSync(fixture, { force: true })
+      rmSync(dir, { recursive: true, force: true })
     }
   })
 
   test("Bun globals are accepted in client tests", () => {
-    const dir = join(CLIENT_DIR, "src")
-    mkdirSync(dir, { recursive: true })
-    const fixture = join(dir, "__type_boundary_test__.test.ts")
-    writeFileSync(fixture, "export const bunVersion: string = Bun.version\n")
+    const dir = mkdtempSync(join(tmpdir(), "apex-type-boundary-"))
     try {
-      const result = runCheck(CLIENT_DIR, "tsconfig.test.json")
+      writeFileSync(
+        join(dir, "fixture.test.ts"),
+        "export const bunVersion: string = Bun.version\n",
+      )
+      writeFileSync(
+        join(dir, "tsconfig.json"),
+        JSON.stringify({
+          extends: join(CLIENT_DIR, "tsconfig.test.json").replaceAll("\\", "/"),
+          compilerOptions: {
+            typeRoots: [
+              join(REPO_ROOT, "node_modules/@types").replaceAll("\\", "/"),
+              join(CLIENT_DIR, "node_modules").replaceAll("\\", "/"),
+            ],
+          },
+          include: ["fixture.test.ts"],
+        }),
+      )
+      const result = runCheck(dir, "tsconfig.json")
       const output = `${result.stdout.toString()}\n${result.stderr.toString()}`
       expect(result.exitCode).toBe(0)
       expect(output).not.toContain("Cannot find name 'Bun'")
     } finally {
-      rmSync(fixture, { force: true })
+      rmSync(dir, { recursive: true, force: true })
     }
   })
 })
