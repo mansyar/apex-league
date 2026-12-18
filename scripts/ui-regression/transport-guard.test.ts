@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { readdirSync, readFileSync } from "node:fs"
-import { resolve } from "node:path"
+import { join, resolve } from "node:path"
 
 const harnessDir = import.meta.dir
 const repoRoot = resolve(harnessDir, "../..")
@@ -9,7 +9,18 @@ function readHarness(name: string): string {
   return readFileSync(resolve(harnessDir, name), "utf8")
 }
 
-const entries = readdirSync(harnessDir)
+function walkHarness(dir: string, prefix = ""): string[] {
+  const found: string[] = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name
+    if (entry.isDirectory())
+      found.push(...walkHarness(join(dir, entry.name), rel))
+    else found.push(rel)
+  }
+  return found
+}
+
+const entries = walkHarness(harnessDir)
 const sourceFiles = entries.filter(
   (name) => name.endsWith(".ts") && !name.endsWith(".test.ts"),
 )
@@ -19,7 +30,12 @@ describe("harness transport guards", () => {
     const forbidden: { label: string; pattern: RegExp }[] = [
       { label: "spawnSync", pattern: /\bspawnSync\b/ },
       { label: "Bun.spawn", pattern: /\bBun\.spawn\b/ },
+      { label: "Bun.$", pattern: /\bBun\.\$/ },
       { label: "child_process", pattern: /node:child_process/ },
+      {
+        label: "bare child_process",
+        pattern: /["']child_process["']/,
+      },
       { label: "playwright-cli", pattern: /playwright-cli/ },
       { label: "@playwright/cli", pattern: /@playwright\/cli/ },
       { label: "run-code", pattern: /\brun-code\b/ },
