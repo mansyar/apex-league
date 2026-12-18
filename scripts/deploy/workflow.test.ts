@@ -821,6 +821,7 @@ describe("the production workflows use explicit input allow-lists", () => {
     "apps/server/Dockerfile.dockerignore",
     "apps/server/src/**",
     "apps/server/migrations/**",
+    "scripts/backup/db.ts",
     "apps/server/package.json",
     "apps/client/package.json",
     "packages/sim/package.json",

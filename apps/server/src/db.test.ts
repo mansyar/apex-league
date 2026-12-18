@@ -113,6 +113,54 @@ describe("openDatabase", () => {
     }
   })
 
+  test("rejects a save whose trainer does not exist", () => {
+    const db = openDatabase(":memory:")
+    try {
+      expect(() =>
+        db.run(
+          "INSERT INTO saves (trainer_id, payload, saved_at, received_at) VALUES (?, ?, ?, ?)",
+          ["no-such-trainer", "{}", 1, 1],
+        ),
+      ).toThrow()
+    } finally {
+      db.close()
+    }
+  })
+
+  test("reopens a populated file database with rows and pragmas intact", () => {
+    const dir = scratchDir()
+    const path = join(dir, "apex.sqlite")
+    try {
+      const first = openDatabase(path)
+      first.run(
+        "INSERT INTO trainers (id, name, passphrase_hash, passphrase_salt, created_at) VALUES (?, ?, ?, ?, ?)",
+        ["trainer-1", "Ash", "hash", "salt", 1],
+      )
+      first.run(
+        "INSERT INTO saves (trainer_id, payload, saved_at, received_at) VALUES (?, ?, ?, ?)",
+        ["trainer-1", "{}", 1, 1],
+      )
+      first.close()
+
+      const reopened = openDatabase(path)
+      try {
+        expect(schemaVersion(reopened)).toBe("0003_ghost.sql")
+        expect(pragmaValue(reopened, "journal_mode")).toBe("wal")
+        expect(pragmaValue(reopened, "foreign_keys")).toBe(1)
+        expect(pragmaValue(reopened, "busy_timeout")).toBe(5000)
+        expect(
+          reopened
+            .query("SELECT name FROM trainers WHERE id = ?")
+            .get("trainer-1"),
+        ).toEqual({ name: "Ash" })
+      } finally {
+        reopened.close()
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   test("fails loudly when the target path is a directory, naming the path", () => {
     const dir = scratchDir()
     try {

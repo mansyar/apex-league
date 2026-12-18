@@ -32,3 +32,17 @@ FR-1/AC-1, NFR-1, NFR-4 covered. FR-2..FR-8 partial per findings below. Phase 1 
 ## Rounds
 
 - Round 1 (2026-12-19): BLOCK — findings F1–F9 above. Fixes land in the round-1 fix commit; delta re-review follows.
+
+### Round 1 fixes (landed)
+
+- F1: `isLiveUpgrade` strips trailing slashes before comparison; `/live/` upgrade without/with bad Origin rejects 403 (`app.test.ts`).
+- F2: `main.ts` shutdown uses `app.stop(true)` to close active connections; boot signal test now connects a Live WebSocket before SIGTERM and asserts it closes (win32-skipped, runs on Linux CI).
+- F3: `createLiveServer` tracks `closedSockets`/`pendingSockets`; second create/join while bound or pending rejects `malformed`/"already seated"; a socket closed during awaited auth releases its just-opened room via `rooms.disconnect` and never binds. Tests: disconnect-during-auth leak, double-create.
+- F4: `Dockerfile` copies `scripts/backup/db.ts`; `.dockerignore` re-includes only that file under `scripts/`; `scripts/backup/db.ts` added to server-image workflow paths and both deploy test path lists (`workflow.test.ts`, `server-image.test.ts`).
+- F5: unset-origin branch requires http/https and `url.origin === origin` (rejects paths/queries/userinfo/other schemes); predicate tests added.
+- F6: `backupDatabase` stats the source first (missing → "does not exist", non-file → "not a file", empty → "is empty", each naming the path) and sets `PRAGMA busy_timeout = 5000` on the readonly handle before `VACUUM INTO`; tests for empty and directory sources.
+- F7: `db.test.ts` gains FK-violation rejection and reopen-populated-file-DB tests.
+- F8: backup publish uses `linkSync` (atomic EEXIST) instead of exists-check + rename.
+- F9: all four `plan.md` phase Status lines now `verified`.
+
+Verification after fixes: targeted suites 134 pass / 1 skip / 0 fail; `bun run test:fast` 4,840 pass / 2 skip / 0 fail; `bun run check` clean; `bun run lint` exit 0 (15 pre-existing warnings).

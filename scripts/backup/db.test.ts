@@ -170,6 +170,31 @@ describe("backupDatabase", () => {
       }
     })
   })
+
+  test("fails cleanly on an empty source file instead of backing up nothing", () => {
+    withTempDir((dir) => {
+      const source = join(dir, "empty.sqlite")
+      const out = join(dir, "backup.sqlite")
+      writeFileSync(source, "")
+      expect(() => backupDatabase({ source, out })).toThrow(
+        `backup source is empty: ${source}`,
+      )
+      expect(existsSync(out)).toBe(false)
+      expect(readdirSync(dir)).toEqual(["empty.sqlite"])
+    })
+  })
+
+  test("fails cleanly when the source is a directory", () => {
+    withTempDir((dir) => {
+      const source = join(dir, "a-directory")
+      mkdirSync(source)
+      const out = join(dir, "backup.sqlite")
+      expect(() => backupDatabase({ source, out })).toThrow(
+        `backup source is not a file: ${source}`,
+      )
+      expect(existsSync(out)).toBe(false)
+    })
+  })
 })
 
 describe("backup CLI", () => {

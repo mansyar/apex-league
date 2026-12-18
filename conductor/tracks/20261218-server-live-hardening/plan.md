@@ -14,7 +14,7 @@
 - **Covers:** FR-1, NFR-1, NFR-2, AC-1
 - **Touches:** `apps/server/src/identity/routes.ts`, `apps/server/src/identity/routes.test.ts`
 - **Verification:** `bun test apps/server/src/identity/routes.test.ts --timeout 120000 && bun run test:fast && bun run check && bun run lint`
-- **Status:** pending
+- **Status:** verified
 
 - [x] **P1.T1: Add protected mutation regression tests** — covers: FR-1, AC-1
   - [x] **P1.T1.1: Cover missing and wrong `currentPassphrase`** across name-only and passphrase-changing requests, asserting 401, unchanged trainer state, and no secret echo.
@@ -30,7 +30,7 @@
 - **Covers:** FR-2, FR-3, FR-4, NFR-1, NFR-3, NFR-4, AC-2, AC-3, AC-4
 - **Touches:** `apps/server/src/cors.ts`, `apps/server/src/cors.test.ts`, `apps/server/src/app.ts`, `apps/server/src/app.test.ts`, `apps/server/src/env.ts`, `apps/server/src/env.test.ts`, `apps/server/src/live/route.ts`, `apps/server/src/live/route.test.ts`, `apps/server/src/live/room.ts`, `apps/server/src/live/room.test.ts`, `apps/server/src/main.ts`
 - **Verification:** `bun test apps/server/src/live/route.test.ts apps/server/src/live/room.test.ts apps/server/src/env.test.ts apps/server/src/app.test.ts apps/server/src/cors.test.ts --timeout 120000 && bun run test:fast && bun run check && bun run lint`
-- **Status:** pending
+- **Status:** verified
 
 - [x] **P2.T1: Validate `/live` Origin before upgrade** — covers: FR-2, AC-2
   - [x] **P2.T1.1: Add tests for exact normalized configured Origin, same-origin fallback when unset, and missing/mismatched Origin rejection** with no authentication or room side effects.
@@ -49,7 +49,7 @@
 - **Covers:** FR-5, FR-6, NFR-1, NFR-3, NFR-4, AC-5, AC-6
 - **Touches:** `apps/server/src/db.ts`, `apps/server/src/db.test.ts`, `apps/server/src/lifecycle.ts`, `apps/server/src/lifecycle.test.ts`, `apps/server/src/main.ts`, `apps/server/src/boot.test.ts`
 - **Verification:** `bun test apps/server/src/db.test.ts apps/server/src/lifecycle.test.ts apps/server/src/boot.test.ts apps/server/src/app.test.ts --timeout 120000 && bun run test:fast && bun run check && bun run lint`
-- **Status:** pending
+- **Status:** verified
 
 - [x] **P3.T1: Apply SQLite durability pragmas** — covers: FR-5, NFR-1, AC-5
   - [x] **P3.T1.1: Add file/in-memory pragma, FK enforcement/cascade, and failure-path tests**.
@@ -68,7 +68,7 @@
 - **Covers:** FR-7, FR-8, NFR-1, NFR-3, NFR-4, AC-7, AC-8
 - **Touches:** `package.json`, `scripts/backup/db.ts`, `scripts/backup/db.test.ts`, `conductor/workflow.md` (primary-executed), `README.md`, `docs/runbooks/sqlite-backup.md`
 - **Verification:** `bun test scripts/backup --timeout 120000 && bun run test:fast && bun run check && bun run lint`
-- **Status:** pending
+- **Status:** verified
 
 - [x] **P4.T1: Implement atomic `backup:db` CLI** — covers: FR-7, NFR-3, NFR-4, AC-7
   - [x] **P4.T1.1: Add tests** covering WAL-active populated backup integrity, missing source, existing destination, temp cleanup, source default/override, and paths with spaces.

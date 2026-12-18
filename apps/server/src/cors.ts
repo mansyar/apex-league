@@ -69,7 +69,8 @@ function echoOrigin(
  * Whether a `/live` WebSocket upgrade may proceed. With a configured origin
  * the match is exact on the normalized value, mirroring CORS. With nothing
  * configured the only accepted caller is the page served by this host itself:
- * the Origin's host (any scheme) equals the request's `Host`. A missing,
+ * the Origin is a well-formed http(s) origin (scheme + host only, no path,
+ * query, or userinfo) whose host equals the request's `Host`. A missing,
  * opaque (`null`) or malformed Origin never passes.
  */
 export function liveOriginAllowed(
@@ -82,8 +83,12 @@ export function liveOriginAllowed(
   if (allowed !== null) return origin === allowed
   if (host == null || host.trim() === "") return false
   try {
-    const originHost = new URL(origin).host.toLowerCase()
-    return originHost !== "" && originHost === host.trim().toLowerCase()
+    const url = new URL(origin)
+    if (url.protocol !== "http:" && url.protocol !== "https:") return false
+    // `url.origin` drops any path/query/fragment/userinfo, so equality with
+    // the raw header also proves the header carried none of them.
+    if (url.origin.toLowerCase() !== origin.trim().toLowerCase()) return false
+    return url.host.toLowerCase() === host.trim().toLowerCase()
   } catch {
     return false
   }
@@ -140,7 +145,9 @@ function isLiveUpgrade(request: Request): boolean {
   if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") {
     return false
   }
-  return new URL(request.url).pathname === "/live"
+  // Elysia's `.ws("/live")` also matches `/live/`; a trailing slash must not
+  // slip an upgrade past the guard.
+  return new URL(request.url).pathname.replace(/\/+$/, "") === "/live"
 }
 
 /**

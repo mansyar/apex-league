@@ -57,6 +57,10 @@ COPY apps/server/package.json ./apps/server/package.json
 COPY apps/server/src ./apps/server/src
 # `migrate.ts` reads this folder at boot, resolved from its own file.
 COPY apps/server/migrations ./apps/server/migrations
+# The backup runbook (docs/runbooks/sqlite-backup.md) executes
+# `bun run backup:db` inside this image against the live volume, so the
+# module the root `backup:db` script points at must be present.
+COPY scripts/backup/db.ts ./scripts/backup/db.ts
 
 # Volume ownership - the one thing that separates "works locally" from "works
 # in Coolify". The container runs as `bun` (uid 1000), and `openDatabase` throws

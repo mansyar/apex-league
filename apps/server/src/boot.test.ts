@@ -57,6 +57,9 @@ describe("boot", () => {
           ...process.env,
           DATABASE_PATH: dbPath,
           PORT: String(port),
+          // Same-origin fallback, regardless of the developer shell: the
+          // WebSocket below connects with its own host as Origin.
+          ALLOWED_ORIGIN: "",
         },
         stdout: "pipe",
         stderr: "pipe",
@@ -83,6 +86,25 @@ describe("boot", () => {
         }
         expect(healthy).toBe(true)
 
+        // Connect a Live WebSocket before signalling: graceful shutdown must
+        // close active connections, not hang on app.stop() forever.
+        const liveSocket = new WebSocket(`ws://127.0.0.1:${port}/live`, {
+          headers: { origin: `http://127.0.0.1:${port}` },
+        })
+        const socketClosed = new Promise<void>((resolve) => {
+          liveSocket.addEventListener("close", () => resolve(), {
+            once: true,
+          })
+        })
+        await new Promise<void>((resolve, reject) => {
+          liveSocket.addEventListener("open", () => resolve(), { once: true })
+          liveSocket.addEventListener(
+            "error",
+            () => reject(new Error("live socket failed to open")),
+            { once: true },
+          )
+        })
+
         proc.kill("SIGTERM")
         const timeout = Symbol("timeout")
         const result = await Promise.race([
@@ -92,6 +114,8 @@ describe("boot", () => {
         if (result === timeout) proc.kill("SIGKILL")
 
         expect(result).toBe(0)
+        await Promise.race([socketClosed, Bun.sleep(2_000)])
+        expect(liveSocket.readyState).toBe(WebSocket.CLOSED)
         expect(await stdout).toContain("graceful shutdown complete")
         expect(await stderr).toBe("")
 

@@ -282,6 +282,20 @@ describe("the live origin predicate", () => {
       false,
     )
   })
+
+  test("a same-host origin that is not a bare http(s) origin is rejected", () => {
+    // A browser Origin header is exactly `<scheme>://<host>[:<port>]` with an
+    // http or https scheme - anything richer is not a browser page origin.
+    for (const origin of [
+      "ftp://game.example",
+      "ws://game.example",
+      "http://game.example/path",
+      "http://game.example/?query=1",
+      "http://evil@game.example",
+    ]) {
+      expect(liveOriginAllowed(undefined, origin, "game.example")).toBe(false)
+    }
+  })
 })
 
 describe("the live upgrade origin guard", () => {

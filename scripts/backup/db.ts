@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite"
 import { randomUUID } from "node:crypto"
-import { existsSync, renameSync, rmSync } from "node:fs"
+import { existsSync, linkSync, rmSync, statSync } from "node:fs"
 import { basename, dirname, join, resolve } from "node:path"
 import { type BootEnv, databasePath } from "../../apps/server/src/env"
 
@@ -9,9 +9,10 @@ import { type BootEnv, databasePath } from "../../apps/server/src/env"
  * live server, so the snapshot is made with SQLite's own `VACUUM INTO`: it
  * reads a transactionally consistent copy - committed WAL frames included -
  * without asking the server to stop. The copy is written to a temporary file
- * in the destination directory, integrity-checked there, and only then renamed
- * onto the destination, so a failed backup never leaves a half-written file
- * where an operator (or a restore script) expects a finished one.
+ * in the destination directory, integrity-checked there, and only then linked
+ * onto the destination (an atomic publish that refuses an existing file), so
+ * a failed backup never leaves a half-written file where an operator (or a
+ * restore script) expects a finished one.
  */
 
 export const BACKUP_USAGE = `Usage: bun run backup:db -- [--source <db>] --out <file>
@@ -104,8 +105,17 @@ function assertIntegrity(temp: string): void {
  */
 export function backupDatabase(options: BackupOptions): BackupOptions {
   const { source, out } = options
-  if (!existsSync(source)) {
+  const sourceStats = statSync(source, { throwIfNoEntry: false })
+  if (!sourceStats) {
     throw new Error(`backup source does not exist: ${source}`)
+  }
+  if (!sourceStats.isFile()) {
+    throw new Error(`backup source is not a file: ${source}`)
+  }
+  if (sourceStats.size === 0) {
+    // An empty file would open as a brand-new, table-less database and
+    // "succeed" - the worst possible answer to a truncated live database.
+    throw new Error(`backup source is empty: ${source}`)
   }
   if (existsSync(out)) {
     throw new Error(`backup destination already exists: ${out}`)
@@ -115,6 +125,9 @@ export function backupDatabase(options: BackupOptions): BackupOptions {
   try {
     const db = new Database(source, { readonly: true })
     try {
+      // Match the server's own write tolerance: a live database under a
+      // checkpoint must not fail the backup instantly with SQLITE_BUSY.
+      db.exec("PRAGMA busy_timeout = 5000")
       // A bound parameter is not accepted here, so the literal is quoted by
       // doubling embedded single quotes - the one escape SQLite strings have.
       db.exec(`VACUUM INTO '${temp.replace(/'/g, "''")}'`)
@@ -124,13 +137,19 @@ export function backupDatabase(options: BackupOptions): BackupOptions {
 
     assertIntegrity(temp)
 
-    // Re-check right before the rename: rename would happily overwrite on
-    // POSIX, and silently destroying the file a previous backup made is the
-    // one failure this command exists to prevent.
-    if (existsSync(out)) {
-      throw new Error(`backup destination already exists: ${out}`)
+    // Publish with link(2), which fails atomically with EEXIST if the
+    // destination appeared since the check above. A rename would silently
+    // overwrite on POSIX, and destroying the file a previous backup made is
+    // the one failure this command exists to prevent.
+    try {
+      linkSync(temp, out)
+    } catch (cause) {
+      if ((cause as { code?: string }).code === "EEXIST") {
+        throw new Error(`backup destination already exists: ${out}`, { cause })
+      }
+      throw cause
     }
-    renameSync(temp, out)
+    removeTemp(temp)
     return { source: resolve(source), out: resolve(out) }
   } catch (cause) {
     removeTemp(temp)

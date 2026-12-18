@@ -32,7 +32,10 @@ console.log(
 
 const shutdown = createShutdownController({
   stopServer: async () => {
-    await app.stop()
+    // `true` closes active connections. The default lets an open Live
+    // WebSocket outlive the stop, which would hang shutdown indefinitely
+    // and leave the database unclosed until SIGKILL.
+    await app.stop(true)
   },
   closeDatabase: () => db.close(),
   log: (message) => console.log(message),
