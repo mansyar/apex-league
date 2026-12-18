@@ -63,7 +63,7 @@ export interface LocatorLike {
   innerText(): Promise<string>
   textContent(): Promise<string | null>
   getAttribute(name: string, options?: TimeoutOptions): Promise<string | null>
-  boundingBox(): Promise<BoxLike | null>
+  boundingBox(options?: TimeoutOptions): Promise<BoxLike | null>
   click(options?: TimeoutOptions): Promise<void>
   evaluate<R, A = void>(
     fn: (element: Element, arg: A) => R | Promise<R>,
@@ -250,8 +250,8 @@ class PlaywrightLocator implements LocatorLike {
     return this.inner.getAttribute(name, options)
   }
 
-  boundingBox(): Promise<BoxLike | null> {
-    return this.inner.boundingBox()
+  boundingBox(options?: TimeoutOptions): Promise<BoxLike | null> {
+    return this.inner.boundingBox(options)
   }
 
   click(options?: TimeoutOptions): Promise<void> {

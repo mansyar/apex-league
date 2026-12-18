@@ -8,7 +8,7 @@
  * same waits, same timeouts, but no generated files and no child process.
  */
 
-import type { LocatorLike, PageLike } from "./browser"
+import type { BoxLike, LocatorLike, PageLike } from "./browser"
 import type {
   HintObservation,
   MatrixRun,
@@ -1017,7 +1017,16 @@ async function playCup(page: PageLike): Promise<ActionOutcome> {
           // No forced click: if the control is covered, say what covers it —
           // unless the cover is the previous cup screen still dismissing, in
           // which case wait for it to stop intercepting and try again.
-          const box = await node.boundingBox()
+          // Bounded: a re-rendered control can leave the scoped selector
+          // momentarily matching nothing, and the default 30 s locator wait
+          // would burn the whole settle deadline (and throw past the
+          // diagnostic above). A timed-out box just means retry afresh.
+          let box: BoxLike | null = null
+          try {
+            box = await node.boundingBox({ timeout: 3000 })
+          } catch {
+            box = null
+          }
           if (!box) {
             retry = true
             break

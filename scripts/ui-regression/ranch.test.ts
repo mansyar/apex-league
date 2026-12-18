@@ -678,6 +678,7 @@ test("the cup click scopes its CTAs and never dead-waits inside the overlay", ()
   expect(source).toContain("targetInCup")
   expect(source).toContain("hitInsideTarget")
   expect(source).toContain("{ timeout: 2000 }")
+  expect(source).toContain("node.boundingBox({ timeout: 3000 })")
   // The last Playwright click error is named in the settle diagnostic.
   expect(source).toContain("lastClickError")
   expect(source).toContain("last click error:")
