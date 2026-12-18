@@ -57,3 +57,17 @@ Evidence directory: `.conductor/evidence/20261218-cloud-save-recovery/` (uncommi
 - No out-of-scope product edits. `apps/client/src/main.ts`, `apps/client/src/save-transfer.test.ts`, and all `conductor/**` files other than this verification file were untouched.
 - The browser script builds the cloud-enabled client programmatically with Vite inside `scripts/ui-regression/cloud-error.ts` into the uncommitted evidence directory, because the default `bun run build` has no `VITE_API_ORIGIN` and `vite.config.ts` is outside allowed paths. The script does not use child-process APIs (satisfies the ui-regression transport guard).
 - The primary-owned uncommitted status edit to `conductor/tracks/20261218-cloud-save-recovery/plan.md` was left unstaged and uncommitted.
+
+## Primary verification
+
+Independent re-run by the primary agent on `4f8f46c0` (phase guard: touches clean, no state/secret violations, squash-guard OK; sole guard blocker was the primary-owned dirty `plan.md`, resolved by this verification commit). Desktop screenshot inspected: calm error copy (“The cloud didn't finish syncing — this ranch is safe on this device. You can try again.”) with a visible RETRY control in the Trainer Cloud panel.
+
+1. `bun run build` — **PASS** (exit 0; pre-existing chunk-size warning only).
+2. `bun scripts/ui-regression/cloud-error.ts` — **PASS**: desktop 28 assertions / 11 a11y pairs / 3 pulls; phone-portrait 28 / 11 / 3; RESULT pass.
+3. `bun test apps/client/src/cloud apps/client/src/save-transfer.test.ts apps/client/src/module-size.test.ts --timeout 120000` — **PASS**: 166 pass, 0 fail, 560 expect() calls, 17 files.
+4. `bun run test:fast` — **PASS**: 4831 pass, 1 skip, 0 fail, 603561 expect() calls, 325 files.
+5. `bun run check` — **PASS**: no type errors in 1,841 files across 6 projects.
+6. `bun run lint` — **PASS** (exit 0; 15 pre-existing warnings, none in changed files).
+7. `bun run test:ui:smoke` — **PASS**: 3/3 cells, 138 a11y pairs.
+
+Phase 3 verified.

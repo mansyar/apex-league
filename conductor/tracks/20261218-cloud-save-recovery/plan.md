@@ -49,16 +49,16 @@
 - **Covers:** FR-4, FR-5, FR-6, FR-7, NFR-2, NFR-3, NFR-4, NFR-5, AC-4, AC-5, AC-6, AC-7
 - **Touches:** `apps/client/src/cloud/**`, `scripts/ui-regression/cloud-error.ts`, `scripts/ui-regression/README.md` (if fixture docs needed)
 - **Verification:** `bun run build && bun scripts/ui-regression/cloud-error.ts && bun test apps/client/src/cloud apps/client/src/save-transfer.test.ts apps/client/src/module-size.test.ts --timeout 120000 && bun run test:fast && bun run check && bun run lint && bun run test:ui:smoke`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P3.T1: Add error status and single-flight retry state machine** — covers: FR-4, FR-5, NFR-2, AC-4, AC-5
-  - [ ] **P3.T1.1: Add tests classifying 413/409/500/rejected as `error`** while preserving offline, locked, no-save, and existing sign-in semantics.
-  - [ ] **P3.T1.2: Implement `error` status and `retry()`**: one in-flight attempt, upload pending authority/local first, otherwise retry pull, update status on success/failure.
-- [ ] **P3.T2: Add calm error copy and accessible Retry control** — covers: FR-4, FR-5, FR-7, NFR-4, NFR-5, AC-4, AC-5, AC-7
-  - [ ] **P3.T2.1: Add calm 1–2 sentence error copy and panel Retry button** with accessible name, keyboard focus, touch target, polite announcement, and reduced-motion-safe styling.
-  - [ ] **P3.T2.2: Update panel/copy tests** for visibility only in error state, in-flight guard, and return-to-error behavior.
-- [ ] **P3.T3: Verify compatibility and normal flows unchanged** — covers: FR-6, NFR-1, AC-6
-  - [ ] **P3.T3.1: Add regressions** for normal newer-cloud adoption, signed-out/local-only build, existing statuses/controls, and ordinary saves without pending authority.
-- [ ] **P3.T4: Add focused browser/a11y evidence script** — covers: FR-7, NFR-4, AC-7
-  - [ ] **P3.T4.1: Create `scripts/ui-regression/cloud-error.ts`** using existing Playwright/static helpers with intercept/fake API fixture to render error state and Retry on desktop/phone, checking console, keyboard activation, contrast, and save data integrity.
-  - [ ] **P3.T4.2: Write screenshots/report** under `.conductor/evidence/20261218-cloud-save-recovery/` and record evidence in phase verification file.
+- [x] **P3.T1: Add error status and single-flight retry state machine** — covers: FR-4, FR-5, NFR-2, AC-4, AC-5
+  - [x] **P3.T1.1: Add tests classifying 413/409/500/rejected as `error`** while preserving offline, locked, no-save, and existing sign-in semantics.
+  - [x] **P3.T1.2: Implement `error` status and `retry()`**: one in-flight attempt, upload pending authority/local first, otherwise retry pull, update status on success/failure.
+- [x] **P3.T2: Add calm error copy and accessible Retry control** — covers: FR-4, FR-5, FR-7, NFR-4, NFR-5, AC-4, AC-5, AC-7
+  - [x] **P3.T2.1: Add calm 1–2 sentence error copy and panel Retry button** with accessible name, keyboard focus, touch target, polite announcement, and reduced-motion-safe styling.
+  - [x] **P3.T2.2: Update panel/copy tests** for visibility only in error state, in-flight guard, and return-to-error behavior.
+- [x] **P3.T3: Verify compatibility and normal flows unchanged** — covers: FR-6, NFR-1, AC-6
+  - [x] **P3.T3.1: Add regressions** for normal newer-cloud adoption, signed-out/local-only build, existing statuses/controls, and ordinary saves without pending authority.
+- [x] **P3.T4: Add focused browser/a11y evidence script** — covers: FR-7, NFR-4, AC-7
+  - [x] **P3.T4.1: Create `scripts/ui-regression/cloud-error.ts`** using existing Playwright/static helpers with intercept/fake API fixture to render error state and Retry on desktop/phone, checking console, keyboard activation, contrast, and save data integrity.
+  - [x] **P3.T4.2: Write screenshots/report** under `.conductor/evidence/20261218-cloud-save-recovery/` and record evidence in phase verification file.
