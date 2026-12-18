@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "bun check"
+    "check": "bun check --no-script"
   },
   "dependencies": {
     "@apex/sim": "workspace:*",

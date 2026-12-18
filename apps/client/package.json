@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "check": "bun check"
+    "check": "bun check --no-script -p tsconfig.json && bun check --no-script -p tsconfig.test.json"
   },
   "dependencies": {
     "@apex/sim": "workspace:*",

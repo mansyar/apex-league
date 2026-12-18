@@ -35,7 +35,7 @@ const GATED_STAGES = ["baby", "juvenile", "champion"] as const
 /** Authoring mode: write artifact pairs that do not exist yet. */
 const writeMissing = process.argv.includes("--write-missing")
 
-const fail = (why: string): never => {
+function fail(why: string): never {
   console.error(`DETERMINISM GATE FAILED: ${why}`)
   process.exit(1)
 }
@@ -78,8 +78,8 @@ for (const [id, def] of Object.entries(archetypes)) {
       parts: meshes,
     })
 
-    let committedManifest: GlbManifest
-    let committedGlb: Buffer
+    let committedManifest: GlbManifest | undefined
+    let committedGlb: Buffer | undefined
     try {
       committedManifest = JSON.parse(
         readFileSync(manifestPath, "utf8"),
@@ -106,6 +106,9 @@ for (const [id, def] of Object.entries(archetypes)) {
           `${manifestPath} is missing or unparseable - run export-artifact.ts to (re)commit it`,
         )
       }
+    }
+    if (committedManifest === undefined || committedGlb === undefined) {
+      fail(`${glbPath} or ${manifestPath} could not be read`)
     }
     // Deep-compare the full manifest: any field drift (hashes, triCount,
     // pivots, generator version) means the committed artifact no longer
@@ -138,7 +141,7 @@ if (process.argv.includes("--write")) {
   await Bun.write(PROP_MANIFEST, `${JSON.stringify(digests, null, 2)}\n`)
   console.log(`determinism gate: prop manifest committed to ${PROP_MANIFEST}`)
 } else {
-  let committed: Record<string, { sha256: string; tris: number }>
+  let committed: Record<string, { sha256: string; tris: number }> | undefined
   try {
     committed = JSON.parse(
       readFileSync(PROP_MANIFEST, "utf8"),
@@ -148,11 +151,19 @@ if (process.argv.includes("--write")) {
       `${PROP_MANIFEST} is missing or unparseable - run the gate with --write to (re)commit it`,
     )
   }
+  if (committed === undefined) {
+    fail(`${PROP_MANIFEST} could not be read`)
+  }
   for (const id of Object.keys(props)) {
-    if (committed[id] === undefined) {
+    const entry = committed[id]
+    const digest = digests[id]
+    if (entry === undefined) {
       fail(`prop manifest ${PROP_MANIFEST} has no entry for "${id}"`)
     }
-    if (committed[id].sha256 !== digests[id].sha256) {
+    if (digest === undefined) {
+      fail(`prop manifest generation has no digest for "${id}"`)
+    }
+    if (entry.sha256 !== digest.sha256) {
       fail(`prop digest mismatch for ${id} seed ${SEED}`)
     }
   }

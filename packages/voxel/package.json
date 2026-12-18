@@ -6,7 +6,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "check": "bun check"
+    "check": "bun check --no-script"
   },
   "devDependencies": {
     "playwright": "^1.64.1"
