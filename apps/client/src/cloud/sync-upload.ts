@@ -15,8 +15,8 @@ import { payloadAt, savedAtOf } from "./save-payload"
 import { type CloudStatus, statusForFailure } from "./status"
 
 export interface SyncUploader {
-  /** Push one payload from the autosave queue. */
-  pushNow(payload: string): Promise<void>
+  /** Push one payload from the autosave queue; resolves whether it settled. */
+  pushNow(payload: string): Promise<boolean>
   /** Upload this device's save for sign-in / create-trainer. */
   uploadLocal(): Promise<boolean>
   /** Upload the pending authoritative import against a known cloud stamp. */
@@ -38,13 +38,13 @@ export function createUploader(deps: {
     creds: TrainerCredentials,
     cloudSavedAt: number | null,
     pending: boolean,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const base = savedAtOf(payload)
-    if (base === null) return
+    if (base === null) return false
     const ordering =
       cloudSavedAt === null ? base : Math.max(base, cloudSavedAt + 1)
     const outbound = ordering === base ? payload : payloadAt(payload, ordering)
-    if (outbound === null) return
+    if (outbound === null) return false
     const result = await api.push(
       creds.id,
       creds.passphrase,
@@ -54,28 +54,28 @@ export function createUploader(deps: {
     if (!result.ok) {
       setStatus(statusForFailure(result))
       afterUpload()
-      return
+      return false
     }
     if (!result.value.stored) {
       // The server kept its own copy: a pending import is still not accepted.
       setStatus({ kind: "ahead" })
       afterUpload()
-      return
+      return true
     }
     if (pending) clearPendingImport(storage)
     // The receipt's `winner` is "incoming" | "stored", never a clock, so the
     // synced stamp is the ordering actually sent with the payload.
     setStatus({ kind: "synced", at: ordering })
     afterUpload()
+    return true
   }
 
   return {
     async pushNow(payload) {
       const creds = credentials()
-      if (creds === null || savedAtOf(payload) === null) return
+      if (creds === null || savedAtOf(payload) === null) return false
       if (readPendingImport(storage) === null) {
-        await pushOrdered(payload, creds, null, false)
-        return
+        return await pushOrdered(payload, creds, null, false)
       }
       // Pull first: only the stored record's stamp can order the import above
       // it. An unreachable or refused pull keeps the authority pending.
@@ -83,10 +83,10 @@ export function createUploader(deps: {
       if (!pulled.ok && pulled.reason !== "not-found") {
         setStatus(statusForFailure(pulled))
         afterUpload()
-        return
+        return false
       }
       const cloudSavedAt = pulled.ok ? pulled.value.savedAt : null
-      await pushOrdered(payload, creds, cloudSavedAt, true)
+      return await pushOrdered(payload, creds, cloudSavedAt, true)
     },
 
     async uploadLocal() {

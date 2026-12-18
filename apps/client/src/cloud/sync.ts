@@ -50,6 +50,8 @@ export interface CloudSync {
   signOut(): void
   /** A local save write, from the adapter seam. */
   noteLocalWrite(payload: string): void
+  /** Retry the last failed cloud step once; repeated calls share one attempt. */
+  retry(): Promise<void>
   /** Queue a cup-winning ghost; the next push flushes it after the save. */
   queueGhost(bundle: unknown): void
   /** Unsent work: the debounced save (0/1) plus the parked ghost (0/1). */
@@ -75,6 +77,9 @@ export function createCloudSync(opts: {
   let started = false
   /** The content of the save the cloud just gave us: never echo it back. */
   let adoptedEcho: string | null = null
+  /** The last local payload whose push failed; retry sends it again. */
+  let pendingUpload: string | null = null
+  let retrying: Promise<void> | null = null
   let status: CloudStatus = credentials
     ? { kind: "syncing" }
     : { kind: "signed-out" }
@@ -150,7 +155,10 @@ export function createCloudSync(opts: {
       // fire-and-forget, and quiet by construction — it never throws and never
       // touches the status below, so a failed submit cannot move the save.
       scores.submitIfChanged(payload)
-      void uploader.pushNow(payload)
+      pendingUpload = payload
+      void uploader.pushNow(payload).then((settled) => {
+        if (settled && pendingUpload === payload) pendingUpload = null
+      })
     },
     schedule,
     cancel,
@@ -161,6 +169,60 @@ export function createCloudSync(opts: {
   function remember(next: TrainerCredentials): void {
     credentials = next
     writeCredentials(storage, next)
+  }
+
+  /** Pull the cloud copy and reconcile it; shared by boot and retry. */
+  async function bootPull(): Promise<void> {
+    const creds = credentials
+    if (creds === null) {
+      setStatus({ kind: "signed-out" })
+      return
+    }
+    setStatus({ kind: "syncing" })
+    const result = await api.pull(creds.id, creds.passphrase)
+    if (result.ok) {
+      if (readPendingImport(storage) !== null) {
+        const uploaded = await uploader.uploadPending(result.value.savedAt)
+        if (!uploaded) setStatus({ kind: "pending" })
+        return
+      }
+      reconcile(result.value)
+      return
+    }
+    // No cloud save yet is not a failure: this device simply has the only
+    // copy, and its next autosave will upload it.
+    if (result.reason === "not-found") {
+      if (readPendingImport(storage) !== null) {
+        if (await uploader.uploadPending(null)) return
+      }
+      setStatus({ kind: "synced", at: now() })
+      return
+    }
+    failureStatus(result)
+  }
+
+  /** One retry pass: pending authority or failed push first, then boot pull. */
+  async function runRetry(): Promise<void> {
+    const creds = credentials
+    if (creds === null) {
+      setStatus({ kind: "signed-out" })
+      return
+    }
+    if (readPendingImport(storage) !== null) {
+      await bootPull()
+      return
+    }
+    const queued = queue.take()
+    const payload = queued ?? pendingUpload
+    if (payload === null) {
+      await bootPull()
+      return
+    }
+    pendingUpload = null
+    setStatus({ kind: "syncing" })
+    const settled = await uploader.pushNow(payload)
+    if (!settled) pendingUpload = payload
+    if (status.kind === "syncing") setStatus({ kind: "error" })
   }
 
   return {
@@ -181,31 +243,15 @@ export function createCloudSync(opts: {
     async start() {
       if (started) return
       started = true
-      if (credentials === null) {
-        setStatus({ kind: "signed-out" })
-        return
-      }
-      setStatus({ kind: "syncing" })
-      const result = await api.pull(credentials.id, credentials.passphrase)
-      if (result.ok) {
-        if (readPendingImport(storage) !== null) {
-          const uploaded = await uploader.uploadPending(result.value.savedAt)
-          if (!uploaded) setStatus({ kind: "pending" })
-          return
-        }
-        reconcile(result.value)
-        return
-      }
-      // No cloud save yet is not a failure: this device simply has the only
-      // copy, and its next autosave will upload it.
-      if (result.reason === "not-found") {
-        if (readPendingImport(storage) !== null) {
-          if (await uploader.uploadPending(null)) return
-        }
-        setStatus({ kind: "synced", at: now() })
-        return
-      }
-      failureStatus(result)
+      await bootPull()
+    },
+
+    retry() {
+      if (retrying !== null) return retrying
+      retrying = runRetry().finally(() => {
+        retrying = null
+      })
+      return retrying
     },
 
     async signIn(id, passphrase) {

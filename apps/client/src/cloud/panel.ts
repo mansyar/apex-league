@@ -111,10 +111,13 @@ export function buildCloudPanel(opts: {
   // Two rows: the pair a player acts with, then the quieter sign-out beside
   // Done. Three chips in one row wrap their own labels at 393px.
   const actions = document.createElement("div")
-  actions.className = "kit-modal-actions"
+  actions.className = "kit-modal-actions cloud-actions"
+  const retryChip = chip({ label: "Retry", variant: "accent" })
+  retryChip.classList.add("cloud-retry", "is-hidden")
+  retryChip.setAttribute("aria-label", "Retry cloud sync")
   const signIn = chip({ label: "Sign in" })
   const create = button({ label: "Create trainer" })
-  actions.append(signIn, create)
+  actions.append(retryChip, signIn, create)
 
   const signOut = chip({ label: "Sign out", variant: "dim" })
   const closeChip = chip({ label: "Done", variant: "dim" })
@@ -181,6 +184,8 @@ export function buildCloudPanel(opts: {
     // Text carries the meaning; the dot only reinforces it (accessibility:
     // colour is never the only carrier).
     chipEl.title = cloudStatusLine(next)
+    // FR-5: Retry is offered only when the cloud actually failed.
+    retryChip.classList.toggle("is-hidden", next.kind !== "error")
   }
 
   async function run(action: () => Promise<{ ok: boolean; reason?: string }>) {
@@ -197,6 +202,20 @@ export function buildCloudPanel(opts: {
 
   signIn.addEventListener("click", () => {
     void run(() => sync.signIn(idInput.value, passInput.value))
+  })
+  let retrying = false
+  retryChip.addEventListener("click", () => {
+    if (retrying || sync.status().kind !== "error") return
+    retrying = true
+    retryChip.setAttribute("aria-disabled", "true")
+    void sync
+      .retry()
+      .catch(() => undefined)
+      .finally(() => {
+        retrying = false
+        retryChip.removeAttribute("aria-disabled")
+        paint(sync.status())
+      })
   })
   create.addEventListener("click", () => {
     void run(() => sync.createTrainer(nameInput.value, passInput.value))

@@ -20,6 +20,8 @@ export type CloudStatus =
   | { kind: "locked" }
   /** The cloud copy cannot be read by this build (corrupt or from the future). */
   | { kind: "unreadable" }
+  /** A cloud request failed for a reason other than reachability or credentials. */
+  | { kind: "error" }
 
 /** Why signing in did not happen, in the terms the surface coaches with. */
 export type SignInFailure =
@@ -36,5 +38,6 @@ export type SignInResult = { ok: true } | { ok: false; reason: SignInFailure }
 export function statusForFailure(failure: { reason: ApiFailure }): CloudStatus {
   if (failure.reason === "offline") return { kind: "offline" }
   if (failure.reason === "unauthorized") return { kind: "locked" }
-  return { kind: "ahead" }
+  if (failure.reason === "not-found") return { kind: "ahead" }
+  return { kind: "error" }
 }
