@@ -20,8 +20,7 @@ import {
 import { buildArena } from "./arena"
 import { careCueForEvent } from "./audio/careCues"
 import { bootBoardsPanel } from "./board/boot"
-import { timeoutSignal } from "./cloud/api"
-import { createCloudSave } from "./cloud/cloud-save"
+import { bootBrowserCloud } from "./cloud/boot"
 import { readCredentials } from "./cloud/credentials"
 import { buildCloudPanel } from "./cloud/panel"
 import { showFailurePlate } from "./failure-plate"
@@ -130,15 +129,12 @@ const restoredSession =
     : null
 
 // The cloud, if this build has one (FR-11, AC-11): an unset origin means
-// no cloud object, adapter, or request (NFR-2); boot stays local either way.
-const cloud = createCloudSave({
-  origin: import.meta.env.VITE_API_ORIGIN,
+// no cloud object, adapter, or request (NFR-2); a corrupt boot gates the
+// cloud off until an explicit reset/reload (FR-1, AC-1).
+const cloud = bootBrowserCloud({
+  boot,
   local: storage,
-  now: () => Date.now(),
-  schedule: (fn, ms) => window.setTimeout(fn, ms),
-  cancel: (handle) => window.clearTimeout(handle as number),
-  fetch: (input, init) => fetch(input, init),
-  signal: timeoutSignal,
+  origin: import.meta.env.VITE_API_ORIGIN,
 })
 
 // The store is the single mutation path: handlers adopt a new state with
