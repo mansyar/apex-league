@@ -16,12 +16,12 @@
 - **Verification:** `bun test apps/server/src/identity/routes.test.ts --timeout 120000 && bun run test:fast && bun run check && bun run lint`
 - **Status:** pending
 
-- [ ] **P1.T1: Add protected mutation regression tests** — covers: FR-1, AC-1
-  - [ ] **P1.T1.1: Cover missing and wrong `currentPassphrase`** across name-only and passphrase-changing requests, asserting 401, unchanged trainer state, and no secret echo.
-  - [ ] **P1.T1.2: Cover valid `currentPassphrase` success** and unchanged bootstrap behavior for trainers without an existing passphrase.
-- [ ] **P1.T2: Require current passphrase for all protected mutations** — covers: FR-1, NFR-1, NFR-2
-  - [ ] **P1.T2.1: Enforce `currentPassphrase` before every mutation** when `trainer.hasPassphrase` is true, using the existing comparison/error path.
-  - [ ] **P1.T2.2: Confirm validation/auth ordering** causes no partial rename or passphrase replacement.
+- [x] **P1.T1: Add protected mutation regression tests** — covers: FR-1, AC-1
+  - [x] **P1.T1.1: Cover missing and wrong `currentPassphrase`** across name-only and passphrase-changing requests, asserting 401, unchanged trainer state, and no secret echo.
+  - [x] **P1.T1.2: Cover valid `currentPassphrase` success** and unchanged bootstrap behavior for trainers without an existing passphrase.
+- [x] **P1.T2: Require current passphrase for all protected mutations** — covers: FR-1, NFR-1, NFR-2
+  - [x] **P1.T2.1: Enforce `currentPassphrase` before every mutation** when `trainer.hasPassphrase` is true, using the existing comparison/error path.
+  - [x] **P1.T2.2: Confirm validation/auth ordering** causes no partial rename or passphrase replacement.
 
 ## Phase 2: Live Origin validation, concurrency safety, and room cap
 
