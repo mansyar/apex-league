@@ -1,6 +1,6 @@
 # Harden server auth, Live PvP concurrency, SQLite durability, backups, and graceful shutdown — Implementation Plan
 
-> **Branch:** `fix/20261218-server-live-hardening`
+> **Branch:** `t3/implement-server-live-hardening`
 > **Base:** `main @ 88c83988`
 >
 > Phase states are `pending`, `in_progress`, `verified`, `failed`, or `blocked`.
