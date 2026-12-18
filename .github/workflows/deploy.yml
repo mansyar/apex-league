@@ -14,20 +14,28 @@ name: Deploy
 on:
   push:
     branches: [main]
-    # Path filter for pushes only. None of these paths feeds the Vite client
-    # bundle, so none can change what this job verifies or uploads to Pages:
-    # `conductor/**` is specs, plans and evidence; `docs/**` is prose;
-    # `.opencode/**` is local agent config; `README.md` and `AGENTS.md` are root
-    # documentation; `*.png` is a root screenshot. Anything under `apps/`,
-    # `packages/` or `scripts/`, or a root config file, still triggers. Path
-    # filters do not apply to `workflow_dispatch`, so manual runs are unaffected.
-    paths-ignore:
-      - conductor/**
-      - docs/**
-      - .opencode/**
-      - README.md
-      - AGENTS.md
-      - '*.png'
+    # Path allow-list for pushes only: the workflow runs only when one of its
+    # real inputs changes. Client sources (`apps/client/**`), the workspace
+    # packages the Vite build consumes (`packages/sim/**`, `packages/voxel/**`),
+    # the deploy smoke check (`scripts/smoke/**`, `scripts/browser/**`), the
+    # lockfile and root build/verify/deploy configuration, and this workflow
+    # itself. Unaffected server sources, conductor/docs/agent files, unrelated
+    # scripts, and screenshots are deliberately absent so they cannot trigger a
+    # production deploy. Path filters do not apply to `workflow_dispatch`, so
+    # manual runs are unaffected.
+    paths:
+      - .github/workflows/deploy.yml
+      - apps/client/**
+      - packages/sim/**
+      - packages/voxel/**
+      - scripts/smoke/**
+      - scripts/browser/**
+      - package.json
+      - bun.lock
+      - tsconfig.base.json
+      - tsconfig.json
+      - biome.json
+      - wrangler.jsonc
   # Manual re-run. Anything other than main lands as a Pages preview
   # deployment, not on the production URL.
   workflow_dispatch:

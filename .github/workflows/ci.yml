@@ -217,15 +217,21 @@ jobs:
         if: steps.scope.outputs.code == 'true'
         run: bun install --frozen-lockfile
 
-      # `playwright-cli` is the command; the package is `@playwright/cli`. The
-      # unscoped name on npm is an unrelated 2020 prototype (0.0.0 - 0.262.0),
-      # so installing it at 0.1.22 fails and the browser never installs — the
-      # harness then dies on its first page load with no cell evidence.
-      - name: Install the Chromium browser
+      # Browser binaries come from the workspace's pinned `playwright`, cached
+      # under `~/.cache/ms-playwright`. Hashing `bun.lock` invalidates the cache
+      # whenever the Playwright version changes.
+      - name: Restore Playwright browser cache
         if: steps.scope.outputs.code == 'true'
-        run: |
-          bun install --global @playwright/cli@0.1.22
-          playwright-cli install-browser chromium --with-deps
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
+
+      - name: Install Chromium for the repo Playwright
+        if: steps.scope.outputs.code == 'true'
+        run: bunx playwright install --with-deps chromium
 
       # The tier and the shard are both applied by the harness: `--tier pr`
       # intersects with `UI_SCENARIO`, so the job cannot widen the selection.
@@ -317,11 +323,21 @@ jobs:
         if: steps.scope.outputs.code == 'true'
         run: bun install --frozen-lockfile
 
-      - name: Install the Chromium browser
+      # Browser binaries come from the workspace's pinned `playwright`, cached
+      # under `~/.cache/ms-playwright`. Hashing `bun.lock` invalidates the cache
+      # whenever the Playwright version changes.
+      - name: Restore Playwright browser cache
         if: steps.scope.outputs.code == 'true'
-        run: |
-          bun install --global @playwright/cli@0.1.22
-          playwright-cli install-browser chromium --with-deps
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
+
+      - name: Install Chromium for the repo Playwright
+        if: steps.scope.outputs.code == 'true'
+        run: bunx playwright install --with-deps chromium
 
       - name: Run the responsive harness (mature tier)
         if: steps.scope.outputs.code == 'true'
