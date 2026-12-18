@@ -15,6 +15,7 @@ import {
   type SeatIndex,
 } from "@apex/sim"
 import { Elysia } from "elysia"
+import { liveOriginGuard } from "../cors"
 import { claimTrainer, findTrainer } from "../identity/trainer"
 import {
   createMatchLoop,
@@ -44,6 +45,7 @@ export interface LiveServerOptions {
   readonly authenticate: Authenticate
   readonly clock?: LiveClock
   readonly sides?: SidesForMatch
+  readonly maxRooms?: number
 }
 
 export interface LiveServer {
@@ -108,7 +110,10 @@ function errorCodeFor(reason: string): LiveErrorCode {
 export function createLiveServer(options: LiveServerOptions): LiveServer {
   const clock = options.clock ?? { now: () => Date.now() }
   const sides = options.sides ?? sidesForMatch
-  const rooms = createRoomRegistry({ authenticate: options.authenticate })
+  const rooms = createRoomRegistry({
+    authenticate: options.authenticate,
+    maxRooms: options.maxRooms,
+  })
   const loops = new Map<string, MatchLoop>()
   const bindings = new WeakMap<LiveSocket, Binding>()
   const audience = new Map<string, Set<LiveSocket>>()
@@ -306,18 +311,23 @@ export function liveRoutes(options: {
   readonly db: Database
   readonly clock?: LiveClock
   readonly sides?: SidesForMatch
+  readonly maxRooms?: number
+  readonly allowedOrigin?: string
 }) {
   const adapter = createLiveAdapter({
     authenticate: dbAuthenticate(options.db),
     clock: options.clock,
     sides: options.sides,
+    maxRooms: options.maxRooms,
   })
-  return new Elysia().ws("/live", {
-    message(ws, raw) {
-      return adapter.message(ws, raw)
-    },
-    close(ws) {
-      adapter.close(ws)
-    },
-  })
+  return new Elysia()
+    .use(liveOriginGuard({ allowedOrigin: options.allowedOrigin }))
+    .ws("/live", {
+      message(ws, raw) {
+        return adapter.message(ws, raw)
+      },
+      close(ws) {
+        adapter.close(ws)
+      },
+    })
 }

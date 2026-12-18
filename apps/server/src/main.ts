@@ -1,7 +1,7 @@
 import { createApp } from "./app"
 import { configuredOrigin } from "./cors"
 import { openDatabase } from "./db"
-import { databasePath } from "./env"
+import { databasePath, liveMaxRooms } from "./env"
 
 /**
  * Boot. Every step that can fail here is allowed to throw: a server whose
@@ -9,8 +9,13 @@ import { databasePath } from "./env"
  * whose saves go nowhere. There is no try/catch on purpose.
  */
 const path = databasePath(process.env)
+const maxRooms = liveMaxRooms(process.env)
 const db = openDatabase(path)
-const app = createApp({ db, allowedOrigin: process.env.ALLOWED_ORIGIN })
+const app = createApp({
+  db,
+  allowedOrigin: process.env.ALLOWED_ORIGIN,
+  maxRooms,
+})
 const port = Number(process.env.PORT ?? 3000)
 
 // `Bun.serve({ fetch })` alone boots HTTP but leaves `/live` unable to upgrade

@@ -65,6 +65,30 @@ function echoOrigin(
   return { "access-control-allow-origin": allowed, vary: "Origin" }
 }
 
+/**
+ * Whether a `/live` WebSocket upgrade may proceed. With a configured origin
+ * the match is exact on the normalized value, mirroring CORS. With nothing
+ * configured the only accepted caller is the page served by this host itself:
+ * the Origin's host (any scheme) equals the request's `Host`. A missing,
+ * opaque (`null`) or malformed Origin never passes.
+ */
+export function liveOriginAllowed(
+  configured: string | null | undefined,
+  origin: string | null | undefined,
+  host: string | null | undefined,
+): boolean {
+  const allowed = configuredOrigin(configured)
+  if (origin == null || origin.trim() === "") return false
+  if (allowed !== null) return origin === allowed
+  if (host == null || host.trim() === "") return false
+  try {
+    const originHost = new URL(origin).host.toLowerCase()
+    return originHost !== "" && originHost === host.trim().toLowerCase()
+  } catch {
+    return false
+  }
+}
+
 /** The headers on a normal response. No configured origin, or no `Origin`
  * header, means no CORS headers: same-origin only. */
 export function corsHeaders(
@@ -108,5 +132,31 @@ export function cors({ allowedOrigin }: { allowedOrigin?: string }) {
     // A foreign preflight falls through to the router's 404, unadorned.
     if (Object.keys(headers).length === 0) return
     return new Response(null, { status: 204, headers })
+  })
+}
+
+function isLiveUpgrade(request: Request): boolean {
+  if (request.method !== "GET") return false
+  if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") {
+    return false
+  }
+  return new URL(request.url).pathname === "/live"
+}
+
+/**
+ * Refuses a `/live` upgrade on a bad Origin in `onRequest`, which runs before
+ * Elysia selects the WebSocket route and therefore before any upgrade, auth
+ * attempt, or room allocation can happen. The 403 is a plain HTTP response
+ * because a WebSocket error frame is not possible before the handshake.
+ */
+export function liveOriginGuard({ allowedOrigin }: { allowedOrigin?: string }) {
+  return new Elysia({ name: "live-origin" }).onRequest(({ request }) => {
+    if (!isLiveUpgrade(request)) return
+    const allowed = liveOriginAllowed(
+      allowedOrigin,
+      request.headers.get("origin"),
+      request.headers.get("host"),
+    )
+    if (!allowed) return new Response("origin not allowed", { status: 403 })
   })
 }

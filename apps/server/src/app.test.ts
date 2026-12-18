@@ -44,4 +44,26 @@ describe("GET /health", () => {
     expect(body).not.toContain("apex.sqlite")
     expect((await get(app, "/saves")).status).toBe(404)
   })
+
+  test("rejects a /live upgrade without an Origin header before upgrade", async () => {
+    const app = testApp()
+    const response = await app.handle(
+      new Request("http://localhost/live", {
+        headers: { upgrade: "websocket", connection: "Upgrade" },
+      }),
+    )
+
+    expect(response.status).toBe(403)
+  })
+
+  test("accepts the configured origin and room cap options", async () => {
+    const app = createApp({
+      db: openDatabase(":memory:"),
+      allowedOrigin: "https://game.example",
+      maxRooms: 2,
+    })
+    const response = await app.handle(new Request("http://localhost/health"))
+
+    expect(response.status).toBe(200)
+  })
 })

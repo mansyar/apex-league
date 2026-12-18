@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { Elysia } from "elysia"
 import { createApp } from "./app"
 import {
   CORS_ALLOWED_HEADERS,
@@ -6,6 +7,8 @@ import {
   CORS_MAX_AGE_SECONDS,
   configuredOrigin,
   corsHeaders,
+  liveOriginAllowed,
+  liveOriginGuard,
   preflightHeaders,
 } from "./cors"
 import { openDatabase } from "./db"
@@ -212,5 +215,155 @@ describe("the app", () => {
 
     expect(response.status).toBe(404)
     expect(response.headers.get("access-control-allow-origin")).toBe(CLIENT)
+  })
+})
+
+function upgradeRequest(
+  options: { origin?: string | null; host?: string } = {},
+): Request {
+  const host = options.host ?? "api.test"
+  const headers = new Headers({
+    host,
+    upgrade: "websocket",
+    connection: "Upgrade",
+    "sec-websocket-key": "dGhlIHNhbXBsZSBub25jZQ==",
+    "sec-websocket-version": "13",
+  })
+  if (options.origin != null) headers.set("origin", options.origin)
+  return new Request(`http://${host}/live`, { headers })
+}
+
+describe("the live origin predicate", () => {
+  test("a configured origin must match exactly after normalization", () => {
+    expect(liveOriginAllowed(`${CLIENT}/`, CLIENT, "internal:3000")).toBe(true)
+    expect(liveOriginAllowed(CLIENT, `${CLIENT}.evil.test`, "x")).toBe(false)
+    expect(
+      liveOriginAllowed(CLIENT, CLIENT.replace("https", "http"), "x"),
+    ).toBe(false)
+    expect(liveOriginAllowed(CLIENT, null, "x")).toBe(false)
+    expect(liveOriginAllowed(CLIENT, "", "x")).toBe(false)
+  })
+
+  test("an unset or blank configuration falls back to same-origin", () => {
+    for (const configured of [undefined, "", "   ", "*"]) {
+      expect(
+        liveOriginAllowed(
+          configured,
+          "http://localhost:3000",
+          "localhost:3000",
+        ),
+      ).toBe(true)
+      // The scheme is irrelevant; the hosts must agree.
+      expect(
+        liveOriginAllowed(configured, "https://game.example", "game.example"),
+      ).toBe(true)
+      expect(
+        liveOriginAllowed(configured, "https://evil.test", "game.example"),
+      ).toBe(false)
+      expect(
+        liveOriginAllowed(
+          configured,
+          "http://localhost:3001",
+          "localhost:3000",
+        ),
+      ).toBe(false)
+    }
+  })
+
+  test("a missing, opaque, or malformed origin is rejected", () => {
+    expect(liveOriginAllowed(undefined, null, "game.example")).toBe(false)
+    expect(liveOriginAllowed(undefined, "", "game.example")).toBe(false)
+    expect(liveOriginAllowed(undefined, "null", "game.example")).toBe(false)
+    expect(liveOriginAllowed(undefined, "not a url", "game.example")).toBe(
+      false,
+    )
+    expect(liveOriginAllowed(undefined, "https://game.example", "")).toBe(false)
+    expect(liveOriginAllowed(undefined, "https://game.example", null)).toBe(
+      false,
+    )
+  })
+})
+
+describe("the live upgrade origin guard", () => {
+  test("a mismatched origin is rejected with 403 before upgrade", async () => {
+    const response = await app(CLIENT).handle(
+      upgradeRequest({ origin: "https://evil.test" }),
+    )
+
+    expect(response.status).toBe(403)
+  })
+
+  test("the exact configured origin passes the guard, including a trailing slash", async () => {
+    for (const configured of [CLIENT, `${CLIENT}/`]) {
+      const response = await app(configured).handle(
+        upgradeRequest({ origin: CLIENT }),
+      )
+
+      expect(response.status).not.toBe(403)
+      // Reaching the WebSocket handler without a listening server is Elysia's
+      // plain "Expected a websocket connection" rejection, not our 403.
+      expect(response.status).toBe(400)
+    }
+  })
+
+  test("unset configuration accepts a same-origin upgrade", async () => {
+    const response = await app().handle(
+      upgradeRequest({ origin: "http://api.test", host: "api.test" }),
+    )
+
+    expect(response.status).toBe(400)
+  })
+
+  test("missing or foreign origin is rejected when configuration is unset", async () => {
+    const missing = await app().handle(upgradeRequest({}))
+    expect(missing.status).toBe(403)
+
+    const foreign = await app().handle(
+      upgradeRequest({ origin: "https://evil.test", host: "api.test" }),
+    )
+    expect(foreign.status).toBe(403)
+  })
+
+  test("configured origin rejects a missing origin", async () => {
+    const response = await app(CLIENT).handle(upgradeRequest({}))
+    expect(response.status).toBe(403)
+  })
+
+  test("non-upgrade requests to /live and other routes are unaffected", async () => {
+    const live = await request(
+      app(CLIENT),
+      "/live",
+      withOrigin("https://evil.test"),
+    )
+    expect(live.status).not.toBe(403)
+
+    const health = await request(app(CLIENT), "/health")
+    expect(health.status).toBe(200)
+  })
+
+  test("a rejected upgrade never reaches the live handler", async () => {
+    let authenticateCalls = 0
+    const fakeAuthenticate = () => {
+      authenticateCalls++
+      return undefined
+    }
+    const guarded = new Elysia()
+      .use(liveOriginGuard({ allowedOrigin: CLIENT }))
+      .get("/live", () => {
+        fakeAuthenticate()
+        return "reached"
+      })
+
+    const rejected = await guarded.handle(
+      upgradeRequest({ origin: "https://evil.test", host: "api.test" }),
+    )
+    expect(rejected.status).toBe(403)
+    expect(authenticateCalls).toBe(0)
+
+    const allowed = await guarded.handle(
+      upgradeRequest({ origin: CLIENT, host: "api.test" }),
+    )
+    expect(allowed.status).toBe(200)
+    expect(authenticateCalls).toBe(1)
   })
 })

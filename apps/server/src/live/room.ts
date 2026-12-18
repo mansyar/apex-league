@@ -6,6 +6,7 @@
  */
 
 import { isValidRoomCode, type SeatIndex } from "@apex/sim"
+import { DEFAULT_LIVE_MAX_ROOMS } from "../env"
 
 /** What the authenticator hands back once a claim checks out. */
 export interface TrainerIdentity {
@@ -47,7 +48,11 @@ export type CreateOutcome =
   | { readonly ok: true; readonly room: Room }
   | {
       readonly ok: false
-      readonly reason: "duplicate_code" | "bad_code" | "bad_passphrase"
+      readonly reason:
+        | "duplicate_code"
+        | "bad_code"
+        | "bad_passphrase"
+        | "room_full"
     }
 
 export type JoinOutcome =
@@ -95,6 +100,8 @@ export interface RoomRegistry {
 
 export interface RoomRegistryOptions {
   readonly authenticate: Authenticate
+  /** Maximum simultaneously open rooms; defaults to the boot default (100). */
+  readonly maxRooms?: number
 }
 
 interface MutableSeat {
@@ -131,6 +138,7 @@ function snapshot(room: MutableRoom): Room {
 /** Build an isolated registry. Each call owns its rooms; no global state. */
 export function createRoomRegistry(options: RoomRegistryOptions): RoomRegistry {
   const rooms = new Map<string, MutableRoom>()
+  const maxRooms = options.maxRooms ?? DEFAULT_LIVE_MAX_ROOMS
 
   async function identity(claim: Claim): Promise<TrainerIdentity | undefined> {
     return await options.authenticate(claim)
@@ -140,8 +148,14 @@ export function createRoomRegistry(options: RoomRegistryOptions): RoomRegistry {
     async create(code: string, claim: Claim): Promise<CreateOutcome> {
       if (!isValidRoomCode(code)) return { ok: false, reason: "bad_code" }
       if (rooms.has(code)) return { ok: false, reason: "duplicate_code" }
+      if (rooms.size >= maxRooms) return { ok: false, reason: "room_full" }
       const trainer = await identity(claim)
       if (!trainer) return { ok: false, reason: "bad_passphrase" }
+      // Authentication yielded to other requests: re-check before the
+      // synchronous commit so two creates cannot both win the same code or
+      // overshoot the cap, and a loser never overwrites an existing room.
+      if (rooms.has(code)) return { ok: false, reason: "duplicate_code" }
+      if (rooms.size >= maxRooms) return { ok: false, reason: "room_full" }
       const room: MutableRoom = {
         code,
         phase: "waiting",
@@ -162,9 +176,20 @@ export function createRoomRegistry(options: RoomRegistryOptions): RoomRegistry {
       }
       const trainer = await identity(claim)
       if (!trainer) return { ok: false, reason: "bad_passphrase" }
-      const seat: SeatIndex = room.seats.some((s) => s.seat === 0) ? 1 : 0
-      room.seats.push({ ...trainer, seat, ready: false })
-      return { ok: true, room: snapshot(room), seat }
+      // Revalidate the same conditions after auth, then commit with no await
+      // in between: a room that filled, started, vanished, or already seated
+      // this trainer must reject rather than gain a third/duplicate seat.
+      const current = rooms.get(code)
+      if (!current) return { ok: false, reason: "room_not_found" }
+      if (current.seats.some((seat) => seat.trainerId === claim.trainerId)) {
+        return { ok: false, reason: "duplicate_join" }
+      }
+      if (current.phase !== "waiting" || current.seats.length >= 2) {
+        return { ok: false, reason: "room_full" }
+      }
+      const seat: SeatIndex = current.seats.some((s) => s.seat === 0) ? 1 : 0
+      current.seats.push({ ...trainer, seat, ready: false })
+      return { ok: true, room: snapshot(current), seat }
     },
 
     ready(code: string, trainerId: string): ReadyOutcome {

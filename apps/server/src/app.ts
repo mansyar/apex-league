@@ -13,6 +13,9 @@ export type AppOptions = {
   /** The one browser origin the API answers, from `ALLOWED_ORIGIN`. Unset
    * means same-origin only - see `cors.ts`. */
   allowedOrigin?: string
+  /** Cap on simultaneously open Live rooms, from `LIVE_MAX_ROOMS`. Unset uses
+   * the registry default in `live/room.ts`. */
+  maxRooms?: number
 }
 
 /**
@@ -24,14 +27,14 @@ export type AppOptions = {
  * container orchestrator hits, and its only job is to say that the process is
  * up and which migration the database is on.
  */
-export function createApp({ db, allowedOrigin }: AppOptions) {
+export function createApp({ db, allowedOrigin, maxRooms }: AppOptions) {
   return new Elysia()
     .use(cors({ allowedOrigin }))
     .use(identityRoutes({ db }))
     .use(saveRoutes({ db }))
     .use(leaderboardRoutes({ db }))
     .use(ghostRoutes({ db }))
-    .use(liveRoutes({ db }))
+    .use(liveRoutes({ db, allowedOrigin, maxRooms }))
     .get("/health", () => ({
       status: "ok",
       schemaVersion: schemaVersion(db),

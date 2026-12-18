@@ -465,4 +465,33 @@ describe("live WebSocket route", () => {
     const response = await app.handle(new Request("http://localhost/health"))
     expect(response.status).toBe(200)
   })
+
+  test("a full registry rejects creates with room_full while joins still work", async () => {
+    const clock = fakeClock()
+    const adapter = createLiveAdapter({
+      authenticate: fakeAuth(),
+      clock,
+      maxRooms: 1,
+    })
+    const host = fakeHost()
+    await send(adapter, host, createMsg("host"))
+    expect(errors(host)).toEqual([])
+
+    const secondHost = fakeHost()
+    await send(adapter, secondHost, createMsg("host", "APEX20"))
+    expect(errors(secondHost).map((e) => e.code)).toEqual([
+      LIVE_ERROR_CODES.roomFull,
+    ])
+
+    const guest = fakeHost()
+    await send(adapter, guest, joinMsg("guest"))
+    expect(errors(guest)).toEqual([])
+
+    // Freeing the only room reopens capacity for a new create.
+    adapter.close(host)
+    adapter.close(guest)
+    const reopened = fakeHost()
+    await send(adapter, reopened, createMsg("host", "APEX20"))
+    expect(errors(reopened)).toEqual([])
+  })
 })

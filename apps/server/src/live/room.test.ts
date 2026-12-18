@@ -20,9 +20,10 @@ const NAMES: Readonly<Record<string, string>> = {
   host: "Ember",
   guest: "Brook",
   third: "Cinder",
+  fourth: "Dune",
 }
 
-function registry() {
+function registry(maxRooms?: number) {
   return createRoomRegistry({
     authenticate: async (
       claim: Claim,
@@ -31,7 +32,47 @@ function registry() {
       const name = NAMES[claim.trainerId]
       return name ? { trainerId: claim.trainerId, name } : undefined
     },
+    maxRooms,
   })
+}
+
+/**
+ * An authenticator whose completions are released by the test, so two room
+ * operations can be held mid-await and their commit order chosen exactly.
+ */
+function gatedAuth() {
+  let paused = false
+  const gates: Array<() => void> = []
+  const authenticate = (
+    claim: Claim,
+  ): TrainerIdentity | undefined | Promise<TrainerIdentity | undefined> => {
+    if (claim.passphrase !== GOOD) return undefined
+    const name = NAMES[claim.trainerId]
+    if (!name) return undefined
+    const identity: TrainerIdentity = { trainerId: claim.trainerId, name }
+    if (!paused) return identity
+    return new Promise((resolve) => {
+      gates.push(() => resolve(identity))
+    })
+  }
+  return {
+    authenticate,
+    pause() {
+      paused = true
+    },
+    release(index: number) {
+      gates[index]?.()
+    },
+    releaseAll() {
+      for (const gate of gates) gate()
+    },
+  }
+}
+
+/** Yield microtasks until the awaited side effect is observable. */
+async function until(check: () => boolean): Promise<void> {
+  for (let i = 0; i < 20 && !check(); i++) await Promise.resolve()
+  if (!check()) throw new Error("expected condition was not reached")
 }
 
 describe("room creation", () => {
@@ -215,6 +256,188 @@ describe("joining and readiness", () => {
     const outcome = rooms.ready("APEX19", "third")
     expect(outcome.ok).toBe(false)
     if (!outcome.ok) expect(outcome.reason).toBe("not_seated")
+  })
+})
+
+describe("concurrency under delayed authentication", () => {
+  test("concurrent creates for one free code have exactly one winner", async () => {
+    const auth = gatedAuth()
+    const rooms = createRoomRegistry({ authenticate: auth.authenticate })
+    auth.pause()
+    const first = rooms.create("APEX19", HOST)
+    const second = rooms.create("APEX19", GUEST)
+    auth.release(0)
+    await until(() => rooms.get("APEX19")?.seats[0]?.trainerId === "host")
+    auth.release(1)
+
+    const [a, b] = await Promise.all([first, second])
+    expect(a.ok).toBe(true)
+    expect(b.ok).toBe(false)
+    if (!b.ok) expect(b.reason).toBe("duplicate_code")
+    expect(rooms.get("APEX19")?.seats.map((s) => s.trainerId)).toEqual(["host"])
+    expect(rooms.codes()).toEqual(["APEX19"])
+  })
+
+  test("a late create never overwrites the room that already won the code", async () => {
+    const auth = gatedAuth()
+    const rooms = createRoomRegistry({ authenticate: auth.authenticate })
+    auth.pause()
+    const late = rooms.create("APEX19", HOST)
+    const winner = rooms.create("APEX19", GUEST)
+    // Release the second create first so its room is stored while the first is
+    // still authenticating; the first must then lose rather than replace it.
+    auth.release(1)
+    await until(() => rooms.get("APEX19")?.seats[0]?.trainerId === "guest")
+    auth.release(0)
+
+    const [lateOutcome, winOutcome] = await Promise.all([late, winner])
+    expect(winOutcome.ok).toBe(true)
+    expect(lateOutcome.ok).toBe(false)
+    if (!lateOutcome.ok) expect(lateOutcome.reason).toBe("duplicate_code")
+    // The first room is intact: the loser did not replace its seat.
+    expect(rooms.get("APEX19")?.seats.map((s) => s.trainerId)).toEqual([
+      "guest",
+    ])
+    expect(rooms.codes()).toEqual(["APEX19"])
+  })
+
+  test("concurrent joins over two seats admit exactly one guest", async () => {
+    const auth = gatedAuth()
+    const rooms = createRoomRegistry({ authenticate: auth.authenticate })
+    await rooms.create("APEX19", HOST)
+    auth.pause()
+    const joins = [
+      rooms.join("APEX19", GUEST),
+      rooms.join("APEX19", { trainerId: "third", passphrase: GOOD }),
+      rooms.join("APEX19", { trainerId: "fourth", passphrase: GOOD }),
+    ]
+    auth.releaseAll()
+
+    const outcomes = await Promise.all(joins)
+    const winners = outcomes.filter((outcome) => outcome.ok)
+    const rejected = outcomes.filter((outcome) => !outcome.ok)
+    expect(winners).toHaveLength(1)
+    expect(winners[0]?.seat).toBe(1)
+    expect(rejected).toHaveLength(2)
+    for (const outcome of rejected) {
+      if (!outcome.ok) expect(outcome.reason).toBe("room_full")
+    }
+    expect(rooms.get("APEX19")?.seats).toHaveLength(2)
+  })
+
+  test("the same trainer joining twice concurrently takes only one seat", async () => {
+    const auth = gatedAuth()
+    const rooms = createRoomRegistry({ authenticate: auth.authenticate })
+    await rooms.create("APEX19", HOST)
+    auth.pause()
+    const first = rooms.join("APEX19", GUEST)
+    const second = rooms.join("APEX19", GUEST)
+    auth.releaseAll()
+
+    const [a, b] = await Promise.all([first, second])
+    const winners = [a, b].filter((outcome) => outcome.ok)
+    const rejected = [a, b].filter((outcome) => !outcome.ok)
+    expect(winners).toHaveLength(1)
+    expect(rejected).toHaveLength(1)
+    if (!rejected[0]?.ok) {
+      expect(rejected[0]?.reason).toBe("duplicate_join")
+    }
+    expect(rooms.get("APEX19")?.seats.map((s) => s.trainerId)).toEqual([
+      "host",
+      "guest",
+    ])
+  })
+
+  test("a trainer cannot take a second seat by racing create and join", async () => {
+    const auth = gatedAuth()
+    const rooms = createRoomRegistry({ authenticate: auth.authenticate })
+    auth.pause()
+    const created = rooms.create("APEX19", HOST)
+    const joined = rooms.join("APEX19", HOST)
+    auth.releaseAll()
+
+    const [createOutcome, joinOutcome] = await Promise.all([created, joined])
+    expect(createOutcome.ok).toBe(true)
+    expect(joinOutcome.ok).toBe(false)
+    if (!joinOutcome.ok) expect(joinOutcome.reason).toBe("room_not_found")
+    expect(rooms.get("APEX19")?.seats.map((s) => s.trainerId)).toEqual(["host"])
+  })
+
+  test("a join awaiting auth fails cleanly if the room disappears", async () => {
+    const auth = gatedAuth()
+    const rooms = createRoomRegistry({ authenticate: auth.authenticate })
+    await rooms.create("APEX19", HOST)
+    auth.pause()
+    const pending = rooms.join("APEX19", GUEST)
+    rooms.disconnect("APEX19", "host")
+    auth.releaseAll()
+
+    const outcome = await pending
+    expect(outcome.ok).toBe(false)
+    if (!outcome.ok) expect(outcome.reason).toBe("room_not_found")
+    expect(rooms.get("APEX19")).toBeUndefined()
+  })
+})
+
+describe("open-room cap", () => {
+  test("creates at capacity are rejected as room_full without storing a room", async () => {
+    const rooms = registry(1)
+    await rooms.create("APEX19", HOST)
+
+    const blocked = await rooms.create("APEX20", GUEST)
+    expect(blocked.ok).toBe(false)
+    if (!blocked.ok) expect(blocked.reason).toBe("room_full")
+    expect(rooms.get("APEX20")).toBeUndefined()
+    expect(rooms.codes()).toEqual(["APEX19"])
+  })
+
+  test("joins to an existing room still work at capacity", async () => {
+    const rooms = registry(1)
+    await rooms.create("APEX19", HOST)
+
+    const joined = await rooms.join("APEX19", GUEST)
+    expect(joined.ok).toBe(true)
+    expect(rooms.get("APEX19")?.seats).toHaveLength(2)
+  })
+
+  test("disconnecting the last seat frees a slot for a new room", async () => {
+    const rooms = registry(1)
+    await rooms.create("APEX19", HOST)
+    expect((await rooms.create("APEX20", GUEST)).ok).toBe(false)
+
+    rooms.disconnect("APEX19", "host")
+    const reopened = await rooms.create("APEX20", GUEST)
+    expect(reopened.ok).toBe(true)
+    expect(rooms.codes()).toEqual(["APEX20"])
+  })
+
+  test("the default cap is 100 open rooms", async () => {
+    const rooms = registry()
+    for (let i = 0; i < 100; i++) {
+      const created = await rooms.create(`ROOM${i}`, HOST)
+      expect(created.ok).toBe(true)
+    }
+    const over = await rooms.create("ROOM100", HOST)
+    expect(over.ok).toBe(false)
+    if (!over.ok) expect(over.reason).toBe("room_full")
+    expect(rooms.codes()).toHaveLength(100)
+  })
+
+  test("concurrent creates cannot overshoot the cap", async () => {
+    const auth = gatedAuth()
+    const rooms = createRoomRegistry({
+      authenticate: auth.authenticate,
+      maxRooms: 1,
+    })
+    auth.pause()
+    const first = rooms.create("APEX19", HOST)
+    const second = rooms.create("APEX20", GUEST)
+    auth.releaseAll()
+
+    const outcomes = await Promise.all([first, second])
+    expect(outcomes.filter((outcome) => outcome.ok)).toHaveLength(1)
+    expect(outcomes.filter((outcome) => !outcome.ok)).toHaveLength(1)
+    expect(rooms.codes()).toHaveLength(1)
   })
 })
 

@@ -32,15 +32,15 @@
 - **Verification:** `bun test apps/server/src/live/route.test.ts apps/server/src/live/room.test.ts apps/server/src/env.test.ts apps/server/src/app.test.ts apps/server/src/cors.test.ts --timeout 120000 && bun run test:fast && bun run check && bun run lint`
 - **Status:** pending
 
-- [ ] **P2.T1: Validate `/live` Origin before upgrade** — covers: FR-2, AC-2
-  - [ ] **P2.T1.1: Add tests for exact normalized configured Origin, same-origin fallback when unset, and missing/mismatched Origin rejection** with no authentication or room side effects.
-  - [ ] **P2.T1.2: Implement pre-upgrade rejection (HTTP 403)** and pass the allowed Origin from app configuration into live routes.
-- [ ] **P2.T2: Make room create/join concurrency-safe** — covers: FR-3, AC-3
-  - [ ] **P2.T2.1: Add deterministic delayed-auth tests** for concurrent duplicate create, overwriting an existing room, concurrent join over two seats, and duplicate trainer seats.
-  - [ ] **P2.T2.2: Revalidate and atomically commit room/seat state** after async identity resolution with no partial bindings.
-- [ ] **P2.T3: Enforce configurable open-room cap** — covers: FR-4, NFR-1, AC-4
-  - [ ] **P2.T3.1: Add `LIVE_MAX_ROOMS` parsing tests** for default/blank 100, positive values, and invalid boot failure naming the variable.
-  - [ ] **P2.T3.2: Add registry cap and wire it through app/main**; reject creates at capacity with existing `room_full` semantics without storing a room while existing joins still work.
+- [x] **P2.T1: Validate `/live` Origin before upgrade** — covers: FR-2, AC-2
+  - [x] **P2.T1.1: Add tests for exact normalized configured Origin, same-origin fallback when unset, and missing/mismatched Origin rejection** with no authentication or room side effects.
+  - [x] **P2.T1.2: Implement pre-upgrade rejection (HTTP 403)** and pass the allowed Origin from app configuration into live routes.
+- [x] **P2.T2: Make room create/join concurrency-safe** — covers: FR-3, AC-3
+  - [x] **P2.T2.1: Add deterministic delayed-auth tests** for concurrent duplicate create, overwriting an existing room, concurrent join over two seats, and duplicate trainer seats.
+  - [x] **P2.T2.2: Revalidate and atomically commit room/seat state** after async identity resolution with no partial bindings.
+- [x] **P2.T3: Enforce configurable open-room cap** — covers: FR-4, NFR-1, AC-4
+  - [x] **P2.T3.1: Add `LIVE_MAX_ROOMS` parsing tests** for default/blank 100, positive values, and invalid boot failure naming the variable.
+  - [x] **P2.T3.2: Add registry cap and wire it through app/main**; reject creates at capacity with existing `room_full` semantics without storing a room while existing joins still work.
 
 ## Phase 3: SQLite durability and graceful shutdown
 
