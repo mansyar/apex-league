@@ -80,6 +80,14 @@ pr:
   watch_ci: true
   watch_timeout_minutes: 15
   merge_method: "merge"
+agents:
+  phase: "inherit"
+  reviewer: "antigravity:gemini-4-neon"
+tower:
+  enabled: false
+  max_parallel: 3
+  report_mode: "queue"
+  impl_model: "opencode:opencode-go/muse-ember-1.1"
 ```
 
 ## Development Commands
