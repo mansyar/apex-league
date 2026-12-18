@@ -108,3 +108,22 @@ None. New helper modules `apps/client/src/cloud/reconcile.ts` and
 `apps/client/src/cloud/upload-tracker.ts` are inside the allowed
 `apps/client/src/cloud/**` scope; `cloud-error.ts` and evidence file are
 allowed touches.
+
+## Primary verification
+
+- **Verified by:** primary agent (independent re-run, not the subagent's numbers)
+- **Date:** `2026-12-19T08:51:15+11:00`
+- **Commit:** `799a60c5d461c0c0ddc658e52e0098cd3ae6741d`
+- **Result:** `pass`
+
+| Command | Result |
+| --- | --- |
+| `bun run build` | exit 0 |
+| `bun scripts/ui-regression/cloud-error.ts` | exit 0 — `RESULT pass`; desktop + phone-portrait 33 assertions, 11 a11y pairs, 3 pulls each |
+| `bun test apps/client/src/cloud apps/client/src/save-transfer.test.ts apps/client/src/module-size.test.ts --timeout 120000` | exit 0 — 178 pass, 0 fail, 627 expect calls, 17 files |
+| `bun run test:fast` | exit 0 — 4843 pass, 1 skip, 0 fail, 603628 expect calls, 325 files |
+| `bun run check` | exit 0 — no type errors in 1,845 files |
+| `bun run lint` | exit 0 — 15 pre-existing warnings, none in changed files |
+| `bun run test:ui:smoke` | exit 0 — 3/3 cells, 138 a11y pairs |
+
+Phase guard (`--phase 4 --phase-base 50142015… --reported-commits 799a60c5…`): working tree clean, no outside-touches files, no secret violations, evidence present. The guard's single `state_violations` entry (`review.md`) and `unreported_commits` (`12fff70f`) are the primary's own round-1 review-recording commit between the guard base and HEAD — not subagent edits; the squash fallback range is `12fff70f..799a60c5`. New modules `reconcile.ts`/`upload-tracker.ts` are inside the brief's allowed `apps/client/src/cloud/**` touches and keep `sync.ts`/`main.ts` under the 12 KB cap (module-size test green in the targeted run).
