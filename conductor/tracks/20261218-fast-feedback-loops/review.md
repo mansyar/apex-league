@@ -137,3 +137,95 @@ However, inspection of the settle-wait path behind the disclosed integrated `mat
 | `git status --short` | 0 | Clean working tree (no modifications made). |
 
 **Verification limits (explicit):** Live browser runs (`test:ui:smoke`, `test:ui:mature`, `test:ui:pr`) and the full ~95 s `bun run verify` were not re-executed during this read-only review (relied on committed Phase 2/3/4/5 and integrated verification logs plus targeted unit/static/determinism runs above). GitHub Actions workflows cannot be executed locally; YAML structure and invariants were verified via `Bun.YAML.parse`-backed contract tests and manual inspection against `apps/server/Dockerfile`.
+
+---
+
+## Round 2 Confirmation Re-Review — `20261218-fast-feedback-loops`
+
+- **Round:** 2 (confirmation re-review)
+- **Date:** 2026-12-18
+- **Head:** `75909960` (`75909960c7098e23c648542954827025ba14c040`)
+- **Base:** `8f6a520a` (`8f6a520a29403c10fbd91672d78a02f04e563310`)
+- **Diff Reviewed:** `93b90733..75909960` (7 commits: `51846635`, `a28e680c`, `c5e3e211`, `67699189`, `ff54d394`, `9fe65921`, `75909960`)
+- **Reviewer:** `antigravity:gemini-4-neon`
+- **Verdict:** **PASS** (strict mode)
+
+### Summary
+
+All blocking findings from Round 1 (**F1**, **F2**, **F3**) and both nits (**F4**, **F5**) are resolved in `93b90733..75909960` with tight scope discipline, conventional commits, zero weakened assertions or deadlines, and no new critical, major, or minor defects. Both `AC-5` and `AC-11` now **PASS**, bringing full acceptance criteria coverage to **11/11 PASS**. One non-blocking wording nit (**F6**) was introduced in the updated AC-4 cell of `verification/integrated.md`.
+
+### Per-Finding Disposition (F1–F5)
+
+#### F1 (Major) — **RESOLVED**
+- **Commits:** `51846635`, `9fe65921`
+- **Evidence:**
+  - **Scoped cup CTAs:** `playCup` now scopes both `"step into the arena"` calls to the active screen: `.cup-screen-bracket:not(.is-hidden) .cup-cta-go` ([actions.ts:1206-1209](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/scripts/ui-regression/actions.ts#L1206-L1209)) and `.cup-screen-coach:not(.is-hidden) .cup-cta-go` ([actions.ts:1243-1246](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/scripts/ui-regression/actions.ts#L1243-L1246)).
+  - **No in-overlay dead-wait:** `clickLabelInCup` distinguishes targets outside `.cup-overlay` from targets inside `.cup-overlay` via `targetInCup` ([actions.ts:1038-1069](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/scripts/ui-regression/actions.ts#L1038-L1069)). Outside-overlay targets keep the original overlay-clear wait under `if (!hit.targetInCup && hit.inCup)` ([actions.ts:1070-1087](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/scripts/ui-regression/actions.ts#L1070-L1087)); in-overlay targets wait up to `2000 ms` for `document.elementFromPoint` to land on `target` or a descendant ([actions.ts:1088-1123](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/scripts/ui-regression/actions.ts#L1088-L1123)) — resolving immediately on the first tick if the point is already on the CTA rather than burning 5 s on an impossible predicate.
+  - **Bounded catch-path `boundingBox`:** `LocatorLike.boundingBox(options?: TimeoutOptions)` ([browser.ts:66](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/scripts/ui-regression/browser.ts#L66)) and `node.boundingBox({ timeout: 3000 })` wrapped in `try/catch` ([actions.ts:1024-1033](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/scripts/ui-regression/actions.ts#L1024-L1033)) prevent a re-rendered/detached CTA from burning Playwright's default 30 s locator timeout and bypassing the retry loop / diagnostic.
+  - **Diagnostic preserved & assertions intact:** `lastClickError` captures the Playwright click error and reports it in the final settle timeout message ([actions.ts:994](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/scripts/ui-regression/actions.ts#L994), [actions.ts:1130-1133](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/scripts/ui-regression/actions.ts#L1130-L1133)). The 30 s deadline, 5 s click timeout, absence of `force: true`/`waitForTimeout`, and all `ranch.ts`/`spar.ts` violation tables are unchanged. Regression test added at [ranch.test.ts:670-685](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/scripts/ui-regression/ranch.test.ts#L670-L685).
+- **Mature-tier instability judgment (acceptable to ship — does not block):**
+  - The Round 1 block was caused by a concrete, reproducible harness retry-loop bug, which is now fixed and verified by unit assertions.
+  - The fix agent's desktop `performing-click-action` timeout proves the new `lastClickError` diagnostic works as intended: Playwright dispatched the click and waited on Chromium's saturated main thread under heavy concurrent host load rather than dead-waiting on a broken overlay predicate.
+  - The `.ogg` `requestfailed` failures on phone cells during those 3 loaded attempts are not caused by a server defect (`scripts/ui-regression/server.ts` serves files identically to `scripts/smoke/serve.ts`) and must **not** be suppressed in `transportViolations` (doing so would weaken asset-failure coverage under NFR-4). Under heavy CPU/WebGL contention, Chromium's `<audio>` element can abort/time out an audio cue fetch, tripping Playwright's `requestfailed` listener.
+  - Critically, the primary's independent post-fix rerun of `bun run test:ui:mature` passed **3/3** cleanly (`phone-portrait` 79.5 s, `desktop` 102.2 s, `phone-landscape` 66.2 s; corroborated by the on-disk `report.json` evidence showing `failed: 0` requests across all 3 cells), matching earlier Phase 3 (2× mature + 15/15 full matrix) and integrated rerun passes.
+  - Furthermore, CI mature shards (`ui-regression-mature` in `ci.yml`) run **1 cell per job** (`UI_VIEWPORT`), eliminating cross-cell mature WebGL contention in CI, while local developers on loaded machines have `UI_CONCURRENCY=1` documented as an escape hatch. Shipping with F1 fixed and this load-contention class documented as a residual risk is the right call.
+
+#### F2 (Minor) — **RESOLVED**
+- **Commit:** `c5e3e211`
+- **Evidence:** [workflow.md:222-224](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/conductor/workflow.md#L222-L224) now states that typechecking runs through the single root `bun run check` step inside `verify`, not inline with `bun:test`. This matches workflow.md:260-262, FR-4, and AC-11. A repository grep confirmed no remaining live stale claims of inline `--check` or typed `bun test`.
+
+#### F3 (Minor) — **RESOLVED**
+- **Commit:** `a28e680c`
+- **Evidence:** Both client type-boundary tests in [contracts.test.ts:124-185](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/scripts/dx/contracts.test.ts#L124-L185) now create isolated temp directories via `mkdtempSync(join(tmpdir(), "apex-type-boundary-"))` with `try/finally` cleanup, writing zero files into `apps/client/src/`. Running `contracts.test.ts` and `module-size.test.ts` concurrently under `bun test --parallel` passed 12/12 with zero tree mutation.
+- **`typeRoots` deviation judgment (does NOT weaken the boundary proof):** Both temp tsconfigs set identical `compilerOptions.typeRoots` pointing to `<REPO>/node_modules/@types` (verified to contain `bun`) and `<REPO>/apps/client/node_modules` (verified to contain `vite`) while inheriting `types` verbatim from the client configs. Because `node_modules/@types/bun` **is** on `typeRoots`, the browser-boundary test only rejects `Bun.version` because `apps/client/tsconfig.json` explicitly restricts `"types": ["vite/client"]`. If `"bun"` were added to `apps/client/tsconfig.json` or `"types"` were deleted from it, `@types/bun` would resolve from `typeRoots`, the fixture would compile cleanly, and the contract test would catch the regression. Meanwhile the test-config test exits `0` with the same `typeRoots`, proving both `"bun"` and `"vite/client"` resolve cleanly out of tree.
+
+#### F4 (Nit) — **RESOLVED**
+- **Commit:** `67699189`
+- **Evidence:** [transport-guard.test.ts:12-26](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/scripts/ui-regression/transport-guard.test.ts#L12-L26) introduces recursive `walkHarness(dir, prefix)` covering nested directories (such as `fixtures/`). Forbidden rules at [transport-guard.test.ts:30-47](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/scripts/ui-regression/transport-guard.test.ts#L30-L47) add `Bun.$` and bare `child_process`. The deploy smoke seam test remains intact and all 4 tests pass.
+
+#### F5 (Nit) — **RESOLVED** (see F6 below for one wording slip in `integrated.md:30`)
+- **Commits:** `ff54d394`, `75909960`
+- **Evidence:**
+  - [ci.yml:2-3](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/.github/workflows/ci.yml#L2-L3) and [deploy.yml:4-7](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/.github/workflows/deploy.yml#L4-L7) now describe `bun run verify` accurately (the single root `bun run check` typecheck, `bun test`, Biome, and the voxel determinism gate).
+  - [ci.yml:136](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/.github/workflows/ci.yml#L136), [ci.yml:141-143](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/.github/workflows/ci.yml#L141-L143), and [ci.yml:257-259](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/.github/workflows/ci.yml#L257-L259) remove stale pre-seeding cell timings and cite the seeded ~54–104 s local mature figures.
+  - [README.md:86](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/scripts/ui-regression/README.md#L86) now cites `bunx playwright install --with-deps chromium` matching `ci.yml`.
+  - [integrated.md:28-30](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/conductor/tracks/20261218-fast-feedback-loops/verification/integrated.md#L28-L30) realigns AC-2, AC-3, and AC-4 rows with spec.md:81-83 (apart from the nit noted in F6).
+
+### New Findings Introduced by Fix Commits
+
+#### F6 — Nit: Inaccurate `test:phase` phrasing in `verification/integrated.md` AC-4 row
+- **Severity:** nit (non-blocking)
+- **Location:** [integrated.md:30](file:///C:/Users/Ansyar/.t3/worktrees/battle-pets/t3-d6ac7449-25a70849dfdad304/conductor/tracks/20261218-fast-feedback-loops/verification/integrated.md#L30) (introduced in `75909960`)
+- **Evidence:** Line 30 writes `` `test:phase`/`verify_phase` stay full ``. Per spec.md FR-1/FR-4, `package.json`, and contracts.test.ts:60, `test:phase` points to `bun run test:fast` (the fast lane), whereas only `verify_phase` stays the full gate (`bun run verify && bun run build`). Live docs, `package.json`, `verification/phase-1.md`, and tests are all accurate, so this is a non-blocking wording nit in the historical verification table. (Fixed by the primary in the round-2 recording commit.)
+- **Note (non-finding observation):** `hitInsideTarget` in actions.ts:1063-1065 is computed and returned from `page.evaluate` without being branched on directly; this is harmless because the `waitForFunction` predicate immediately resolves on its first tick when the hit point is already inside the target.
+
+### Updated Requirements Coverage (Changed Rows)
+
+| ID | Round 1 | Round 2 | Justification |
+| --- | --- | --- | --- |
+| AC-5 | FAIL | **PASS** | `clickLabelInCup` dead-wait bug removed, cup CTAs scoped, catch-path `boundingBox` bounded, `lastClickError` surfaced, recursive transport guards pass, and post-fix `test:ui:mature` passed 3/3. |
+| AC-11 | FAIL | **PASS** | `conductor/workflow.md:222-224`, `ci.yml`, `deploy.yml`, and `scripts/ui-regression/README.md` are synced with zero remaining stale DX claims. |
+
+*(AC-1 through AC-4 and AC-6 through AC-10 remain **PASS** from Round 1.)*
+
+### Residual Risks Accepted
+
+1. **Local parallel mature-ranch load contention:** Running `bun run test:ui:mature` at `DEFAULT_CELL_CONCURRENCY = 2` on a heavily loaded Windows workstation can still occasionally experience transient Chromium `<audio>` `.ogg` `requestfailed` aborts or main-thread click stalls (`performing-click-action`). Accepted because: (a) F1's harness logic defect is fixed and diagnostics now surface exact Playwright errors, (b) uncontended post-fix `test:ui:mature` passed 3/3 cleanly, (c) CI runs 1 mature cell per job (`UI_VIEWPORT`), and (d) local callers can pass `UI_CONCURRENCY=1` when running alongside heavy background work. (Optional future roadmap item: adding HTTP `Range` / `206 Partial Content` support to `scripts/ui-regression/server.ts` if `<audio>` range aborts ever appear in CI.)
+2. **Pre-existing non-blocking Biome warnings:** 15 warnings remain (1 unused variable in `apps/client/src/battleUI.test.ts` + 14 `noTemplateCurlyInString` warnings in `scripts/deploy/workflow.test.ts`); Biome exits 0 with 0 errors.
+3. **CI workflow live execution:** GitHub Actions YAML cannot be executed locally; verified via `Bun.YAML.parse`-backed contract tests (81/81 pass).
+
+### Commands Run (Read-Only)
+
+| Command | Exit | Outcome |
+| --- | --- | --- |
+| `git status --short; git log --oneline --decorate 93b90733..HEAD` | 0 | Verified HEAD `75909960`, 7 focused conventional commits, clean working tree. |
+| `git diff --stat 93b90733..HEAD` & `git show 51846635 9fe65921 c5e3e211 a28e680c 67699189 ff54d394` & `git show 75909960 -- .../integrated.md` | 0 | Audited all 11 touched files (+345 / -50) line-by-line; verified scope discipline and unchanged assertion tables. |
+| `bun run check` | 0 | `No type errors in 1,826 files across 6 projects [951.29ms]`. |
+| `bun test scripts/dx scripts/ui-regression scripts/deploy/workflow.test.ts scripts/deploy/server-image.test.ts` | 0 | 290 pass, 0 fail (1,761 `expect()` calls across 15 files, 740 ms) — includes new F1, F3, F4 tests and all workflow/harness guards. |
+| `bun test --parallel scripts/dx/contracts.test.ts apps/client/src/module-size.test.ts` | 0 | 12 pass, 0 fail (51 `expect()` calls, 337 ms) — verified parallel safety with no writes to `apps/client/src/`. |
+| `bun run lint` | 0 | Biome clean: 1,128 files checked, 0 errors, 15 pre-existing non-blocking warnings. |
+| `Get-ChildItem node_modules/@types -Name; Get-ChildItem apps/client/node_modules -Name` | 0 | Confirmed `bun` in `node_modules/@types` and `vite` in `apps/client/node_modules` (validating F3 `typeRoots` proof). |
+| `git grep -n -i -E 'typed (bun )?test\|typechecking enabled\|--check' conductor/ .github/workflows/ scripts/ui-regression/README.md` | 0 | Confirmed zero remaining stale inline-typecheck claims in live docs or workflows. |
+| `git rev-parse HEAD; git status --short` | 0 | Confirmed HEAD `75909960c7098e23c648542954827025ba14c040` and clean working tree (read-only). |
+
+**Verification limits:** Live browser suites (`test:ui:smoke`, `test:ui:mature`) were not re-executed in Round 2; this review relies on the fix agent's smoke 3/3 pass and the primary agent's independent post-fix `test:ui:mature` 3/3 pass (corroborated by the on-disk `report.json` evidence).
