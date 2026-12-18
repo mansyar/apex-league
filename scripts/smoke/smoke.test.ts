@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import {
   isAssetRequest,
+  isBrowserAborted,
   isEnvironmentNoise,
   main,
   parseConsoleReport,
@@ -141,6 +142,13 @@ describe("the run is clean only when everything resolved", () => {
       }),
     )
     expect(found).toEqual([])
+    expect(
+      isBrowserAborted({
+        url: "https://apex-league.pages.dev/audio/sfx/care-feed.ogg",
+        status: "failed",
+        error: "net::ERR_ABORTED",
+      }),
+    ).toBe(true)
   })
 
   test("a real transport failure still fails, naming the error", () => {
@@ -159,6 +167,19 @@ describe("the run is clean only when everything resolved", () => {
     expect(found).toEqual([
       "asset request failed: failed (net::ERR_CONNECTION_REFUSED) https://apex-league.pages.dev/audio/sfx/care-feed.ogg",
     ])
+    expect(
+      isBrowserAborted({
+        url: "https://apex-league.pages.dev/audio/sfx/care-feed.ogg",
+        status: "failed",
+        error: "net::ERR_CONNECTION_REFUSED",
+      }),
+    ).toBe(false)
+    expect(
+      isBrowserAborted({
+        url: "https://apex-league.pages.dev/audio/sfx/care-feed.ogg",
+        status: "404",
+      }),
+    ).toBe(false)
   })
 
   test("a 500 on a non-asset request still fails", () => {

@@ -216,6 +216,11 @@ export function violations(result: RunResult): string[] {
  * cell that died while another screen owned the app (a running cup hides the
  * ranch HUD on purpose), so they are kept when the ranch rules are dropped.
  */
+/** True when the browser cancelled the request itself (`net::ERR_ABORTED`). */
+export function isBrowserAborted(line: RequestLine): boolean {
+  return line.error === "net::ERR_ABORTED"
+}
+
 export function transportViolations(result: RunResult): string[] {
   const found: string[] = []
   const { console: report, requests } = result
@@ -237,7 +242,7 @@ export function transportViolations(result: RunResult): string[] {
     // is not a failed asset: the server may have answered it fine before the
     // page moved on, and under parallel cells these aborts are noise. Every
     // other transport failure still fails the cell, error named.
-    if (line.error === "net::ERR_ABORTED") continue
+    if (isBrowserAborted(line)) continue
     const kind = isAssetRequest(line.url) ? "asset request" : "request"
     const detail = line.error ? `${line.status} (${line.error})` : line.status
     found.push(`${kind} failed: ${detail} ${line.url}`)

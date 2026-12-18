@@ -23,6 +23,7 @@ import { resolve } from "node:path"
 import { SAVE_KEY } from "../../packages/sim/src/index"
 import {
   type ConsoleReport,
+  isBrowserAborted,
   type RequestLine,
   statusOk,
   transportViolations,
@@ -268,7 +269,11 @@ function toResult(
     },
     requests: {
       total: gathered.requests.length,
-      failed: gathered.requests.filter((line) => !statusOk(line.status)).length,
+      failed: gathered.requests.filter(
+        (line) => !statusOk(line.status) && !isBrowserAborted(line),
+      ).length,
+      aborted: gathered.requests.filter((line) => isBrowserAborted(line))
+        .length,
     },
     layout: {
       width: gathered.probe.viewport.width,
