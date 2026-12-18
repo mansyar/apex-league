@@ -7,6 +7,7 @@ import { describe, expect, test } from "bun:test"
 import { createMemoryAdapter, SAVE_KEY, type SaveAdapter } from "@apex/sim"
 import { readCredentials, writeCredentials } from "./credentials"
 import {
+  clearOrphanPending,
   clearPendingImport,
   PENDING_IMPORT_KEY,
   readPendingImport,
@@ -79,5 +80,16 @@ describe("pending import sidecar", () => {
     }
     expect(writePendingImport(storage, { savedAt: 1 })).toBe(false)
     expect(() => clearPendingImport(storage)).not.toThrow()
+  })
+
+  test("clears an orphaned marker only when the local save is absent (F5)", () => {
+    const storage = createMemoryAdapter()
+    storage.setItem(SAVE_KEY, '{"version":26,"state":{},"savedAt":7}')
+    writePendingImport(storage, { savedAt: 1234 })
+    clearOrphanPending(storage)
+    expect(readPendingImport(storage)).toEqual({ savedAt: 1234 })
+    storage.removeItem(SAVE_KEY)
+    clearOrphanPending(storage)
+    expect(readPendingImport(storage)).toBeNull()
   })
 })

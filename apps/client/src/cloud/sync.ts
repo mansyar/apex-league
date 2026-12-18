@@ -17,12 +17,7 @@
  * every upload orders itself above the stored cloud record until the server
  * accepts the imported lineage.
  */
-import {
-  inspectSaveImport,
-  loadSave,
-  type SaveAdapter,
-  type SaveData,
-} from "@apex/sim"
+import type { SaveAdapter, SaveData } from "@apex/sim"
 import type { ApiFailure, CloudApi, SaveRecord } from "./api"
 import { MIN_PASSPHRASE_LENGTH } from "./config"
 import {
@@ -32,13 +27,19 @@ import {
   writeCredentials,
 } from "./credentials"
 import { createGhostSubmitter } from "./ghosts"
-import { clearPendingImport, readPendingImport } from "./pending-import"
+import {
+  clearOrphanPending,
+  clearPendingImport,
+  readPendingImport,
+} from "./pending-import"
 import { createPushQueue, type PushQueue } from "./push-queue"
 import { queueDepth } from "./queue-depth"
+import { reconcileRecord } from "./reconcile"
 import { fingerprint } from "./save-payload"
 import { createScoreSubmitter } from "./scores"
 import { type CloudStatus, type SignInResult, statusForFailure } from "./status"
-import { createUploader } from "./sync-upload"
+import { createUploader, uploadInitial } from "./sync-upload"
+import { createUploadTracker } from "./upload-tracker"
 
 export type { CloudStatus, SignInFailure, SignInResult } from "./status"
 
@@ -78,7 +79,7 @@ export function createCloudSync(opts: {
   /** The content of the save the cloud just gave us: never echo it back. */
   let adoptedEcho: string | null = null
   /** The last local payload whose push failed; retry sends it again. */
-  let pendingUpload: string | null = null
+  const uploads = createUploadTracker()
   let retrying: Promise<void> | null = null
   let status: CloudStatus = credentials
     ? { kind: "syncing" }
@@ -96,35 +97,15 @@ export function createCloudSync(opts: {
 
   /** Adopt `record` when it is strictly newer than what is on this device. */
   function reconcile(record: SaveRecord): void {
-    if (readPendingImport(storage) !== null) {
-      // A signed-in import is authoritative until the cloud accepts it: no
-      // cloud copy is adopted, however newer (or future) its stamp.
-      setStatus({ kind: "pending" })
-      return
-    }
-    const inspected = inspectSaveImport(record.payload)
-    if (!inspected.ok) {
-      // A future build's save is stored opaquely by the server (NFR-1): this
-      // client refuses it and keeps its own ranch, never downgrading it.
-      setStatus({
-        kind: inspected.reason === "future-version" ? "ahead" : "unreadable",
-      })
-      return
-    }
-    const local = loadSave(storage)
-    if (local !== null && local.savedAt >= record.savedAt) {
-      // This device is level or ahead: nothing to adopt, and nothing to push
-      // yet — the next autosave is what carries the newer copy up.
-      setStatus(
-        local.savedAt === record.savedAt
-          ? { kind: "synced", at: record.savedAt }
-          : { kind: "pending" },
-      )
-      return
-    }
-    adoptedEcho = fingerprint(record.payload)
-    adopt?.(inspected.data)
-    setStatus({ kind: "synced", at: record.savedAt })
+    reconcileRecord({
+      record,
+      storage,
+      adopt,
+      setStatus,
+      setAdoptedEcho: (echo) => {
+        adoptedEcho = echo
+      },
+    })
   }
 
   const scores = createScoreSubmitter({
@@ -155,10 +136,12 @@ export function createCloudSync(opts: {
       // fire-and-forget, and quiet by construction — it never throws and never
       // touches the status below, so a failed submit cannot move the save.
       scores.submitIfChanged(payload)
-      pendingUpload = payload
-      void uploader.pushNow(payload).then((settled) => {
-        if (settled && pendingUpload === payload) pendingUpload = null
-      })
+      const token = uploads.begin(payload)
+      void uploader
+        .pushNow(payload, () => uploads.isCurrent(token))
+        .then((settled) => {
+          if (settled) uploads.settled(payload, token)
+        })
     },
     schedule,
     cancel,
@@ -167,6 +150,12 @@ export function createCloudSync(opts: {
   })
 
   function remember(next: TrainerCredentials): void {
+    if (credentials?.id !== next.id) {
+      // Trainer A's parked or queued work never follows into B (F4).
+      queue.take()
+      uploads.reset()
+      adoptedEcho = null
+    }
     credentials = next
     writeCredentials(storage, next)
   }
@@ -178,12 +167,13 @@ export function createCloudSync(opts: {
       setStatus({ kind: "signed-out" })
       return
     }
+    clearOrphanPending(storage)
     setStatus({ kind: "syncing" })
     const result = await api.pull(creds.id, creds.passphrase)
     if (result.ok) {
       if (readPendingImport(storage) !== null) {
         const uploaded = await uploader.uploadPending(result.value.savedAt)
-        if (!uploaded) setStatus({ kind: "pending" })
+        if (!uploaded.attempted) setStatus({ kind: "pending" })
         return
       }
       reconcile(result.value)
@@ -193,7 +183,8 @@ export function createCloudSync(opts: {
     // copy, and its next autosave will upload it.
     if (result.reason === "not-found") {
       if (readPendingImport(storage) !== null) {
-        if (await uploader.uploadPending(null)) return
+        const uploaded = await uploader.uploadPending(null)
+        if (uploaded.attempted) return
       }
       setStatus({ kind: "synced", at: now() })
       return
@@ -209,19 +200,30 @@ export function createCloudSync(opts: {
       return
     }
     if (readPendingImport(storage) !== null) {
+      // Drain stale work before bootPull re-orders the import itself (F3).
+      queue.take()
+      uploads.reset()
       await bootPull()
       return
     }
     const queued = queue.take()
-    const payload = queued ?? pendingUpload
+    const payload = queued ?? uploads.current()
     if (payload === null) {
       await bootPull()
       return
     }
-    pendingUpload = null
+    const token = uploads.begin(payload)
     setStatus({ kind: "syncing" })
-    const settled = await uploader.pushNow(payload)
-    if (!settled) pendingUpload = payload
+    const settled = await uploader.pushNow(payload, () =>
+      uploads.isCurrent(token),
+    )
+    if (settled) {
+      uploads.settled(payload, token)
+      if (uploads.isCurrent(token) && status.kind === "syncing")
+        setStatus({ kind: "error" })
+      return
+    }
+    if (!uploads.failed(payload, token)) return
     if (status.kind === "syncing") setStatus({ kind: "error" })
   }
 
@@ -259,6 +261,7 @@ export function createCloudSync(opts: {
       if (trainerId.length === 0 || passphrase.length === 0) {
         return { ok: false, reason: "invalid" }
       }
+      clearOrphanPending(storage)
       setStatus({ kind: "syncing" })
       const trainer = await api.getTrainer(trainerId)
       if (!trainer.ok) {
@@ -284,7 +287,7 @@ export function createCloudSync(opts: {
         })
         if (readPendingImport(storage) !== null) {
           const uploaded = await uploader.uploadPending(pull.value.savedAt)
-          if (!uploaded) setStatus({ kind: "pending" })
+          if (!uploaded.attempted) setStatus({ kind: "pending" })
           return { ok: true }
         }
         reconcile(pull.value)
@@ -296,8 +299,7 @@ export function createCloudSync(opts: {
         // "syncing" so the panel never reads stuck (AC-5's quiet note needs a
         // settled status underneath it).
         remember({ id: trainerId, name: trainer.value.name, passphrase })
-        if (!(await uploader.uploadLocal()))
-          setStatus({ kind: "synced", at: now() })
+        await uploadInitial(uploader, uploads, setStatus, now)
         return { ok: true }
       }
       if (pull.reason === "unauthorized") {
@@ -333,13 +335,15 @@ export function createCloudSync(opts: {
         return { ok: false, reason: "rejected" }
       }
       remember({ id, name: trainerName, passphrase })
-      if (!(await uploader.uploadLocal()))
-        setStatus({ kind: "synced", at: now() })
+      await uploadInitial(uploader, uploads, setStatus, now)
       return { ok: true }
     },
 
     signOut() {
       credentials = null
+      queue.take()
+      uploads.reset()
+      adoptedEcho = null
       clearCredentials(storage)
       clearPendingImport(storage)
       setStatus({ kind: "signed-out" })
@@ -353,6 +357,7 @@ export function createCloudSync(opts: {
       const content = fingerprint(payload)
       if (content !== null && content === adoptedEcho) return
       if (content !== null) adoptedEcho = null
+      uploads.bump()
       queue.note(payload)
     },
 

@@ -8,7 +8,7 @@
  * clearing a marker must never touch the ranch. Anything malformed or
  * unreadable reads as absent, so a corrupt sidecar can never stop boot.
  */
-import type { SaveAdapter } from "@apex/sim"
+import { SAVE_KEY, type SaveAdapter } from "@apex/sim"
 
 /** The sidecar entry: distinct from `SAVE_KEY` and the trainer credentials. */
 export const PENDING_IMPORT_KEY = "apex.import-pending"
@@ -56,5 +56,18 @@ export function clearPendingImport(storage: SaveAdapter): void {
     storage.removeItem(PENDING_IMPORT_KEY)
   } catch {
     // Authority absent is the goal; a refused clear must not break sign-out.
+  }
+}
+
+/**
+ * Clear an orphaned marker whose local save no longer exists (F5): a corrupt
+ * reset or outside clear can remove `apex.save` while the sidecar survives,
+ * and that stale authority would otherwise block adopting the cloud copy.
+ */
+export function clearOrphanPending(storage: SaveAdapter): void {
+  try {
+    if (storage.getItem(SAVE_KEY) === null) clearPendingImport(storage)
+  } catch {
+    // An unreadable save reads as absent elsewhere; never throw from boot.
   }
 }

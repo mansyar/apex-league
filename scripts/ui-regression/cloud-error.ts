@@ -207,21 +207,27 @@ async function main(): Promise<void> {
   mkdirSync(EVIDENCE_DIR, { recursive: true })
   const fixtureRaw = loadMatureFixture()
 
-  let pullMode: "fail" | "ok" = "fail"
+  let pullMode: "fail" | "hold" | "ok" = "fail"
   let pullCount = 0
+  const heldPullReleases: Array<() => void> = []
   const apiServer = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
-    fetch(request) {
+    async fetch(request) {
       if (request.method === "OPTIONS") {
         return new Response(null, { status: 204, headers: CORS })
       }
       const url = new URL(request.url)
       if (request.method === "GET" && url.pathname === API_PATH) {
         pullCount += 1
+        if (pullMode === "hold") {
+          await new Promise<void>((resolve) => {
+            heldPullReleases.push(resolve)
+          })
+        }
         // A 200 whose body is not JSON takes the api's `rejected` failure
         // path without Chromium logging a failed-resource console error.
-        if (pullMode === "fail") {
+        if (pullMode !== "ok") {
           return new Response("upstream unavailable", {
             status: 200,
             headers: { ...CORS, "content-type": "text/plain" },
@@ -249,6 +255,7 @@ async function main(): Promise<void> {
     for (const viewport of VIEWPORTS) {
       pullMode = "fail"
       pullCount = 0
+      heldPullReleases.length = 0
       const log = assertionLog()
       const context = await browser.newContext({
         viewport: { width: viewport.width, height: viewport.height },
@@ -383,13 +390,36 @@ async function main(): Promise<void> {
         log.check(focusedRetry, "Tab never reached the Retry control")
 
         const pullsBeforeKeyboard = pullCount
+        pullMode = "hold"
         await page.keyboard.press("Enter")
-        const keyboardRetried = await waitFor(
+        const keyboardPullStarted = await waitFor(
           "keyboard retry pull",
           10_000,
           async () => pullCount >= pullsBeforeKeyboard + 1,
         )
-        log.check(keyboardRetried, "Enter on Retry did not trigger a pull")
+        log.check(keyboardPullStarted, "Enter on Retry did not trigger a pull")
+        log.check(
+          await retry.isVisible(),
+          "Retry disappeared while a retry was in flight",
+        )
+        log.check(
+          (await retry.getAttribute("aria-disabled")) === "true",
+          "Retry was not aria-disabled while a retry was in flight",
+        )
+        const focusDuringRetry = await page.evaluate(() => {
+          const dialog = document.querySelector(".cloud-box")
+          return (
+            dialog !== null &&
+            document.activeElement !== null &&
+            dialog.contains(document.activeElement)
+          )
+        })
+        log.check(
+          focusDuringRetry,
+          "keyboard focus left the cloud dialog while a retry was in flight",
+        )
+        const releasePull = heldPullReleases.shift()
+        releasePull?.()
         await page.waitForFunction(
           () => {
             const retryEl = document.querySelector(".cloud-retry")
@@ -415,6 +445,18 @@ async function main(): Promise<void> {
           await retry.isVisible(),
           "Retry disappeared after a repeated failure",
         )
+        const focusAfterFailure = await page.evaluate(() => {
+          const dialog = document.querySelector(".cloud-box")
+          return (
+            dialog !== null &&
+            document.activeElement !== null &&
+            dialog.contains(document.activeElement)
+          )
+        })
+        log.check(
+          focusAfterFailure,
+          "keyboard focus left the cloud dialog after a failed retry",
+        )
         const saveAfterFailure = await page.evaluate(
           (key) => localStorage.getItem(key),
           SAVE_KEY,
@@ -423,6 +465,22 @@ async function main(): Promise<void> {
           saveAfterFailure === fixtureRaw,
           "the local save changed after a failed retry",
         )
+
+        await page.keyboard.press("Escape")
+        const dismissedByEscape = await waitFor(
+          "Escape closes the cloud dialog",
+          5_000,
+          async () => !(await page.locator(".cloud-box").isVisible()),
+        )
+        log.check(
+          dismissedByEscape,
+          "Escape did not close the cloud dialog after keyboard Retry",
+        )
+        await page.locator(".cloud-chip").click()
+        await page.waitForSelector(".cloud-box", {
+          state: "visible",
+          timeout: 5_000,
+        })
 
         pullMode = "ok"
         const pullsBeforeSuccess = pullCount

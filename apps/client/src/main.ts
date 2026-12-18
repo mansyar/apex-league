@@ -22,6 +22,7 @@ import { bootBoardsPanel } from "./board/boot"
 import { bootBrowserCloud } from "./cloud/boot"
 import { readCredentials } from "./cloud/credentials"
 import { buildCloudPanel, mountCloudPanel } from "./cloud/panel"
+import { clearPendingImport } from "./cloud/pending-import"
 import { buildSaveImport } from "./cloud/save-import"
 import { showFailurePlate } from "./failure-plate"
 import { createLiveInvite } from "./live/invite"
@@ -114,6 +115,7 @@ const recovery = buildRecoveryModal({
   onReset: () => {
     try {
       clearSave(storage)
+      clearPendingImport(storage)
     } finally {
       window.location.reload()
     }

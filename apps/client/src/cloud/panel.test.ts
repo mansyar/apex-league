@@ -7,9 +7,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { cloudStatusLine } from "./copy"
+import { cloudStatusLine, signInFailureLine } from "./copy"
 import { buildCloudPanel } from "./panel"
-import type { CloudStatus, CloudSync } from "./sync"
+import type { CloudStatus, CloudSync, SignInResult } from "./sync"
 
 const panelSource = readFileSync(join(import.meta.dir, "panel.ts"), "utf8")
 const cloudCss = readFileSync(join(import.meta.dir, "cloud.css"), "utf8")
@@ -93,9 +93,21 @@ class FakeElement {
     return this.parent
   }
 
+  focus(): void {
+    const doc = globalThis.document as unknown as {
+      activeElement: FakeElement | null
+    }
+    doc.activeElement = this
+  }
+
   fire(kind: string, event: Record<string, unknown> = {}): void {
     for (const listener of this.listeners[kind] ?? []) {
-      listener({ stopPropagation: () => {}, target: this, ...event })
+      listener({
+        stopPropagation: () => {},
+        preventDefault: () => {},
+        target: this,
+        ...event,
+      })
     }
   }
 }
@@ -138,36 +150,81 @@ function one(root: unknown, className: string): FakeElement {
   return node
 }
 
+function inside(node: unknown, root: FakeElement): boolean {
+  let current: FakeElement | null = node instanceof FakeElement ? node : null
+  while (current !== null) {
+    if (current === root) return true
+    current = current.parent
+  }
+  return false
+}
+
+function findFirst(root: FakeElement, tagName: string): FakeElement | null {
+  if (root.tagName === tagName) return root
+  for (const child of root.children) {
+    const found = findFirst(child, tagName)
+    if (found !== null) return found
+  }
+  return null
+}
+
+const CREDS = { id: "trn_abc", name: "Ana", passphrase: "kestrel-42" }
+
 function fakeSync(initial: CloudStatus) {
   let current = initial
   let retryCalls = 0
   let retryImpl: () => Promise<void> = async () => undefined
+  let signInImpl: () => Promise<SignInResult> = async () => ({ ok: true })
+  const listeners: Array<(status: CloudStatus) => void> = []
+  const setStatus = (next: CloudStatus): void => {
+    current = next
+    for (const listener of [...listeners]) listener(next)
+  }
   const sync: CloudSync = {
     start: async () => undefined,
-    signIn: async () => ({ ok: true }),
+    signIn: async () => signInImpl(),
     createTrainer: async () => ({ ok: true }),
     signOut: () => undefined,
     noteLocalWrite: () => undefined,
     retry: () => {
       retryCalls += 1
-      return retryImpl()
+      setStatus({ kind: "syncing" })
+      return retryImpl().finally(() => {
+        if (current.kind === "syncing") setStatus({ kind: "error" })
+      })
     },
     queueGhost: () => undefined,
     queuedPushes: () => 0,
     adoptWith: () => undefined,
-    subscribe: () => () => undefined,
+    subscribe: (listener) => {
+      listeners.push(listener)
+      return () => {
+        const at = listeners.indexOf(listener)
+        if (at !== -1) listeners.splice(at, 1)
+      }
+    },
     status: () => current,
   }
   return {
     sync,
-    setStatus(next: CloudStatus): void {
-      current = next
-    },
+    setStatus,
     setRetry(next: () => Promise<void>): void {
       retryImpl = next
     },
+    setSignIn(next: () => Promise<SignInResult>): void {
+      signInImpl = next
+    },
     retryCalls: (): number => retryCalls,
   }
+}
+
+function panelWith(
+  fake: ReturnType<typeof fakeSync>,
+  credentials: () => typeof CREDS | null = () => CREDS,
+) {
+  const panel = buildCloudPanel({ sync: fake.sync, credentials })
+  fake.sync.subscribe((status) => panel.paint(status))
+  return panel
 }
 
 async function flush(): Promise<void> {
@@ -202,7 +259,7 @@ describe("trainer cloud dialog contract", () => {
 
   test("Retry is visible only in the error state and announces politely", () => {
     const fake = fakeSync({ kind: "error" })
-    const panel = buildCloudPanel({ sync: fake.sync, credentials: () => null })
+    const panel = panelWith(fake, () => CREDS)
     panel.paint({ kind: "error" })
     const retry = one(panel.root, "cloud-retry")
     expect(retry.tagName).toBe("BUTTON")
@@ -243,7 +300,7 @@ describe("trainer cloud dialog contract", () => {
           release = resolve
         }),
     )
-    const panel = buildCloudPanel({ sync: fake.sync, credentials: () => null })
+    const panel = panelWith(fake, () => CREDS)
     const retry = one(panel.root, "cloud-retry")
     panel.paint({ kind: "error" })
 
@@ -265,5 +322,62 @@ describe("trainer cloud dialog contract", () => {
     await flush()
     expect(retry.classList.contains("is-hidden")).toBe(false)
     expect(retry.getAttribute("aria-disabled")).toBeNull()
+  })
+
+  test("a retry in flight keeps Retry visible and focus in the dialog (F2)", async () => {
+    const fake = fakeSync({ kind: "error" })
+    let release: () => void = () => undefined
+    fake.setRetry(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve
+        }),
+    )
+    const panel = panelWith(fake, () => CREDS)
+    const retry = one(panel.root, "cloud-retry")
+    panel.paint({ kind: "error" })
+    retry.focus()
+    const doc = globalThis.document as unknown as {
+      activeElement: FakeElement | null
+    }
+    expect(doc.activeElement).toBe(retry)
+
+    retry.fire("click")
+    await flush()
+    expect(retry.classList.contains("is-hidden")).toBe(false)
+    expect(retry.getAttribute("aria-disabled")).toBe("true")
+    expect(doc.activeElement).toBe(retry)
+
+    fake.setStatus({ kind: "synced", at: 1 })
+    release()
+    await flush()
+    expect(retry.classList.contains("is-hidden")).toBe(true)
+    expect(retry.getAttribute("aria-disabled")).toBeNull()
+    expect(doc.activeElement).not.toBe(retry)
+    expect(doc.activeElement).not.toBe(body)
+    expect(
+      inside(doc.activeElement, panel.root as unknown as FakeElement),
+    ).toBe(true)
+  })
+
+  test("signed out, a failed sign-in keeps its copy and offers no Retry (F6)", async () => {
+    const fake = fakeSync({ kind: "error" })
+    fake.setSignIn(async () => ({ ok: false, reason: "offline" }))
+    const panel = panelWith(fake, () => null)
+    panel.paint({ kind: "error" })
+    const retry = one(panel.root, "cloud-retry")
+    expect(retry.classList.contains("is-hidden")).toBe(true)
+
+    const form = findFirst(panel.root as unknown as FakeElement, "FORM")
+    expect(form).not.toBeNull()
+    form?.fire("submit")
+    await flush()
+    expect(one(panel.root, "cloud-status").textContent).toBe(
+      signInFailureLine("offline"),
+    )
+    expect(one(panel.root, "cloud-status").textContent).not.toBe(
+      cloudStatusLine({ kind: "error" }),
+    )
+    expect(retry.classList.contains("is-hidden")).toBe(true)
   })
 })
