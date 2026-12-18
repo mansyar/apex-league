@@ -5,9 +5,10 @@
  * in-process loopback server and drives five scenarios (fresh ranch, mature
  * ranch, accordion, modal focus and the spar arena) in three viewports through
  * the local `playwright` library. Every cell gets its own browser context and
- * empty storage, writes its screenshot plus mid-flow stills, and contributes
+ * isolated storage, writes its screenshot plus mid-flow stills, and contributes
  * one entry to the JSON report under `.conductor/evidence/`, so no run can
- * inherit a previous one's state.
+ * inherit a previous one's state. `mature-ranch` seeds a fresh copy of the
+ * committed v26 fixture before boot; the other scenarios start on empty storage.
  *
  * `--tier smoke|pr|mature|all` narrows that matrix to a named cell set, and
  * `UI_SCENARIO`/`UI_VIEWPORT` accept comma-separated lists that intersect it.
@@ -19,6 +20,7 @@
 
 import { mkdirSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
+import { SAVE_KEY } from "../../packages/sim/src/index"
 import {
   type ConsoleReport,
   type RequestLine,
@@ -49,6 +51,11 @@ import {
   type TransportCapture,
   withTimeout,
 } from "./browser"
+import {
+  loadMatureFixture,
+  parseMatureFixture,
+  seedStorageState,
+} from "./fixture"
 import { probePage, type UiProbe } from "./probe"
 import {
   batchedOrderViolations,
@@ -732,11 +739,24 @@ export async function driveCell(
   scenario: string,
   evidenceDir: string,
   emit: (message: string) => void = log,
+  seedSave: string | null = null,
 ): Promise<CellRun> {
   let context: BrowserContextHandle | null = null
   let page: PageLike | null = null
   let transport: TransportCapture | null = null
   let opened = false
+  const seedPayload = scenario === "mature-ranch" ? seedSave : null
+  if (scenario === "mature-ranch" && seedPayload === null) {
+    return {
+      result: emptyResult(
+        spec,
+        scenario,
+        "the mature-ranch fixture was not loaded",
+      ),
+      a11y: { pairs: [], skippedRules: [], error: null },
+    }
+  }
+  const seeded = seedPayload !== null
 
   const requirePage = (): PageLike => {
     if (page === null) throw new Error("the browser page is not open")
@@ -895,6 +915,9 @@ export async function driveCell(
       viewport: { width: spec.width, height: spec.height },
       hasTouch: spec.touch,
       isMobile: spec.touch,
+      ...(seedPayload !== null
+        ? { storageState: seedStorageState(url, seedPayload) }
+        : {}),
     })
     page = await withTimeout(
       context.newPage(),
@@ -909,38 +932,88 @@ export async function driveCell(
     )
     opened = true
 
-    const stored = await page.evaluate(() => window.localStorage.length)
-    if (stored !== 0) {
-      throw new Error(
-        `the browser context was not empty: ${stored} localStorage item(s)`,
+    if (seedPayload !== null) {
+      const stored = await page.evaluate(
+        (key) => ({
+          length: window.localStorage.length,
+          raw: window.localStorage.getItem(key),
+        }),
+        SAVE_KEY,
       )
+      if (stored.length !== 1 || stored.raw !== seedPayload) {
+        throw new Error(
+          `the seeded mature context did not keep the fixture in localStorage: ${stored.length} item(s), ${stored.raw === null ? "missing" : "different"} ${SAVE_KEY}`,
+        )
+      }
+    } else {
+      const stored = await page.evaluate(() => window.localStorage.length)
+      if (stored !== 0) {
+        throw new Error(
+          `the browser context was not empty: ${stored} localStorage item(s)`,
+        )
+      }
     }
 
     await waitFor("the ranch to boot", BOOT_TIMEOUT_MS, async () => {
       const state = await probe()
       return !state.bootPlate && state.canvas !== null
     })
-    await waitFor(
-      "the starter picker to open",
-      BOOT_TIMEOUT_MS,
-      async () => (await probe()).starterOverlay,
-    )
+    if (seeded) {
+      await waitFor(
+        "the seeded mature ranch to boot",
+        BOOT_TIMEOUT_MS,
+        async () => {
+          const state = await probe()
+          return (
+            !state.starterOverlay && state.hudStack && state.canvas !== null
+          )
+        },
+      )
+      // The seeded flow reaches the cup much sooner than a fresh save. Let
+      // the ranch music bed finish streaming before the cup crossfade pauses
+      // it, so parallel cells do not record an aborted media request.
+      const activeTransport = transport
+      if (activeTransport === null) {
+        throw new Error("the browser transport was not captured")
+      }
+      await waitFor(
+        "the ranch music bed request to finish",
+        BOOT_TIMEOUT_MS,
+        async () => {
+          const suffix = "/audio/music/ranch.ogg"
+          if (activeTransport.finished().some((url) => url.endsWith(suffix))) {
+            return true
+          }
+          return activeTransport
+            .requests()
+            .some((line) => line.url.endsWith(suffix) && !statusOk(line.status))
+        },
+      )
+    } else {
+      await waitFor(
+        "the starter picker to open",
+        BOOT_TIMEOUT_MS,
+        async () => (await probe()).starterOverlay,
+      )
 
-    const picker = await probe()
-    const pickerFound = pickerViolations(picker, spec)
-    if (pickerFound.length > 0) throw new Error(pickerFound.join("; "))
+      const picker = await probe()
+      const pickerFound = pickerViolations(picker, spec)
+      if (pickerFound.length > 0) throw new Error(pickerFound.join("; "))
 
-    // Enter drafts (and hatches) the focused first species card: no species
-    // name, fixed index or save fixture is involved.
-    await requirePage().keyboard.press("Enter")
-    await waitFor(
-      "the drafted starter to reach the ranch",
-      DRAFT_TIMEOUT_MS,
-      async () => {
-        const state = await probe()
-        return !state.starterOverlay && state.hudStack && state.canvas !== null
-      },
-    )
+      // Enter drafts (and hatches) the focused first species card: no species
+      // name, fixed index or save fixture is involved.
+      await requirePage().keyboard.press("Enter")
+      await waitFor(
+        "the drafted starter to reach the ranch",
+        DRAFT_TIMEOUT_MS,
+        async () => {
+          const state = await probe()
+          return (
+            !state.starterOverlay && state.hudStack && state.canvas !== null
+          )
+        },
+      )
+    }
 
     const openDock = async (): Promise<void> => {
       const initial = await probe()
@@ -982,7 +1055,7 @@ export async function driveCell(
       )
     }
 
-    await clearCallouts("draft")
+    await clearCallouts(seeded ? "seeded" : "draft")
 
     if (scenario === "starter-ranch" || scenario === "mature-ranch") {
       await care()
@@ -1071,6 +1144,35 @@ export async function driveCell(
         cupCycles += 1
       }
 
+      /**
+       * Short landscape seats the open More panel under the expanded lineage
+       * plate, which puts its last chip (Stable) behind the bottom-left
+       * creature plate. Folding the lineage plate first is a real user gesture
+       * and lets the panel re-seat above the plate; desktop and portrait never
+       * overlap, so they keep the plain click.
+       */
+      const openStable = async (): Promise<ActionOutcome> => {
+        if (spec.touch && spec.height <= 500) {
+          const summary = requirePage().locator(".lineage-summary")
+          if (
+            (await summary.count()) > 0 &&
+            (await summary.isVisible()) &&
+            (await summary.getAttribute("aria-expanded")) === "true"
+          ) {
+            await summary.click()
+            await waitFor(
+              "the lineage plate to fold",
+              DRAFT_TIMEOUT_MS,
+              async () =>
+                (await requirePage()
+                  .locator(".lineage-summary")
+                  .getAttribute("aria-expanded")) !== "true",
+            )
+          }
+        }
+        return runAction("open-stable")
+      }
+
       let cupTarget = 56
       while (cupCycles < MAX_CUP_CYCLES && !giftObserved) {
         if (advances > MAX_CUP_CYCLES * 7 + 63) {
@@ -1091,7 +1193,7 @@ export async function driveCell(
           `no Silver league gift after ${cupCycles} real cup cycles; ` +
           "missing stage: Silver tier promotion"
       } else {
-        const baselineOpened = await runAction("open-stable")
+        const baselineOpened = await openStable()
         if (baselineOpened.clicked === false) {
           scenarioFound.push(
             "the stable could not be opened for the hatch baseline",
@@ -1150,7 +1252,7 @@ export async function driveCell(
           )
         }
         giftCleared = !(await ranchProbe()).ranch.giftPending
-        const stableOpened = await runAction("open-stable")
+        const stableOpened = await openStable()
         if (stableOpened.clicked !== false) {
           await waitFor("the stable to open", DRAFT_TIMEOUT_MS, async () => {
             const state = await ranchProbe()
@@ -1656,6 +1758,8 @@ export interface HarnessDeps {
     scenario: string,
     evidenceDir: string,
   ) => Promise<CellRun>
+  /** Reads and validates the mature-ranch fixture before browser launch. */
+  readonly readFixture?: () => string
   readonly log?: (message: string) => void
   /** Terminal JSON line; injectable so tests stay quiet and can assert it. */
   readonly print?: (line: string) => void
@@ -1709,6 +1813,22 @@ export async function main(
     )
   } catch (error) {
     selectionError = messageOf(error)
+  }
+
+  let fixturePayload: string | null = null
+  if (setupError === null && selection !== null) {
+    const needsMatureFixture = selection.cells.some(
+      (cell) => cell.scenario === "mature-ranch",
+    )
+    if (needsMatureFixture) {
+      try {
+        const raw = (deps.readFixture ?? loadMatureFixture)()
+        parseMatureFixture(raw)
+        fixturePayload = raw
+      } catch (error) {
+        setupError = messageOf(error)
+      }
+    }
   }
 
   let browser: BrowserHandle | null = null
@@ -1765,6 +1885,7 @@ export async function main(
                   scenario,
                   evidenceDir,
                   emit,
+                  scenario === "mature-ranch" ? fixturePayload : null,
                 )
           } catch (error) {
             cellRun = {

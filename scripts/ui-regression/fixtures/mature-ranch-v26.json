@@ -1,0 +1,57 @@
+{
+  "version": 26,
+  "state": {
+    "day": 56,
+    "phase": "cup",
+    "actionPoints": 3,
+    "creature": {
+      "archetypeId": "draconic",
+      "speciesId": "fire_drake",
+      "name": "Fixture Ember",
+      "element": "fire",
+      "affinity": null,
+      "traits": [],
+      "parents": [],
+      "stage": "juvenile",
+      "ageDays": 28,
+      "branch": null,
+      "giftEgg": false,
+      "sickCooldown": 0,
+      "stats": { "hp": 153, "atk": 15, "def": 13, "spd": 9 },
+      "trained": { "hp": 6, "atk": 2, "def": 2, "spd": 2 },
+      "trainingProgram": "sprint",
+      "trainingResult": null,
+      "trainingDays": 12,
+      "loadout": null,
+      "conditions": {
+        "hunger": 80,
+        "energy": 80,
+        "health": 100,
+        "mood": 70,
+        "bond": 35
+      },
+      "bondedToday": false,
+      "fedToday": false
+    },
+    "settings": {
+      "reducedMotion": false,
+      "seenHints": [],
+      "arenaCamera": "cinematic",
+      "muted": false,
+      "musicVolume": 1,
+      "sfxVolume": 1
+    },
+    "cupsWon": 6,
+    "lastCupDay": 49,
+    "ladder": { "points": 18, "tier": "silver", "subTier": "II" },
+    "lineage": { "generation": 0, "hallOfFame": [] },
+    "bossDefeats": ["koda", "hesse"],
+    "legendTitles": 0,
+    "evolutionKnowledge": { "juvenile": true, "champion": false },
+    "claimedTiers": [],
+    "pendingRewards": [],
+    "stable": []
+  },
+  "savedAt": 1750000000000,
+  "session": null
+}

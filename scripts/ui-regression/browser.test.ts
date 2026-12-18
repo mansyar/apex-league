@@ -86,11 +86,13 @@ describe("captureTransport", () => {
       status: () => 404,
     })
     emit("requestfailed", { url: () => "http://127.0.0.1/net.js" })
+    emit("requestfinished", { url: () => "http://127.0.0.1/app.js" })
     expect(capture.requests()).toEqual([
       { url: "http://127.0.0.1/app.js", status: "200" },
       { url: "http://127.0.0.1/missing.glb", status: "404" },
       { url: "http://127.0.0.1/net.js", status: "failed" },
     ])
+    expect(capture.finished()).toEqual(["http://127.0.0.1/app.js"])
   })
 })
 

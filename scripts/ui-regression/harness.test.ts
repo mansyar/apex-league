@@ -2,8 +2,10 @@ import { describe, expect, test } from "bun:test"
 import { mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { SAVE_KEY } from "../../packages/sim/src/index"
 import { A11Y_SCHEMA } from "./a11y-report"
 import type { BrowserHandle, ContextOptions } from "./browser"
+import { loadMatureFixture } from "./fixture"
 import { SCENARIO_ORDER, VIEWPORT_ORDER } from "./report"
 import {
   type CellRun,
@@ -703,6 +705,123 @@ describe("cell context isolation and cleanup", () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+
+  test("mature-ranch seeds a fresh copy of the fixture into its context before boot", async () => {
+    const dir = tempDir()
+    try {
+      const raw = loadMatureFixture()
+      const seen: { value: ContextOptions | null } = { value: null }
+      let closed = false
+      const browser: BrowserHandle = {
+        newContext: async (value) => {
+          seen.value = value
+          return {
+            newPage: async () => {
+              throw new Error("page exploded")
+            },
+            close: async () => {
+              closed = true
+            },
+          }
+        },
+        close: async () => {},
+      }
+      const run = await driveCell(
+        browser,
+        "http://127.0.0.1:4567/ranch",
+        phone,
+        "mature-ranch",
+        dir,
+        () => {},
+        raw,
+      )
+      expect(seen.value).toEqual({
+        viewport: { width: 393, height: 852 },
+        hasTouch: true,
+        isMobile: true,
+        storageState: {
+          cookies: [],
+          origins: [
+            {
+              origin: "http://127.0.0.1:4567",
+              localStorage: [{ name: SAVE_KEY, value: raw }],
+            },
+          ],
+        },
+      })
+      expect(closed).toBe(true)
+      expect(run.result.pass).toBe(false)
+      expect(run.result.violations.join(" ")).toContain("page exploded")
+      expect(loadMatureFixture()).toBe(raw)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test("fresh scenarios ignore any seed payload and keep empty-storage options", async () => {
+    const dir = tempDir()
+    try {
+      const raw = loadMatureFixture()
+      const seen: { value: ContextOptions | null } = { value: null }
+      const browser: BrowserHandle = {
+        newContext: async (value) => {
+          seen.value = value
+          return {
+            newPage: async () => {
+              throw new Error("stop early")
+            },
+            close: async () => {},
+          }
+        },
+        close: async () => {},
+      }
+      await driveCell(
+        browser,
+        "http://127.0.0.1:1",
+        desktop,
+        "starter-ranch",
+        dir,
+        () => {},
+        raw,
+      )
+      expect(seen.value).toEqual({
+        viewport: { width: 1440, height: 900 },
+        hasTouch: false,
+        isMobile: false,
+      })
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test("mature-ranch without a loaded fixture fails before opening a context", async () => {
+    const dir = tempDir()
+    try {
+      let contexts = 0
+      const browser: BrowserHandle = {
+        newContext: async () => {
+          contexts += 1
+          throw new Error("should not be called")
+        },
+        close: async () => {},
+      }
+      const run = await driveCell(
+        browser,
+        "http://127.0.0.1:1",
+        phone,
+        "mature-ranch",
+        dir,
+        () => {},
+      )
+      expect(contexts).toBe(0)
+      expect(run.result.pass).toBe(false)
+      expect(run.result.violations.join(" ")).toContain(
+        "the mature-ranch fixture was not loaded",
+      )
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })
 
 describe("evidence writing", () => {
@@ -767,6 +886,128 @@ describe("evidence writing", () => {
       expect(report.failures[0]?.violations.join(" ")).toContain(
         "server failed to start",
       )
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+describe("mature fixture setup errors", () => {
+  const cases = [
+    {
+      name: "a wrong-version fixture",
+      mutate: (raw: string) =>
+        JSON.stringify({ ...(JSON.parse(raw) as object), version: 25 }),
+      expected: /unsupported save version 25; expected 26/,
+    },
+    {
+      name: "a corrupt fixture payload",
+      mutate: (raw: string) => {
+        const parsed = JSON.parse(raw) as { state: { day: number } }
+        parsed.state.day = 0
+        return JSON.stringify(parsed)
+      },
+      expected: /failed save validation/,
+    },
+    {
+      name: "a fixture that is not valid JSON",
+      mutate: () => "{not json",
+      expected: /not valid JSON/,
+    },
+    {
+      name: "an unreadable fixture file",
+      mutate: () => {
+        throw new Error("mature-ranch fixture could not be read at /missing")
+      },
+      expected: /could not be read/,
+    },
+  ]
+
+  for (const entry of cases) {
+    test(`${entry.name} fails as a setup error before browser launch`, async () => {
+      const dir = tempDir()
+      try {
+        const { server, events } = fixtureServer()
+        let launched = false
+        const raw = loadMatureFixture()
+        const exit = await main(
+          ["--tier", "mature"],
+          {},
+          {
+            evidenceDir: dir,
+            startServer: () => server,
+            readFixture: () => entry.mutate(raw),
+            launch: async () => {
+              launched = true
+              return fakeBrowser(events)
+            },
+            log: () => {},
+            print: () => {},
+          },
+        )
+        expect(exit).toBe(1)
+        expect(launched).toBe(false)
+        expect(events).toEqual(["server.stop"])
+        const report = readJson<{
+          schema: string
+          status: string
+          summary: { total: number; passed: number; failed: number }
+          results: {
+            scenario: string
+            viewport: string
+            pass: boolean
+            violations: string[]
+            screenshot: string | null
+          }[]
+        }>(join(dir, "report.json"))
+        expect(report.schema).toBe("ui-regression/v1")
+        expect(report.status).toBe("fail")
+        expect(report.summary).toEqual({ total: 15, passed: 0, failed: 15 })
+        expect(report.results.length).toBe(15)
+        expect(report.results.some((result) => result.pass)).toBe(false)
+        for (const result of report.results) {
+          expect(result.pass).toBe(false)
+          expect(result.violations.join(" ")).toMatch(entry.expected)
+          expect(result.screenshot).toBeNull()
+        }
+        const a11y = readJson<{
+          schema: string
+          results: unknown[]
+          skippedRules: string[]
+        }>(join(dir, "a11y.json"))
+        expect(a11y.schema).toBe(A11Y_SCHEMA)
+        expect(a11y.results).toEqual([])
+        expect(a11y.skippedRules).toEqual([])
+      } finally {
+        rmSync(dir, { recursive: true, force: true })
+      }
+    })
+  }
+
+  test("the smoke tier does not read or require the mature fixture", async () => {
+    const dir = tempDir()
+    try {
+      const { server } = fixtureServer()
+      let read = false
+      const exit = await main(
+        ["--tier", "smoke"],
+        {},
+        {
+          evidenceDir: dir,
+          startServer: () => server,
+          readFixture: () => {
+            read = true
+            throw new Error("the smoke tier should not read the fixture")
+          },
+          launch: async () => fakeBrowser([]),
+          driveCell: async (_browser, _url, spec, scenario) =>
+            cellRun(scenario, spec),
+          log: () => {},
+          print: () => {},
+        },
+      )
+      expect(exit).toBe(0)
+      expect(read).toBe(false)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

@@ -15,6 +15,7 @@
 import type {
   Browser,
   BrowserContext,
+  BrowserContextOptions,
   ConsoleMessage,
   ElementHandle,
   Locator,
@@ -97,12 +98,19 @@ export interface PageLike {
   on(event: "console", listener: (message: ConsoleMessageLike) => void): void
   on(event: "response", listener: (response: ResponseLike) => void): void
   on(event: "requestfailed", listener: (request: RequestLike) => void): void
+  on(event: "requestfinished", listener: (request: RequestLike) => void): void
 }
 
 export interface ContextOptions {
   readonly viewport: { readonly width: number; readonly height: number }
   readonly hasTouch: boolean
   readonly isMobile: boolean
+  /**
+   * Optional pre-boot localStorage seed (Playwright storageState shape). Only
+   * the seeded mature-ranch cell sets it; fresh cells keep the exact options
+   * they had before so empty-storage isolation is unchanged.
+   */
+  readonly storageState?: BrowserContextOptions["storageState"]
 }
 
 export interface BrowserContextHandle {
@@ -141,6 +149,8 @@ export async function withTimeout<T>(
 export interface TransportCapture {
   consoleReport(): ConsoleReport
   requests(): RequestLine[]
+  /** URLs whose request body completed (response finished streaming). */
+  finished(): string[]
 }
 
 /** Collect page console and network events into the smoke report shapes. */
@@ -162,13 +172,18 @@ export function captureTransport(page: PageLike): TransportCapture {
     }
   })
   const requests: RequestLine[] = []
+  const finished: string[] = []
   page.on("response", (response) => {
     requests.push({ url: response.url(), status: String(response.status()) })
   })
   page.on("requestfailed", (request) => {
     requests.push({ url: request.url(), status: "failed" })
   })
+  page.on("requestfinished", (request) => {
+    finished.push(request.url())
+  })
   return {
+    finished: () => [...finished],
     consoleReport: () => ({
       total,
       errors,
@@ -325,6 +340,7 @@ class PlaywrightPage implements PageLike {
   on(event: "console", listener: (message: ConsoleMessageLike) => void): void
   on(event: "response", listener: (response: ResponseLike) => void): void
   on(event: "requestfailed", listener: (request: RequestLike) => void): void
+  on(event: "requestfinished", listener: (request: RequestLike) => void): void
   on(event: string, listener: unknown): void {
     if (event === "console") {
       this.page.on("console", listener as (message: ConsoleMessage) => void)
@@ -332,6 +348,8 @@ class PlaywrightPage implements PageLike {
       this.page.on("response", listener as (response: Response) => void)
     } else if (event === "requestfailed") {
       this.page.on("requestfailed", listener as (request: Request) => void)
+    } else if (event === "requestfinished") {
+      this.page.on("requestfinished", listener as (request: Request) => void)
     }
   }
 }
