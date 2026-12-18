@@ -15,6 +15,7 @@ import {
   type SeatIndex,
 } from "@apex/sim"
 import { Elysia } from "elysia"
+import { liveOriginGuard } from "../cors"
 import { claimTrainer, findTrainer } from "../identity/trainer"
 import {
   createMatchLoop,
@@ -44,6 +45,7 @@ export interface LiveServerOptions {
   readonly authenticate: Authenticate
   readonly clock?: LiveClock
   readonly sides?: SidesForMatch
+  readonly maxRooms?: number
 }
 
 export interface LiveServer {
@@ -108,9 +110,18 @@ function errorCodeFor(reason: string): LiveErrorCode {
 export function createLiveServer(options: LiveServerOptions): LiveServer {
   const clock = options.clock ?? { now: () => Date.now() }
   const sides = options.sides ?? sidesForMatch
-  const rooms = createRoomRegistry({ authenticate: options.authenticate })
+  const rooms = createRoomRegistry({
+    authenticate: options.authenticate,
+    maxRooms: options.maxRooms,
+  })
   const loops = new Map<string, MatchLoop>()
   const bindings = new WeakMap<LiveSocket, Binding>()
+  // Sockets that closed, and sockets with a create/join still awaiting auth.
+  // `disconnect` cannot clean up a binding that does not exist yet, so the
+  // closed set lets the awaited path release a room it just opened instead
+  // of binding it to a dead socket forever.
+  const closedSockets = new WeakSet<LiveSocket>()
+  const pendingSockets = new WeakSet<LiveSocket>()
   const audience = new Map<string, Set<LiveSocket>>()
 
   function fail(socket: LiveSocket, code: LiveErrorCode, detail: string): void {
@@ -151,39 +162,65 @@ export function createLiveServer(options: LiveServerOptions): LiveServer {
       const message = parsed.message
       switch (message.kind) {
         case "create": {
-          const claim: Claim = {
-            trainerId: message.trainerId,
-            passphrase: message.passphrase,
-          }
-          const outcome = await rooms.create(message.code, claim)
-          if (!outcome.ok) {
-            fail(socket, errorCodeFor(outcome.reason), "room not opened")
+          if (bindings.has(socket) || pendingSockets.has(socket)) {
+            fail(socket, LIVE_ERROR_CODES.malformed, "already seated")
             return
           }
-          bindings.set(socket, {
-            code: message.code,
-            trainerId: message.trainerId,
-            seat: 0,
-          })
-          subscribe(message.code, socket)
+          pendingSockets.add(socket)
+          try {
+            const claim: Claim = {
+              trainerId: message.trainerId,
+              passphrase: message.passphrase,
+            }
+            const outcome = await rooms.create(message.code, claim)
+            if (!outcome.ok) {
+              fail(socket, errorCodeFor(outcome.reason), "room not opened")
+              return
+            }
+            if (closedSockets.has(socket)) {
+              rooms.disconnect(message.code, message.trainerId)
+              return
+            }
+            bindings.set(socket, {
+              code: message.code,
+              trainerId: message.trainerId,
+              seat: 0,
+            })
+            subscribe(message.code, socket)
+          } finally {
+            pendingSockets.delete(socket)
+          }
           return
         }
         case "join": {
-          const claim: Claim = {
-            trainerId: message.trainerId,
-            passphrase: message.passphrase,
-          }
-          const outcome = await rooms.join(message.code, claim)
-          if (!outcome.ok) {
-            fail(socket, errorCodeFor(outcome.reason), "seat not assigned")
+          if (bindings.has(socket) || pendingSockets.has(socket)) {
+            fail(socket, LIVE_ERROR_CODES.malformed, "already seated")
             return
           }
-          bindings.set(socket, {
-            code: message.code,
-            trainerId: message.trainerId,
-            seat: outcome.seat,
-          })
-          subscribe(message.code, socket)
+          pendingSockets.add(socket)
+          try {
+            const claim: Claim = {
+              trainerId: message.trainerId,
+              passphrase: message.passphrase,
+            }
+            const outcome = await rooms.join(message.code, claim)
+            if (!outcome.ok) {
+              fail(socket, errorCodeFor(outcome.reason), "seat not assigned")
+              return
+            }
+            if (closedSockets.has(socket)) {
+              rooms.disconnect(message.code, message.trainerId)
+              return
+            }
+            bindings.set(socket, {
+              code: message.code,
+              trainerId: message.trainerId,
+              seat: outcome.seat,
+            })
+            subscribe(message.code, socket)
+          } finally {
+            pendingSockets.delete(socket)
+          }
           return
         }
         case "ready": {
@@ -242,6 +279,7 @@ export function createLiveServer(options: LiveServerOptions): LiveServer {
     },
 
     disconnect(socket) {
+      closedSockets.add(socket)
       const binding = bindings.get(socket)
       if (!binding) return
       bindings.delete(socket)
@@ -306,18 +344,23 @@ export function liveRoutes(options: {
   readonly db: Database
   readonly clock?: LiveClock
   readonly sides?: SidesForMatch
+  readonly maxRooms?: number
+  readonly allowedOrigin?: string
 }) {
   const adapter = createLiveAdapter({
     authenticate: dbAuthenticate(options.db),
     clock: options.clock,
     sides: options.sides,
+    maxRooms: options.maxRooms,
   })
-  return new Elysia().ws("/live", {
-    message(ws, raw) {
-      return adapter.message(ws, raw)
-    },
-    close(ws) {
-      adapter.close(ws)
-    },
-  })
+  return new Elysia()
+    .use(liveOriginGuard({ allowedOrigin: options.allowedOrigin }))
+    .ws("/live", {
+      message(ws, raw) {
+        return adapter.message(ws, raw)
+      },
+      close(ws) {
+        adapter.close(ws)
+      },
+    })
 }

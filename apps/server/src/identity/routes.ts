@@ -82,9 +82,12 @@ export function identityRoutes({ db }: { db: Database }) {
           return { error: "invalid_passphrase", field: "passphrase" }
         }
 
-        if (hasPassphrase && trainer.hasPassphrase) {
-          // An existing passphrase may only be replaced by whoever knows it.
-          // Without this, learning an id would be enough to lock the owner out.
+        if (trainer.hasPassphrase && (hasName || hasPassphrase)) {
+          // A protected trainer may only be renamed or have its passphrase
+          // replaced by whoever knows the current one. Without this, learning
+          // an id would be enough to lock the owner out or overwrite their name.
+          // A trainer with no passphrase keeps the unauthenticated flow, and any
+          // supplied `currentPassphrase` is ignored rather than validated.
           const current = field(body, "currentPassphrase")
           if (
             typeof current !== "string" ||

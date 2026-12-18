@@ -21,7 +21,13 @@
 conductor
 artifacts
 docs
-scripts
+# Only the backup module ships in the image: the ops runbook runs
+# `bun run backup:db` inside the server container (scripts/backup/db.ts
+# imports the server's env resolution), so it must survive the ignore.
+scripts/*
+!scripts/backup
+scripts/backup/*
+!scripts/backup/db.ts
 *.png
 
 # Only each workspace's manifest is needed; its sources are not.

@@ -527,8 +527,14 @@ hotfix path.
 - **Data loss:** browser local storage is the offline copy; server state lives
   in the Coolify `apex-data` volume. Never redeploy without the volume
   attached — without it every deploy starts from an empty database and every
-  player's saves are gone. No automated backup exists yet, so a volume loss is
-  unrecoverable. Save-schema regressions are caught by the determinism and
+  player's saves are gone. Take backups with `bun run backup:db -- --out
+  <file>` (source defaults to `DATABASE_PATH`; the snapshot is consistent,
+  WAL-inclusive, integrity-checked, and refuses to overwrite), copy them
+  off-volume on a schedule, and follow `docs/runbooks/sqlite-backup.md` for
+  retention and restore verification. The database boots with foreign keys
+  on, `busy_timeout=5000` and WAL; `LIVE_MAX_ROOMS` (default 100) caps open
+  realtime rooms; SIGINT/SIGTERM shut the server down once, cleanly, logging
+  the outcome. Save-schema regressions are caught by the determinism and
   unit layers plus `docs/save-schema.md` migrations.
 - **Security:** no secrets or credentials belong in the repo. The two deploy
   secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) live in repository

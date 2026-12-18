@@ -1,7 +1,8 @@
 import { createApp } from "./app"
 import { configuredOrigin } from "./cors"
 import { openDatabase } from "./db"
-import { databasePath } from "./env"
+import { databasePath, liveMaxRooms } from "./env"
+import { createShutdownController } from "./lifecycle"
 
 /**
  * Boot. Every step that can fail here is allowed to throw: a server whose
@@ -9,8 +10,13 @@ import { databasePath } from "./env"
  * whose saves go nowhere. There is no try/catch on purpose.
  */
 const path = databasePath(process.env)
+const maxRooms = liveMaxRooms(process.env)
 const db = openDatabase(path)
-const app = createApp({ db, allowedOrigin: process.env.ALLOWED_ORIGIN })
+const app = createApp({
+  db,
+  allowedOrigin: process.env.ALLOWED_ORIGIN,
+  maxRooms,
+})
 const port = Number(process.env.PORT ?? 3000)
 
 // `Bun.serve({ fetch })` alone boots HTTP but leaves `/live` unable to upgrade
@@ -23,3 +29,24 @@ console.log(
     configuredOrigin(process.env.ALLOWED_ORIGIN) ?? "none (same-origin only)"
   }`,
 )
+
+const shutdown = createShutdownController({
+  stopServer: async () => {
+    // `true` closes active connections. The default lets an open Live
+    // WebSocket outlive the stop, which would hang shutdown indefinitely
+    // and leave the database unclosed until SIGKILL.
+    await app.stop(true)
+  },
+  closeDatabase: () => db.close(),
+  log: (message) => console.log(message),
+  exit: (code) => process.exit(code),
+})
+
+// The container runtime sends SIGTERM; SIGINT is a local Ctrl-C. Both feed the
+// one controller so a repeated signal during cleanup is a no-op.
+process.on("SIGINT", () => {
+  void shutdown.shutdown()
+})
+process.on("SIGTERM", () => {
+  void shutdown.shutdown()
+})

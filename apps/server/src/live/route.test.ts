@@ -465,4 +465,99 @@ describe("live WebSocket route", () => {
     const response = await app.handle(new Request("http://localhost/health"))
     expect(response.status).toBe(200)
   })
+
+  test("a full registry rejects creates with room_full while joins still work", async () => {
+    const clock = fakeClock()
+    const adapter = createLiveAdapter({
+      authenticate: fakeAuth(),
+      clock,
+      maxRooms: 1,
+    })
+    const host = fakeHost()
+    await send(adapter, host, createMsg("host"))
+    expect(errors(host)).toEqual([])
+
+    const secondHost = fakeHost()
+    await send(adapter, secondHost, createMsg("host", "APEX20"))
+    expect(errors(secondHost).map((e) => e.code)).toEqual([
+      LIVE_ERROR_CODES.roomFull,
+    ])
+
+    const guest = fakeHost()
+    await send(adapter, guest, joinMsg("guest"))
+    expect(errors(guest)).toEqual([])
+
+    // Freeing the only room reopens capacity for a new create.
+    adapter.close(host)
+    adapter.close(guest)
+    const reopened = fakeHost()
+    await send(adapter, reopened, createMsg("host", "APEX20"))
+    expect(errors(reopened)).toEqual([])
+  })
+
+  test("a socket that closes during auth does not leak its room", async () => {
+    const clock = fakeClock()
+    let releaseAuth: () => void = () => {}
+    const gate = new Promise<void>((resolve) => {
+      releaseAuth = resolve
+    })
+    const authenticate: Authenticate = async (claim) => {
+      await gate
+      return claim.passphrase === GOOD && claim.trainerId === "host"
+        ? { trainerId: claim.trainerId, name: "Ember" }
+        : undefined
+    }
+    const server = createLiveServer({ authenticate, clock, maxRooms: 1 })
+
+    const sent: LiveServerMessage[] = []
+    const socket: LiveSocket = {
+      send: (message) => sent.push(message),
+      close: () => {},
+    }
+    const pending = server.receive(socket, JSON.stringify(createMsg("host")))
+    server.disconnect(socket)
+    releaseAuth()
+    await pending
+
+    // The room opened for the dead socket was released, not bound: with a
+    // cap of one, a fresh socket can still open the only room.
+    expect(sent).toEqual([])
+    const secondSent: LiveServerMessage[] = []
+    const second: LiveSocket = {
+      send: (message) => secondSent.push(message),
+      close: () => {},
+    }
+    await server.receive(second, JSON.stringify(createMsg("host", "APEX20")))
+    expect(secondSent.filter((m) => m.kind === "error")).toEqual([])
+  })
+
+  test("a seated socket cannot open a second room over its first", async () => {
+    const clock = fakeClock()
+    const server = createLiveServer({
+      authenticate: fakeAuth(),
+      clock,
+      maxRooms: 1,
+    })
+    const sent: LiveServerMessage[] = []
+    const socket: LiveSocket = {
+      send: (message) => sent.push(message),
+      close: () => {},
+    }
+
+    await server.receive(socket, JSON.stringify(createMsg("host")))
+    await server.receive(socket, JSON.stringify(createMsg("host", "APEX20")))
+
+    const errs = sent.filter((m): m is ErrorMessage => m.kind === "error")
+    expect(errs.map((e) => e.code)).toEqual([LIVE_ERROR_CODES.malformed])
+
+    // The first room stayed the socket's: disconnecting frees the only slot.
+    server.disconnect(socket)
+    const secondSent: LiveServerMessage[] = []
+    const second: LiveSocket = {
+      send: (message) => secondSent.push(message),
+      close: () => {},
+    }
+    await server.receive(second, JSON.stringify(createMsg("host", "APEX20")))
+    expect(secondSent.filter((m) => m.kind === "error")).toEqual([])
+  })
 })
