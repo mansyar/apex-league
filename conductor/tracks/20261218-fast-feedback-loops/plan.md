@@ -14,7 +14,7 @@
 - **Covers:** FR-1, FR-2, FR-3, FR-4, NFR-1, NFR-3, NFR-5, NFR-7, AC-1, AC-2, AC-3, AC-4
 - **Touches:** `package.json`, `tsconfig*.json`, `apps/*/tsconfig*.json`, `packages/*/tsconfig*.json`, `scripts/dev/**`, `scripts/dx/**`, workspace manifests if required for typecheck scripts
 - **Verification:** `bun run test:fast && bun run verify && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P1.T1: Fast lane and script surface** — covers: FR-1, FR-2, FR-4
   - [ ] **P1.T1.1: Add fast test lane and remove duplicate typecheck flags** — configure `test:fast` excluding voxel fuzz, point `test:phase` at it, keep `bun test` full, and remove `--check` from `verify`/`test:fuzz`.
