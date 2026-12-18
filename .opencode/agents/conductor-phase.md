@@ -107,9 +107,6 @@ permissions:
     resource: "bun test --timeout 120000 *"
     effect: allow
   - action: shell
-    resource: "bun test --check --parallel=4 --timeout 120000 *"
-    effect: allow
-  - action: shell
     resource: "biome check *"
     effect: allow
   - action: shell
@@ -125,6 +122,42 @@ permissions:
     resource: "bun run verify *"
     effect: allow
   - action: shell
+    resource: "bun run test:fast *"
+    effect: allow
+  - action: shell
+    resource: "bun run test:phase *"
+    effect: allow
+  - action: shell
+    resource: "bun run test:fuzz *"
+    effect: allow
+  - action: shell
+    resource: "bun run test:ui *"
+    effect: allow
+  - action: shell
+    resource: "bun run test:ui:smoke *"
+    effect: allow
+  - action: shell
+    resource: "bun run test:ui:pr *"
+    effect: allow
+  - action: shell
+    resource: "bun run test:ui:mature *"
+    effect: allow
+  - action: shell
+    resource: "bun run lint *"
+    effect: allow
+  - action: shell
+    resource: "bun run format *"
+    effect: allow
+  - action: shell
+    resource: "bun run dev:server *"
+    effect: allow
+  - action: shell
+    resource: "bun run dev:full *"
+    effect: allow
+  - action: shell
+    resource: "bunx playwright install *"
+    effect: allow
+  - action: shell
     resource: "bun run telemetry *"
     effect: allow
   - action: shell
@@ -135,9 +168,6 @@ permissions:
     effect: allow
   - action: shell
     resource: "bun test *"
-    effect: allow
-  - action: shell
-    resource: "playwright-cli *"
     effect: allow
 ---
 
