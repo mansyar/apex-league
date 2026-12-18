@@ -667,6 +667,22 @@ test("the cup click waits for a laid-out control and retries a re-rendered one",
   expect(source).not.toContain("waitForTimeout")
 })
 
+test("the cup click scopes its CTAs and never dead-waits inside the overlay", () => {
+  const source = actionBody("playCup")
+  expect(source).toContain(".cup-screen-bracket:not(.is-hidden) .cup-cta-go")
+  expect(source).toContain(".cup-screen-coach:not(.is-hidden) .cup-cta-go")
+  // The overlay-clear wait is only possible when the target itself is
+  // outside `.cup-overlay`; an in-overlay CTA waits briefly for the hit
+  // point to land on the target instead of on leaving the overlay.
+  expect(source).toContain("!hit.targetInCup && hit.inCup")
+  expect(source).toContain("targetInCup")
+  expect(source).toContain("hitInsideTarget")
+  expect(source).toContain("{ timeout: 2000 }")
+  // The last Playwright click error is named in the settle diagnostic.
+  expect(source).toContain("lastClickError")
+  expect(source).toContain("last click error:")
+})
+
 test("the focus swap does not move focus with its own click", () => {
   const source = actionBody("focusSwap")
   expect(source).toContain(".overflow-toggle")

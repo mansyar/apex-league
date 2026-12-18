@@ -991,6 +991,7 @@ async function playCup(page: PageLike): Promise<ActionOutcome> {
     // loaded runner can do it repeatedly, so retry against a deadline instead of
     // counting frames: only a control that never settles is a failure.
     const deadline = Date.now() + 30000
+    let lastClickError: string | null = null
     let first = true
     while (Date.now() < deadline) {
       if (!first) {
@@ -1010,7 +1011,9 @@ async function playCup(page: PageLike): Promise<ActionOutcome> {
         try {
           await node.click({ timeout: 5000 })
           return true
-        } catch {
+        } catch (error) {
+          lastClickError =
+            error instanceof Error ? error.message : String(error)
           // No forced click: if the control is covered, say what covers it —
           // unless the cover is the previous cup screen still dismissing, in
           // which case wait for it to stop intercepting and try again.
@@ -1023,16 +1026,42 @@ async function playCup(page: PageLike): Promise<ActionOutcome> {
             x: box.x + box.width / 2,
             y: box.y + box.height / 2,
           }
-          const hit = await page.evaluate((at) => {
-            const node = document.elementFromPoint(at.x, at.y)
-            if (!node) return { name: "nothing", inCup: false }
-            const name = String(node.getAttribute("class") ?? "").split(" ")[0]
-            return {
-              name: `${node.tagName.toLowerCase()}${name ? `.${name}` : ""}`,
-              inCup: Boolean(node.closest(".cup-overlay")),
-            }
-          }, point)
-          if (hit.inCup) {
+          const hit = await page.evaluate(
+            (args) => {
+              const target = Array.from(
+                document.querySelectorAll(args.selector),
+              ).find((candidate) =>
+                (candidate.textContent ?? "")
+                  .trim()
+                  .toLowerCase()
+                  .includes(args.label),
+              )
+              const node = document.elementFromPoint(args.point.x, args.point.y)
+              if (!node)
+                return {
+                  name: "nothing",
+                  inCup: false,
+                  targetInCup: false,
+                  hitInsideTarget: false,
+                }
+              const name = String(node.getAttribute("class") ?? "").split(
+                " ",
+              )[0]
+              return {
+                name: `${node.tagName.toLowerCase()}${name ? `.${name}` : ""}`,
+                inCup: Boolean(node.closest(".cup-overlay")),
+                targetInCup: Boolean(target?.closest(".cup-overlay")),
+                hitInsideTarget: Boolean(
+                  target && (node === target || target.contains(node)),
+                ),
+              }
+            },
+            { selector, label: label.toLowerCase(), point },
+          )
+          if (!hit.targetInCup && hit.inCup) {
+            // The target itself is outside the overlay (e.g. the ranch
+            // `.cup-button`) while a dismissing cup overlay still covers
+            // it: wait for the overlay to stop intercepting, then retry.
             await page
               .waitForFunction(
                 (at) => {
@@ -1047,13 +1076,51 @@ async function playCup(page: PageLike): Promise<ActionOutcome> {
             retry = true
             break
           }
+          if (hit.targetInCup) {
+            // The target lives inside the overlay, so waiting for the hit
+            // point to leave `.cup-overlay` could never succeed. Instead
+            // wait briefly for the point to land on the target itself (it
+            // may already, if the click failed on stability under load) or
+            // for a covering sibling screen to stop intercepting, then
+            // retry against the same deadline.
+            await page
+              .waitForFunction(
+                (args) => {
+                  const target = Array.from(
+                    document.querySelectorAll(args.selector),
+                  ).find((candidate) =>
+                    (candidate.textContent ?? "")
+                      .trim()
+                      .toLowerCase()
+                      .includes(args.label),
+                  )
+                  const node = document.elementFromPoint(
+                    args.point.x,
+                    args.point.y,
+                  )
+                  return Boolean(
+                    target &&
+                      node &&
+                      (node === target || target.contains(node)),
+                  )
+                },
+                { selector, label: label.toLowerCase(), point },
+                { timeout: 2000 },
+              )
+              .then(() => true)
+              .catch(() => false)
+            retry = true
+            break
+          }
           occlusion = `the ${label} control was occluded by ${hit.name}`
           return false
         }
       }
       if (retry) continue
     }
-    occlusion = `the ${label} control never settled for a click`
+    occlusion = lastClickError
+      ? `the ${label} control never settled for a click (last click error: ${lastClickError})`
+      : `the ${label} control never settled for a click`
     return false
   }
   const failed = (state: string, message: string): ActionOutcome => ({
@@ -1126,7 +1193,12 @@ async function playCup(page: PageLike): Promise<ActionOutcome> {
     return { played: true, screen: "done", failed: null }
   }
   if (state === "bracket") {
-    if (!(await clickLabelInCup(".cup-cta-go", "step into the arena"))) {
+    if (
+      !(await clickLabelInCup(
+        ".cup-screen-bracket:not(.is-hidden) .cup-cta-go",
+        "step into the arena",
+      ))
+    ) {
       if (await clickLabelInCup(".cup-cta-go", "back to the ranch")) {
         await page.waitForFunction(
           () => {
@@ -1158,7 +1230,12 @@ async function playCup(page: PageLike): Promise<ActionOutcome> {
     return { played: true, screen: await screen(), failed: null }
   }
   if (state === "coach") {
-    if (!(await clickLabelInCup(".cup-cta-go", "step into the arena"))) {
+    if (
+      !(await clickLabelInCup(
+        ".cup-screen-coach:not(.is-hidden) .cup-cta-go",
+        "step into the arena",
+      ))
+    ) {
       return failed(state, "the visible coach CTA could not be clicked")
     }
     const speed = page.locator(".cup-battle-chips:not(.is-hidden) .cup-speed")
