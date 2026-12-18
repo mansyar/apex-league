@@ -2,7 +2,7 @@
   "id": "20261218-server-live-hardening",
   "title": "Harden server auth, Live PvP concurrency, SQLite durability, backups, and graceful shutdown",
   "type": "bug",
-  "status": "in_progress",
+  "status": "complete",
   "priority": "high",
   "depends_on": [],
   "created_at": "2026-12-19T07:46:13+11:00",
@@ -22,10 +22,10 @@
   "review_verdict": "pass",
   "review_rounds": 2,
   "doc_sync": "synced",
-  "pr_url": null,
+  "pr_url": "https://github.com/mansyar/apex-league/pull/112",
   "reverted_at": null,
   "revert_commit": null,
   "revert_pr_url": null,
-  "archived_at": null,
-  "archive_path": null
+  "archived_at": "2026-12-19T19:05:00+11:00",
+  "archive_path": "conductor/archive/20261218-server-live-hardening"
 }
