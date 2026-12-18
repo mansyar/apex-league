@@ -244,6 +244,7 @@ describe("the server image reacts only to its real build inputs", () => {
     "apps/server/Dockerfile.dockerignore",
     "apps/server/src/**",
     "apps/server/migrations/**",
+    "scripts/backup/db.ts",
     "apps/server/package.json",
     "apps/client/package.json",
     "packages/sim/package.json",

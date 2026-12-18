@@ -11,8 +11,9 @@ on:
     # real container inputs changes. The Dockerfile and its sidecar ignore file,
     # lockfile and workspace manifests the frozen install checks, the server
     # sources and migrations, the workspace package the runtime imports
-    # (`packages/sim`), and this workflow itself. Client sources, `packages/voxel`
-    # source, scripts, conductor/docs/agent files, and screenshots are
+    # (`packages/sim`), the backup module the image ships (`scripts/backup/db.ts`),
+    # and this workflow itself. Client sources, `packages/voxel` source, the
+    # rest of scripts, conductor/docs/agent files, and screenshots are
     # deliberately absent so they cannot trigger a published image. Path filters
     # do not apply to `workflow_dispatch`, so manual runs are unaffected.
     paths:
@@ -21,6 +22,7 @@ on:
       - apps/server/Dockerfile.dockerignore
       - apps/server/src/**
       - apps/server/migrations/**
+      - scripts/backup/db.ts
       - apps/server/package.json
       - apps/client/package.json
       - packages/sim/package.json

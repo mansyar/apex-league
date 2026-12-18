@@ -237,7 +237,13 @@ here can observe it afterwards.
     blocked before its request leaves the browser — this is exactly what the
     `allowed origin none (same-origin only)` boot line means. It is never `*`:
     the value is compared exactly against the request's `Origin` and echoed
-    back, so a lookalike host does not pass.
+    back, so a lookalike host does not pass. The same exact match also guards
+    `/live` WebSocket upgrades (HTTP 403 before upgrade); with nothing
+    configured, only a same-host `Origin` upgrades.
+  - `LIVE_MAX_ROOMS` — cap on simultaneously open realtime rooms (default
+    100). At the cap, new rooms are rejected (`room_full`) and none is stored,
+    while joins to existing rooms still work. An invalid value fails boot
+    naming the variable.
 
 **The database volume.** The container runs as `bun` (uid 1000), not root, and
 `openDatabase` throws at boot when it cannot create the file — the server dies
@@ -253,6 +259,16 @@ rather than serving saves that go nowhere. Attach a persistent volume at
 
 Either way the volume is what makes a redeploy non-destructive: without it every
 deploy starts from an empty database and every player's saves are gone.
+
+**Backups and shutdown.** `bun run backup:db -- --out <file>` takes a
+transactionally consistent snapshot (committed WAL included, integrity-checked,
+temp-file-then-atomic-rename, never overwriting) with no server stop needed.
+The file-backed database runs with foreign keys on, a 5s busy timeout and WAL
+journaling, applied on every boot. SIGINT/SIGTERM run one clean shutdown —
+stop the server, close the database, log, exit 0; repeat signals are ignored
+and cleanup failures exit non-zero. Scheduling, off-volume copies and the
+restore procedure live in the
+[SQLite backup runbook](docs/runbooks/sqlite-backup.md).
 
 ## Release checklist
 

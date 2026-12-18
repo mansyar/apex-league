@@ -329,6 +329,136 @@ describe("PUT /trainers/:id", () => {
       hasPassphrase: true,
     })
   })
+
+  test("requires the current passphrase before renaming a protected trainer", async () => {
+    const app = testApp()
+    const id = await newTrainer(app)
+    await send(app, "PUT", `/trainers/${id}`, {
+      name: "Owner",
+      passphrase: PASSPHRASE,
+    })
+
+    // Without this, anyone who learns an id could rename a protected trainer.
+    const noCurrent = await send(app, "PUT", `/trainers/${id}`, {
+      name: "Taken Over",
+    })
+    const wrongCurrent = await send(app, "PUT", `/trainers/${id}`, {
+      name: "Taken Over",
+      currentPassphrase: "guess",
+    })
+    const wrongText = await wrongCurrent.text()
+
+    expect(noCurrent.status).toBe(401)
+    expect(await noCurrent.json()).toEqual({
+      error: "wrong_current_passphrase",
+      field: "currentPassphrase",
+    })
+    expect(wrongCurrent.status).toBe(401)
+    expect(JSON.parse(wrongText)).toEqual({
+      error: "wrong_current_passphrase",
+      field: "currentPassphrase",
+    })
+    expect(wrongText).not.toContain("guess")
+    expect(await (await send(app, "GET", `/trainers/${id}`)).json()).toEqual({
+      id,
+      name: "Owner",
+      hasPassphrase: true,
+    })
+  })
+
+  test("renames a protected trainer when the current passphrase is right", async () => {
+    const app = testApp()
+    const id = await newTrainer(app)
+    await send(app, "PUT", `/trainers/${id}`, {
+      name: "Owner",
+      passphrase: PASSPHRASE,
+    })
+
+    const response = await send(app, "PUT", `/trainers/${id}`, {
+      name: "  Ada Lovelace  ",
+      currentPassphrase: PASSPHRASE,
+    })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      id,
+      name: "Ada Lovelace",
+      hasPassphrase: true,
+    })
+  })
+
+  test("authenticates once when renaming and replacing a protected passphrase together", async () => {
+    const app = testApp()
+    const id = await newTrainer(app)
+    await send(app, "PUT", `/trainers/${id}`, {
+      name: "Owner",
+      passphrase: PASSPHRASE,
+    })
+
+    const denied = await send(app, "PUT", `/trainers/${id}`, {
+      name: "Taken Over",
+      passphrase: "an attacker passphrase",
+    })
+    expect(denied.status).toBe(401)
+    expect(await (await send(app, "GET", `/trainers/${id}`)).json()).toEqual({
+      id,
+      name: "Owner",
+      hasPassphrase: true,
+    })
+    expect(
+      await (
+        await send(app, "POST", `/trainers/${id}/claim`, {
+          passphrase: PASSPHRASE,
+        })
+      ).json(),
+    ).toEqual({ ok: true })
+
+    const success = await send(app, "PUT", `/trainers/${id}`, {
+      name: "Ada Lovelace",
+      passphrase: "the replacement passphrase",
+      currentPassphrase: PASSPHRASE,
+    })
+    expect(success.status).toBe(200)
+    expect(await success.json()).toEqual({
+      id,
+      name: "Ada Lovelace",
+      hasPassphrase: true,
+    })
+    expect(
+      await (
+        await send(app, "POST", `/trainers/${id}/claim`, {
+          passphrase: "the replacement passphrase",
+        })
+      ).json(),
+    ).toEqual({ ok: true })
+  })
+
+  test("ignores currentPassphrase for a trainer with no passphrase", async () => {
+    const app = testApp()
+    const id = await newTrainer(app)
+
+    const rename = await send(app, "PUT", `/trainers/${id}`, {
+      name: "Ada",
+      currentPassphrase: "not matched against anything",
+    })
+    const setPassphrase = await send(app, "PUT", `/trainers/${id}`, {
+      passphrase: PASSPHRASE,
+      currentPassphrase: "not matched against anything either",
+    })
+
+    expect(rename.status).toBe(200)
+    expect(await rename.json()).toEqual({
+      id,
+      name: "Ada",
+      hasPassphrase: false,
+    })
+    expect(setPassphrase.status).toBe(200)
+    expect(await setPassphrase.json()).toEqual({
+      id,
+      name: "Ada",
+      hasPassphrase: true,
+    })
+  })
 })
 
 describe("POST /trainers/:id/claim", () => {
@@ -452,6 +582,10 @@ describe("NFR-3 — the passphrase is never logged or echoed", () => {
     const responses = [
       await send(app, "POST", "/trainers", { passphrase: SENTINEL }),
       await send(app, "PUT", `/trainers/${id}`, { passphrase: SENTINEL }),
+      await send(app, "PUT", `/trainers/${id}`, {
+        name: "Taken Over",
+        currentPassphrase: `${SENTINEL}-wrong`,
+      }),
       await send(app, "GET", `/trainers/${id}`),
       await send(app, "POST", `/trainers/${id}/claim`, {
         passphrase: SENTINEL,

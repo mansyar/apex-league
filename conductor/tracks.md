@@ -83,3 +83,4 @@
 - [x] **Track: Accessibility Baseline** — [20261203-accessibility-baseline](./archive/20261203-accessibility-baseline/index.md) — refactor — medium
 - [x] **Track: Speed up local and CI feedback loops with a fast test lane and in-process Playwright UI tests** - [20261218-fast-feedback-loops](./archive/20261218-fast-feedback-loops/index.md) - chore - high
 - [~] **Track: Protect cloud save boot and import flows from corrupt-save overwrite and clobbering** — [20261218-cloud-save-recovery](./tracks/20261218-cloud-save-recovery/index.md) — bug — high
+- [x] **Track: Harden server auth, Live PvP concurrency, SQLite durability, backups, and graceful shutdown** — [20261218-server-live-hardening](./archive/20261218-server-live-hardening/index.md) — bug — high
