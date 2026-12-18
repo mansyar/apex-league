@@ -41,20 +41,24 @@
 - **Covers:** FR-5, FR-7, NFR-2, NFR-4, NFR-6, NFR-7, AC-5, AC-7
 - **Touches:** `scripts/ui-regression/**`, `package.json`
 - **Verification:** `bun run verify && bun run build && bun run test:ui:smoke`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P2.T1: Playwright dependency, in-process server, and browser adapter** — covers: FR-5
-  - [ ] **P2.T1.1: Ensure root UI scripts resolve local Playwright** — make the existing `playwright` dev dependency resolvable from root scripts without adding a new runtime dependency.
-  - [ ] **P2.T1.2: Replace the child static server with an in-process server** — reuse/integrate loopback static serving with clean startup/shutdown lifecycle.
-  - [ ] **P2.T1.3: Add an injectable async browser/context/page adapter** — support timeout handling, isolated contexts, console/request capture, and deterministic test seams.
-- [ ] **P2.T2: Port probes, actions, and scheduler** — covers: FR-5, FR-7
-  - [ ] **P2.T2.1: Port all probes and actions in-process** — move smoke/ranch/spar/a11y probes and actions to async page functions and stop writing generated action snippet files.
-  - [ ] **P2.T2.2: Preserve all assertions and observations** — keep existing layout, touch, console, request, contrast, modal, accordion, starter/mature, and spar assertions and observed fields.
-  - [ ] **P2.T2.3: Add bounded parallel cell execution** — run cells with configurable bounded concurrency, isolated storage/contexts, deterministic report ordering, and cleanup in finally paths.
-- [ ] **P2.T3: Contract tests and smoke validation** — covers: FR-5, FR-7, AC-5, AC-7
-  - [ ] **P2.T3.1: Update and extend harness unit tests** — cover selection, tiers, filters, force-fail, report/a11y schemas, failure paths, setup errors, and cleanup.
-  - [ ] **P2.T3.2: Add source-level transport guards** — prove the harness has no `spawnSync`, `@playwright/cli`, or generated action-file transport while leaving deploy smoke's seam intact.
-  - [ ] **P2.T3.3: Run UI smoke and record evidence** — run `bun run test:ui:smoke` against production build, capture timing, report, and screenshots.
+- [x] **P2.T1: Playwright dependency, in-process server, and browser adapter** — covers: FR-5
+  - [x] **P2.T1.1: Ensure root UI scripts resolve local Playwright** — make the existing `playwright` dev dependency resolvable from root scripts without adding a new runtime dependency.
+  - [x] **P2.T1.2: Replace the child static server with an in-process server** — reuse/integrate loopback static serving with clean startup/shutdown lifecycle.
+  - [x] **P2.T1.3: Add an injectable async browser/context/page adapter** — support timeout handling, isolated contexts, console/request capture, and deterministic test seams.
+- [x] **P2.T2: Port probes, actions, and scheduler** — covers: FR-5, FR-7
+  - [x] **P2.T2.1: Port all probes and actions in-process** — move smoke/ranch/spar/a11y probes and actions to async page functions and stop writing generated action snippet files.
+  - [x] **P2.T2.2: Preserve all assertions and observations** — keep existing layout, touch, console, request, contrast, modal, accordion, starter/mature, and spar assertions and observed fields.
+  - [x] **P2.T2.3: Add bounded parallel cell execution** — run cells with configurable bounded concurrency, isolated storage/contexts, deterministic report ordering, and cleanup in finally paths.
+- [x] **P2.T3: Contract tests and smoke validation** — covers: FR-5, FR-7, AC-5, AC-7
+  - [x] **P2.T3.1: Update and extend harness unit tests** — cover selection, tiers, filters, force-fail, report/a11y schemas, failure paths, setup errors, and cleanup.
+  - [x] **P2.T3.2: Add source-level transport guards** — prove the harness has no `spawnSync`, `@playwright/cli`, or generated action-file transport while leaving deploy smoke's seam intact.
+  - [x] **P2.T3.3: Run UI smoke and record evidence** — run `bun run test:ui:smoke` against production build, capture timing, report, and screenshots.
+
+**Result:** verified
+**Checkpoint:** 441650f3
+**Evidence:** conductor/tracks/20261218-fast-feedback-loops/verification/phase-2.md
 
 ## Phase 3: Seeded v26 fixtures and mature speed targets
 
@@ -63,7 +67,7 @@
 - **Covers:** FR-6, FR-7, NFR-1, NFR-2, NFR-4, AC-6, AC-7, AC-8
 - **Touches:** `scripts/ui-regression/**`
 - **Verification:** `bun run verify && bun run build && bun run test:ui:smoke && bun run test:ui:mature`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P3.T1: Committed mature fixture and loader** — covers: FR-6
   - [ ] **P3.T1.1: Create deterministic synthetic v26 mature-ranch fixture** — add a PII-free Silver-capable fixture with documented generation and schema/loadSave validation.
