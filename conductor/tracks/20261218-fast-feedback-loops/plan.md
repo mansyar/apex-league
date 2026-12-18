@@ -117,19 +117,23 @@
 - **Covers:** FR-10, NFR-8, AC-11
 - **Touches:** `conductor/workflow.md`, `.opencode/agents/conductor-phase.md`, `.opencode/agents/conductor-reviewer.md`, `scripts/ui-regression/README.md`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P5.T1: Update workflow config and DX docs** — covers: FR-10
-  - [ ] **P5.T1.1: Update workflow config commands and command docs** — point `test_phase`, `lint`, and `format` at new root scripts; document `test:fast`, `dev:server`, and `dev:full`; preserve existing policy values.
-  - [ ] **P5.T1.2: Update phase tiers, quality gates, fixtures, and timings** — document fast-lane phase legs, single root check, committed v26 fixture + fresh progression smoke, local Playwright UI jobs, and measured timings.
-  - [ ] **P5.T1.3: Update deployment and CI guidance** — reflect scoped deploy/server-image triggers, independent verify gates, and nightly check+fuzz without unrelated doc sweep.
-- [ ] **P5.T2: Update agent allowlists** — covers: FR-10, NFR-8
-  - [ ] **P5.T2.1: Update phase shell allowlist** — add new root test/UI/lint/format/dev commands while preserving git rules, template marker, and model pin; no blanket allow.
-  - [ ] **P5.T2.2: Update reviewer read-only allowlist** — add read-only verification commands while preserving read-only posture and template marker.
-- [ ] **P5.T3: Rewrite UI regression README** — covers: FR-10
-  - [ ] **P5.T3.1: Document local Playwright and harness architecture** — update prerequisites, in-process architecture, seeding, concurrency, preserved tiers/filters/report/evidence contracts.
-  - [ ] **P5.T3.2: Update CI and timing guidance** — replace stale runtime/global-CLI claims with measured timings, cache, and shard behavior.
-  - [ ] **P5.T3.3: Verify documentation invariants and evidence** — check template markers/model pins and stale-claim greps, then record evidence.
+- [x] **P5.T1: Update workflow config and DX docs** — covers: FR-10
+  - [x] **P5.T1.1: Update workflow config commands and command docs** — point `test_phase`, `lint`, and `format` at new root scripts; document `test:fast`, `dev:server`, and `dev:full`; preserve existing policy values.
+  - [x] **P5.T1.2: Update phase tiers, quality gates, fixtures, and timings** — document fast-lane phase legs, single root check, committed v26 fixture + fresh progression smoke, local Playwright UI jobs, and measured timings.
+  - [x] **P5.T1.3: Update deployment and CI guidance** — reflect scoped deploy/server-image triggers, independent verify gates, and nightly check+fuzz without unrelated doc sweep.
+- [x] **P5.T2: Update agent allowlists** — covers: FR-10, NFR-8
+  - [x] **P5.T2.1: Update phase shell allowlist** — add new root test/UI/lint/format/dev commands while preserving git rules, template marker, and model pin; no blanket allow.
+  - [x] **P5.T2.2: Update reviewer read-only allowlist** — add read-only verification commands while preserving read-only posture and template marker.
+- [x] **P5.T3: Rewrite UI regression README** — covers: FR-10
+  - [x] **P5.T3.1: Document local Playwright and harness architecture** — update prerequisites, in-process architecture, seeding, concurrency, preserved tiers/filters/report/evidence contracts.
+  - [x] **P5.T3.2: Update CI and timing guidance** — replace stale runtime/global-CLI claims with measured timings, cache, and shard behavior.
+  - [x] **P5.T3.3: Verify documentation invariants and evidence** — check template markers/model pins and stale-claim greps, then record evidence.
+
+**Result:** verified
+**Checkpoint:** d6ac2dc3
+**Evidence:** conductor/tracks/20261218-fast-feedback-loops/verification/phase-5.md
 
 <!--
 The primary appends after acceptance:
