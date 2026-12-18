@@ -14,21 +14,25 @@
 - **Covers:** FR-1, FR-2, FR-3, FR-4, NFR-1, NFR-3, NFR-5, NFR-7, AC-1, AC-2, AC-3, AC-4
 - **Touches:** `package.json`, `tsconfig*.json`, `apps/*/tsconfig*.json`, `packages/*/tsconfig*.json`, `scripts/dev/**`, `scripts/dx/**`, workspace manifests if required for typecheck scripts
 - **Verification:** `bun run test:fast && bun run verify && bun run build`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P1.T1: Fast lane and script surface** — covers: FR-1, FR-2, FR-4
-  - [ ] **P1.T1.1: Add fast test lane and remove duplicate typecheck flags** — configure `test:fast` excluding voxel fuzz, point `test:phase` at it, keep `bun test` full, and remove `--check` from `verify`/`test:fuzz`.
-  - [ ] **P1.T1.2: Add lint, format, and dev root scripts** — add `lint`, `format`, `dev:server`, and `dev:full` while keeping existing `dev` and build/verify scripts intact.
-- [ ] **P1.T2: Cross-platform dev orchestration** — covers: FR-2, NFR-3, NFR-6
-  - [ ] **P1.T2.1: Implement server/full-dev launch** — launch the API with scratch SQLite, local port/CORS defaults, client dev coordination, and clean signal shutdown on Windows and POSIX shells.
-  - [ ] **P1.T2.2: Add dev orchestration tests** — cover config resolution, missing/failed process errors, signal cleanup, and no lingering process/port behavior.
-- [ ] **P1.T3: Single root typecheck and type boundaries** — covers: FR-3, FR-4, NFR-7
-  - [ ] **P1.T3.1: Establish root typecheck covering workspaces, tests, and scripts** — make root `check` cover all workspaces/tests `scripts/` under strict settings and fix revealed type errors without weakening strictness.
-  - [ ] **P1.T3.2: Separate client browser types from Bun test types** — prevent Bun globals in client browser source while preserving Bun types in client tests, and update workspace check scripts.
-  - [ ] **P1.T3.3: Add type-boundary and command contract tests** — prove the client Bun-global boundary and verify scripts/config contain one typecheck and expected fast/full lane behavior.
-- [ ] **P1.T4: Measure and prove the fast loop** — covers: AC-1, AC-4, NFR-1
-  - [ ] **P1.T4.1: Measure warm timings** — record warm `test:fast` (≤~10s target), `verify`, and `build` timings with evidence.
-  - [ ] **P1.T4.2: Prove full coverage remains** — prove `bun test` still includes voxel fuzz and `test:fast` excludes it.
+- [x] **P1.T1: Fast lane and script surface** — covers: FR-1, FR-2, FR-4
+  - [x] **P1.T1.1: Add fast test lane and remove duplicate typecheck flags** — configure `test:fast` excluding voxel fuzz, point `test:phase` at it, keep `bun test` full, and remove `--check` from `verify`/`test:fuzz`.
+  - [x] **P1.T1.2: Add lint, format, and dev root scripts** — add `lint`, `format`, `dev:server`, and `dev:full` while keeping existing `dev` and build/verify scripts intact.
+- [x] **P1.T2: Cross-platform dev orchestration** — covers: FR-2, NFR-3, NFR-6
+  - [x] **P1.T2.1: Implement server/full-dev launch** — launch the API with scratch SQLite, local port/CORS defaults, client dev coordination, and clean signal shutdown on Windows and POSIX shells.
+  - [x] **P1.T2.2: Add dev orchestration tests** — cover config resolution, missing/failed process errors, signal cleanup, and no lingering process/port behavior.
+- [x] **P1.T3: Single root typecheck and type boundaries** — covers: FR-3, FR-4, NFR-7
+  - [x] **P1.T3.1: Establish root typecheck covering workspaces, tests, and scripts** — make root `check` cover all workspaces/tests `scripts/` under strict settings and fix revealed type errors without weakening strictness.
+  - [x] **P1.T3.2: Separate client browser types from Bun test types** — prevent Bun globals in client browser source while preserving Bun types in client tests, and update workspace check scripts.
+  - [x] **P1.T3.3: Add type-boundary and command contract tests** — prove the client Bun-global boundary and verify scripts/config contain one typecheck and expected fast/full lane behavior.
+- [x] **P1.T4: Measure and prove the fast loop** — covers: AC-1, AC-4, NFR-1
+  - [x] **P1.T4.1: Measure warm timings** — record warm `test:fast` (≤~10s target), `verify`, and `build` timings with evidence.
+  - [x] **P1.T4.2: Prove full coverage remains** — prove `bun test` still includes voxel fuzz and `test:fast` excludes it.
+
+**Result:** verified
+**Checkpoint:** 2ccf70f3
+**Evidence:** conductor/tracks/20261218-fast-feedback-loops/verification/phase-1.md
 
 ## Phase 2: In-process Playwright UI harness core
 
@@ -37,7 +41,7 @@
 - **Covers:** FR-5, FR-7, NFR-2, NFR-4, NFR-6, NFR-7, AC-5, AC-7
 - **Touches:** `scripts/ui-regression/**`, `package.json`
 - **Verification:** `bun run verify && bun run build && bun run test:ui:smoke`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P2.T1: Playwright dependency, in-process server, and browser adapter** — covers: FR-5
   - [ ] **P2.T1.1: Ensure root UI scripts resolve local Playwright** — make the existing `playwright` dev dependency resolvable from root scripts without adding a new runtime dependency.
