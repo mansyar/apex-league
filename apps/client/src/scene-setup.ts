@@ -2,6 +2,7 @@ import * as THREE from "three"
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js"
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js"
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
+import { createRanchSky } from "./atmosphere/sky"
 import { RANCH_SKY } from "./environment"
 import { BASE_FOV } from "./orbit-camera"
 import { arenaFramingAdjust } from "./scene-logic"
@@ -16,7 +17,6 @@ const GROUND_COLOR = 0x3a4d34
  * them together, never one alone.
  */
 const SKY_HORIZON = RANCH_SKY // dusk amber, pools at the horizon
-const SKY_TOP = 0x1a1f2e // navy, cools the sky overhead
 const KEY_COLOR = 0xffd9a0 // warm low sun
 const RIM_COLOR = 0x8fb4d9 // cool skylight from the far side
 
@@ -65,40 +65,11 @@ export function setupRanchScene(container: HTMLElement): RanchSetup {
 
   const scene = new THREE.Scene()
 
-  // Golden-hour sky: a dome with a vertical gradient from the amber
-  // horizon up to navy, replacing the flat color background. The dome
-  // has no fog of its own — it IS the horizon color the ground fades into.
-  const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(40, 16, 12),
-    new THREE.ShaderMaterial({
-      uniforms: {
-        top: { value: new THREE.Color(SKY_TOP) },
-        horizon: { value: new THREE.Color(SKY_HORIZON) },
-      },
-      vertexShader: `
-        varying vec3 vPos;
-        void main() {
-          vPos = position;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        varying vec3 vPos;
-        uniform vec3 top;
-        uniform vec3 horizon;
-        void main() {
-          // Amber pools at the horizon, cools to navy overhead. The ramp
-          // is steep because the orbit camera looks slightly down — only
-          // the low band of the dome is ever on screen.
-          float h = normalize(vPos).y;
-          float t = pow(clamp(h * 2.4, 0.0, 1.0), 0.85);
-          gl_FragColor = vec4(mix(horizon, top, t), 1.0);
-        }
-      `,
-      side: THREE.BackSide,
-      depthWrite: false,
-    }),
-  )
+  // Golden-hour sky: the shared atmosphere dome (indigo zenith through
+  // violet/rose to the ember horizon), replacing the flat color
+  // background. The dome has no fog of its own — its haze band IS the
+  // horizon color the ground fades into.
+  const sky = createRanchSky()
   scene.add(sky)
 
   // Linear fog in the horizon tone: distant ground dissolves into the

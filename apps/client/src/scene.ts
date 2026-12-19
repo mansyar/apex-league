@@ -1,4 +1,5 @@
 import type * as THREE from "three"
+import { AtmosphereController } from "./atmosphere/controller"
 import { resolveMotionPref } from "./motion"
 import {
   type ArenaStyle,
@@ -34,6 +35,10 @@ export function createScene(
   // Mutable because the tick's context-loss fallback can drop the
   // composer mid-session (degrades to the plain renderer).
   const composer = { current: setup.composer }
+
+  // The shared atmosphere clock: deterministic accumulated time driving
+  // the ranch sky (and, in later phases, ground and grass detail).
+  const atmosphere = new AtmosphereController()
 
   // Drag-to-orbit camera around the creature, so the idles can be
   // inspected from any angle — and a broadcast pit member while a fight
@@ -90,6 +95,8 @@ export function createScene(
     motion,
     cameraRig,
     reducedMotion: () => reducedMotion,
+    atmosphere,
+    sky,
     onGraphics: hooks.onGraphics,
   })
 
@@ -126,6 +133,7 @@ export function createScene(
       lights.rim.intensity = ranchRig.rim * blend
       sky.visible = blend > 0.001
       ground.visible = blend > 0.001
+      atmosphere.setBlend(blend)
       dressing.setBlend(blend)
     },
     setPaused(next) {
