@@ -57,3 +57,17 @@
 - [x] **P3.T2: Capture desktop and phone visual evidence** — covers: FR-7, NFR-4, NFR-5, AC-7, AC-8
   - [x] **P3.T2.1: With `bun run dev`, inspect the training picker/creature form** on desktop and phone viewports: verify Ring Craft DEF/HP copy, Sharp `+2 ATK`, default Live chip hidden, and clean console.
   - [x] **P3.T2.2: Save screenshots to `.conductor/evidence/20261219-training-care-live-pvp-gate/`** and record paths, console results, and acceptance-criteria evidence in the phase verification report.
+
+## Phase R1: Review Fixes
+
+- **Goal:** Resolve review findings F-1, F-2, F-3, F-4.
+- **Depends on:** Phase 3
+- **Covers:** F-1, F-2, F-3, F-4 (FR-1, FR-3, FR-7, AC-2, AC-4, AC-7)
+- **Touches:** `packages/sim/src/care.test.ts`, `packages/sim/src/settlement.test.ts`, `packages/sim/src/battle/form.balance.test.ts`, `docs/save-schema.md`, `apps/client/src/mock/sections.ts`
+- **Verification:** `bun test packages/sim/src/care.test.ts packages/sim/src/settlement.test.ts packages/sim/src/battle/form.balance.test.ts --timeout 120000 && bun run test:fast && bun run check && bun run lint`
+- **Status:** in_progress
+
+- [ ] **R1.T1: Resolve F-1** — covers: F-1 (FR-1, AC-2)
+- [ ] **R1.T2: Resolve F-2** — covers: F-2 (FR-3, AC-4)
+- [ ] **R1.T3: Resolve F-3** — covers: F-3 (FR-7, AC-7)
+- [ ] **R1.T4: Resolve F-4** — covers: F-4 (FR-7)
