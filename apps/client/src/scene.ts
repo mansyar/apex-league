@@ -1,6 +1,7 @@
 import type * as THREE from "three"
 import { AtmosphereController } from "./atmosphere/controller"
 import { disposeGrass } from "./atmosphere/grass"
+import { disposePollen } from "./atmosphere/pollen"
 import {
   applyGrounding,
   computeGrounding,
@@ -47,6 +48,7 @@ export function createScene(
     ground,
     groundingBlob,
     grass,
+    pollen,
   } = setup
   // Mutable because the tick's context-loss fallback can drop the
   // composer mid-session (degrades to the plain renderer).
@@ -150,6 +152,7 @@ export function createScene(
     atmosphere,
     sky,
     grass,
+    pollen,
     onGraphics: hooks.onGraphics,
   })
 
@@ -188,6 +191,7 @@ export function createScene(
       sky.visible = blend > 0.001
       ground.visible = blend > 0.001
       grass.visible = blend > 0.001
+      pollen.visible = blend > 0.001
       // Same hide rule as the ground (computeGrounding): no blob in arena.
       updateGroundingBlob()
       atmosphere.setBlend(blend)
@@ -206,6 +210,9 @@ export function createScene(
       // traversal below frees its geometry/material too — double-free
       // of three.js resources is a harmless no-op event).
       disposeGrass(grass)
+      // Points are not Meshes: the traversal below misses pollen, so
+      // free its geometry/material explicitly.
+      disposePollen(pollen)
       // Free every geometry/material on the scene to avoid GPU leaks when
       // scenes are swapped (ranch <-> arena later).
       disposeObject3D(scene)

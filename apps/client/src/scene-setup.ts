@@ -4,6 +4,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js"
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { createRanchGrass } from "./atmosphere/grass"
 import { createGroundingBlob, createRanchGround } from "./atmosphere/ground"
+import { createRanchPollen } from "./atmosphere/pollen"
 import { createRanchSky } from "./atmosphere/sky"
 import { RANCH_SKY } from "./environment"
 import { BASE_FOV } from "./orbit-camera"
@@ -58,6 +59,8 @@ export interface RanchSetup {
   groundingBlob: THREE.Mesh
   /** Full-density instanced grass field framing the clearing. */
   grass: THREE.InstancedMesh
+  /** Luminous pollen/dust motes drifting through the ranch air. */
+  pollen: THREE.Points
 }
 
 /**
@@ -187,6 +190,11 @@ export function setupRanchScene(container: HTMLElement): RanchSetup {
   const grass = createRanchGrass()
   scene.add(grass)
 
+  // Full-density luminous pollen motes: ranch set only, drift/shimmer
+  // driven by the same atmosphere clock (frozen under reduced motion).
+  const pollen = createRanchPollen()
+  scene.add(pollen)
+
   return {
     renderer,
     scene,
@@ -198,5 +206,6 @@ export function setupRanchScene(container: HTMLElement): RanchSetup {
     ground,
     groundingBlob,
     grass,
+    pollen,
   }
 }

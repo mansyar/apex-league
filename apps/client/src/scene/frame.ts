@@ -2,6 +2,7 @@ import type * as THREE from "three"
 import type { EffectComposer } from "three/addons/postprocessing/EffectComposer.js"
 import type { AtmosphereController } from "../atmosphere/controller"
 import { setGrassTime } from "../atmosphere/grass"
+import { setPollenTime } from "../atmosphere/pollen"
 import { setSkyTime } from "../atmosphere/sky"
 import type { OrbitCameraRig } from "../orbit-camera"
 import type { RanchMotion } from "../ranch/motion"
@@ -29,6 +30,8 @@ export interface SceneFrameHost {
   sky?: THREE.Mesh
   /** Ranch grass field driven by the atmosphere clock. */
   grass?: THREE.InstancedMesh
+  /** Ranch pollen cloud driven by the atmosphere clock. */
+  pollen?: THREE.Points
   onGraphics?: SceneHooks["onGraphics"]
 }
 
@@ -52,6 +55,7 @@ export function createSceneFrame(host: SceneFrameHost): SceneFrame {
     atmosphere,
     sky,
     grass,
+    pollen,
     onGraphics,
   } = host
 
@@ -84,6 +88,7 @@ export function createSceneFrame(host: SceneFrameHost): SceneFrame {
       const atmosphereTime = atmosphere.update(dt, reducedMotion())
       if (sky) setSkyTime(sky, atmosphereTime)
       if (grass) setGrassTime(grass, atmosphereTime)
+      if (pollen) setPollenTime(pollen, atmosphereTime)
     }
     // The creature's performing life (mood idles, feed ceremony, wander,
     // evolution) plus the wind sway — all in the ranch-motion module. The
