@@ -223,7 +223,13 @@ Four layers run for this project. Nothing else is required.
   `*.test.ts`; typechecking runs through the single root `bun run check`
   step inside `verify`, not inline with `bun:test`.
 - **Determinism** — the voxel artifact gate: all eighteen creature GLBs and the prop
-  digest manifest must hash identically to the committed artifacts.
+  digest manifest must hash identically to the committed artifacts. Runtime
+  voxelization/meshing runs in a Web Worker with an LRU geometry cache behind
+  the async creature/prop builders; worker-vs-sync byte parity, cache/LRU,
+  coalescing, stale-race disposal, and fallback behavior are covered by the
+  `apps/client/src/voxel/*.test.ts` suites plus the no-direct-generation audits
+  in the roster/gallery suites. The committed GLBs remain determinism
+  baselines only — the runtime never loads them.
 - **Visual** — a browser pass for any user-facing change: screenshot plus
   console-error check at desktop and phone widths. Two mechanisms exist and
   must not be confused: (a) an interactive `playwright-cli` pass against

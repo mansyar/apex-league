@@ -40,6 +40,23 @@
   hash remains byte-identical. No cache or worker is used. Residual risk is timing
   variance from machine load; paired measurements retain that context and the
   shipped pipeline has no timing or debug overhead.*
+- *2026-12-19: `20261219-workerized-voxel-cache` moved runtime voxelization and
+  meshing off the main thread. `apps/client/src/voxel/` holds the transferable
+  request/response protocol, the shared pure `computeGeometry` pipeline, the
+  module Worker entry, and a main-thread broker with an LRU cache (default 64,
+  keyed by kind/asset/seed/stage/grid), in-flight coalescing, cancellation, and
+  a one-warning synchronous fallback when no Worker is available. Ranch,
+  arena, dressing, gallery, and preview now build through the async
+  `buildCreatureGroupAsync`/`buildPropGroupAsync` seam with latest-wins
+  disposal of superseded groups; the synchronous builders remain as the
+  fallback and parity reference. Output is byte-identical: the determinism
+  gate still hashes the committed GLBs/manifests as baselines (they are not
+  runtime assets), and no new dependency was added. Primary timing evidence
+  (track verification/phase-4.md): synchronous creature compute medians of
+  ~225–285 ms (the long task now off-thread in browsers), ~8.5 ms for a large
+  prop, cache hits ~0.02 ms. This supersedes the "No cache or worker is used"
+  note above for the client runtime only; the `@apex/voxel` generator itself
+  is unchanged.*
 
 ## Client
 - **Build/dev server**: Vite (driven by Bun) — HMR, static output.

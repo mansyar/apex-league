@@ -74,3 +74,31 @@ None. All edits are within the Phase 4 `Touches` paths (`gallery.ts`, `preview.t
 | `bun run build` | 0 | `@apex/client` production build succeeded (460 modules; worker chunk emitted). |
 
 - **Status after rework:** verified.
+
+## Primary verification
+
+Primary (conductor-implement orchestrator) independent verification of P4.T1 on head 9ad39a83 (before squash to 69396d99):
+
+| Layer | Command | Exit | Summary |
+| --- | --- | --- | --- |
+| guard | python phase_guard.py --track 20261219-workerized-voxel-cache --phase 4 | 0 | ok=true, working tree clean, no violations, squash_guard.can_squash=true |
+| unit | un run test:fast | 0 | 5006 pass / 2 skip / 0 fail (335 files) |
+| targeted | un test --timeout 120000 apps/client/src/gallery.test.ts apps/client/src/preview.test.ts | 0 | 41 pass / 0 fail |
+| verify | un run verify | 0 | check clean; 5370 pass / 2 skip / 0 fail; determinism gate OK (after rework 1) |
+| build | un run build | 0 | Vite production build OK |
+
+First primary erify_phase run failed typecheck with 1 error in preview.test.ts (TS2769, possibly-undefined pending); rework attempt 1 fixed it. Re-verification above passes.
+
+## P4.T2 — Primary full verification, audit, timing (primary-executed)
+
+- Phase verification: un run test:fast && bun run test:ui:smoke — both exit 0 on the accepted tree. UI smoke: 3/3 cells pass (starter-ranch/desktop 3.8s, spar-arena/phone-portrait 12.5s, ranch-accordion/phone-portrait 21.8s; a11y 3 cells, 138 pairs; no failures, no console errors reported by the harness).
+- Runtime direct-generation audit (primary grep for uildCreatureGroup(, uildPropGroup(, uildCreatureMeshes(, computeGeometry( across pps/client/src): matches only in test files, the sync definitions in creature.ts/prop.ts, and voxel/{compute,worker-handler,broker} (shared pipeline + fallback). No ranch/scene/gallery/preview/roster/staging/scene-sync runtime call sites remain (AC-2). Audit tests in roster.test.ts/gallery.test.ts enforce this in CI.
+- Timing (primary script .conductor/evidence/20261219-workerized-voxel-cache/timing.ts, bun, median of 7 after warmup): creature draconic baby seed42 sync compute 225.01 ms; draconic champion seed42 283.24 ms; axolotl champion seed7 270.32 ms; prop broadleafTree seed3301 8.48 ms; prop tuft seed11 0.28 ms. Broker fallback first request ~248-251 ms; cache hit ~0.015-0.027 ms. Interpretation: a champion creature build was a ~250-300 ms main-thread long task before this track; in browsers it now runs in the Worker and only payload assembly (buffer clones) touches the main thread. Desktop/phone UI smoke cells pass with the worker path active in Chromium; no brittle timing threshold is asserted (AC-9).
+- Module caps (primary byte counts, cap 12,288): creature.ts 8,988; prop.ts 2,430; gallery.ts 9,350; preview.ts 10,911; roster.ts 8,225; staging.ts 12,114; scene.ts 6,633; scene/dressing.ts 7,117; scene/types.ts 6,835; app/scene-sync.ts 3,824; voxel/protocol.ts 7,748; voxel/compute.ts 2,899; voxel/broker.ts 9,724; voxel/worker.ts 811; voxel/worker-handler.ts 1,254 — all within cap (staging.ts is closest).
+- Dependencies: git diff <base>..HEAD -- **/package.json bun.lock is empty — no new runtime dependency (NFR-5). Vite production build emits the worker chunk (dist/assets/worker-*.js).
+
+## P4.T3 — Docs sync (primary-executed)
+
+- README.md: Creatures row now describes the runtime Worker + LRU cache and the GLB baseline role.
+- conductor/tech-stack.md: dated 2026-12-19 entry describing the workerized runtime, broker semantics, byte-identical output, timings, and the superseded no-worker note.
+- conductor/workflow.md: Determinism layer now records worker parity/cache/stale/fallback test coverage and that committed GLBs are baselines only, never loaded at runtime.
