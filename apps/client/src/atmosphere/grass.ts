@@ -186,6 +186,7 @@ export const GRASS_WIND_INJECTION = /* glsl */ `
     vec2 grassBend = vec2(0.16, 0.07) * gust * grassBendW
       + vec2(0.045) * sin(uGrassTime * 1.8 + grassPhase * 6.2831) * grassBendW;
     mvPosition.xyz += (modelViewMatrix * vec4(grassBend.x, 0.0, grassBend.y, 0.0)).xyz;
+    gl_Position = projectionMatrix * mvPosition;
   #endif
 `
 

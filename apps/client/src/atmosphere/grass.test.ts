@@ -128,6 +128,30 @@ describe("grass wind material", () => {
     expect(GRASS_TIP_TINT.r).toBeCloseTo(1.35, 12)
   })
 
+  test("wind bend recomputes gl_Position after the real project_vertex chunk", () => {
+    const material = createRanchGrassMaterial()
+    const shader = {
+      uniforms: {} as Record<string, { value: unknown }>,
+      vertexShader: THREE.ShaderLib.lambert.vertexShader,
+      fragmentShader: THREE.ShaderLib.lambert.fragmentShader,
+    }
+    ;(material.onBeforeCompile as unknown as (s: typeof shader) => void)(shader)
+    // Expand the real three.js chunks the way the WebGLProgram does.
+    const expanded = shader.vertexShader
+      .replace("#include <begin_vertex>", THREE.ShaderChunk.begin_vertex)
+      .replace("#include <project_vertex>", THREE.ShaderChunk.project_vertex)
+    const glPosition = "gl_Position = projectionMatrix * mvPosition;"
+    const firstGlPosition = expanded.indexOf(glPosition)
+    const bend = expanded.indexOf("mvPosition.xyz +=")
+    const secondGlPosition = expanded.indexOf(
+      glPosition,
+      firstGlPosition + glPosition.length,
+    )
+    expect(firstGlPosition).toBeGreaterThanOrEqual(0)
+    expect(bend).toBeGreaterThan(firstGlPosition)
+    expect(secondGlPosition).toBeGreaterThan(bend)
+  })
+
   test("two materials inject identical shader text", () => {
     const headers: string[] = []
     for (const material of [
