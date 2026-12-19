@@ -5,7 +5,7 @@
 - **Branch:** `feat/20261220-glsl-living-ranch`
 - **Range:** `e000c50c279282212d44be44d6b1beeae0f66dd9..503a338089c3960f338311a254d3e4051cf8fe81`
 - **Date:** `2026-12-20`
-- **Verdict:** `BLOCK`
+- **Verdict:** `APPROVE` (final, after round 2 delta re-review; round 1 was `BLOCK` — see History)
 
 ## Summary
 
@@ -34,13 +34,13 @@ Reviewer: read-only `antigravity:gemini-4-neon` delegate (round 1), structured r
 | FR-2 | P1 (horizon seam, blend hide) | sky/integration tests, smoke tier | covered |
 | FR-3 | P2 (ground.ts) | ground tests, phase-4 screenshots | covered |
 | FR-4 | P2 (grounding blob) | ground/integration tests, screenshots | covered |
-| FR-5 | P3 (grass.ts) | grass tests — **missed dead wind (F1)** | partial |
+| FR-5 | P3 (grass.ts), R1 fix | grass tests (real-chunk expansion) — F1 dead wind fixed in R1 | covered |
 | FR-6 | P3 (pollen.ts) | pollen/integration tests, screenshots | covered |
 | FR-7 | P2 (ranch rig retune) | ground tests (rig pins), screenshots | covered |
-| FR-8 | P1–P3 (controller/palette/utils) | controller/integration tests — **per-frame allocs (F2)** | partial |
+| FR-8 | P1–P3 (controller/palette/utils), R1 fix | controller/integration/ground equivalence tests — F2 per-frame allocs removed in R1 | covered |
 | FR-9 | P1+P3 (freeze wiring) | controller/sky/grass/pollen/integration tests | covered |
 | FR-10 | P1–P3 (hide threshold, untouched contracts) | integration tests, smoke tier | covered |
-| FR-11 | P1–P4 (tests + evidence) | `bun run verify` green — **evidence hygiene (F3), wind test gap (F1)** | partial |
+| FR-11 | P1–P4 (tests + evidence), R1 fix | `bun run verify` green; F3 evidence hygiene fixed in R1; wind test gap closed (real-chunk expansion) | covered |
 | FR-12 | P4 (README, tech-stack) | diff verified in review | covered |
 | NFR-1 | — (no deps changed) | diff name-status | covered |
 | NFR-2 | all modules ≤ 12,288 B (grass.ts largest ≈11.6 KB) | `module-size.test.ts` in verify | covered |
@@ -49,9 +49,9 @@ Reviewer: read-only `antigravity:gemini-4-neon` delegate (round 1), structured r
 | NFR-5 | reduced-motion freeze; HUD/CSS untouched | smoke/a11y, phone screenshot | covered |
 | NFR-6 | `NoToneMapping` kept | console-clean captures | covered |
 | AC-1..AC-3, AC-5, AC-6, AC-9 | P1–P4 | per-phase verification files | covered |
-| AC-4 | P3 grass wind | **broken (F1)** | partial |
-| AC-7 | P1–P3 freeze | **allocs (F2)** | partial |
-| AC-8 | P4 integrated evidence | green suite — **blocked by F1/F3** | partial |
+| AC-4 | P3 grass wind, R1 fix | wind bend reaches rasterization (F1 fixed) | covered |
+| AC-7 | P1–P3 freeze, R1 fix | zero-alloc grounding path (F2 fixed) | covered |
+| AC-8 | P4 integrated evidence, R1 fix | green suite, evidence untracked + relative paths (F1/F3 fixed) | covered |
 
 ## Findings
 
@@ -113,10 +113,18 @@ All 4 phases verified with evidence files, primary re-runs, and guards (only fla
 
 ## Doc sync
 
-`pending` — post-review sync runs after Phase R1 (docs touched only if R1 changes behavior surface; expected `none` or comment-only).
+`done` — synced in Phase 4 (`43e913cd`: `README.md` ranch paragraph, `conductor/tech-stack.md` scene-layout bullet + dated entry; `product-guidelines.md`/`workflow.md` verified no-edit). Post-R1 recheck: R1 changed no behavior surface beyond restoring documented behaviour (grass wind, zero-alloc grounding) and evidence path hygiene — no doc text contradicted; no further edits needed (`none` post-review increment).
 
 ## History
 
 | Round | Verdict | Critical | High | Medium | Low | Fixed |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | BLOCK | 0 | 1 | 2 | 4 | 0 |
+| 2 | APPROVE | 0 | 0 | 0 | 0 | 7 (delta re-review of Phase R1: F1–F7 all addressed, no new findings) |
+
+## Round 2 — delta re-review (APPROVE)
+
+- **Reviewer:** fresh read-only `antigravity:gemini-4-neon` delegate (never continuation of round 1), briefed with the original findings + fix commits; restricted to delta `af120a3e..bc82b94f` excluding `conductor/**` state files.
+- **Verdict:** `APPROVE` — F1–F7 all **addressed** with `file:line` evidence (F1: `gl_Position` recompute after bend in `grass.ts`, real-chunk expansion test; F2: `computeGroundingInto` + preallocated scratch, zero-alloc `updateGroundingBlob`, equivalence tests; F3: `git ls-files` clean of `phase-*`, repo-relative probe paths tested; F4–F7: shared threshold/predicates, rename, comments, `PILE_POS` cross-check). No new findings in the delta; all touched modules under the 12 KB cap.
+- **Requirements delta:** FR-5/AC-4, FR-8/AC-7, FR-11/AC-8 moved `partial` → `covered`.
+- **Checks reused:** post-R1 primary verification (`verification/phase-R1.md` Primary verification: `bun run verify` exit 0 — 5,461 pass, determinism OK; build exit 0; UI smoke 3/3) plus reviewer spot-verification (`git ls-files`, module sizes, live three chunk structure).
