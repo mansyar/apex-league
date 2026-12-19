@@ -49,7 +49,7 @@
 - **Covers:** FR-6, FR-7, NFR-4, NFR-5, AC-7, AC-8
 - **Touches:** `scripts/deploy/workflow.test.ts`, `.env.example`, `README.md`, `conductor/workflow.md` (primary-executed), `conductor/tech-stack.md` (primary-executed), `.conductor/evidence/20261219-training-care-live-pvp-gate/**` (ignored artifacts)
 - **Verification:** `bun test scripts/deploy/workflow.test.ts scripts/dev/config.test.ts scripts/ui-regression/ranch.test.ts --timeout 120000 && bun run test:fast && bun run check && bun run lint && bun run build && bun run test:ui:smoke`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P3.T1: Pin production opt-out and document explicit opt-in** — covers: FR-6, FR-7, AC-7
   - [ ] **P3.T1.1: Extend deployment workflow tests** to assert production build continues to inject `VITE_API_ORIGIN` and does not define `VITE_ENABLE_LIVE_PVP`; document the commented `VITE_ENABLE_LIVE_PVP=1` opt-in in `.env.example` and relevant `README.md` section.
