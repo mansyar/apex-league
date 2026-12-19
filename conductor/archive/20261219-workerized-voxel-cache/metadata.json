@@ -22,7 +22,7 @@
   "review_verdict": "PASS",
   "review_rounds": 1,
   "doc_sync": "done",
-  "pr_url": null,
+  "pr_url": "https://github.com/mansyar/apex-league/pull/115",
   "reverted_at": null,
   "revert_commit": null,
   "revert_pr_url": null,
