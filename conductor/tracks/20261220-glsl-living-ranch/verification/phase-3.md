@@ -57,3 +57,14 @@
 - Wind coherence: the gust bend is injected after `project_vertex` in model space, so every tuft leans the same world direction regardless of its instance rotY, with the traveling-wave phase from the instance-origin hash (no per-instance attribute uploads).
 - Frame-time samples are SwiftShader software-raster numbers (no GPU): desktop rose vs Phase 2 (mean 65.77 ms → 105.33 ms) and phone (25.00 ms → 57.33 ms) in the headless harness, where CPU rasterization of ~19k instanced blade triangles plus the fbm sky dominates. On real hardware the grass is one instanced draw call of ~19.2k triangles and pollen one 900-point draw — trivial GPU load. Per the approved direction there is no hard CI timing gate; this is the recorded evidence for Phase 4/future perf work.
 - Arena visuals/lights/fog/post, UI tokens/CSS/HUD, element hues, creature code/vertex colors/AO, dressing placements/sway, ground/sky/palette/shader-utils files, game/sim/save/server, and dependencies are untouched. CRLF-only diffs under `conductor/archive/**` untouched. Pollen remains subtler in the headless stills than live (additive glow compresses in screenshots); motion/shimmer are exercised by the uniform-freeze tests.
+
+## Primary verification
+
+The primary re-ran `bun run test:fast && bun run test:ui:smoke` independently on head `e997baf7` and inspected the evidence directly:
+
+- `test:fast`: 5084 pass / 2 skip / 0 fail across 343 files (7.04 s) — includes the new grass/pollen determinism, clearing/pile exclusion, fixed-count, and uniform-freeze tests.
+- `test:ui:smoke`: 3/3 cells pass; a11y 3 cells / 138 pairs.
+- Screenshot inspection (`.conductor/evidence/phase-3/after/ranch-desktop.png`): lush instanced grass ring with warm tips framing a clearly empty central clearing; creature grounded inside it and fully readable; subtle pollen specks in the air; Phase 1 sky and Phase 2 moss ground intact; UI unchanged.
+- Contract spot-checks: no `Math.random`, `innerWidth`, or `devicePixelRatio` in grass/pollen implementations (source-scan tests pin this; only test files mention the strings); fixed exported counts (3200 tufts / 900 motes) identical on both viewports; `grass.ts` 11.3 KB and `pollen.ts` 6.8 KB (12 KB cap holds); deviations accepted (controller untouched, `receiveShadow=false`, optional guarded frame host fields, explicit pollen/grass disposal).
+- Frame-time honesty: SwiftShader software-raster means rose (desktop 105.33 ms, phone 57.33 ms) because CPU rasterizes ~19k blade triangles; on real hardware the field is one instanced draw call. Recorded as evidence per the approved direction — no CI timing gate was added.
+- Result: 2026-12-20, `CONDUCTOR_PROGRESS gate=phase-3 status=verified evidence=conductor/tracks/20261220-glsl-living-ranch/verification/phase-3.md checkpoint=e997baf7876b07f6e9ade379ebc89e6648c9feba next=phase-4`.

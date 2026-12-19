@@ -42,12 +42,12 @@
 - **Covers:** FR-5, FR-6, FR-8, FR-9, FR-10; AC-4, AC-5, AC-7
 - **Touches:** `apps/client/src/atmosphere/grass.ts`, `apps/client/src/atmosphere/grass.test.ts`, `apps/client/src/atmosphere/pollen.ts`, `apps/client/src/atmosphere/pollen.test.ts`, `apps/client/src/atmosphere/controller.ts`, `apps/client/src/scene.ts`, `apps/client/src/scene/frame.ts`, `apps/client/src/scene-setup.ts`
 - **Verification:** `bun run test:fast && bun run test:ui:smoke`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P3.T1: Create deterministic full-density grass cluster placement with a clear central clearing** — covers: FR-5
-- [ ] **P3.T2: Render instanced grass with vertex-shader wind, palette integration, ranch blend, and disposal** — covers: FR-5, FR-10
-- [ ] **P3.T3: Implement deterministic luminous pollen/dust motes with drift/shimmer and ranch lifecycle** — covers: FR-6, FR-10
-- [ ] **P3.T4: Wire live reduced-motion toggles, clamped time, arena hiding, and grass/pollen lifecycle tests** — covers: FR-8, FR-9, FR-10
+- [x] **P3.T1: Create deterministic full-density grass cluster placement with a clear central clearing** — covers: FR-5
+- [x] **P3.T2: Render instanced grass with vertex-shader wind, palette integration, ranch blend, and disposal** — covers: FR-5, FR-10
+- [x] **P3.T3: Implement deterministic luminous pollen/dust motes with drift/shimmer and ranch lifecycle** — covers: FR-6, FR-10
+- [x] **P3.T4: Wire live reduced-motion toggles, clamped time, arena hiding, and grass/pollen lifecycle tests** — covers: FR-8, FR-9, FR-10
 
 ## Phase 4: Integrated Evidence and Documentation Sync
 
@@ -56,8 +56,8 @@
 - **Covers:** FR-11, FR-12; AC-8, AC-9
 - **Touches:** `apps/client/src/atmosphere/**`, `apps/client/src/scene*.test.ts`, `conductor/tracks/20261220-glsl-living-ranch/verification/**`, `README.md`, `conductor/tech-stack.md`, `conductor/workflow.md`, `conductor/product-guidelines.md` (docs primary-executed; phase policy denies `conductor/**`)
 - **Verification:** `bun run verify && bun run build && bun run test:ui:smoke`
-- **Status:** pending
+- **Status:** in_progress
 
-- [ ] **P4.T1: Add final integrated regression safeguards for lighting, arena, UI, and atmosphere invariants** — covers: FR-10, FR-11
+- [ ] **P4.T1: Add final integrated regression safeguards for lighting, arena, UI, and atmosphere invariants** — covers: FR-10, FR-11 (primary-executed)
 - [ ] **P4.T2: Capture final desktop/phone visual screenshots and before/after frame-time evidence; record results** — covers: FR-11 (primary-executed)
 - [ ] **P4.T3: Sync docs for shader modules, new palette/atmosphere, creature-lighting impact, and full-density/future-performance note** — covers: FR-12 (primary-executed)
