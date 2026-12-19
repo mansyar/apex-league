@@ -56,8 +56,8 @@
 - **Covers:** FR-11, FR-12; AC-8, AC-9
 - **Touches:** `apps/client/src/atmosphere/**`, `apps/client/src/scene*.test.ts`, `conductor/tracks/20261220-glsl-living-ranch/verification/**`, `README.md`, `conductor/tech-stack.md`, `conductor/workflow.md`, `conductor/product-guidelines.md` (docs primary-executed; phase policy denies `conductor/**`)
 - **Verification:** `bun run verify && bun run build && bun run test:ui:smoke`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P4.T1: Add final integrated regression safeguards for lighting, arena, UI, and atmosphere invariants** — covers: FR-10, FR-11 (primary-executed)
-- [ ] **P4.T2: Capture final desktop/phone visual screenshots and before/after frame-time evidence; record results** — covers: FR-11 (primary-executed)
-- [ ] **P4.T3: Sync docs for shader modules, new palette/atmosphere, creature-lighting impact, and full-density/future-performance note** — covers: FR-12 (primary-executed)
+- [x] **P4.T1: Add final integrated regression safeguards for lighting, arena, UI, and atmosphere invariants** — covers: FR-10, FR-11 (primary-executed)
+- [x] **P4.T2: Capture final desktop/phone visual screenshots and before/after frame-time evidence; record results** — covers: FR-11 (primary-executed)
+- [x] **P4.T3: Sync docs for shader modules, new palette/atmosphere, creature-lighting impact, and full-density/future-performance note** — covers: FR-12 (primary-executed)
