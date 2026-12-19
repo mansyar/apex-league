@@ -14,7 +14,7 @@
 - **Covers:** FR-1, FR-2, FR-3, FR-4, NFR-1, NFR-2, NFR-3, AC-1, AC-2, AC-3, AC-4, AC-5
 - **Touches:** `packages/sim/src/training.ts`, `packages/sim/src/training.test.ts`, `packages/sim/src/care.test.ts`, `packages/sim/src/settlement.test.ts`, `packages/sim/src/reward-catchup.test.ts`, `packages/sim/src/form.ts`, `packages/sim/src/form.test.ts`, `packages/sim/src/battle/form.balance.test.ts`, `packages/sim/src/battle/form-seam.test.ts`, `packages/sim/src/cup/form-seam.test.ts`
 - **Verification:** `bun test packages/sim/src/training.test.ts packages/sim/src/care.test.ts packages/sim/src/settlement.test.ts packages/sim/src/form.test.ts packages/sim/src/battle/form.balance.test.ts packages/sim/src/battle/form-seam.test.ts packages/sim/src/cup/form-seam.test.ts --timeout 120000 && bun run test:fast && bun run check && bun run lint`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P1.T1: Correct Ring Craft catalog contract and sim behavior** — covers: FR-1, FR-4, AC-1, AC-2, AC-5
   - [ ] **P1.T1.1: Update training catalog tests** for Ring Craft `primary: "def"` / `trickle: "hp"`, four distinct primaries covering HP/ATK/DEF/SPD, one-sentence accurate blurbs, and pinned historical `programFor("def") === "power"` migration mapping.

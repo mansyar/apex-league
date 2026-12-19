@@ -84,4 +84,4 @@
 - [x] **Track: Speed up local and CI feedback loops with a fast test lane and in-process Playwright UI tests** - [20261218-fast-feedback-loops](./archive/20261218-fast-feedback-loops/index.md) - chore - high
 - [x] **Track: Protect cloud save boot and import flows from corrupt-save overwrite and clobbering** — [20261218-cloud-save-recovery](./archive/20261218-cloud-save-recovery/index.md) — bug — high
 - [x] **Track: Harden server auth, Live PvP concurrency, SQLite durability, backups, and graceful shutdown** - [20261218-server-live-hardening](./archive/20261218-server-live-hardening/index.md) - bug - high
-- [ ] **Track: Fix training dominance, strengthen care payoff, and gate the production Live PvP stub** — [20261219-training-care-live-pvp-gate](./tracks/20261219-training-care-live-pvp-gate/index.md) — bug — high
+- [~] **Track: Fix training dominance, strengthen care payoff, and gate the production Live PvP stub** - [20261219-training-care-live-pvp-gate](./tracks/20261219-training-care-live-pvp-gate/index.md) - bug - high
