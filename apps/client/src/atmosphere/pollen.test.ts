@@ -2,6 +2,10 @@ import { describe, expect, spyOn, test } from "bun:test"
 import * as THREE from "three"
 import { AtmosphereController } from "./controller"
 import {
+  computePollenPlacements,
+  createRanchPollen,
+  disposePollen,
+  isPollenVisibleForBlend,
   POLLEN_COLOR,
   POLLEN_COUNT,
   POLLEN_FRAGMENT_SHADER,
@@ -12,10 +16,6 @@ import {
   POLLEN_RADIUS,
   POLLEN_SEED,
   POLLEN_VERTEX_SHADER,
-  computePollenPlacements,
-  createRanchPollen,
-  disposePollen,
-  isPollenVisibleForBlend,
   setPollenTime,
 } from "./pollen"
 
@@ -73,9 +73,9 @@ describe("createRanchPollen", () => {
     expect(material.depthWrite).toBe(false)
     expect(material.depthTest).toBe(true)
     expect(material.transparent).toBe(true)
-    expect(material.uniforms.uTime!.value).toBe(0)
-    expect(material.uniforms.uAlpha!.value).toBe(POLLEN_PEAK_ALPHA)
-    expect(material.uniforms.uPointScale!.value).toBe(POLLEN_POINT_SCALE)
+    expect(material.uniforms.uTime?.value).toBe(0)
+    expect(material.uniforms.uAlpha?.value).toBe(POLLEN_PEAK_ALPHA)
+    expect(material.uniforms.uPointScale?.value).toBe(POLLEN_POINT_SCALE)
     // Low peak alpha so motes never obscure the creature.
     expect(POLLEN_PEAK_ALPHA).toBeLessThanOrEqual(0.5)
     expect(POLLEN_PEAK_ALPHA).toBeGreaterThan(0)
@@ -84,19 +84,20 @@ describe("createRanchPollen", () => {
   test("base positions in the geometry match the seeded placements", () => {
     const pollen = createRanchPollen(99)
     const placements = computePollenPlacements(99)
+    const first = placements[0] as (typeof placements)[number]
     const position = pollen.geometry.getAttribute("position")
-    expect(position.getX(0)).toBeCloseTo(placements[0]!.x, 6)
-    expect(position.getY(0)).toBeCloseTo(placements[0]!.y, 6)
-    expect(position.getZ(0)).toBeCloseTo(placements[0]!.z, 6)
+    expect(position.getX(0)).toBeCloseTo(first.x, 6)
+    expect(position.getY(0)).toBeCloseTo(first.y, 6)
+    expect(position.getZ(0)).toBeCloseTo(first.z, 6)
     const data = pollen.geometry.getAttribute("aPollen")
-    expect(data.getX(0)).toBeCloseTo(placements[0]!.phase, 6)
-    expect(data.getY(0)).toBeCloseTo(placements[0]!.driftAmp, 6)
+    expect(data.getX(0)).toBeCloseTo(first.phase, 6)
+    expect(data.getY(0)).toBeCloseTo(first.driftAmp, 6)
   })
 
   test("color uniform is the warm ember-gold stop", () => {
     const pollen = createRanchPollen()
     const material = pollen.material as THREE.ShaderMaterial
-    const color = material.uniforms.uColor!.value as THREE.Color
+    const color = material.uniforms.uColor?.value as THREE.Color
     const expected = new THREE.Color(POLLEN_COLOR).convertLinearToSRGB()
     expect(color.r).toBeCloseTo(expected.r, 12)
     expect(color.g).toBeCloseTo(expected.g, 12)
@@ -126,26 +127,27 @@ describe("setPollenTime", () => {
   test("uTime follows supplied time and freezes with the controller", () => {
     const pollen = createRanchPollen()
     const material = pollen.material as THREE.ShaderMaterial
-    const uniform = material.uniforms.uTime!
+    const uniform = material.uniforms.uTime
+    expect(uniform).toBeDefined()
     const controller = new AtmosphereController()
 
     setPollenTime(pollen, controller.update(0.5, false))
-    expect(uniform.value).toBe(0.5)
+    expect(uniform?.value).toBe(0.5)
 
     // Reduced motion: frozen controller time ⇒ frozen uniform,
     // bit-identical, and re-applying it is idempotent.
     const frozen = controller.update(10, true)
     setPollenTime(pollen, frozen)
     setPollenTime(pollen, frozen)
-    expect(Object.is(uniform.value, frozen)).toBe(true)
+    expect(Object.is(uniform?.value, frozen)).toBe(true)
 
     // Resume continues from the frozen time (no jump).
     setPollenTime(pollen, controller.update(0.25, false))
-    expect(uniform.value).toBe(0.75)
+    expect(uniform?.value).toBe(0.75)
 
     // Non-finite never poisons the uniform.
     setPollenTime(pollen, Number.NaN)
-    expect(uniform.value).toBe(0.75)
+    expect(uniform?.value).toBe(0.75)
   })
 
   test("shader output is a pure function of uTime (frozen ⇒ static field)", () => {
@@ -153,7 +155,9 @@ describe("setPollenTime", () => {
     // frozen the vertex/fragment text (and thus every mote position
     // and alpha) is unchanged frame over frame.
     expect(POLLEN_VERTEX_SHADER).not.toContain("uFrame")
-    expect(POLLEN_VERTEX_SHADER.match(/uTime/g)?.length).toBeGreaterThanOrEqual(4)
+    expect(POLLEN_VERTEX_SHADER.match(/uTime/g)?.length).toBeGreaterThanOrEqual(
+      4,
+    )
   })
 })
 

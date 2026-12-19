@@ -36,12 +36,12 @@ describe("createRanchSky", () => {
     ]) {
       expect(material.uniforms[name]).toBeDefined()
     }
-    expect(material.uniforms.uTime.value).toBe(0)
+    expect(material.uniforms.uTime?.value).toBe(0)
   })
 
   test("the horizon uniform displays as exactly RANCH_SKY", () => {
     const material = skyMaterial(createRanchSky())
-    const horizon = material.uniforms.uHorizon.value as THREE.Color
+    const horizon = material.uniforms.uHorizon?.value as THREE.Color
     expect(horizon.r).toBeCloseTo(0xd9 / 255, 4)
     expect(horizon.g).toBeCloseTo(0x8c / 255, 4)
     expect(horizon.b).toBeCloseTo(0x4a / 255, 4)
@@ -50,7 +50,7 @@ describe("createRanchSky", () => {
 
   test("the sun uniform matches the ranch sun light direction", () => {
     const material = skyMaterial(createRanchSky())
-    const dir = material.uniforms.uSunDir.value as THREE.Vector3
+    const dir = material.uniforms.uSunDir?.value as THREE.Vector3
     const expected = sunDirection()
     expect(dir.x).toBeCloseTo(expected.x, 12)
     expect(dir.y).toBeCloseTo(expected.y, 12)
@@ -78,14 +78,14 @@ describe("setSkyTime", () => {
     const controller = new AtmosphereController()
 
     setSkyTime(sky, controller.update(0.5, false))
-    expect(material.uniforms.uTime.value).toBe(0.5)
+    expect(material.uniforms.uTime?.value).toBe(0.5)
 
     // Reduced motion: controller time frozen ⇒ uniform frozen, bit-equal.
     setSkyTime(sky, controller.update(10, true))
-    expect(material.uniforms.uTime.value).toBe(0.5)
+    expect(material.uniforms.uTime?.value).toBe(0.5)
 
     // Resume: continues from the frozen time, no jump.
     setSkyTime(sky, controller.update(0.25, false))
-    expect(material.uniforms.uTime.value).toBe(0.75)
+    expect(material.uniforms.uTime?.value).toBe(0.75)
   })
 })

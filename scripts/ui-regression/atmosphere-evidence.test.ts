@@ -12,7 +12,9 @@ import {
  */
 describe("summarizeFrameTimes", () => {
   test("reports mean, p50, p95 and max over a known sample", () => {
-    const summary = summarizeFrameTimes([10, 20, 30, 40, 50, 60, 70, 80, 90, 100])
+    const summary = summarizeFrameTimes([
+      10, 20, 30, 40, 50, 60, 70, 80, 90, 100,
+    ])
     expect(summary.count).toBe(10)
     expect(summary.meanMs).toBe(55)
     expect(summary.p50Ms).toBe(50)

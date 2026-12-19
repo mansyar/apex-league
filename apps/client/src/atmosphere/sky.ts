@@ -124,5 +124,5 @@ export function createRanchSky(): THREE.Mesh {
 export function setSkyTime(sky: THREE.Mesh, time: number): void {
   const material = sky.material as THREE.ShaderMaterial
   const uniform = material.uniforms?.uTime
-  if (uniform) uniform.value = time
+  if (uniform && Number.isFinite(time)) uniform.value = time
 }

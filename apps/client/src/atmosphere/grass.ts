@@ -1,5 +1,5 @@
-import * as THREE from "three"
 import { makeRng } from "@apex/voxel"
+import * as THREE from "three"
 import {
   GROUND_DRY_EARTH,
   GROUND_LUSH,
@@ -82,7 +82,7 @@ export function computeGrassPlacements(
   const placements: GrassPlacement[] = []
   let guard = GRASS_COUNT * 40
   while (placements.length < GRASS_COUNT && guard-- > 0) {
-    const center = centers[rng.int(GRASS_CLUSTER_COUNT)]!
+    const center = centers[rng.int(GRASS_CLUSTER_COUNT)] ?? { x: 0, z: 0 }
     const jitterAngle = rng.next() * Math.PI * 2
     const jitter = Math.sqrt(rng.next()) * GRASS_CLUSTER_JITTER
     const x = center.x + Math.cos(jitterAngle) * jitter
@@ -131,9 +131,15 @@ export function createGrassTuftGeometry(): THREE.BufferGeometry {
     const tipX = dirX * blade.height * blade.lean
     const tipZ = dirZ * blade.height * blade.lean
     positions.push(
-      perpX * -half, 0, perpZ * -half,
-      perpX * half, 0, perpZ * half,
-      tipX, blade.height, tipZ,
+      perpX * -half,
+      0,
+      perpZ * -half,
+      perpX * half,
+      0,
+      perpZ * half,
+      tipX,
+      blade.height,
+      tipZ,
     )
     uvs.push(0, 0, 1, 0, 0.5, 1)
   }

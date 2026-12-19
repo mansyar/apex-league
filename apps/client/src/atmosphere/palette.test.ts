@@ -3,8 +3,8 @@ import { RANCH_SKY } from "../environment"
 import {
   ATMOSPHERE_HORIZON,
   glslVec3,
-  skyColor,
   SUN_POSITION,
+  skyColor,
   sunDirection,
 } from "./palette"
 

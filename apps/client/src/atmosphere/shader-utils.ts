@@ -68,6 +68,9 @@ float atmosphereDither(vec2 fragCoord) {
 `
 
 /** Every helper above in dependency order — the snippet shaders include. */
-export const ATMOSPHERE_GLSL = [HASH_GLSL, VALUE_NOISE_GLSL, FBM_GLSL, DITHER_GLSL].join(
-  "\n",
-)
+export const ATMOSPHERE_GLSL = [
+  HASH_GLSL,
+  VALUE_NOISE_GLSL,
+  FBM_GLSL,
+  DITHER_GLSL,
+].join("\n")

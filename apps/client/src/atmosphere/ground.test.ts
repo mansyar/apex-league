@@ -14,6 +14,11 @@ import {
   RANCH_SUN_POSITION,
 } from "../scene-setup"
 import {
+  applyGrounding,
+  computeGrounding,
+  createGroundingBlob,
+  createRanchGround,
+  createRanchGroundMaterial,
   GROUND_DEEP_MOSS,
   GROUND_DRY_EARTH,
   GROUND_HORIZON,
@@ -25,11 +30,6 @@ import {
   GROUNDING_PEAK_ALPHA,
   GROUNDING_RADIUS_FACTOR,
   GROUNDING_Y,
-  applyGrounding,
-  computeGrounding,
-  createGroundingBlob,
-  createRanchGround,
-  createRanchGroundMaterial,
   groundColors,
   measureBaseFootprintRadius,
 } from "./ground"
@@ -96,7 +96,7 @@ describe("createRanchGround", () => {
 
   test("the injected far-rim tint is exactly the RANCH_SKY seam color", () => {
     const shader = compileWithStub(createRanchGroundMaterial())
-    const horizon = shader.uniforms.uGroundHorizon.value as THREE.Color
+    const horizon = shader.uniforms.uGroundHorizon?.value as THREE.Color
     const expected = new THREE.Color(RANCH_SKY)
     expect(horizon.r).toBeCloseTo(expected.r, 12)
     expect(horizon.g).toBeCloseTo(expected.g, 12)
@@ -187,9 +187,9 @@ describe("computeGrounding", () => {
     expect(computeGrounding({ x: 0, z: 0 }, 0.8, 0.001).visible).toBe(false)
     expect(computeGrounding({ x: 0, z: 0 }, 0.8, 0.002).visible).toBe(true)
     expect(computeGrounding({ x: 0, z: 0 }, 0.8, 1).visible).toBe(true)
-    expect(
-      computeGrounding({ x: 0, z: 0 }, 0.8, Number.NaN).visible,
-    ).toBe(false)
+    expect(computeGrounding({ x: 0, z: 0 }, 0.8, Number.NaN).visible).toBe(
+      false,
+    )
   })
 })
 
@@ -219,7 +219,7 @@ describe("createGroundingBlob + applyGrounding", () => {
     expect(material.isShaderMaterial).toBe(true)
     expect(material.transparent).toBe(true)
     expect(material.depthWrite).toBe(false)
-    const alpha = material.uniforms.uAlpha.value as number
+    const alpha = material.uniforms.uAlpha?.value as number
     expect(alpha).toBe(GROUNDING_PEAK_ALPHA)
     expect(alpha).toBeGreaterThan(0)
     expect(alpha).toBeLessThanOrEqual(0.4)

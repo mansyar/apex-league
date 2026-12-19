@@ -36,7 +36,9 @@ describe("atmosphere GLSL snippets", () => {
     const iHash = ATMOSPHERE_GLSL.indexOf("atmosphereHash12(vec2 p) {")
     const iNoise = ATMOSPHERE_GLSL.indexOf("atmosphereNoise(vec2 p) {")
     const iFbm = ATMOSPHERE_GLSL.indexOf("atmosphereFbm(vec2 p, int octaves) {")
-    const iDither = ATMOSPHERE_GLSL.indexOf("atmosphereDither(vec2 fragCoord) {")
+    const iDither = ATMOSPHERE_GLSL.indexOf(
+      "atmosphereDither(vec2 fragCoord) {",
+    )
     expect(iHash).toBeGreaterThanOrEqual(0)
     expect(iHash).toBeLessThan(iNoise)
     expect(iNoise).toBeLessThan(iFbm)

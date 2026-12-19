@@ -135,7 +135,10 @@ export function setupRanchScene(container: HTMLElement): RanchSetup {
   // deep moss bounce from below — harmonizing the bold sky without
   // washing out vertex-color/AO readability.
   const lights: RanchLights = {
-    ambient: new THREE.AmbientLight(RANCH_AMBIENT_COLOR, RANCH_AMBIENT_INTENSITY),
+    ambient: new THREE.AmbientLight(
+      RANCH_AMBIENT_COLOR,
+      RANCH_AMBIENT_INTENSITY,
+    ),
     hemi: new THREE.HemisphereLight(
       RANCH_HEMI_SKY_COLOR,
       RANCH_HEMI_GROUND_COLOR,

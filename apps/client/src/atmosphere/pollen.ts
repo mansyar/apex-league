@@ -1,5 +1,5 @@
-import * as THREE from "three"
 import { makeRng } from "@apex/voxel"
+import * as THREE from "three"
 import { RANCH_BLEND_HIDE_THRESHOLD } from "./ground"
 import { skyColor } from "./palette"
 
@@ -130,26 +130,18 @@ void main() {
  * depth-tested but never depth-writing, so they glow over the ranch
  * without ever hiding the creature behind an opaque sprite.
  */
-export function createRanchPollen(
-  seed: number = POLLEN_SEED,
-): THREE.Points {
+export function createRanchPollen(seed: number = POLLEN_SEED): THREE.Points {
   const placements = computePollenPlacements(seed)
   const positions = new Float32Array(POLLEN_COUNT * 3)
   const pollenData = new Float32Array(POLLEN_COUNT * 4)
   const sizes = new Float32Array(POLLEN_COUNT)
   placements.forEach((p, i) => {
     positions.set([p.x, p.y, p.z], i * 3)
-    pollenData.set(
-      [p.phase, p.driftAmp, p.driftSpeed, p.twinkleSpeed],
-      i * 4,
-    )
+    pollenData.set([p.phase, p.driftAmp, p.driftSpeed, p.twinkleSpeed], i * 4)
     sizes[i] = p.size
   })
   const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute(
-    "position",
-    new THREE.BufferAttribute(positions, 3),
-  )
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3))
   geometry.setAttribute("aPollen", new THREE.BufferAttribute(pollenData, 4))
   geometry.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1))
 

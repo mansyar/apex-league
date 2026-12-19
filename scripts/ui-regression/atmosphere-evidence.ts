@@ -84,9 +84,7 @@ export interface WebglPresence {
 }
 
 /** In-page WebGL/canvas presence probe (no renderer is created by us). */
-export async function webglProbePage(
-  page: PageLike,
-): Promise<WebglPresence> {
+export async function webglProbePage(page: PageLike): Promise<WebglPresence> {
   return await page.evaluate(() => {
     const canvas = document.querySelector<HTMLCanvasElement>("#app canvas")
     let webglAvailable = false
@@ -274,7 +272,13 @@ async function main(): Promise<void> {
     const cells: AtmosphereCellReport[] = []
     for (const spec of ATMOSPHERE_VIEWPORTS) {
       cells.push(
-        await captureAtmosphereCell(browser, server.url, spec, outDir, seedPayload),
+        await captureAtmosphereCell(
+          browser,
+          server.url,
+          spec,
+          outDir,
+          seedPayload,
+        ),
       )
     }
     const report = {

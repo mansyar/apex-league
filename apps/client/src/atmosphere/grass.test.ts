@@ -2,6 +2,11 @@ import { describe, expect, spyOn, test } from "bun:test"
 import * as THREE from "three"
 import { AtmosphereController } from "./controller"
 import {
+  computeGrassPlacements,
+  createGrassTuftGeometry,
+  createRanchGrass,
+  createRanchGrassMaterial,
+  disposeGrass,
   GRASS_BLADE_HEIGHT,
   GRASS_CLEARING_RADIUS,
   GRASS_COUNT,
@@ -12,11 +17,6 @@ import {
   GRASS_PILE_POS,
   GRASS_SEED,
   GRASS_TIP_TINT,
-  computeGrassPlacements,
-  createGrassTuftGeometry,
-  createRanchGrass,
-  createRanchGrassMaterial,
-  disposeGrass,
   isGrassVisibleForBlend,
   setGrassTime,
 } from "./grass"
@@ -61,9 +61,7 @@ describe("computeGrassPlacements", () => {
   })
 
   test("no viewport branching by construction (no window in the module)", async () => {
-    const source = await Bun.file(
-      new URL("./grass.ts", import.meta.url),
-    ).text()
+    const source = await Bun.file(new URL("./grass.ts", import.meta.url)).text()
     expect(source).not.toContain("window")
     expect(source).not.toContain("innerWidth")
     expect(source).not.toContain("devicePixelRatio")
@@ -103,8 +101,9 @@ describe("createRanchGrass", () => {
     const matrix = new THREE.Matrix4()
     grass.getMatrixAt(0, matrix)
     const pos = new THREE.Vector3().setFromMatrixPosition(matrix)
-    expect(pos.x).toBeCloseTo(placements[0]!.x, 6)
-    expect(pos.z).toBeCloseTo(placements[0]!.z, 6)
+    const first = placements[0] as (typeof placements)[number]
+    expect(pos.x).toBeCloseTo(first.x, 6)
+    expect(pos.z).toBeCloseTo(first.z, 6)
   })
 })
 
@@ -113,13 +112,10 @@ describe("grass wind material", () => {
     const material = createRanchGrassMaterial()
     const shader = {
       uniforms: {} as Record<string, { value: unknown }>,
-      vertexShader:
-        "#include <begin_vertex>\n#include <project_vertex>\n",
+      vertexShader: "#include <begin_vertex>\n#include <project_vertex>\n",
       fragmentShader: "#include <color_fragment>\n",
     }
-    ;(material.onBeforeCompile as unknown as (s: typeof shader) => void)(
-      shader,
-    )
+    ;(material.onBeforeCompile as unknown as (s: typeof shader) => void)(shader)
     expect(shader.vertexShader).toContain("instanceMatrix")
     expect(shader.vertexShader).toContain("atmosphereHash12")
     expect(shader.vertexShader).toContain("uGrassTime")
@@ -127,7 +123,7 @@ describe("grass wind material", () => {
     expect(shader.fragmentShader).toContain("uGrassTipTint")
     expect(shader.fragmentShader).toContain("vGrassH")
     expect(shader.uniforms.uGrassTime).toBeDefined()
-    const tip = shader.uniforms.uGrassTipTint!.value as THREE.Color
+    const tip = shader.uniforms.uGrassTipTint?.value as THREE.Color
     expect(tip.r).toBeGreaterThan(tip.b) // warm dry tips
     expect(GRASS_TIP_TINT.r).toBeCloseTo(1.35, 12)
   })

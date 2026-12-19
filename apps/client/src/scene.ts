@@ -1,12 +1,12 @@
 import type * as THREE from "three"
 import { AtmosphereController } from "./atmosphere/controller"
 import { disposeGrass } from "./atmosphere/grass"
-import { disposePollen } from "./atmosphere/pollen"
 import {
   applyGrounding,
   computeGrounding,
   measureBaseFootprintRadius,
 } from "./atmosphere/ground"
+import { disposePollen } from "./atmosphere/pollen"
 import { resolveMotionPref } from "./motion"
 import {
   type ArenaStyle,
