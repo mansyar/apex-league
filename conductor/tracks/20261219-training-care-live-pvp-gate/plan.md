@@ -33,14 +33,14 @@
 - **Covers:** FR-1, FR-2, FR-5, FR-6, FR-7, NFR-4, NFR-5, AC-1, AC-2, AC-3, AC-6
 - **Touches:** `apps/client/src/live/invite.ts`, `apps/client/src/live/flag.ts` (new), `apps/client/src/live/invite.test.ts`, `apps/client/src/live/flag.test.ts` (new), `apps/client/src/main.ts`, `apps/client/src/detail/training-tab.test.ts`, `apps/client/src/hud/copy.test.ts`, `apps/client/src/hud/programs.test.ts`, `apps/client/src/hud/dock.test.ts`, `apps/client/src/creature-detail.test.ts` (added by primary 2026-12-19: stale `ATK +1` assertion, Phase 1 evidence), `scripts/dev/config.test.ts`, `apps/client/src/module-size.test.ts`
 - **Verification:** `bun test apps/client/src/live apps/client/src/detail/training-tab.test.ts apps/client/src/hud/copy.test.ts apps/client/src/hud/programs.test.ts apps/client/src/hud/dock.test.ts scripts/dev/config.test.ts apps/client/src/module-size.test.ts --timeout 120000 && bun run test:fast && bun run check && bun run lint && bun run build`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P2.T1: Implement explicit Live PvP flag parsing and gating** — covers: FR-5, FR-6, NFR-4, AC-6
-  - [ ] **P2.T1.1: Add unit tests** for trimmed case-insensitive truthy parsing (`1`/`true`/`yes`), falsy/garbage/empty/undefined values, the full gating matrix (missing API origin, missing flag, both present), and proof that disabled builds create no Live panel, transport, or socket.
-  - [ ] **P2.T1.2: Add the parser helper and wire `VITE_ENABLE_LIVE_PVP`** through `main.ts`/`createLiveInvite`; verify `scripts/dev` preserves explicit flag env while leaving it unset otherwise, and keep modules within the 12 KB cap.
-- [ ] **P2.T2: Align client training and form surfaces/tests** — covers: FR-1, FR-2, FR-7, NFR-5, AC-1, AC-2, AC-3
-  - [ ] **P2.T2.1: Update HUD/detail tests and display paths** for Ring Craft DEF/HP copy and Sharp `ATK +2`; ensure values come from sim data rather than stale hardcoded deltas.
-  - [ ] **P2.T2.2: Verify copy rules** — explicit stat names, warm coach voice, ≤2 sentences per tooltip, and no stale ATK-primary Ring Craft claims.
+- [x] **P2.T1: Implement explicit Live PvP flag parsing and gating** — covers: FR-5, FR-6, NFR-4, AC-6
+  - [x] **P2.T1.1: Add unit tests** for trimmed case-insensitive truthy parsing (`1`/`true`/`yes`), falsy/garbage/empty/undefined values, the full gating matrix (missing API origin, missing flag, both present), and proof that disabled builds create no Live panel, transport, or socket.
+  - [x] **P2.T1.2: Add the parser helper and wire `VITE_ENABLE_LIVE_PVP`** through `main.ts`/`createLiveInvite`; verify `scripts/dev` preserves explicit flag env while leaving it unset otherwise, and keep modules within the 12 KB cap.
+- [x] **P2.T2: Align client training and form surfaces/tests** — covers: FR-1, FR-2, FR-7, NFR-5, AC-1, AC-2, AC-3
+  - [x] **P2.T2.1: Update HUD/detail tests and display paths** for Ring Craft DEF/HP copy and Sharp `ATK +2`; ensure values come from sim data rather than stale hardcoded deltas.
+  - [x] **P2.T2.2: Verify copy rules** — explicit stat names, warm coach voice, ≤2 sentences per tooltip, and no stale ATK-primary Ring Craft claims.
 
 ## Phase 3: Production opt-out contract, documentation truth, and visual evidence
 
