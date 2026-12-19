@@ -14,12 +14,12 @@
 - **Covers:** FR-1, FR-2, FR-8, FR-9, FR-10, FR-11; AC-1, AC-7
 - **Touches:** `apps/client/src/atmosphere/**`, `apps/client/src/scene-setup.ts`, `apps/client/src/scene.ts`, `apps/client/src/scene/frame.ts`, `scripts/ui-regression/atmosphere-evidence.ts`, `scripts/ui-regression/atmosphere-evidence.test.ts`
 - **Verification:** `bun run test:fast && bun run test:ui:smoke`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P1.T1: Add atmosphere evidence probe and capture pre-change baseline** — covers: FR-11
-- [ ] **P1.T2: Build shared atmosphere palette, shader utilities, and time/reduced-motion controller** — covers: FR-8, FR-9
-- [ ] **P1.T3: Implement bold custom sky shader and ranch horizon/fog seam** — covers: FR-1, FR-2
-- [ ] **P1.T4: Wire sky/controller into ranch frame, arena cross-fade, and add shader/controller tests** — covers: FR-2, FR-8, FR-9, FR-10
+- [x] **P1.T1: Add atmosphere evidence probe and capture pre-change baseline** — covers: FR-11
+- [x] **P1.T2: Build shared atmosphere palette, shader utilities, and time/reduced-motion controller** — covers: FR-8, FR-9
+- [x] **P1.T3: Implement bold custom sky shader and ranch horizon/fog seam** — covers: FR-1, FR-2
+- [x] **P1.T4: Wire sky/controller into ranch frame, arena cross-fade, and add shader/controller tests** — covers: FR-2, FR-8, FR-9, FR-10
 
 ## Phase 2: Custom Stylized Ground, Grounding Shadow, and Lighting/Fog Reskin
 

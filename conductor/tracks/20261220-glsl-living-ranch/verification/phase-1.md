@@ -53,3 +53,11 @@
 - The unused `SKY_TOP` constant was removed from `scene-setup.ts` when its inline shader moved into `atmosphere/sky.ts`; the fog line and `NoToneMapping` are unchanged.
 - A fresh-worktree `bun install` was required before building (no `node_modules`); it changed no lockfile or committed files.
 - Pre-existing CRLF-only diffs under `conductor/archive/**` were not touched.
+
+## Primary verification
+
+- **Result:** PASS (2026-12-20, primary agent independent re-run)
+- `bun run test:fast` — exit 0, 5039 pass / 2 skip / 0 fail (340 files)
+- `bun run test:ui:smoke` — exit 0, 3/3 cells pass, a11y 3 cells / 138 pairs
+- Visual check: post-change `.conductor/evidence/phase-1/after/ranch-desktop.png` shows bold violet/rose sky over ember horizon with a seamless ground→sky seam; creature and UI unchanged. Deviations (optional frame-host fields; display-space sky uniforms preserving the `RANCH_SKY` seam) reviewed and accepted.
+- Phase guard: clean after state commit (see run log).
