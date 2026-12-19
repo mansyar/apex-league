@@ -1,6 +1,6 @@
 # Conductor Roadmap
 
-<!-- next-rm-id: 32 -->
+<!-- next-rm-id: 33 -->
 
 > Planned and future work. The roadmap stores **intent** — ordering, priority,
 > and dependencies — not live state. `conductor-status` joins every entry whose
@@ -20,6 +20,7 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
+| RM-32 | Elevate the ranch with a GLSL sky, moss ground detail, instanced grass wind, and pollen motes | feature | high | — | — | user |
 | RM-30 | Harden ghost and leaderboard APIs: pagination, shared validation, rate limits, and sim-checked trust | bug | medium | RM-25 | — | user |
 | RM-31 | Rework the 12 KB module-size cap and split oversized CSS and harness modules | chore | medium | RM-28 | — | user |
 | RM-24 | Clean repo and documentation truth: untrack verification screenshots, condense tech-stack.md, and test README constants | chore | medium | — | — | user |
