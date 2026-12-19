@@ -284,7 +284,10 @@ export function createRanchGrass(
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
   mesh.name = "ranch-grass"
   mesh.castShadow = false
-  mesh.receiveShadow = true
+  // No shadow receiving either: the creature's shadow lands in the
+  // grass-free clearing, and per-fragment shadow sampling over every
+  // blade is pure cost on both desktop and phone GPUs.
+  mesh.receiveShadow = false
   mesh.frustumCulled = false
   return mesh
 }

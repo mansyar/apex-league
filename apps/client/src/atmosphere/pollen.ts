@@ -33,7 +33,7 @@ export const POLLEN_COLOR = 0xffc96b
 /** Peak shimmer alpha — low, so motes never obscure the creature. */
 export const POLLEN_PEAK_ALPHA = 0.5
 /** Point-size scale: size(px) ≈ aSize × uPointScale / distance. */
-export const POLLEN_POINT_SCALE = 36
+export const POLLEN_POINT_SCALE = 54
 
 export interface PollenPlacement {
   readonly x: number
@@ -105,7 +105,7 @@ void main() {
   // Manual distance fade in lieu of scene fog (ShaderMaterial points
   // do not get fog chunks): motes dissolve toward the horizon.
   vFade = 1.0 - smoothstep(12.0, 30.0, dist);
-  gl_PointSize = clamp(aSize * uPointScale / dist, 1.0, 9.0);
+  gl_PointSize = clamp(aSize * uPointScale / dist, 1.0, 12.0);
   gl_Position = projectionMatrix * mv;
 }
 `
