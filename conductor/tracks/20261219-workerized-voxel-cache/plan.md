@@ -42,11 +42,14 @@
 - **Covers:** FR-2, FR-3, FR-6, NFR-2, NFR-4, NFR-6, AC-2, AC-5, AC-7
 - **Touches:** `apps/client/src/roster.ts`, `apps/client/src/roster.test.ts`, `apps/client/src/staging.ts`, `apps/client/src/ranch/**`, `apps/client/src/scene.ts`, `apps/client/src/scene/types.ts`, `apps/client/src/scene/dressing.ts`, `apps/client/src/app/scene-sync.ts`, `apps/client/src/app/scene-sync.test.ts`
 - **Verification:** `bun run test:fast && bun test --timeout 120000 apps/client/src/roster.test.ts`
-- **Status:** pending
+- **Status:** verified
+**Result:** verified
+**Checkpoint:** c55c9875
+**Evidence:** conductor/tracks/20261219-workerized-voxel-cache/verification/phase-3.md
 
-- [ ] **P3.T1: Sequence ranch rebuild/evolution async swaps with stale-result disposal and updated RanchMotion contracts** — covers: FR-2, FR-3, FR-6
-- [ ] **P3.T2: Migrate arena cast and prop/dressing generation to worker-backed async builders with latest-wins stale protection** — covers: FR-2, FR-3, FR-6
-- [ ] **P3.T3: Add stale-race, disposal, visual-contract, and no-direct-generation audit tests; update affected scene tests** — covers: NFR-2, NFR-4, NFR-6
+- [x] **P3.T1: Sequence ranch rebuild/evolution async swaps with stale-result disposal and updated RanchMotion contracts** — covers: FR-2, FR-3, FR-6
+- [x] **P3.T2: Migrate arena cast and prop/dressing generation to worker-backed async builders with latest-wins stale protection** — covers: FR-2, FR-3, FR-6
+- [x] **P3.T3: Add stale-race, disposal, visual-contract, and no-direct-generation audit tests; update affected scene tests** — covers: NFR-2, NFR-4, NFR-6
 
 ## Phase 4: Dev tools, documentation, and measured evidence
 

@@ -62,3 +62,19 @@ No other files outside Touches were changed. `plan.md`, `spec.md`, `metadata.jso
 - Dressing scatter preserves RNG consumption order for 16 tufts, 5 bushes, and 5 landmarks; stale scatter and teardown results are disposed and never registered as sway props.
 - `staging.ts` stays under the 12 KB module cap by keeping the arena pair radii/callback assembly in `roster.ts`; the module-size test passed in the fast suite.
 - Full `bun run verify` and production `bun run build` remain for primary phase acceptance; this phase ran the brief's verification command plus `bun run check`, `bun run lint`, and the excluded-but-changed framing suite synchronously in the foreground.
+
+## Primary verification
+
+Primary (conductor-implement orchestrator) independent verification on head e336c05a (before squash):
+
+| Layer | Command | Exit | Summary |
+| --- | --- | --- | --- |
+| guard | python phase_guard.py --track 20261219-workerized-voxel-cache --phase 3 | 0 | ok=true, working tree clean, no state/secret violations, squash_guard.can_squash=true; outside_touches = apps/client/src/face-arena.test.ts, apps/client/src/scene-logic/framing.test.ts (accepted deviations below) |
+| unit | un run test:fast | 0 | 4965 pass / 2 skip / 0 fail (333 files) |
+| targeted | un test --timeout 120000 apps/client/src/roster.test.ts | 0 | 11 pass / 0 fail |
+| verify | un run verify | 0 | check clean (1,869 files); 5329 pass / 2 skip / 0 fail (482 files); biome 15 pre-existing warnings in untouched files; determinism gate OK |
+| build | un run build | 0 | Vite production build OK; worker chunk emitted |
+
+Accepted deviations (recorded by subagent, minimal and test-only): pps/client/src/face-arena.test.ts and pps/client/src/scene-logic/framing.test.ts await the now-async uildSpot in top-level cast setup so the test:fast suites stay valid. No runtime behavior change outside Touches.
+
+No rework required for Phase 3.
