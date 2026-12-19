@@ -118,6 +118,10 @@ export interface RanchState {
   archetypeId: string
   /** The sim day driving the tint's retire check, latched each update. */
   day: number
+  /** Latest-wins token for async rig rebuilds; teardown bumps it too. */
+  rebuildToken: number
+  /** The in-flight rig rebuild (null before the first request). */
+  pendingRebuild: Promise<void> | null
 }
 
 export function createRanchState(deps: RanchMotionDeps): RanchState {
@@ -168,6 +172,8 @@ export function createRanchState(deps: RanchMotionDeps): RanchState {
     morningAfterDay: 0,
     archetypeId: "",
     day: 0,
+    rebuildToken: 0,
+    pendingRebuild: null,
   }
   // The adaptor's begin latches the ceremony's class for the settle edge
   // (the tint latch needs it once the machine leaves the drive surface)

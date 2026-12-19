@@ -3,6 +3,7 @@ import type { Stage } from "@apex/voxel"
 import type * as THREE from "three"
 import type { MorningAfterDerivation } from "../morning-after/derive"
 import type { PetVariant } from "../scene-logic"
+import type { GeometryBroker } from "../voxel/broker"
 
 /** Registered swayers: {group, baseAmp, phase} attached at scatter
  * time, advanced per tick as a runtime transform. Rocks and the food
@@ -25,18 +26,22 @@ export interface RanchMotionDeps {
   /** Food-pile anchor (world units) the feed ceremony walks toward. */
   pileX: number
   pileZ: number
+  /** Optional geometry broker seam (tests); shared broker when omitted. */
+  broker?: GeometryBroker
 }
 
 export interface RanchMotion {
   /** The creature's holder group, or null before the first rebuild. */
   readonly group: THREE.Group | null
-  /** Build a creature rig (archetype + seed + stage), tinted for its branch. */
+  /** Build a creature rig (archetype + seed + stage), tinted for its branch.
+   * Resolves when the latest requested rig is mounted; superseded builds
+   * resolve after disposing their result without touching the mounted rig. */
   rebuild(
     archetypeId: string,
     seed: number,
     stage: Stage,
     branch?: string | null,
-  ): void
+  ): Promise<void>
   /** Drive the condition visual states from the creature's conditions. */
   updateConditions(conditions: CreatureConditions | null): void
   /** Momentary droopy window (cup early exit). */

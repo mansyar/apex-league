@@ -1,12 +1,16 @@
 import type { LifeStage } from "@apex/sim"
-import { generate } from "@apex/voxel"
 import * as THREE from "three"
-import { bodyScaleFor } from "./arena-scale"
-import { applyBranchTint, buildCreatureGroup } from "./creature"
+import { bodyProfileOf, bodyScaleFor } from "./arena-scale"
+import {
+  applyBranchTint,
+  buildCreatureGroupAsync,
+  type CreatureGroupAsyncOptions,
+} from "./creature"
 import { findEyes } from "./face-motion"
 import type { DriveFighter } from "./fighter-driver"
 import { disposeObject3D, lambertMaterialOf } from "./scene-utils"
 import { composeStageProfile } from "./stage-motion"
+import type { GeometryBroker } from "./voxel/broker"
 
 /** Canonical home-slot x for a cast fighter, mirrored by `away`. */
 export const HOME_X = 2.6
@@ -38,20 +42,30 @@ export interface CastInfo {
   branch?: string | null
 }
 
-/** Build one fighter at its home spot. The rig is re-anchored onto its
- * visual center and normalized to the arena footprint exactly like the
- * ranch scene does (Learnings §1), then captured for palette restore. */
-export function buildSpot(
+/** Injectable seam for arena cast builds (tests pass a fake broker). */
+export interface BuildSpotOptions {
+  broker?: GeometryBroker
+}
+
+/** Build one fighter at its home spot from the shared async builder. The rig
+ * is re-anchored onto its visual center and normalized to the arena footprint
+ * exactly like the ranch scene does (Learnings §1), then captured for palette
+ * restore. */
+export async function buildSpot(
   info: CastInfo,
   away: 1 | -1,
   arenaGroup: THREE.Group,
-): Combatant {
-  const { dna, build, def } = generate(
+  options: BuildSpotOptions = {},
+): Promise<Combatant> {
+  const builderOptions: CreatureGroupAsyncOptions = {
+    stage: info.stage ?? "baby",
+    ...(options.broker ? { broker: options.broker } : {}),
+  }
+  const inner = await buildCreatureGroupAsync(
     info.archetypeId,
     info.seed,
-    info.stage ?? "baby",
+    builderOptions,
   )
-  const inner = buildCreatureGroup(dna, build, def.grid)
   // Accent wash before the palette is captured: a hit flash restores the
   // tinted base, and a legacy or branchless side stays exactly as built.
   applyBranchTint(inner, info.branch)
@@ -135,6 +149,60 @@ export function buildSpot(
     }
   })
   return combatant
+}
+
+/** The two fighters of one cast, both mounted on the show floor. */
+export interface CastPair {
+  owned: Combatant
+  rival: Combatant
+  radii: [number, number]
+}
+
+/**
+ * Build both fighters concurrently. Latest-wins: `isCurrent` is checked
+ * before each build and before `onReady`; a superseded result is disposed
+ * and never reaches `onReady` or replaces the mounted pair.
+ */
+export async function buildSpotPair(
+  ownedInfo: CastInfo,
+  rivalInfo: CastInfo,
+  arenaGroup: THREE.Group,
+  isCurrent: () => boolean,
+  options: BuildSpotOptions,
+  onReady: (pair: CastPair) => void,
+): Promise<void> {
+  const build = async (
+    info: CastInfo,
+    away: 1 | -1,
+  ): Promise<Combatant | null> => {
+    try {
+      const spot = await buildSpot(info, away, arenaGroup, options)
+      if (!isCurrent()) {
+        disposeFighter(spot, arenaGroup)
+        return null
+      }
+      return spot
+    } catch {
+      return null
+    }
+  }
+  const [ownedSpot, rivalSpot] = await Promise.all([
+    build(ownedInfo, -1),
+    build(rivalInfo, 1),
+  ])
+  if (!isCurrent() || !ownedSpot || !rivalSpot) {
+    disposeFighter(ownedSpot, arenaGroup)
+    disposeFighter(rivalSpot, arenaGroup)
+    return
+  }
+  onReady({
+    owned: ownedSpot,
+    rival: rivalSpot,
+    radii: [
+      bodyProfileOf(ownedInfo.archetypeId).radiusMm,
+      bodyProfileOf(rivalInfo.archetypeId).radiusMm,
+    ],
+  })
 }
 
 /** Remove a fighter from the arena and dispose its rig. */

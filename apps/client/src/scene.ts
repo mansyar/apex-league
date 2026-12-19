@@ -133,6 +133,7 @@ export function createScene(
     },
     dispose() {
       motion.dispose()
+      dressing.dispose()
       frame.dispose()
       pet.dispose()
       cameraRig.dispose()
@@ -143,11 +144,12 @@ export function createScene(
       renderer.domElement.remove()
     },
     setCreature(archetypeId, seed, stage = "baby", branch = null) {
-      motion.rebuild(archetypeId, seed, stage, branch)
+      const pending = motion.rebuild(archetypeId, seed, stage, branch)
       // A plain rebuild cancels an in-flight evolution ceremony (the new
-      // mesh already reflects the caller's intent); the ceremony's own
+      // rig already reflects the caller's intent); the ceremony's own
       // swap calls rebuild directly, so it survives.
       motion.clearEvolution()
+      return pending
     },
     startEvolutionCeremony(archetypeId, seed, targetStage, onDone, branch) {
       motion.startEvolution(archetypeId, seed, targetStage, onDone, branch)
@@ -159,10 +161,10 @@ export function createScene(
       motion.setRanchDay(day)
     },
     setProps(visualSeed) {
-      dressing.setProps(visualSeed)
+      return dressing.setProps(visualSeed)
     },
     setFedToday(fedToday) {
-      dressing.setFedToday(fedToday)
+      return dressing.setFedToday(fedToday)
     },
     updateConditions(conditions) {
       motion.updateConditions(conditions)

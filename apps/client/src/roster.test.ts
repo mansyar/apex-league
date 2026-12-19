@@ -1,9 +1,20 @@
 import { describe, expect, test } from "bun:test"
+import { readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
+import { generate } from "@apex/voxel"
 import * as THREE from "three"
 import { bodyScaleFor, bodyWorldDiameter } from "./arena-scale"
 import { type BodyProfile, profileFor } from "./choreo"
+import { applyBranchTint, buildCreatureGroup } from "./creature"
+import { createRanchMotion } from "./ranch/motion"
 import { buildSpot, HOME_X } from "./roster"
+import { createRanchDressing } from "./scene/dressing"
 import { CHAMPION_SCALE } from "./scene-logic/stage"
+import { disposeObject3D } from "./scene-utils"
+import { createStaging } from "./staging"
+import type { GeometryBroker } from "./voxel/broker"
+import { computeGeometry } from "./voxel/compute"
+import type { GeometryPayload, GeometryRequest } from "./voxel/protocol"
 
 describe("bodyScaleFor", () => {
   test("sizes each rig to its simulated diameter", () => {
@@ -37,16 +48,14 @@ const AMPLITUDE_KEYS = [
   "strikeMult",
 ] as const satisfies ReadonlyArray<keyof BodyProfile>
 
-describe("buildSpot stage profile (FR-1, AC-1)", () => {
-  const info = { archetypeId: "draconic", seed: 42, name: "fig", key: "q" }
-  const plain = buildSpot(info, 1, new THREE.Group())
-  const champion = buildSpot(
-    { ...info, stage: "champion" },
-    1,
-    new THREE.Group(),
-  )
-  const rival = buildSpot({ ...info, stage: "champion" }, -1, new THREE.Group())
+const info = { archetypeId: "draconic", seed: 42, name: "fig", key: "q" }
+const [plain, champion, rival] = await Promise.all([
+  buildSpot(info, 1, new THREE.Group()),
+  buildSpot({ ...info, stage: "champion" }, 1, new THREE.Group()),
+  buildSpot({ ...info, stage: "champion" }, -1, new THREE.Group()),
+])
 
+describe("buildSpot stage profile (FR-1, AC-1)", () => {
   test("a staged cast reads the composed profile, an unstaged cast the authored one", () => {
     const authored = profileFor("draconic")
     for (const key of AMPLITUDE_KEYS) {
@@ -78,7 +87,7 @@ describe("buildSpot stage profile (FR-1, AC-1)", () => {
 })
 
 describe("buildSpot rendered body radius feed (FR-1, AC-1, FR-2)", () => {
-  test("bodyRadius is half the rendered Box3's widest ground span", () => {
+  test("bodyRadius is half the rendered Box3's widest ground span", async () => {
     for (const archetypeId of [
       "ray",
       "crab",
@@ -88,7 +97,7 @@ describe("buildSpot rendered body radius feed (FR-1, AC-1, FR-2)", () => {
     ]) {
       for (const stage of [undefined, "champion"] as const) {
         const arena = new THREE.Group()
-        const spot = buildSpot(
+        const spot = await buildSpot(
           {
             archetypeId,
             seed: 7,
@@ -107,11 +116,11 @@ describe("buildSpot rendered body radius feed (FR-1, AC-1, FR-2)", () => {
         expect(spot.bodyRadius).toBeGreaterThan(0)
       }
     }
-  })
+  }, 20_000)
 })
 
 describe("buildSpot rendered height feed (FR-1, AC-1)", () => {
-  test("bodyHeight is the normalized rig's measured Box3 height", () => {
+  test("bodyHeight is the normalized rig's measured Box3 height", async () => {
     for (const archetypeId of [
       "ray",
       "crab",
@@ -121,7 +130,7 @@ describe("buildSpot rendered height feed (FR-1, AC-1)", () => {
     ]) {
       for (const stage of [undefined, "champion"] as const) {
         const arena = new THREE.Group()
-        const spot = buildSpot(
+        const spot = await buildSpot(
           {
             archetypeId,
             seed: 7,
@@ -139,5 +148,328 @@ describe("buildSpot rendered height feed (FR-1, AC-1)", () => {
         expect(spot.bodyHeight).toBeGreaterThan(0)
       }
     }
+  }, 20_000)
+})
+
+// ---------------------------------------------------------------------------
+// Phase 3: async runtime migration contracts — visual parity with the sync
+// builder, latest-wins stale disposal, and the no-direct-generation audit.
+// ---------------------------------------------------------------------------
+
+interface MeshContractRow {
+  name: string
+  position: number[]
+  scale: number[]
+  color: string
+}
+
+function meshContract(root: THREE.Object3D): MeshContractRow[] {
+  const rows: MeshContractRow[] = []
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return
+    const material = obj.material
+    const color =
+      material instanceof THREE.MeshLambertMaterial
+        ? material.color.getHexString()
+        : ""
+    rows.push({
+      name: obj.name,
+      position: obj.position.toArray(),
+      scale: obj.scale.toArray(),
+      color,
+    })
+  })
+  return rows.sort((a, b) => a.name.localeCompare(b.name))
+}
+
+describe("async builder visual-contract parity (AC-2)", () => {
+  test("buildSpot keeps the sync rig's part names, pivots, scales and tint", async () => {
+    const arena = new THREE.Group()
+    const spot = await buildSpot(
+      { ...info, branch: "cinder_courser" },
+      1,
+      arena,
+    )
+    const { dna, build, def } = generate("draconic", 42, "baby")
+    const reference = buildCreatureGroup(dna, build, def.grid)
+    applyBranchTint(reference, "cinder_courser")
+
+    const inner = spot.group.children[0]
+    expect(inner).toBeDefined()
+    const actual = inner ? meshContract(inner) : []
+    expect(actual.length).toBeGreaterThan(0)
+    expect(actual).toEqual(meshContract(reference))
+  }, 20_000)
+})
+
+interface PendingRequest {
+  request: GeometryRequest
+  resolve: (payload: GeometryPayload) => void
+}
+
+function deferredBroker() {
+  const pending: PendingRequest[] = []
+  const broker: GeometryBroker = {
+    request(request) {
+      return new Promise<GeometryPayload>((resolve) => {
+        pending.push({ request, resolve })
+      })
+    },
+    cancel() {
+      return false
+    },
+    dispose() {},
+  }
+  const respond = (index: number): void => {
+    const entry = pending[index]
+    if (!entry) throw new Error(`no pending geometry request at ${index}`)
+    entry.resolve(computeGeometry(entry.request))
+  }
+  const respondRange = (start: number, end: number): void => {
+    for (let i = start; i < end; i++) respond(i)
+  }
+  return { broker, pending, respond, respondRange }
+}
+
+function seedsIn(root: THREE.Object3D): number[] {
+  const seeds: number[] = []
+  root.traverse((obj) => {
+    const dna: unknown = obj.userData.dna
+    if (dna && typeof dna === "object" && "seed" in dna) {
+      const seed = dna.seed
+      if (typeof seed === "number") seeds.push(seed)
+    }
+  })
+  return seeds
+}
+
+function stubAnimationFrames(): () => void {
+  const raf = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "requestAnimationFrame",
+  )
+  const caf = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "cancelAnimationFrame",
+  )
+  Object.defineProperty(globalThis, "requestAnimationFrame", {
+    value: () => 0,
+    configurable: true,
+    writable: true,
+  })
+  Object.defineProperty(globalThis, "cancelAnimationFrame", {
+    value: () => {},
+    configurable: true,
+    writable: true,
+  })
+  return () => {
+    if (raf) Object.defineProperty(globalThis, "requestAnimationFrame", raf)
+    else Reflect.deleteProperty(globalThis, "requestAnimationFrame")
+    if (caf) Object.defineProperty(globalThis, "cancelAnimationFrame", caf)
+    else Reflect.deleteProperty(globalThis, "cancelAnimationFrame")
+  }
+}
+
+describe("arena cast latest-wins sequencing (FR-2, FR-6, NFR-2)", () => {
+  test("a newer cast wins; a superseded cast disposes without mounting", async () => {
+    const restoreFrames = stubAnimationFrames()
+    const geometryProto = THREE.BufferGeometry.prototype
+    const originalDispose = geometryProto.dispose
+    let disposedGeometries = 0
+    geometryProto.dispose = function (this: THREE.BufferGeometry) {
+      disposedGeometries += 1
+      originalDispose.call(this)
+    }
+    try {
+      const arena = new THREE.Group()
+      const fake = deferredBroker()
+      const staging = createStaging(arena, fake.broker)
+
+      const stale = staging.cast({
+        owned: { archetypeId: "draconic", seed: 11, name: "stale" },
+        rival: { archetypeId: "draconic", seed: 12, name: "stale-rival" },
+      })
+      expect(fake.pending.length).toBe(2)
+      const latest = staging.cast({
+        owned: { archetypeId: "draconic", seed: 21, name: "latest" },
+        rival: { archetypeId: "draconic", seed: 22, name: "latest-rival" },
+      })
+      expect(fake.pending.length).toBe(4)
+
+      // The newer cast resolves first and mounts both fighters.
+      fake.respond(2)
+      fake.respond(3)
+      await latest
+      expect(arena.children.length).toBe(2)
+      expect(seedsIn(arena).sort((a, b) => a - b)).toEqual([21, 22])
+      const afterMount = disposedGeometries
+
+      // The superseded cast resolves late: disposed, never mounted.
+      fake.respond(0)
+      fake.respond(1)
+      await stale
+      expect(arena.children.length).toBe(2)
+      expect(seedsIn(arena).sort((a, b) => a - b)).toEqual([21, 22])
+      expect(disposedGeometries).toBeGreaterThan(afterMount)
+
+      staging.clear()
+      expect(arena.children.length).toBe(0)
+    } finally {
+      geometryProto.dispose = originalDispose
+      restoreFrames()
+    }
+  }, 20_000)
+})
+
+describe("ranch dressing latest-wins sequencing (FR-2, FR-3, NFR-2)", () => {
+  test("stale scatter and teardown discard props; latest scatter replaces", async () => {
+    const scene = new THREE.Scene()
+    const disposed: THREE.Group[] = []
+    const disposeGroup = (group: THREE.Group): void => {
+      disposed.push(group)
+      disposeObject3D(group)
+      scene.remove(group)
+    }
+    const motion = createRanchMotion({
+      scene,
+      disposeGroup,
+      onCreatureMoved() {},
+      pileX: 0,
+      pileZ: 0,
+    })
+    const fake = deferredBroker()
+    const dressing = createRanchDressing({
+      scene,
+      motion,
+      disposeGroup,
+      broker: fake.broker,
+    })
+
+    // 16 tufts + 5 bushes + 5 landmarks per scatter.
+    const stale = dressing.setProps(101)
+    expect(fake.pending.length).toBe(26)
+    const latest = dressing.setProps(202)
+    expect(fake.pending.length).toBe(52)
+
+    fake.respondRange(0, 26)
+    await stale
+    expect(scene.children.length).toBe(0)
+    expect(disposed.length).toBe(26)
+
+    fake.respondRange(26, 52)
+    await latest
+    expect(scene.children.length).toBe(1)
+    const firstScenery = scene.children[0]
+    expect(firstScenery?.name).toBe("ranch-scenery")
+    expect(firstScenery?.children.length).toBe(26)
+    expect(disposed.length).toBe(26)
+
+    // A new seed replaces the mounted scenery and disposes the old one.
+    const replaced = dressing.setProps(303)
+    expect(fake.pending.length).toBe(78)
+    fake.respondRange(52, 78)
+    await replaced
+    expect(scene.children.length).toBe(1)
+    expect(scene.children[0]).not.toBe(firstScenery)
+    expect(disposed.length).toBe(27)
+
+    // The food pile builds asynchronously and renders once visible.
+    const fed = dressing.setFedToday(true)
+    expect(fake.pending.length).toBe(79)
+    expect(fake.pending[78]?.request.kind).toBe("prop")
+    fake.respond(78)
+    await fed
+    expect(scene.children.length).toBe(2)
+
+    // Teardown cancels an in-flight scatter and disposes every mounted group.
+    const pendingScatter = dressing.setProps(404)
+    expect(fake.pending.length).toBe(105)
+    dressing.dispose()
+    expect(scene.children.length).toBe(0)
+    expect(disposed.length).toBe(29)
+    fake.respondRange(79, 105)
+    await pendingScatter
+    expect(scene.children.length).toBe(0)
+    expect(disposed.length).toBe(55)
+  }, 20_000)
+})
+
+// ---------------------------------------------------------------------------
+// AC-7 audit: runtime orchestration modules must never reach synchronous
+// voxel generation directly — async builders (or the broker fallback) own it.
+// ---------------------------------------------------------------------------
+
+const FORBIDDEN_GENERATION_CALLS: ReadonlyArray<{
+  label: string
+  pattern: RegExp
+}> = [
+  { label: "buildCreatureGroup()", pattern: /\bbuildCreatureGroup\s*\(/ },
+  { label: "buildCreatureMeshes()", pattern: /\bbuildCreatureMeshes\s*\(/ },
+  { label: "buildPropGroup()", pattern: /\bbuildPropGroup\s*\(/ },
+  { label: "computeGeometry()", pattern: /\bcomputeGeometry\s*\(/ },
+  { label: "generate()", pattern: /\bgenerate\s*\(/ },
+  { label: "generateProp()", pattern: /\bgenerateProp\s*\(/ },
+  { label: "voxelize()", pattern: /\bvoxelize\s*\(/ },
+  { label: "meshGrid()", pattern: /\bmeshGrid\s*\(/ },
+  { label: "bakeVertexColors()", pattern: /\bbakeVertexColors\s*\(/ },
+]
+
+function runtimeSourcesIn(
+  dir: string,
+  prefix: string,
+): Array<{ path: string; source: string }> {
+  const out: Array<{ path: string; source: string }> = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const relative = `${prefix}/${entry.name}`
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) {
+      out.push(...runtimeSourcesIn(full, relative))
+    } else if (
+      entry.name.endsWith(".ts") &&
+      !entry.name.includes(".test.") &&
+      !entry.name.endsWith(".d.ts")
+    ) {
+      out.push({ path: relative, source: readFileSync(full, "utf8") })
+    }
+  }
+  return out
+}
+
+function runtimeSources(): Array<{ path: string; source: string }> {
+  const direct = [
+    "roster.ts",
+    "staging.ts",
+    "scene.ts",
+    "app/scene-sync.ts",
+  ].map((path) => ({
+    path,
+    source: readFileSync(join(import.meta.dir, path), "utf8"),
+  }))
+  return [
+    ...direct,
+    ...runtimeSourcesIn(join(import.meta.dir, "ranch"), "ranch"),
+    ...runtimeSourcesIn(join(import.meta.dir, "scene"), "scene"),
+  ]
+}
+
+describe("no direct synchronous generation in runtime modules (AC-7)", () => {
+  test("ranch, scene, roster, staging and scene-sync call only async builders", () => {
+    const files = runtimeSources()
+    const paths = files.map((file) => file.path)
+    expect(paths).toContain("roster.ts")
+    expect(paths).toContain("staging.ts")
+    expect(paths).toContain("scene.ts")
+    expect(paths).toContain("app/scene-sync.ts")
+    expect(paths).toContain("ranch/mount.ts")
+    expect(paths).toContain("scene/dressing.ts")
+    expect(files.length).toBeGreaterThanOrEqual(19)
+
+    const offenders: string[] = []
+    for (const { path, source } of files) {
+      for (const { label, pattern } of FORBIDDEN_GENERATION_CALLS) {
+        if (pattern.test(source)) offenders.push(`${path}: ${label}`)
+      }
+    }
+    expect(offenders).toEqual([])
   })
 })

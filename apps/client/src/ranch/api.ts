@@ -35,7 +35,7 @@ export function createApi(s: RanchState): RanchMotion {
       return s.creatureGroup
     },
     rebuild(archetypeId, seed, stage, branch) {
-      rebuild(s, archetypeId, seed, stage, branch)
+      return rebuild(s, archetypeId, seed, stage, branch)
     },
     updateConditions(conditions) {
       s.lastConditions = conditions
@@ -270,6 +270,9 @@ export function createApi(s: RanchState): RanchMotion {
       updateRanch(s, t, dt, ranchActive)
     },
     dispose() {
+      // Invalidate every in-flight rebuild so a late result disposes itself
+      // instead of mounting into a torn-down scene.
+      s.rebuildToken += 1
       disposeSparkle(s.sparkle)
       s.sparkle = null
       disposeBall(s.ball, s.deps.scene)

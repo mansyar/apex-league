@@ -1,25 +1,65 @@
-import { generate, type Stage } from "@apex/voxel"
+import type { Stage } from "@apex/voxel"
 import * as THREE from "three"
-import { applyBranchTint, buildCreatureGroup } from "../creature"
+import {
+  applyBranchTint,
+  buildCreatureGroupAsync,
+  type CreatureGroupAsyncOptions,
+} from "../creature"
 import { findEyes } from "../face-motion"
 import { createWander, stageScale } from "../scene-logic"
 import type { RanchState } from "./state"
 
-/** Build a creature rig (archetype + seed + stage) with the visual-center
+/**
+ * Build a creature rig (archetype + seed + stage) with the visual-center
  * holder contract and the stage's world scale. Kept as its own step so
  * the evolution ceremony's swap reuses the exact same path. `branch` applies
  * the per-instance accent wash (FR-10) after the rig is built and before it
  * joins the scene, so a respawn or evolution picks up the earned form while
- * a null/legacy branch leaves the colours untouched. */
+ * a null/legacy branch leaves the colours untouched.
+ *
+ * Geometry comes from the shared async builder. A newer request supersedes
+ * an older in-flight one: the previous rig stays mounted until the latest
+ * result arrives, and superseded results are disposed without being mounted.
+ */
 export function rebuild(
   s: RanchState,
   archetypeId: string,
   seed: number,
   stage: Stage,
   branch?: string | null,
+): Promise<void> {
+  const token = ++s.rebuildToken
+  const options: CreatureGroupAsyncOptions = {
+    stage,
+    ...(s.deps.broker ? { broker: s.deps.broker } : {}),
+  }
+  const pending = buildCreatureGroupAsync(archetypeId, seed, options)
+    .then((inner) => {
+      if (token !== s.rebuildToken) {
+        s.deps.disposeGroup(inner)
+        return
+      }
+      mountRig(s, inner, archetypeId, seed, stage, branch)
+    })
+    .catch(() => {
+      // Cancelled/disposed or failed builds leave the current rig in place
+      // and never surface an unhandled rejection.
+    })
+  s.pendingRebuild = pending
+  return pending
+}
+
+function mountRig(
+  s: RanchState,
+  inner: THREE.Group,
+  archetypeId: string,
+  seed: number,
+  stage: Stage,
+  branch?: string | null,
 ): void {
-  if (s.creatureGroup) s.deps.disposeGroup(s.creatureGroup)
-  const { dna, build, def } = generate(archetypeId, seed, stage)
+  // Accent wash (FR-10): one material colour per part, in place — no new
+  // geometry, material, or mesh. Applied before the rig joins the scene.
+  applyBranchTint(inner, branch)
   // The rig is built in voxel GRID units inside an inner group that
   // carries the tiny world scale — children positions are ~20× larger
   // than world units, so mutating them to re-anchor went wrong by that
@@ -32,13 +72,10 @@ export function rebuild(
   // All motion code drives the holder afterwards. The stage scale lives
   // on the holder too (never on rig children — learnings.md), so babies
   // measure the same visual center the adult would.
-  const inner = buildCreatureGroup(dna, build, def.grid)
-  // Accent wash (FR-10): one material colour per part, in place — no new
-  // geometry, material, or mesh. Applied before the rig joins the scene.
-  applyBranchTint(inner, branch)
   inner.updateMatrixWorld(true)
   const innerBox = new THREE.Box3().setFromObject(inner)
   const center = innerBox.getCenter(new THREE.Vector3())
+  const previous = s.creatureGroup
   const rig = new THREE.Group()
   rig.add(inner)
   inner.position.set(-center.x, 0, -center.z)
@@ -54,6 +91,7 @@ export function rebuild(
     if (obj instanceof THREE.Mesh) obj.castShadow = true
   })
   s.deps.scene.add(rig)
+  if (previous) s.deps.disposeGroup(previous)
   // Cache the rig part refs once per build — the idle loop would
   // otherwise run five O(n) scene-graph searches every frame. The eyes
   // are found here too, so the face idle never searches per frame.

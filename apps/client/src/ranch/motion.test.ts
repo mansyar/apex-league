@@ -381,8 +381,8 @@ describe("ranch pose factors — rest, treat, play and pet (FR-3, AC-3)", () => 
 })
 
 describe("ranch pose factors — ceremony laws stay byte-for-byte (FR-3, AC-3)", () => {
-  test("evolution's scale journey and callback fire identically under any factor", () => {
-    const run = (archetypeId: string) => {
+  test("evolution's scale journey and callback fire identically under any factor", async () => {
+    const run = async (archetypeId: string) => {
       const s = createRanchState(motionDeps)
       const rig = motionRig()
       s.creatureGroup = rig.root
@@ -398,10 +398,13 @@ describe("ranch pose factors — ceremony laws stay byte-for-byte (FR-3, AC-3)",
         scales.push(s.creatureGroup?.scale.x ?? 0)
         xs.push(s.creatureGroup?.position.x ?? 0)
       }
+      // The evolution swap mounts asynchronously; drain it before reading
+      // the latched identity (the on-screen rig's archetype).
+      await s.pendingRebuild
       return { done, scales, xs, s }
     }
-    const heavy = run("bovine")
-    const light = run("falcon")
+    const heavy = await run("bovine")
+    const light = await run("falcon")
     expect(heavy.done).toBe(1)
     expect(light.done).toBe(1)
     expect(heavy.scales).toEqual(light.scales)

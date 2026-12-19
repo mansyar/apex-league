@@ -9,6 +9,7 @@ import {
 import * as THREE from "three"
 import type { CameraIntent } from "../orbit-camera"
 import type { SceneHandle } from "../scene"
+import { visualSeedOf } from "../staging-seed"
 import { createGameStore } from "../store"
 import { createSceneSync } from "./scene-sync"
 
@@ -46,10 +47,16 @@ function fakeScene(): SceneHandle & { days: number[] } {
     setRanchBlend() {},
     setPaused() {},
     dispose() {},
-    setCreature() {},
+    setCreature() {
+      return Promise.resolve()
+    },
     updateConditions() {},
-    setProps() {},
-    setFedToday() {},
+    setProps() {
+      return Promise.resolve()
+    },
+    setFedToday() {
+      return Promise.resolve()
+    },
     shake() {},
     setArenaCameraStyle() {},
     applyDirectorIntent(_intent: CameraIntent) {},
@@ -88,5 +95,69 @@ describe("sceneVisuals' morning-after day push", () => {
     sync.sceneVisuals()
     expect(scene.days.at(-1)).toBe(next.day)
     expect(scene.days.length).toBe(2)
+  })
+})
+
+function resolveWaiter(waiters: Array<() => void>, index: number): void {
+  const resolve = waiters[index]
+  if (!resolve) throw new Error(`no pending waiter at ${index}`)
+  resolve()
+}
+
+async function flushMicrotasks(): Promise<void> {
+  await Promise.resolve()
+  await Promise.resolve()
+  await Promise.resolve()
+}
+
+describe("scene sync async sequencing (FR-2, FR-3, NFR-2)", () => {
+  test("a superseded sync completion never issues the stale prop scatter", async () => {
+    const store = createGameStore(startState(), fakeAdapter(), {
+      now: () => 0,
+    })
+    const base = fakeScene()
+    const propsSeeds: number[] = []
+    const creatureWaiters: Array<() => void> = []
+    const propWaiters: Array<() => void> = []
+    const scene: SceneHandle = {
+      ...base,
+      setCreature() {
+        return new Promise<void>((resolve) => {
+          creatureWaiters.push(resolve)
+        })
+      },
+      setProps(seed) {
+        propsSeeds.push(seed)
+        return new Promise<void>((resolve) => {
+          propWaiters.push(resolve)
+        })
+      },
+    }
+    const sync = createSceneSync(scene, store)
+
+    const first = sync.syncScene()
+    expect(creatureWaiters.length).toBe(1)
+    const next = chooseStarter(createInitialState(), "fire_drake", 77)
+    store.commit(next)
+    const second = sync.syncScene()
+    expect(creatureWaiters.length).toBe(2)
+
+    // The stale creature mount completes first: it must not scatter props.
+    resolveWaiter(creatureWaiters, 0)
+    await first
+    expect(propsSeeds).toEqual([])
+
+    // The latest creature mount completes: it scatters the latest seed once.
+    resolveWaiter(creatureWaiters, 1)
+    await flushMicrotasks()
+    expect(propsSeeds.length).toBe(1)
+    const creature = next.creature
+    if (!creature) throw new Error("expected a starter creature")
+    expect(propsSeeds[0]).toBe(
+      visualSeedOf(creature.stats, creature.stage, creature.branch),
+    )
+    resolveWaiter(propWaiters, 0)
+    await second
+    expect(propsSeeds.length).toBe(1)
   })
 })

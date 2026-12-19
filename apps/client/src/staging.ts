@@ -1,11 +1,10 @@
 import type { FightStream, LifeStage, PlaybackStep } from "@apex/sim"
 import type * as THREE from "three"
-import { bodyProfileOf } from "./arena-scale"
 import { createDenseStage, type DenseStage } from "./dense-playback"
 import type { DirectorContext } from "./director"
 import { createFighterDriver, type DriveFighter } from "./fighter-driver"
 import {
-  buildSpot,
+  buildSpotPair,
   type Combatant,
   disposeFighter,
   settlePalettes,
@@ -13,6 +12,7 @@ import {
 import { createDirectorFeed } from "./staging-director"
 import { createBattleEffects } from "./staging-fx"
 import { createStepChoreo } from "./steps"
+import type { GeometryBroker } from "./voxel/broker"
 
 /**
  * Creature staging for the broadcast arena: two living fighters on the
@@ -59,8 +59,8 @@ export interface FightCasting {
 }
 
 export interface Staging {
-  /** Build and place both combatants facing each other. */
-  cast(casting: FightCasting): void
+  /** Build and place both combatants facing each other. Latest-wins. */
+  cast(casting: FightCasting): Promise<void>
   /** Drive one playback step: closes, strikes, recoils, dodges, falls. */
   applyStep(step: PlaybackStep, instant?: boolean): void
   /**
@@ -93,9 +93,13 @@ export interface Staging {
   clear(): void
 }
 
-export function createStaging(arenaGroup: THREE.Group): Staging {
+export function createStaging(
+  arenaGroup: THREE.Group,
+  broker?: GeometryBroker,
+): Staging {
   let owned: Combatant | null = null
   let rival: Combatant | null = null
+  let castToken = 0
   let actionRaf: number | null = null
   let driveRaf: number | null = null
   /** Dense playback machinery (created on the first streamed frame). */
@@ -272,22 +276,26 @@ export function createStaging(arenaGroup: THREE.Group): Staging {
 
   return {
     cast(casting) {
+      const token = ++castToken
       stop()
-      // The previous fight's scorch marks do not belong on the new floor.
       effects.disposeAllDecals()
-      // Drop the previous cast before building the new one.
       disposeFighter(owned, arenaGroup)
       disposeFighter(rival, arenaGroup)
       owned = null
       rival = null
-
-      owned = buildSpot(casting.owned, -1, arenaGroup)
-      rival = buildSpot(casting.rival, 1, arenaGroup)
-      denseRadii = [
-        bodyProfileOf(casting.owned.archetypeId).radiusMm,
-        bodyProfileOf(casting.rival.archetypeId).radiusMm,
-      ]
-      startDrive()
+      return buildSpotPair(
+        casting.owned,
+        casting.rival,
+        arenaGroup,
+        () => token === castToken,
+        broker ? { broker } : {},
+        (pair) => {
+          owned = pair.owned
+          rival = pair.rival
+          denseRadii = pair.radii
+          startDrive()
+        },
+      )
     },
     applyStep(step, instant = false) {
       const o = owned
@@ -342,6 +350,7 @@ export function createStaging(arenaGroup: THREE.Group): Staging {
       effects.setPaused(paused)
     },
     clear() {
+      castToken += 1
       stop()
       dense?.dispose()
       dense = null

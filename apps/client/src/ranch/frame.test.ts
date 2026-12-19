@@ -213,11 +213,14 @@ describe("ranch frame — per-frame factor derivation (FR-2/FR-5, AC-2/AC-5)", (
     )
   })
 
-  test("a mid-ceremony evolution swap retargets the factor with no latch", () => {
+  test("a mid-ceremony evolution swap retargets the factor with no latch", async () => {
     const rig = factorBoot("bovine", "baby")
     let done = 0
     createApi(rig.s).startEvolution("draconic", 7, "juvenile", () => done++)
     for (let i = 1; i <= 200; i++) updateRanch(rig.s, i * DT, DT, true)
+    // The swap's async rebuild mounts the juvenile rig; drain it before
+    // reading the latched identity.
+    await rig.s.pendingRebuild
     expect(done).toBe(1)
     expect(rig.s.currentStage).toBe("juvenile")
     // The swap rebuilt the rig and the frame must read its new archetype,
