@@ -95,3 +95,47 @@ Primary (conductor-implement orchestrator) independent runs on head 713c5663 (af
 | lint | \un run lint\ | 0 | Biome 15 pre-existing warnings in untouched files, no errors |
 
 Logs: .conductor/evidence/20261219-workerized-voxel-cache/{full-test,verify,build,lint}-after-fix.log. Pre-fix serial failures (2 runs, same single broker-latch test) documented above; parallel verify was green throughout, confirming the process-shared latch root cause.
+
+## Review fix round 1
+
+Mandatory-review round 1 (PASS WITH FINDINGS) — all three findings fixed; production behavior changes limited to the findings.
+
+### F1 (Medium, FR-5/AC-6) — worker payload identity cross-check
+
+- Commit: `eda3e9af` `fix(client): reject mismatched worker geometry payloads`
+- `apps/client/src/voxel/broker.ts`: `handleWorkerMessage` now cross-checks a success payload against the in-flight request on `seed` (`payload.seed === request.seed`), resolved `stage` (`request.stage ?? "baby"` for creatures, `null` for props), and resolved `grid` (explicit `request.grid` else the asset default from `archetypes`/`props`, matching `geometryCacheKey` in `protocol.ts`). Any mismatch calls `failWorker()` exactly like the assetId mismatch (terminates worker, one fallback warning, synchronous fallback geometry).
+- Test: `apps/client/src/voxel/broker.test.ts` — new test "worker success with a mismatched seed, stage, or grid triggers fallback" replies `ok: true` with `computeGeometry` of a same-asset request with a different seed and stage; asserts worker termination, exactly one `GEOMETRY_FALLBACK_WARNING`, and `expectPayloadEqual` against the synchronous `computeGeometry(request)` for the requested seed. Existing `echoPayload` helper now reports the request's resolved grid, and fake unknown prop ids in the LRU/coalescing fixtures were replaced with real prop registry ids (fixtures only; assertions unchanged).
+
+### F2 (Low, FR-3) — same-seed `setProps` waits for in-flight scatter
+
+- Commit: `178c7c8d` `fix(client): await in-flight scenery scatter on same-seed setProps`
+- `apps/client/src/scene/dressing.ts`: tracks `pendingScenery: { seed, promise } | null`; when `scenerySeed === visualSeed`, returns the pending scatter promise if that seed is still in flight, otherwise `Promise.resolve()` as before. Cleared on settlement (guarded by seed + token) and on `dispose()`.
+- Test: `apps/client/src/roster.test.ts` — new test "a repeated same-seed call while its scatter is in flight waits for the mount": `setProps(101)` twice against the deferred broker, the second call creates no new requests (26 total), its promise has not resolved after a microtask, and it resolves only after the scatter requests are answered and `ranch-scenery` mounts.
+
+### F3 (Low, NFR-6) — catch `bootPreview` setup failures
+
+- Commit: `954047bc` `fix(client): catch bootPreview setup failures at call site`
+- `apps/client/src/preview.ts`: `bootPreview().catch((error: unknown) => { console.error(error) })` at the single call site; loader build failures are still handled inside `createPreviewLoader`.
+- Test: `apps/client/src/preview.test.ts` — source audit asserts the call-site `.catch` handler exists.
+
+### Module sizes (12 KB cap)
+
+| Module | Bytes | Cap |
+| --- | ---: | ---: |
+| `apps/client/src/voxel/broker.ts` | 10,918 | 12,288 |
+| `apps/client/src/scene/dressing.ts` | 7,603 | 12,288 |
+| `apps/client/src/preview.ts` | 10,964 | 12,288 |
+
+### Verification (synchronous foreground, all exit 0)
+
+| # | Command | Exit | Summary |
+| --- | --- | --- | --- |
+| 1 | `bun test --timeout 120000 apps/client/src/voxel/broker.test.ts apps/client/src/roster.test.ts apps/client/src/preview.test.ts` | 0 | 44 pass, 0 fail (397 expects; 3 files) |
+| 2 | `bun run test:fast` | 0 | 5008 pass, 2 skip, 0 fail (5010 tests / 335 files) |
+| 3 | `bun run check` | 0 | no type errors (1,873 files / 6 projects) |
+| 4 | `bun run verify` | 0 | typecheck clean; parallel 5373 pass, 2 skip, 0 fail (5375 tests / 484 files); biome 15 pre-existing warnings, 0 errors; determinism gate OK |
+| 5 | `bun run build` | 0 | `@apex/client` Vite production build (460 modules) |
+
+### Deviations
+
+None affecting production scope. Test-fixture updates in `broker.test.ts` (resolved grid in `echoPayload`; real prop ids instead of arbitrary strings in cache/coalescing fixtures) were required because the new grid identity check rejects payloads for unknown props, which cannot occur in production.
