@@ -29,6 +29,11 @@ export interface GeometryLogger {
   warn(message: string): void
 }
 
+/** Mutable once-per-session latch for the fallback warning; injectable for tests. */
+export interface FallbackWarningState {
+  warned: boolean
+}
+
 export interface GeometryBrokerOptions {
   /** LRU capacity in entries; positive integer, default 64. */
   capacity?: number
@@ -36,6 +41,11 @@ export interface GeometryBrokerOptions {
   workerFactory?: () => GeometryWorker
   /** Warning sink, injectable for tests. Defaults to `console`. */
   logger?: GeometryLogger
+  /**
+   * Once-per-session fallback warning latch. Defaults to a module-global
+   * singleton shared across brokers; tests inject a fresh latch for isolation.
+   */
+  fallbackWarningState?: FallbackWarningState
 }
 
 export interface GeometryBroker {
@@ -64,11 +74,14 @@ interface Flight {
   entries: Map<number, PendingEntry>
 }
 
-let fallbackWarned = false
+const sessionFallbackWarningState: FallbackWarningState = { warned: false }
 
-function warnFallbackOnce(logger: GeometryLogger): void {
-  if (fallbackWarned) return
-  fallbackWarned = true
+function warnFallbackOnce(
+  logger: GeometryLogger,
+  state: FallbackWarningState,
+): void {
+  if (state.warned) return
+  state.warned = true
   logger.warn(GEOMETRY_FALLBACK_WARNING)
 }
 
@@ -118,6 +131,8 @@ export function createGeometryBroker(
   }
   const workerFactory = options.workerFactory ?? defaultWorkerFactory
   const logger: GeometryLogger = options.logger ?? console
+  const fallbackWarningState =
+    options.fallbackWarningState ?? sessionFallbackWarningState
 
   let worker: GeometryWorker | null = null
   let workerDead = false
@@ -194,7 +209,7 @@ export function createGeometryBroker(
   function failWorker(): void {
     workerDead = true
     killWorker()
-    warnFallbackOnce(logger)
+    warnFallbackOnce(logger, fallbackWarningState)
     const pendingFlights = [...flights.values()]
     flights.clear()
     flightsByWorkerId.clear()
@@ -212,7 +227,7 @@ export function createGeometryBroker(
       created.onerror = () => failWorker()
     } catch {
       workerDead = true
-      warnFallbackOnce(logger)
+      warnFallbackOnce(logger, fallbackWarningState)
       return null
     }
     worker = created

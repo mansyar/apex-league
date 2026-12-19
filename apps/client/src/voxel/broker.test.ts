@@ -407,6 +407,7 @@ describe("geometry broker cancellation and validation", () => {
 describe("geometry broker worker failure and lifecycle", () => {
   test("falls back on unavailable, constructor, runtime error, and malformed workers with one warning and identical geometry", async () => {
     const { logger, warnings } = createLogger()
+    const fallbackWarningState = { warned: false }
     const baseRequest: GeometryRequest = {
       id: 7,
       kind: "prop",
@@ -429,7 +430,10 @@ describe("geometry broker worker failure and lifecycle", () => {
         configurable: true,
         writable: true,
       })
-      const unavailable = createGeometryBroker({ logger })
+      const unavailable = createGeometryBroker({
+        logger,
+        fallbackWarningState,
+      })
       unavailablePayload = await unavailable.request(baseRequest)
       unavailable.dispose()
     } finally {
@@ -451,6 +455,7 @@ describe("geometry broker worker failure and lifecycle", () => {
         throw new Error("constructor failed")
       },
       logger,
+      fallbackWarningState,
     })
     const constructorPayload = await constructorFail.request({
       ...baseRequest,
@@ -467,6 +472,7 @@ describe("geometry broker worker failure and lifecycle", () => {
     const crashing = createGeometryBroker({
       workerFactory: crashFake.factory,
       logger,
+      fallbackWarningState,
     })
     const pendingCrash = crashing.request({ ...baseRequest, id: 9 })
     const crashWorker = crashFake.workers[0]
@@ -490,6 +496,7 @@ describe("geometry broker worker failure and lifecycle", () => {
     const malformed = createGeometryBroker({
       workerFactory: malformedFake.factory,
       logger,
+      fallbackWarningState,
     })
     const malformedPayload = await malformed.request({
       ...baseRequest,
