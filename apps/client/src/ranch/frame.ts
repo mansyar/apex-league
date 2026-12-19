@@ -69,7 +69,7 @@ export function updateRanch(
     // Derived here, on every frame, from the live rig identity — never
     // cached on the state or the module. Every pose writer in this frame
     // receives the same pair, so amplitude and tempo stay coherent.
-    let factors = ranchMotionFactors(
+    const factors = ranchMotionFactors(
       s.archetypeId,
       s.currentStage,
       s.reducedMotion,
@@ -114,14 +114,12 @@ export function updateRanch(
       if (evo.swap && s.evolutionSwap) {
         const swap = s.evolutionSwap
         s.evolutionSwap = null
-        rebuild(s, swap.archetypeId, swap.seed, swap.stage, swap.branch)
-        // The rig just changed archetype/stage mid-ceremony: re-derive
-        // before any later writer in this frame can use a stale factor.
-        factors = ranchMotionFactors(
-          s.archetypeId,
-          s.currentStage,
-          s.reducedMotion,
-        )
+        // Latch the target identity on the swap frame so the settle frames
+        // and the stage scale read the new form while the replacement rig
+        // builds; the previous rig stays mounted until the async swap lands.
+        s.archetypeId = swap.archetypeId
+        s.currentStage = swap.stage
+        void rebuild(s, swap.archetypeId, swap.seed, swap.stage, swap.branch)
       }
       evoGait = evo.phase === "walk" && !evo.pivoting
     }

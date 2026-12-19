@@ -20,8 +20,7 @@ const cast = (seed: number, away: 1 | -1) =>
     new THREE.Group(),
   )
 
-const hero = cast(42, 1)
-const rival = cast(7, -1)
+const [hero, rival] = await Promise.all([cast(42, 1), cast(7, -1)])
 
 /** First instant in [0, span) where the glance is off-centre. */
 function glanceSecond(seed: number, span = 20): number {

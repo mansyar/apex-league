@@ -1,12 +1,22 @@
 import { describe, expect, test } from "bun:test"
-import { generate } from "@apex/voxel"
+import { generate, type Stage } from "@apex/voxel"
 import * as THREE from "three"
 import {
   applyBranchTint,
   branchTint,
   buildCreatureGroup,
+  buildCreatureGroupAsync,
   buildCreatureMeshes,
+  geometryBrokerFor,
 } from "./creature"
+import {
+  createGeometryBroker,
+  GEOMETRY_FALLBACK_WARNING,
+  GeometryRequestCancelledError,
+  type GeometryWorker,
+} from "./voxel/broker"
+import type { GeometryRequest } from "./voxel/protocol"
+import { handleGeometryMessage } from "./voxel/worker-handler"
 
 describe("creature colour path", () => {
   // Colour used to arrive as one material colour per part. It now arrives as a
@@ -137,5 +147,287 @@ describe("branch tint", () => {
     // Legacy is a real catalog id but never earns a wash (FR-10).
     expect(branchTint("legacy")).toBeNull()
     expect(branchTint("pyre_warden")?.getHex()).not.toBe(WHITE)
+  })
+})
+
+class FakeGeometryWorker implements GeometryWorker {
+  onmessage: ((data: unknown) => void) | null = null
+  onerror: ((error: unknown) => void) | null = null
+  readonly posted: GeometryRequest[] = []
+  terminated = false
+  private readonly autoReply: boolean
+
+  constructor(options: { autoReply?: boolean } = {}) {
+    this.autoReply = options.autoReply ?? true
+  }
+
+  postMessage(message: GeometryRequest): void {
+    this.posted.push(message)
+    if (!this.autoReply) return
+    this.onmessage?.(handleGeometryMessage(message).response)
+  }
+
+  terminate(): void {
+    this.terminated = true
+  }
+}
+
+function createFakeBroker(options: { autoReply?: boolean } = {}): {
+  broker: ReturnType<typeof createGeometryBroker>
+  workers: FakeGeometryWorker[]
+} {
+  const workers: FakeGeometryWorker[] = []
+  const broker = createGeometryBroker({
+    workerFactory: () => {
+      const worker = new FakeGeometryWorker(options)
+      workers.push(worker)
+      return worker
+    },
+    logger: { warn: () => {} },
+  })
+  return { broker, workers }
+}
+
+function viewBytes(view: ArrayBufferView): Uint8Array {
+  return new Uint8Array(view.buffer, view.byteOffset, view.byteLength)
+}
+
+function meshesOf(group: THREE.Object3D): THREE.Mesh[] {
+  const meshes: THREE.Mesh[] = []
+  group.traverse((object) => {
+    if (object instanceof THREE.Mesh) meshes.push(object)
+  })
+  return meshes
+}
+
+function parentChain(object: THREE.Object3D): string[] {
+  const chain: string[] = []
+  let current = object.parent
+  while (current) {
+    chain.push(current.name)
+    current = current.parent
+  }
+  return chain
+}
+
+function expectGeometryDataEqual(
+  actual: THREE.BufferGeometry,
+  expected: THREE.BufferGeometry,
+): void {
+  for (const name of ["position", "normal", "color"]) {
+    const a = actual.getAttribute(name)
+    const e = expected.getAttribute(name)
+    expect(a.itemSize).toBe(e.itemSize)
+    expect(viewBytes(a.array)).toEqual(viewBytes(e.array))
+  }
+  const actualIndex = actual.getIndex()
+  const expectedIndex = expected.getIndex()
+  if (!actualIndex || !expectedIndex) {
+    throw new Error("expected indexed geometry")
+  }
+  expect(actualIndex.array.constructor).toBe(expectedIndex.array.constructor)
+  expect(viewBytes(actualIndex.array)).toEqual(viewBytes(expectedIndex.array))
+}
+
+function expectCreatureGroupsEqual(
+  actual: THREE.Group,
+  expected: THREE.Group,
+): void {
+  expect(actual.name).toBe(expected.name)
+  expect(actual.scale.toArray()).toEqual(expected.scale.toArray())
+  expect(actual.userData.dna).toEqual(expected.userData.dna)
+  const actualMeshes = meshesOf(actual)
+  const expectedMeshes = meshesOf(expected)
+  expect(actualMeshes.length).toBeGreaterThan(0)
+  expect(actualMeshes.map((mesh) => mesh.name)).toEqual(
+    expectedMeshes.map((mesh) => mesh.name),
+  )
+  for (let i = 0; i < expectedMeshes.length; i++) {
+    const a = actualMeshes[i]
+    const e = expectedMeshes[i]
+    if (!a || !e) throw new Error(`missing mesh at ${i}`)
+    expect(a.name).toBe(e.name)
+    expect(a.position.toArray()).toEqual(e.position.toArray())
+    expect(a.scale.toArray()).toEqual(e.scale.toArray())
+    expect(parentChain(a)).toEqual(parentChain(e))
+    expect(a.castShadow).toBe(e.castShadow)
+    expect(a.receiveShadow).toBe(e.receiveShadow)
+    const aMat = a.material
+    const eMat = e.material
+    if (
+      !(aMat instanceof THREE.MeshLambertMaterial) ||
+      !(eMat instanceof THREE.MeshLambertMaterial)
+    ) {
+      throw new Error(`expected Lambert material on ${a.name}`)
+    }
+    expect(aMat.vertexColors).toBe(eMat.vertexColors)
+    expect(aMat.color.toArray()).toEqual(eMat.color.toArray())
+    expectGeometryDataEqual(a.geometry, e.geometry)
+  }
+}
+
+const CREATURE_PARITY_CORPUS: Array<{
+  archetype: string
+  seed: number
+  stage?: Stage
+}> = [
+  { archetype: "draconic", seed: 42 },
+  { archetype: "draconic", seed: 42, stage: "juvenile" },
+  { archetype: "draconic", seed: 42, stage: "champion" },
+  { archetype: "axolotl", seed: 7, stage: "champion" },
+]
+
+describe("async creature assembly", () => {
+  test("worker-built groups match the synchronous rig across species and stages", async () => {
+    const { broker, workers } = createFakeBroker()
+    for (const entry of CREATURE_PARITY_CORPUS) {
+      const generated = generate(entry.archetype, entry.seed, entry.stage)
+      const expected = buildCreatureGroup(
+        generated.dna,
+        generated.build,
+        generated.def.grid,
+      )
+      const actual = await buildCreatureGroupAsync(
+        entry.archetype,
+        entry.seed,
+        {
+          broker,
+          ...(entry.stage !== undefined ? { stage: entry.stage } : {}),
+        },
+      )
+      expectCreatureGroupsEqual(actual, expected)
+    }
+    expect(workers).toHaveLength(1)
+    expect(workers[0]?.posted).toHaveLength(CREATURE_PARITY_CORPUS.length)
+  }, 120_000)
+
+  test("worker-built groups preserve grey and flat material modes", async () => {
+    const { broker } = createFakeBroker()
+    for (const options of [{ grey: true }, { flat: true }]) {
+      const generated = generate("draconic", 42)
+      const expected = buildCreatureGroup(
+        generated.dna,
+        generated.build,
+        generated.def.grid,
+        options,
+      )
+      const actual = await buildCreatureGroupAsync("draconic", 42, {
+        broker,
+        ...options,
+      })
+      expectCreatureGroupsEqual(actual, expected)
+    }
+  }, 120_000)
+
+  test("cached payload buffers are copied per group, so edits and disposal stay local", async () => {
+    const { broker, workers } = createFakeBroker()
+    const first = await buildCreatureGroupAsync("draconic", 42, { broker })
+    const worker = workers[0]
+    if (!worker) throw new Error("expected a fake worker")
+    expect(worker.posted).toHaveLength(1)
+
+    const firstMeshes = meshesOf(first)
+    expect(firstMeshes.length).toBeGreaterThan(0)
+    for (const mesh of firstMeshes) {
+      mesh.geometry.getAttribute("position").array.fill(0)
+      mesh.geometry.dispose()
+      if (mesh.material instanceof THREE.MeshLambertMaterial) {
+        mesh.material.dispose()
+      }
+    }
+
+    const second = await buildCreatureGroupAsync("draconic", 42, { broker })
+    expect(worker.posted).toHaveLength(1)
+    const generated = generate("draconic", 42)
+    const expected = buildCreatureGroup(
+      generated.dna,
+      generated.build,
+      generated.def.grid,
+    )
+    expectCreatureGroupsEqual(second, expected)
+    expect(second).not.toBe(first)
+  }, 120_000)
+
+  test("falls back to synchronous compute when the worker cannot start", async () => {
+    const warnings: string[] = []
+    const generated = generate("draconic", 42)
+    const expected = buildCreatureGroup(
+      generated.dna,
+      generated.build,
+      generated.def.grid,
+    )
+    const actual = await buildCreatureGroupAsync("draconic", 42, {
+      brokerOptions: {
+        workerFactory: () => {
+          throw new Error("no worker in tests")
+        },
+        logger: { warn: (message) => warnings.push(message) },
+      },
+    })
+    expectCreatureGroupsEqual(actual, expected)
+    expect(
+      warnings.every((message) => message === GEOMETRY_FALLBACK_WARNING),
+    ).toBe(true)
+    expect(warnings.length).toBeLessThanOrEqual(1)
+  }, 120_000)
+
+  test("invalid inputs reject cleanly without touching the cache", async () => {
+    const { broker, workers } = createFakeBroker()
+    await expect(
+      buildCreatureGroupAsync("not_a_species", 42, { broker }),
+    ).rejects.toThrow(/unknown archetype/)
+    await expect(
+      buildCreatureGroupAsync("draconic", 42, {
+        broker,
+        stage: "adult" as never,
+      }),
+    ).rejects.toThrow(/invalid stage/)
+    await expect(
+      buildCreatureGroupAsync("draconic", 42, { broker, grid: 0 }),
+    ).rejects.toThrow(/invalid grid/)
+    await expect(
+      buildCreatureGroupAsync("draconic", Number.NaN, { broker }),
+    ).rejects.toThrow(/invalid seed/)
+    await expect(buildCreatureGroupAsync("", 42, { broker })).rejects.toThrow(
+      /invalid archetype/,
+    )
+    expect(workers).toHaveLength(1)
+    expect(workers[0]?.posted).toHaveLength(1)
+  }, 120_000)
+
+  test("cancellation rejects the pending build and declares the flight free", async () => {
+    const pendingBroker = createFakeBroker({ autoReply: false })
+    const pending = buildCreatureGroupAsync("draconic", 42, {
+      broker: pendingBroker.broker,
+    })
+    const worker = pendingBroker.workers[0]
+    if (!worker) throw new Error("expected a fake worker")
+    const posted = worker.posted[0]
+    if (!posted) throw new Error("expected a posted request")
+    const outcome = pending.then(
+      () => null,
+      (error: unknown) => error,
+    )
+    expect(pendingBroker.broker.cancel(posted.id)).toBe(true)
+    expect(await outcome).toBeInstanceOf(GeometryRequestCancelledError)
+
+    const next = buildCreatureGroupAsync("draconic", 42, {
+      broker: pendingBroker.broker,
+    })
+    const nextPosted = worker.posted[1]
+    if (!nextPosted) throw new Error("expected a second posted request")
+    worker.onmessage?.(handleGeometryMessage(nextPosted).response)
+    const group = await next
+    expect(meshesOf(group).length).toBeGreaterThan(0)
+  }, 120_000)
+
+  test("shares one lazy default broker unless a seam is injected", () => {
+    const first = geometryBrokerFor({})
+    const second = geometryBrokerFor({})
+    expect(first).toBe(second)
+    const injected = createFakeBroker().broker
+    expect(geometryBrokerFor({ broker: injected })).toBe(injected)
+    const fresh = geometryBrokerFor({ brokerOptions: {} })
+    expect(fresh).not.toBe(first)
   })
 })

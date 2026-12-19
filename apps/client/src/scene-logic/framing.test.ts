@@ -457,8 +457,8 @@ describe("arena camera rig — composition lifecycle (AC3/AC6)", () => {
  * the production camera feed consumes — and the boxes below are projected
  * through a real THREE.PerspectiveCamera, never a centre-point approximation.
  */
-const measuredRig = (archetypeId: string) => {
-  const spot = buildSpot(
+const measuredRig = async (archetypeId: string) => {
+  const spot = await buildSpot(
     { archetypeId, seed: 7, name: archetypeId, key: "q" },
     1,
     new Group(),
@@ -471,26 +471,33 @@ interface Body {
   readonly radius: number
 }
 
+const measured = {
+  ray: await measuredRig("ray"),
+  draconic: await measuredRig("draconic"),
+  axolotl: await measuredRig("axolotl"),
+  golem: await measuredRig("golem"),
+}
+
 const CASTS = [
-  { name: "ray/ray", a: measuredRig("ray"), b: measuredRig("ray") },
+  { name: "ray/ray", a: measured.ray, b: measured.ray },
   {
     name: "draconic/draconic",
-    a: measuredRig("draconic"),
-    b: measuredRig("draconic"),
+    a: measured.draconic,
+    b: measured.draconic,
   },
   {
     name: "draconic/axolotl",
-    a: measuredRig("draconic"),
-    b: measuredRig("axolotl"),
+    a: measured.draconic,
+    b: measured.axolotl,
   },
   {
     name: "axolotl/draconic",
-    a: measuredRig("axolotl"),
-    b: measuredRig("draconic"),
+    a: measured.axolotl,
+    b: measured.draconic,
   },
-  { name: "ray/golem", a: measuredRig("ray"), b: measuredRig("golem") },
-  { name: "golem/ray", a: measuredRig("golem"), b: measuredRig("ray") },
-] as const
+  { name: "ray/golem", a: measured.ray, b: measured.golem },
+  { name: "golem/ray", a: measured.golem, b: measured.ray },
+] as const satisfies ReadonlyArray<{ name: string; a: Body; b: Body }>
 
 interface ScreenBox {
   readonly minX: number

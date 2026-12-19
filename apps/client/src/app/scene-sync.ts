@@ -12,8 +12,10 @@ import type { GameStore } from "../store"
 export interface SceneSync {
   /** Cheap scene reducers: pile visibility + mood idle. */
   sceneVisuals(): void
-  /** Rebuild the mounted creature and its props from the current state. */
-  syncScene(): void
+  /** Rebuild the mounted creature and its props from the current state.
+   * Resolves when the latest sync has applied; stale sync work never
+   * overwrites newer state (latest-wins token). */
+  syncScene(): Promise<void>
   /** Push the saved camera style into the scene (boot and every flip). */
   applyCameraStyle(): void
   /** Flip the saved camera preference and apply it live (FR6). */
@@ -24,6 +26,8 @@ export function createSceneSync(
   scene: SceneHandle,
   store: GameStore,
 ): SceneSync {
+  /** Latest-wins token: an older sync's async continuation is ignored. */
+  let syncToken = 0
   /** Cheap scene reducers: pile visibility + mood idle. Fired after any
    * sim mutation — the scene no-ops internally when nothing changed. */
   const sceneVisuals = (): void => {
@@ -39,9 +43,10 @@ export function createSceneSync(
     scene.updateConditions(creature.conditions)
   }
 
-  const syncScene = (): void => {
+  const syncScene = (): Promise<void> => {
+    const token = ++syncToken
     const creature = store.get().creature
-    if (!creature) return
+    if (!creature) return Promise.resolve()
     // Visual DNA seed: derived from the creature's rolled base so the look
     // is stable across sessions and days, yet varies per partner. Training
     // gains ride the `trained` counters and never touch the seed; the stage
@@ -52,14 +57,26 @@ export function createSceneSync(
       creature.stage,
       creature.branch,
     )
-    scene.setCreature(
+    const creatureWork = scene.setCreature(
       getSpecies(creature.speciesId)?.archetypeId ?? "draconic",
       visualSeed,
       creature.stage,
       creature.branch,
     )
-    scene.setProps(visualSeed)
     sceneVisuals()
+    // Sequence the dressing scatter after the creature mount so the ranch
+    // composes around the actual rig; a superseding sync owns the later
+    // scatter and an older completion simply stops.
+    return creatureWork.then(
+      () => {
+        if (token !== syncToken) return
+        return scene.setProps(visualSeed).then(
+          () => {},
+          () => {},
+        )
+      },
+      () => {},
+    )
   }
 
   // The camera style is a saved preference (v7); reduced motion pins the

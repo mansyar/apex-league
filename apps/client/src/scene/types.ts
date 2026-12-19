@@ -22,23 +22,26 @@ export interface SceneHandle {
   /** Replace (or add) the showcased creature, built from the archetype
    * registry. The stage picks the life-stage variant and its world scale.
    * Takes the sim's LifeStage; champions render as juveniles until their
-   * own build lands. `branch` applies the earned form's accent wash. */
+   * own build lands. `branch` applies the earned form's accent wash.
+   * Resolves once the latest requested rig is mounted; a newer call
+   * supersedes an in-flight one and its result is disposed, not mounted. */
   setCreature(
     archetypeId: string,
     seed: number,
     stage?: LifeStage,
     branch?: string | null,
-  ): void
+  ): Promise<void>
   /** Drive the condition visual states from the owned creature's conditions. */
   updateConditions(conditions: CreatureConditions | null): void
   /**
    * (Re)scatter the ranch scenery from the creature's visual seed. Same
    * seed → identical scatter (determinism gate covered); no-op when the
-   * seed is unchanged so HUD updates never churn the props.
+   * seed is unchanged so HUD updates never churn the props. Resolves once
+   * the latest scatter mounted or was superseded and disposed.
    */
-  setProps(visualSeed: number): void
+  setProps(visualSeed: number): Promise<void>
   /** Show or hide the food pile (fedToday from the sim). */
-  setFedToday(fedToday: boolean): void
+  setFedToday(fedToday: boolean): Promise<void>
   /**
    * Broadcast punch: kick a decaying camera shake of the given strength
    * (arena mode only; reduced-motion callers pass 0). 0 ices it off.

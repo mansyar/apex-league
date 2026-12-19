@@ -68,7 +68,7 @@ reduced-motion pass.
 | Language | TypeScript, strict mode, single language across the stack |
 | Client | Vite + Three.js, DOM/CSS overlay (no UI framework at MVP) |
 | Simulation | Pure, deterministic, DOM-free TypeScript (`@apex/sim`) |
-| Creatures | Deterministic pure-TS voxel pipeline (`@apex/voxel`): archetype + seed → SDF → voxel grid → greedy mesh → GLB |
+| Creatures | Deterministic pure-TS voxel pipeline (`@apex/voxel`): archetype + seed → SDF → voxel grid → greedy mesh → GLB. At runtime the client runs that pipeline in a Web Worker behind an LRU geometry cache (default 64 entries, in-flight coalescing, latest-wins stale disposal, one-warning synchronous fallback); committed GLBs remain determinism baselines, not runtime assets |
 | Lint & format | Biome |
 | Tests | `bun test` (bun:test) |
 | Hosting | Cloudflare Pages — static client, deployed by GitHub Actions (see [Deploying](#deploying)) |

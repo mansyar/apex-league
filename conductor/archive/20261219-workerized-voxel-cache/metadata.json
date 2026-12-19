@@ -1,0 +1,31 @@
+{
+  "id": "20261219-workerized-voxel-cache",
+  "title": "Move runtime voxelization and meshing to a Web Worker with geometry caching",
+  "type": "refactor",
+  "status": "complete",
+  "priority": "high",
+  "depends_on": [],
+  "created_at": "2026-12-19T21:30:36+11:00",
+  "updated_at": "2026-12-19T23:07:36+11:00",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "refactor/20261219-workerized-voxel-cache",
+  "base_branch": "main",
+  "base_sha": "820a222c1e1640a5a0b23d6824e50ae1556b75bb",
+  "progress": {
+    "phases_total": 4,
+    "phases_verified": 4,
+    "tasks_total": 12,
+    "tasks_done": 12
+  },
+  "last_checkpoint": "69396d99",
+  "review_verdict": "PASS",
+  "review_rounds": 1,
+  "doc_sync": "done",
+  "pr_url": "https://github.com/mansyar/apex-league/pull/115",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-19T23:07:36+11:00",
+  "archive_path": "conductor/archive/20261219-workerized-voxel-cache"
+}
