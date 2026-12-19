@@ -14,7 +14,7 @@
 - **Covers:** FR-1, FR-2, FR-8, FR-9, FR-10, FR-11; AC-1, AC-7
 - **Touches:** `apps/client/src/atmosphere/**`, `apps/client/src/scene-setup.ts`, `apps/client/src/scene.ts`, `apps/client/src/scene/frame.ts`, `scripts/ui-regression/atmosphere-evidence.ts`, `scripts/ui-regression/atmosphere-evidence.test.ts`
 - **Verification:** `bun run test:fast && bun run test:ui:smoke`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P1.T1: Add atmosphere evidence probe and capture pre-change baseline** — covers: FR-11
 - [ ] **P1.T2: Build shared atmosphere palette, shader utilities, and time/reduced-motion controller** — covers: FR-8, FR-9
