@@ -3,6 +3,7 @@
  * per-request cancellation with stale-reply guards, worker transport with a
  * one-warning synchronous fallback, and disposal.
  */
+import { archetypes, props } from "@apex/voxel"
 import { computeGeometry } from "./compute"
 import {
   assertGeometryRequest,
@@ -91,6 +92,14 @@ function toError(error: unknown): Error {
 
 function withId(payload: GeometryPayload, id: number): GeometryPayload {
   return payload.id === id ? payload : { ...payload, id }
+}
+
+/** Mirrors protocol.ts' resolved grid: explicit request grid beats the asset default. */
+function resolvedGrid(request: GeometryRequest): number | undefined {
+  if (request.grid !== undefined) return request.grid
+  return request.kind === "creature"
+    ? archetypes[request.archetype]?.grid
+    : props[request.propId]?.grid
 }
 
 function defaultWorkerFactory(): GeometryWorker {
@@ -243,14 +252,18 @@ export function createGeometryBroker(
     const flight = flightsByWorkerId.get(data.id)
     if (!flight) return // stale or cancelled reply: ignore
     if (data.ok) {
+      const request = flight.request
       const expectedAssetId =
-        flight.request.kind === "creature"
-          ? flight.request.archetype
-          : flight.request.propId
+        request.kind === "creature" ? request.archetype : request.propId
+      const expectedStage =
+        request.kind === "creature" ? (request.stage ?? "baby") : null
       if (
         data.payload.id !== flight.workerId ||
-        data.payload.kind !== flight.request.kind ||
-        data.payload.assetId !== expectedAssetId
+        data.payload.kind !== request.kind ||
+        data.payload.assetId !== expectedAssetId ||
+        data.payload.seed !== request.seed ||
+        data.payload.stage !== expectedStage ||
+        data.payload.grid !== resolvedGrid(request)
       ) {
         failWorker()
         return

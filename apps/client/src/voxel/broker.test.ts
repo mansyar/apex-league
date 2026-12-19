@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { archetypes, props } from "@apex/voxel"
 import {
   createGeometryBroker,
   DEFAULT_GEOMETRY_CACHE_CAPACITY,
@@ -104,13 +105,19 @@ function echoPayload(request: GeometryRequest): {
           rarity: [],
         }
       : { hueVariant: 0, scale: 1 }
+  const grid =
+    request.grid ??
+    (request.kind === "creature"
+      ? archetypes[request.archetype]?.grid
+      : props[request.propId]?.grid) ??
+    16
   const payload: GeometryPayload = {
     id: request.id,
     kind: request.kind,
     assetId,
     seed: request.seed,
     stage: request.kind === "creature" ? (request.stage ?? "baby") : null,
-    grid: request.grid ?? 16,
+    grid,
     voxelSize: 1,
     dna,
     parts: [],
@@ -195,7 +202,7 @@ describe("geometry broker cache and coalescing", () => {
       logger,
     })
     const send = (index: number, id: number) =>
-      broker.request(propRequest(id, `prop-${index}`))
+      broker.request(propRequest(id, "tuft", index + 1))
     for (let i = 0; i < 64; i++) {
       await send(i, i + 1)
     }
@@ -222,19 +229,19 @@ describe("geometry broker cache and coalescing", () => {
       workerFactory: fake.factory,
       logger,
     })
-    await broker.request(propRequest(1, "alpha"))
-    await broker.request(propRequest(2, "beta"))
+    await broker.request(propRequest(1, "tuft"))
+    await broker.request(propRequest(2, "bush"))
     const worker = fake.workers[0]
     if (!worker) throw new Error("worker was not created")
     expect(worker.posted.length).toBe(2)
-    await broker.request(propRequest(3, "alpha")) // hit, refresh alpha
-    await broker.request(propRequest(4, "gamma")) // evicts beta
+    await broker.request(propRequest(3, "tuft")) // hit, refresh tuft
+    await broker.request(propRequest(4, "rock")) // evicts bush
     expect(worker.posted.length).toBe(3)
-    await broker.request(propRequest(5, "alpha")) // hit
+    await broker.request(propRequest(5, "tuft")) // hit
     expect(worker.posted.length).toBe(3)
-    const recomputed = await broker.request(propRequest(6, "beta")) // miss
+    const recomputed = await broker.request(propRequest(6, "bush")) // miss
     expect(worker.posted.length).toBe(4)
-    expect(recomputed.assetId).toBe("beta")
+    expect(recomputed.assetId).toBe("bush")
     broker.dispose()
   })
 
@@ -245,8 +252,8 @@ describe("geometry broker cache and coalescing", () => {
       workerFactory: fake.factory,
       logger,
     })
-    const alpha = broker.request(propRequest(1, "alpha"))
-    const beta = broker.request(propRequest(2, "beta"))
+    const alpha = broker.request(propRequest(1, "tuft"))
+    const beta = broker.request(propRequest(2, "bush"))
     const worker = fake.workers[0]
     if (!worker) throw new Error("worker was not created")
     expect(worker.posted.length).toBe(2)
@@ -254,9 +261,9 @@ describe("geometry broker cache and coalescing", () => {
     worker.respond(postedAt(worker, 0))
     const [alphaPayload, betaPayload] = await Promise.all([alpha, beta])
     expect(alphaPayload.id).toBe(1)
-    expect(alphaPayload.assetId).toBe("alpha")
+    expect(alphaPayload.assetId).toBe("tuft")
     expect(betaPayload.id).toBe(2)
-    expect(betaPayload.assetId).toBe("beta")
+    expect(betaPayload.assetId).toBe("bush")
     broker.dispose()
   })
 })
@@ -389,8 +396,8 @@ describe("geometry broker cancellation and validation", () => {
       workerFactory: deferred.factory,
       logger,
     })
-    const firstPending = secondBroker.request(propRequest(5, "alpha"))
-    await expect(secondBroker.request(propRequest(5, "beta"))).rejects.toThrow(
+    const firstPending = secondBroker.request(propRequest(5, "tuft"))
+    await expect(secondBroker.request(propRequest(5, "bush"))).rejects.toThrow(
       /already in flight/,
     )
     const deferredWorker = deferred.workers[0]
@@ -398,7 +405,7 @@ describe("geometry broker cancellation and validation", () => {
     deferredWorker.respond(postedAt(deferredWorker, 0))
     const resolved = await firstPending
     expect(resolved.id).toBe(5)
-    expect(resolved.assetId).toBe("alpha")
+    expect(resolved.assetId).toBe("tuft")
     secondBroker.dispose()
     broker.dispose()
   })
@@ -509,6 +516,40 @@ describe("geometry broker worker failure and lifecycle", () => {
     malformed.dispose()
 
     expect(warnings).toEqual([GEOMETRY_FALLBACK_WARNING])
+  }, 20_000)
+
+  test("worker success with a mismatched seed, stage, or grid triggers fallback", async () => {
+    const { logger, warnings } = createLogger()
+    const fallbackWarningState = { warned: false }
+    const request: GeometryRequest = {
+      id: 21,
+      kind: "creature",
+      archetype: "draconic",
+      seed: 42,
+      stage: "juvenile",
+    }
+    const wrongPayload = computeGeometry({
+      ...request,
+      seed: request.seed + 1,
+      stage: "champion",
+    })
+    const fake = createFakeFactory({
+      responder: () => ({
+        response: { id: request.id, ok: true, payload: wrongPayload },
+      }),
+    })
+    const broker = createGeometryBroker({
+      workerFactory: fake.factory,
+      logger,
+      fallbackWarningState,
+    })
+    const result = await broker.request(request)
+    const worker = fake.workers[0]
+    if (!worker) throw new Error("worker was not created")
+    expect(worker.terminated).toBe(true)
+    expect(warnings).toEqual([GEOMETRY_FALLBACK_WARNING])
+    expectPayloadEqual(result, computeGeometry(request))
+    broker.dispose()
   }, 20_000)
 
   test("dispose terminates the worker, clears listeners and cache, rejects pending work, and keeps returned payloads intact", async () => {
