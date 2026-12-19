@@ -1,5 +1,10 @@
 import type * as THREE from "three"
 import { AtmosphereController } from "./atmosphere/controller"
+import {
+  applyGrounding,
+  computeGrounding,
+  measureBaseFootprintRadius,
+} from "./atmosphere/ground"
 import { resolveMotionPref } from "./motion"
 import {
   type ArenaStyle,
@@ -31,7 +36,8 @@ export function createScene(
   hooks: SceneHooks = {},
 ): SceneHandle {
   const setup = setupRanchScene(container)
-  const { renderer, scene, camera, lights, ranchRig, sky, ground } = setup
+  const { renderer, scene, camera, lights, ranchRig, sky, ground, groundingBlob } =
+    setup
   // Mutable because the tick's context-loss fallback can drop the
   // composer mid-session (degrades to the plain renderer).
   const composer = { current: setup.composer }
@@ -61,15 +67,51 @@ export function createScene(
     scene.remove(group)
   }
 
+  // Grounding blob state: the ranch blend gates visibility (same rule
+  // as the ground disc), and the footprint is measured ONCE per rig
+  // (normalized to unit holder scale), then scaled by the live holder
+  // scale each frame — evolution growth tracks with no per-frame Box3.
+  let ranchBlendValue = 1
+  let blobSource: THREE.Group | null = null
+  let blobBaseFootprint = 0
+
+  function updateGroundingBlob(x?: number, z?: number): void {
+    const group = motion.group
+    if (!group) {
+      groundingBlob.visible = false
+      return
+    }
+    if (group !== blobSource) {
+      blobSource = group
+      blobBaseFootprint = measureBaseFootprintRadius(group)
+    }
+    const holderScale =
+      Number.isFinite(group.scale.x) && group.scale.x > 0 ? group.scale.x : 1
+    const placement = computeGrounding(
+      { x: x ?? group.position.x, z: z ?? group.position.z },
+      blobBaseFootprint * holderScale,
+      ranchBlendValue,
+    )
+    applyGrounding(groundingBlob, {
+      ...placement,
+      visible: placement.visible && group.visible,
+    })
+  }
+
   // The creature's whole performing life — mood idles, the feed ceremony,
   // wandering, evolution, wind sway — lives in the ranch-motion module;
   // the scene wires it into the frame loop and the HUD-facing handle.
+  // onCreatureMoved fires per ranch frame after the pose is laid, so it
+  // is the blob's per-frame drive (exact XZ + live holder scale).
   const motion = createRanchMotion({
     scene,
     disposeGroup,
     pileX: PILE_POS.x,
     pileZ: PILE_POS.z,
-    onCreatureMoved: (away, x, z, dt) => cameraRig.track(away, x, z, dt),
+    onCreatureMoved: (away, x, z, dt) => {
+      cameraRig.track(away, x, z, dt)
+      updateGroundingBlob(x, z)
+    },
   })
 
   // A tap on the creature pets it (ranch_rituals_20261018 FR6).
@@ -127,12 +169,15 @@ export function createScene(
     /** Cross-fade the ranch "set" (rig, sunset dome, ground, scenery). */
     setRanchBlend(k) {
       const blend = Math.min(1, Math.max(0, k))
+      ranchBlendValue = blend
       lights.ambient.intensity = ranchRig.ambient * blend
       lights.hemi.intensity = ranchRig.hemi * blend
       lights.sun.intensity = ranchRig.sun * blend
       lights.rim.intensity = ranchRig.rim * blend
       sky.visible = blend > 0.001
       ground.visible = blend > 0.001
+      // Same hide rule as the ground (computeGrounding): no blob in arena.
+      updateGroundingBlob()
       atmosphere.setBlend(blend)
       dressing.setBlend(blend)
     },
@@ -157,6 +202,10 @@ export function createScene(
       // rig already reflects the caller's intent); the ceremony's own
       // swap calls rebuild directly, so it survives.
       motion.clearEvolution()
+      // Re-measure/place the grounding blob for the freshly mounted rig
+      // (the per-frame drive also catches it, this just avoids a stale
+      // first frame after a swap).
+      void pending.then(() => updateGroundingBlob())
       return pending
     },
     startEvolutionCeremony(archetypeId, seed, targetStage, onDone, branch) {
@@ -191,6 +240,8 @@ export function createScene(
     },
     setRanchCreatureVisible(visible) {
       if (motion.group) motion.group.visible = visible
+      // The blob grounds the creature — never float it alone in arena.
+      updateGroundingBlob()
     },
   }
 

@@ -2,23 +2,34 @@ import * as THREE from "three"
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js"
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js"
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
+import { createGroundingBlob, createRanchGround } from "./atmosphere/ground"
 import { createRanchSky } from "./atmosphere/sky"
 import { RANCH_SKY } from "./environment"
 import { BASE_FOV } from "./orbit-camera"
 import { arenaFramingAdjust } from "./scene-logic"
 
-const GROUND_COLOR = 0x3a4d34
-
 /**
- * Ranch environment palette (golden hour). The ranch reads as late
- * afternoon: amber light pooling at the horizon, cooling to navy
- * overhead, with a warm key sun and a cool rim to silhouette the
- * creature. These tones are the identity of the ranch look — retune
- * them together, never one alone.
+ * Ranch environment palette (golden hour, reskinned for the GLSL
+ * living-ranch atmosphere). Amber light still pools at the horizon,
+ * but the rig now harmonizes with the bold sky: a warmer, stronger
+ * ember key sun, a violet-rose hemisphere sky tint, and an ember rim
+ * from the far side to silhouette the creature. These tones are the
+ * identity of the ranch look — retune them together, never one alone.
+ * Creature materials are untouched: only how the rig lights them
+ * changes, keeping vertex-color/AO identity and silhouette readable.
  */
 const SKY_HORIZON = RANCH_SKY // dusk amber, pools at the horizon
-const KEY_COLOR = 0xffd9a0 // warm low sun
-const RIM_COLOR = 0x8fb4d9 // cool skylight from the far side
+export const RANCH_KEY_COLOR = 0xffbe6b // warm ember sun
+export const RANCH_RIM_COLOR = 0xff8a52 // ember rim from the far side
+export const RANCH_AMBIENT_COLOR = 0xa79cc8 // soft violet fill
+export const RANCH_HEMI_SKY_COLOR = 0xd78fa3 // violet-rose sky bounce
+export const RANCH_HEMI_GROUND_COLOR = 0x33473a // deep moss bounce
+export const RANCH_AMBIENT_INTENSITY = 0.35
+export const RANCH_HEMI_INTENSITY = 1.25
+export const RANCH_SUN_INTENSITY = 2.4
+export const RANCH_RIM_INTENSITY = 0.75
+/** Ranch sun position — must keep matching the sky shader's sun (palette SUN_POSITION). */
+export const RANCH_SUN_POSITION: readonly [number, number, number] = [4, 6, 2]
 
 /** The lighting rig scene.ts cross-fades away when the arena takes over. */
 export interface RanchLights {
@@ -42,6 +53,8 @@ export interface RanchSetup {
   sky: THREE.Mesh
   /** The mossy ranch ground disc (named "ranch-ground" for blend hides). */
   ground: THREE.Mesh
+  /** Soft radial contact blob grounding the creature (scene-driven). */
+  groundingBlob: THREE.Mesh
 }
 
 /**
@@ -110,17 +123,22 @@ export function setupRanchScene(container: HTMLElement): RanchSetup {
     composer = null
   }
 
-  // Lighting rig: warm key from the sun side, cool rim from the far
-  // side to keep shadowed voxels readable. A hemisphere ramp gives the
-  // creature amber light from above sky and a muted cool bounce from
-  // the moss below — the golden-hour bounce that makes the character read.
+  // Lighting rig (reskinned): warmer/stronger ember key from the sun
+  // side, ember rim from the far side to silhouette the creature. A
+  // hemisphere ramp gives violet-rose light from the sky above and a
+  // deep moss bounce from below — harmonizing the bold sky without
+  // washing out vertex-color/AO readability.
   const lights: RanchLights = {
-    ambient: new THREE.AmbientLight(0xbcc7d6, 0.3),
-    hemi: new THREE.HemisphereLight(0xe8ab72, 0x3a4a44, 1.15),
-    sun: new THREE.DirectionalLight(KEY_COLOR, 2.0),
-    rim: new THREE.DirectionalLight(RIM_COLOR, 0.5),
+    ambient: new THREE.AmbientLight(RANCH_AMBIENT_COLOR, RANCH_AMBIENT_INTENSITY),
+    hemi: new THREE.HemisphereLight(
+      RANCH_HEMI_SKY_COLOR,
+      RANCH_HEMI_GROUND_COLOR,
+      RANCH_HEMI_INTENSITY,
+    ),
+    sun: new THREE.DirectionalLight(RANCH_KEY_COLOR, RANCH_SUN_INTENSITY),
+    rim: new THREE.DirectionalLight(RANCH_RIM_COLOR, RANCH_RIM_INTENSITY),
   }
-  lights.sun.position.set(4, 6, 2)
+  lights.sun.position.set(...RANCH_SUN_POSITION)
   lights.rim.position.set(-5, 3, -4)
   scene.add(lights.ambient, lights.hemi, lights.sun, lights.rim)
   // Ranch rig intensities kept so the set can be cross-faded away when the
@@ -147,19 +165,28 @@ export function setupRanchScene(container: HTMLElement): RanchSetup {
   lights.sun.shadow.camera.near = 1
   lights.sun.shadow.camera.far = 20
 
-  // Mossy ground: a disc as wide as the sky dome, so the moss always
-  // runs to the horizon and meets the dome at its equator — there is no
-  // visible ground edge to dissolve. Fog takes over at distance.
-  const ground = new THREE.Mesh(
-    new THREE.CircleGeometry(40, 64),
-    new THREE.MeshLambertMaterial({ color: GROUND_COLOR }),
-  )
-  ground.rotation.x = -Math.PI / 2
-  ground.receiveShadow = true
+  // Mossy ground: the custom stylized lit disc (world-space moss and
+  // terrain variation, rim tinted to the horizon) — as wide as the sky
+  // dome, so the moss always runs to the horizon and meets the dome at
+  // its equator. Fog takes over at distance. It belongs to the ranch
+  // set: arena views dissolve the horizon into fog, not moss.
+  const ground = createRanchGround()
   scene.add(ground)
-  // The mossy ground belongs to the ranch set: arena views dissolve the
-  // horizon into fog, not moss.
-  ground.name = "ranch-ground"
 
-  return { renderer, scene, camera, composer, lights, ranchRig, sky, ground }
+  // Soft radial contact blob grounding the creature on the new ground;
+  // scene.ts drives it per frame from the pet group's live pose.
+  const groundingBlob = createGroundingBlob()
+  scene.add(groundingBlob)
+
+  return {
+    renderer,
+    scene,
+    camera,
+    composer,
+    lights,
+    ranchRig,
+    sky,
+    ground,
+    groundingBlob,
+  }
 }
