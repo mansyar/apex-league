@@ -13,8 +13,9 @@ programs, move loadouts, and evolution planning. Battles resolve as spectator
 events — the tension is in watching a plan come together.
 
 Status: **pre-release vertical slice.** The raise-and-care loop is playable
-end to end, four training programs shape the stats cycle by cycle, and form —
-read from mood, bond, and health — moves ATK in every fight. Weekly cups
+end to end, four training programs shape the stats cycle by cycle (Ring Craft
+builds DEF with HP on breakthrough nights), and form — read from mood, bond,
+and health — moves ATK in every fight (peak Sharp care adds +2 ATK). Weekly cups
 put your creature in a broadcast arena. The golden-hour
 ranch is dressed with voxel scenery that feeds back on care (a food pile appears
 when the creature is fed). Every cup run banks ladder points: climb from
@@ -115,9 +116,10 @@ champion forms as the starters. A new pet waits in the stable rather than
 taking your ranch pet's place. Your partner keeps the ranch, and the Stable
 chip beside Settings brings any waiting pet forward whenever you want it.
 Each day you get 3 AP for care
-actions plus one of four training programs — Power Lifting, Endurance
-Circuit, Sprint Work, Ring Craft — each training its own stats night by
-night, capped at +6 above the rolled base. Small comforts: the pencil by your partner's name renames
+actions plus one of four training programs — Power Lifting (ATK), Endurance
+Circuit (HP), Sprint Work (SPD) and Ring Craft (DEF, with HP on breakthrough
+nights and mood and bond on paying nights) — each training its own stats
+night by night, capped at +6 above the rolled base. Small comforts: the pencil by your partner's name renames
 them (free, anytime outside a cup), the "New game" chip beside the motion
 toggle resets the ranch behind a confirm, and one-time onboarding hints
 teach AP, training tiers, and cup eve exactly when they first matter.
@@ -166,6 +168,12 @@ below does not resolve today.
   `APEX_API_ORIGIN` repository variable (Settings → Secrets and variables →
   Actions → Variables). The build fails fast on `main` when it is missing;
   preview deployments carry no origin and run offline-only.
+- **Live PvP is opt-in.** Production builds never define
+  `VITE_ENABLE_LIVE_PVP`, so the Live chip is hidden by default even with the
+  API origin set. To exercise the unfinished Live flow locally, set
+  `VITE_ENABLE_LIVE_PVP=1` (or `true`/`yes`) in your `.env` alongside
+  `VITE_API_ORIGIN` (see `.env.example`); when either is missing, no Live
+  panel or socket is created.
 - **The gate.** `bun run verify` — types, tests, Biome, and the voxel
   determinism gate — runs before the upload, so a red gate never reaches the
   site. The smoke check runs after it against the deployed URL: it drafts a

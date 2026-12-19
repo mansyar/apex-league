@@ -1088,6 +1088,21 @@ describe("the production build injects the API origin", () => {
     expect(preview).toContain("github.ref_name != 'main'")
   })
 
+  test("the production build never defines VITE_ENABLE_LIVE_PVP", () => {
+    // FR-6/AC-7 (20261219-training-care-live-pvp-gate): the unfinished Live
+    // PvP spike is opt-in only. Deploy keeps injecting VITE_API_ORIGIN on main
+    // but must never set VITE_ENABLE_LIVE_PVP anywhere — production or
+    // preview — so a deployed bundle cannot expose the Live chip by default.
+    const production = steps.find((step) => step.includes("Build (production)"))
+    expect(production).toBeDefined()
+    expect(production).toContain("VITE_API_ORIGIN:")
+    expect(production).not.toContain("VITE_ENABLE_LIVE_PVP")
+    expect(workflow).not.toContain("VITE_ENABLE_LIVE_PVP")
+    for (const step of steps) {
+      expect(step).not.toContain("VITE_ENABLE_LIVE_PVP")
+    }
+  })
+
   test("no variable is interpolated inside a `run:` body", () => {
     // NFR-1's hygiene extended from secrets to vars: values reach the shell
     // through `env:` only, so a future `set -x` cannot echo the origin into
