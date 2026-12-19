@@ -1,0 +1,63 @@
+{
+  "capturedAt": "2026-12-19T22:44:02.779Z",
+  "approach": "seeded mature-ranch fixture over the in-process build server; WebGL probe, rAF frame sampler, ranch screenshots per viewport",
+  "framesPerCell": 150,
+  "cells": [
+    {
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 800,
+      "screenshot": "C:\\Users\\Ansyar\\.t3\\worktrees\\battle-pets\\t3-ac22b98d-675997e9e0b8b0eb\\.conductor\\evidence\\phase-2\\after\\ranch-desktop.png",
+      "webgl": {
+        "canvasPresent": true,
+        "webglAvailable": true,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "devicePixelRatio": 1
+      },
+      "frameTimes": {
+        "count": 150,
+        "meanMs": 65.77466666666668,
+        "p50Ms": 66.69999999999891,
+        "p95Ms": 66.79999999999927,
+        "maxMs": 83.40000000000009
+      },
+      "console": {
+        "total": 4,
+        "errors": 0,
+        "appWarnings": 0
+      }
+    },
+    {
+      "viewport": "phone",
+      "width": 393,
+      "height": 852,
+      "screenshot": "C:\\Users\\Ansyar\\.t3\\worktrees\\battle-pets\\t3-ac22b98d-675997e9e0b8b0eb\\.conductor\\evidence\\phase-2\\after\\ranch-phone.png",
+      "webgl": {
+        "canvasPresent": true,
+        "webglAvailable": true,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "viewport": {
+          "width": 393,
+          "height": 852
+        },
+        "devicePixelRatio": 1
+      },
+      "frameTimes": {
+        "count": 150,
+        "meanMs": 24.999333333333333,
+        "p50Ms": 16.800000000000182,
+        "p95Ms": 33.40000000000009,
+        "maxMs": 33.5
+      },
+      "console": {
+        "total": 0,
+        "errors": 0,
+        "appWarnings": 0
+      }
+    }
+  ]
+}
