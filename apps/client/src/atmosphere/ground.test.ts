@@ -16,6 +16,7 @@ import {
 import {
   applyGrounding,
   computeGrounding,
+  computeGroundingInto,
   createGroundingBlob,
   createRanchGround,
   createRanchGroundMaterial,
@@ -190,6 +191,92 @@ describe("computeGrounding", () => {
     expect(computeGrounding({ x: 0, z: 0 }, 0.8, Number.NaN).visible).toBe(
       false,
     )
+  })
+})
+
+describe("computeGroundingInto", () => {
+  const scratch = () => ({
+    x: 0,
+    z: 0,
+    y: 0,
+    scale: 0,
+    radius: 0,
+    visible: false,
+  })
+
+  test("matches computeGrounding exactly across representative inputs", () => {
+    const cases: Array<{
+      label: string
+      x: number
+      z: number
+      footprint: number
+      blend: number
+    }> = [
+      { label: "normal", x: 1.25, z: -2.5, footprint: 0.8, blend: 1 },
+      { label: "huge footprint clamps", x: 0, z: 0, footprint: 1000, blend: 1 },
+      {
+        label: "tiny footprint clamps",
+        x: 0,
+        z: 0,
+        footprint: 0.0001,
+        blend: 1,
+      },
+      { label: "blend 0 hides", x: 0, z: 0, footprint: 0.8, blend: 0 },
+      {
+        label: "blend at threshold hides",
+        x: 0,
+        z: 0,
+        footprint: 0.8,
+        blend: 0.001,
+      },
+      {
+        label: "NaN footprint defaults",
+        x: 0,
+        z: 0,
+        footprint: Number.NaN,
+        blend: 1,
+      },
+      {
+        label: "NaN blend hides",
+        x: 0,
+        z: 0,
+        footprint: 0.8,
+        blend: Number.NaN,
+      },
+      {
+        label: "non-finite XZ reads origin",
+        x: Number.NaN,
+        z: Number.POSITIVE_INFINITY,
+        footprint: 0.8,
+        blend: 1,
+      },
+    ]
+    for (const c of cases) {
+      const expected = computeGrounding(
+        { x: c.x, z: c.z },
+        c.footprint,
+        c.blend,
+      )
+      const actual = computeGroundingInto(
+        scratch(),
+        c.x,
+        c.z,
+        c.footprint,
+        c.blend,
+      )
+      expect(actual).toEqual(expected)
+    }
+  })
+
+  test("rewrites and returns the same scratch object", () => {
+    const out = scratch()
+    const first = computeGroundingInto(out, 1, 2, 0.8, 1)
+    expect(first).toBe(out)
+    const second = computeGroundingInto(out, 3, 4, 0.5, 0)
+    expect(second).toBe(out)
+    expect(out.x).toBe(3)
+    expect(out.z).toBe(4)
+    expect(out.visible).toBe(false)
   })
 })
 

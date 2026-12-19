@@ -164,8 +164,47 @@ export interface GroundingPlacement {
   readonly visible: boolean
 }
 
+/** Mutable counterpart of {@link GroundingPlacement} for zero-allocation hot paths. */
+export interface GroundingPlacementScratch {
+  x: number
+  z: number
+  y: number
+  scale: number
+  radius: number
+  visible: boolean
+}
+
 function finiteOr(value: number, fallback: number): number {
   return Number.isFinite(value) ? value : fallback
+}
+
+/**
+ * Zero-allocation grounding math: writes the same placement
+ * {@link computeGrounding} would return into the caller-owned
+ * scratch object and returns it (same object, every call).
+ */
+export function computeGroundingInto(
+  out: GroundingPlacementScratch,
+  x: number,
+  z: number,
+  footprintRadius: number,
+  blend = 1,
+): GroundingPlacementScratch {
+  const raw =
+    Number.isFinite(footprintRadius) && footprintRadius > 0
+      ? footprintRadius * GROUNDING_RADIUS_FACTOR
+      : GROUNDING_DEFAULT_FOOTPRINT * GROUNDING_RADIUS_FACTOR
+  const radius = Math.min(
+    GROUNDING_MAX_RADIUS,
+    Math.max(GROUNDING_MIN_RADIUS, raw),
+  )
+  out.x = finiteOr(x, 0)
+  out.z = finiteOr(z, 0)
+  out.y = GROUNDING_Y
+  out.scale = radius
+  out.radius = radius
+  out.visible = Number.isFinite(blend) && blend > RANCH_BLEND_HIDE_THRESHOLD
+  return out
 }
 
 /**
@@ -179,22 +218,13 @@ export function computeGrounding(
   footprintRadius: number,
   blend = 1,
 ): GroundingPlacement {
-  const raw =
-    Number.isFinite(footprintRadius) && footprintRadius > 0
-      ? footprintRadius * GROUNDING_RADIUS_FACTOR
-      : GROUNDING_DEFAULT_FOOTPRINT * GROUNDING_RADIUS_FACTOR
-  const radius = Math.min(
-    GROUNDING_MAX_RADIUS,
-    Math.max(GROUNDING_MIN_RADIUS, raw),
+  return computeGroundingInto(
+    { x: 0, z: 0, y: 0, scale: 0, radius: 0, visible: false },
+    petXZ.x,
+    petXZ.z,
+    footprintRadius,
+    blend,
   )
-  return {
-    x: finiteOr(petXZ.x, 0),
-    z: finiteOr(petXZ.z, 0),
-    y: GROUNDING_Y,
-    scale: radius,
-    radius,
-    visible: Number.isFinite(blend) && blend > RANCH_BLEND_HIDE_THRESHOLD,
-  }
 }
 
 /**

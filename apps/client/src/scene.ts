@@ -3,7 +3,8 @@ import { AtmosphereController } from "./atmosphere/controller"
 import { disposeGrass } from "./atmosphere/grass"
 import {
   applyGrounding,
-  computeGrounding,
+  computeGroundingInto,
+  type GroundingPlacementScratch,
   measureBaseFootprintRadius,
 } from "./atmosphere/ground"
 import { disposePollen } from "./atmosphere/pollen"
@@ -86,6 +87,16 @@ export function createScene(
   let ranchBlendValue = 1
   let blobSource: THREE.Group | null = null
   let blobBaseFootprint = 0
+  // Single preallocated placement scratch: updateGroundingBlob runs
+  // per frame and must allocate zero objects.
+  const groundingScratch: GroundingPlacementScratch = {
+    x: 0,
+    z: 0,
+    y: 0,
+    scale: 0,
+    radius: 0,
+    visible: false,
+  }
 
   function updateGroundingBlob(x?: number, z?: number): void {
     const group = motion.group
@@ -99,15 +110,17 @@ export function createScene(
     }
     const holderScale =
       Number.isFinite(group.scale.x) && group.scale.x > 0 ? group.scale.x : 1
-    const placement = computeGrounding(
-      { x: x ?? group.position.x, z: z ?? group.position.z },
+    // group.visible folds into the blend: a hidden group passes blend 0,
+    // which the threshold rule turns into visible=false — identical to
+    // AND-ing visibility after the fact.
+    computeGroundingInto(
+      groundingScratch,
+      x ?? group.position.x,
+      z ?? group.position.z,
       blobBaseFootprint * holderScale,
-      ranchBlendValue,
+      group.visible ? ranchBlendValue : 0,
     )
-    applyGrounding(groundingBlob, {
-      ...placement,
-      visible: placement.visible && group.visible,
-    })
+    applyGrounding(groundingBlob, groundingScratch)
   }
 
   // The creature's whole performing life — mood idles, the feed ceremony,
