@@ -2,6 +2,7 @@ import * as THREE from "three"
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js"
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js"
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
+import { createRanchGrass } from "./atmosphere/grass"
 import { createGroundingBlob, createRanchGround } from "./atmosphere/ground"
 import { createRanchSky } from "./atmosphere/sky"
 import { RANCH_SKY } from "./environment"
@@ -55,6 +56,8 @@ export interface RanchSetup {
   ground: THREE.Mesh
   /** Soft radial contact blob grounding the creature (scene-driven). */
   groundingBlob: THREE.Mesh
+  /** Full-density instanced grass field framing the clearing. */
+  grass: THREE.InstancedMesh
 }
 
 /**
@@ -178,6 +181,12 @@ export function setupRanchScene(container: HTMLElement): RanchSetup {
   const groundingBlob = createGroundingBlob()
   scene.add(groundingBlob)
 
+  // Full-density deterministic grass clusters framing the clearing —
+  // ranch set only (arena blend hides it), wind driven by the shared
+  // atmosphere clock from scene/frame.ts.
+  const grass = createRanchGrass()
+  scene.add(grass)
+
   return {
     renderer,
     scene,
@@ -188,5 +197,6 @@ export function setupRanchScene(container: HTMLElement): RanchSetup {
     sky,
     ground,
     groundingBlob,
+    grass,
   }
 }

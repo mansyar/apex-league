@@ -1,5 +1,6 @@
 import type * as THREE from "three"
 import { AtmosphereController } from "./atmosphere/controller"
+import { disposeGrass } from "./atmosphere/grass"
 import {
   applyGrounding,
   computeGrounding,
@@ -36,8 +37,17 @@ export function createScene(
   hooks: SceneHooks = {},
 ): SceneHandle {
   const setup = setupRanchScene(container)
-  const { renderer, scene, camera, lights, ranchRig, sky, ground, groundingBlob } =
-    setup
+  const {
+    renderer,
+    scene,
+    camera,
+    lights,
+    ranchRig,
+    sky,
+    ground,
+    groundingBlob,
+    grass,
+  } = setup
   // Mutable because the tick's context-loss fallback can drop the
   // composer mid-session (degrades to the plain renderer).
   const composer = { current: setup.composer }
@@ -139,6 +149,7 @@ export function createScene(
     reducedMotion: () => reducedMotion,
     atmosphere,
     sky,
+    grass,
     onGraphics: hooks.onGraphics,
   })
 
@@ -176,6 +187,7 @@ export function createScene(
       lights.rim.intensity = ranchRig.rim * blend
       sky.visible = blend > 0.001
       ground.visible = blend > 0.001
+      grass.visible = blend > 0.001
       // Same hide rule as the ground (computeGrounding): no blob in arena.
       updateGroundingBlob()
       atmosphere.setBlend(blend)
@@ -190,6 +202,10 @@ export function createScene(
       frame.dispose()
       pet.dispose()
       cameraRig.dispose()
+      // Grass instance buffers need their explicit dispose (the scene
+      // traversal below frees its geometry/material too — double-free
+      // of three.js resources is a harmless no-op event).
+      disposeGrass(grass)
       // Free every geometry/material on the scene to avoid GPU leaks when
       // scenes are swapped (ranch <-> arena later).
       disposeObject3D(scene)
