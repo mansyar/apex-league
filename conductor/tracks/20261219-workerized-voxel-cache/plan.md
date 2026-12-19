@@ -10,11 +10,14 @@
 - **Covers:** FR-1, FR-4, FR-5, NFR-1, NFR-2, NFR-3, NFR-4, NFR-6, AC-1, AC-3, AC-4, AC-6
 - **Touches:** `apps/client/src/voxel/**`
 - **Verification:** `bun run test:fast`
-- **Status:** pending
+- **Status:** verified
+**Result:** verified
+**Checkpoint:** c2cf9284
+**Evidence:** conductor/tracks/20261219-workerized-voxel-cache/verification/phase-1.md
 
-- [ ] **P1.T1: Define the geometry request/response protocol and shared pure compute module for worker and fallback** — covers: FR-1, FR-4
-- [ ] **P1.T2: Implement the module Worker entry and main-thread broker with LRU cache, in-flight dedupe, request cancellation, transferables, worker error detection, one-warning sync fallback, and dispose lifecycle** — covers: FR-1, FR-4, FR-5, NFR-1, NFR-3, NFR-4, NFR-6
-- [ ] **P1.T3: Add unit tests for byte parity, cache hits and LRU eviction, coalescing, stale/cancel behavior, fallback on unavailable/constructor/error/malformed worker, and module cap** — covers: FR-1, FR-4, FR-5, NFR-2, NFR-6
+- [x] **P1.T1: Define the geometry request/response protocol and shared pure compute module for worker and fallback** — covers: FR-1, FR-4
+- [x] **P1.T2: Implement the module Worker entry and main-thread broker with LRU cache, in-flight dedupe, request cancellation, transferables, worker error detection, one-warning sync fallback, and dispose lifecycle** — covers: FR-1, FR-4, FR-5, NFR-1, NFR-3, NFR-4, NFR-6
+- [x] **P1.T3: Add unit tests for byte parity, cache hits and LRU eviction, coalescing, stale/cancel behavior, fallback on unavailable/constructor/error/malformed worker, and module cap** — covers: FR-1, FR-4, FR-5, NFR-2, NFR-6
 
 ## Phase 2: Async creature and prop builders
 

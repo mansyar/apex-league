@@ -72,3 +72,16 @@ Changes:
 | unit | `bun run test:fast` | 0 | 4956 pass, 2 skip, 0 fail; 605093 expect() calls across 4958 tests in 331 files (6.51s). |
 | verify | `bun run verify` | 0 | Typecheck passed; full tests 5309 pass, 2 skip, 0 fail across 480 files; Biome checked 1157 files (15 pre-existing warnings); determinism gate OK for all species and props. |
 | build | `bun run build` | 0 | `@apex/client` Vite production build succeeded (457 modules, built in 304ms). |
+
+## Primary verification
+
+Primary (conductor-implement orchestrator) independent verification on head 63146bb1 (before squash):
+
+| Layer | Command | Exit | Summary |
+| --- | --- | --- | --- |
+| guard | python phase_guard.py --track 20261219-workerized-voxel-cache --phase 1 | 0 | ok=true, working tree clean, no state/secret violations, no outside-Touches files, squash_guard.can_squash=true |
+| unit | un run test:fast | 0 | 4956 pass / 2 skip / 0 fail (331 files) |
+| verify | un run verify | 0 | check clean (1,867 files); 5309 pass / 2 skip / 0 fail (480 files); biome 15 pre-existing warnings in untouched files; determinism gate OK |
+| build | un run build | 0 | Vite production build OK (worker entry not yet imported by app; bundling verified in later phases/UI smoke) |
+
+First primary erify_phase run failed typecheck with 2 errors in the new test files; rework attempt 1 fixed them (typed Dna/PropDna stubs, narrowed index arrays). Re-verification above passes on the reworked tree.
