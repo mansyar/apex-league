@@ -21,7 +21,7 @@
  */
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs"
-import { resolve } from "node:path"
+import { relative, resolve, sep } from "node:path"
 import { runRanchAction } from "./actions"
 import {
   type BrowserHandle,
@@ -36,6 +36,16 @@ import { startBuildServer } from "./server"
 
 /** Frames sampled per cell; the track asks for at least 120. */
 export const FRAMES_TO_SAMPLE = 150
+
+const REPO_ROOT = resolve(import.meta.dir, "../..")
+
+/**
+ * Serialize a path inside the repo as a forward-slash repo-relative
+ * path, so evidence reports never leak absolute OS paths.
+ */
+export function toRepoRelativePath(filePath: string, repoRoot: string): string {
+  return relative(resolve(repoRoot), resolve(filePath)).split(sep).join("/")
+}
 
 const BOOT_TIMEOUT_MS = 60_000
 const SAMPLE_TIMEOUT_MS = 60_000
@@ -214,17 +224,15 @@ export async function captureAtmosphereCell(
     await sleep(600)
     const webgl = await webglProbePage(page)
     const deltas = await sampleFrameDeltasPage(page)
-    const screenshot = await captureScreenshot(
-      page,
-      resolve(outDir, `ranch-${spec.name}.png`),
-    )
+    const screenshotPath = resolve(outDir, `ranch-${spec.name}.png`)
+    await captureScreenshot(page, screenshotPath)
     const consoleReport = transport.consoleReport()
     await page.close()
     return {
       viewport: spec.name,
       width: spec.width,
       height: spec.height,
-      screenshot,
+      screenshot: toRepoRelativePath(screenshotPath, REPO_ROOT),
       webgl,
       frameTimes: summarizeFrameTimes(deltas),
       console: {
@@ -238,7 +246,6 @@ export async function captureAtmosphereCell(
   }
 }
 
-const REPO_ROOT = resolve(import.meta.dir, "../..")
 const DEFAULT_OUT_DIR = resolve(
   REPO_ROOT,
   ".conductor/evidence/phase-1/baseline",

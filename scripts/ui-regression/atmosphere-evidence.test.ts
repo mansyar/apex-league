@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test"
+import { join, resolve } from "node:path"
 import {
   ATMOSPHERE_VIEWPORTS,
   FRAMES_TO_SAMPLE,
   summarizeFrameTimes,
+  toRepoRelativePath,
 } from "./atmosphere-evidence"
 
 /**
@@ -48,6 +50,27 @@ describe("summarizeFrameTimes", () => {
       p95Ms: 16.7,
       maxMs: 16.7,
     })
+  })
+})
+
+describe("toRepoRelativePath", () => {
+  test("serializes screenshot paths repo-relative with forward slashes", () => {
+    const repoRoot = resolve(import.meta.dir, "../..")
+    const absolute = join(
+      repoRoot,
+      ".conductor",
+      "evidence",
+      "phase-R1",
+      "after",
+      "ranch-desktop.png",
+    )
+    const serialized = toRepoRelativePath(absolute, repoRoot)
+    expect(serialized).toBe(
+      ".conductor/evidence/phase-R1/after/ranch-desktop.png",
+    )
+    expect(serialized).not.toContain("\\")
+    expect(serialized.startsWith("/")).toBe(false)
+    expect(serialized).not.toMatch(/^[A-Za-z]:/)
   })
 })
 
