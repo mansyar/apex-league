@@ -61,3 +61,17 @@
 - [x] **P4.T1: Add final integrated regression safeguards for lighting, arena, UI, and atmosphere invariants** — covers: FR-10, FR-11 (primary-executed)
 - [x] **P4.T2: Capture final desktop/phone visual screenshots and before/after frame-time evidence; record results** — covers: FR-11 (primary-executed)
 - [x] **P4.T3: Sync docs for shader modules, new palette/atmosphere, creature-lighting impact, and full-density/future-performance note** — covers: FR-12 (primary-executed)
+
+## Phase R1: Review Fixes
+
+- **Goal:** Resolve review findings F1–F7 (round 1, verdict BLOCK).
+- **Depends on:** Phase 4
+- **Covers:** F1, F2, F3, F4, F5, F6, F7
+- **Touches:** `apps/client/src/atmosphere/grass.ts`, `apps/client/src/atmosphere/grass.test.ts`, `apps/client/src/atmosphere/ground.ts`, `apps/client/src/atmosphere/ground.test.ts`, `apps/client/src/atmosphere/controller.ts`, `apps/client/src/atmosphere/integration.test.ts`, `apps/client/src/scene.ts`, `scripts/ui-regression/atmosphere-evidence.ts`, `scripts/ui-regression/atmosphere-evidence.test.ts`, `conductor/tracks/20261220-glsl-living-ranch/verification/phase-R1.md` (plus `git rm -r --cached` of `.conductor/evidence/phase-1..4` — untracking only, files stay on disk)
+- **Verification:** `bun run test:fast && bun run test:ui:smoke` plus `bun run check` and biome clean on touched files; primary re-runs `bun run verify && bun run build && bun run test:ui:smoke` and re-captures evidence stills
+- **Status:** pending
+
+- [ ] **R1.T1: Recompute `gl_Position` after grass wind bend; expand real three chunks in test** — covers: F1
+- [ ] **R1.T2: Zero-allocation grounding update (scratch placement + helper) with equivalence test** — covers: F2
+- [ ] **R1.T3: Untrack force-committed `.conductor/evidence/phase-*`; probe writes repo-relative paths + test** — covers: F3
+- [ ] **R1.T4: Use shared blend threshold/predicates in `scene.ts`; rename `inExclusions`; refresh stale comments; cross-check `PILE_POS`** — covers: F4, F5, F6, F7
