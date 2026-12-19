@@ -1,6 +1,6 @@
 # Conductor Roadmap
 
-<!-- next-rm-id: 36 -->
+<!-- next-rm-id: 37 -->
 
 > Planned and future work. The roadmap stores **intent** — ordering, priority,
 > and dependencies — not live state. `conductor-status` joins every entry whose
@@ -36,6 +36,7 @@
 | RM-9 | Continue roster expansion toward the 20–40 species vision | feature | medium | — | — | user |
 | RM-21 | Polish sparse empty states, badge consistency, and technical-metadata presentation | feature | low | — | — | user |
 | RM-3 | Harden thin species band margins only if relative-matrix drift breaks a row | chore | low | — | — | user |
+| RM-36 | Prototype screen-space outlines, SSAO, depth of field, and floor reflections behind art and frame-time gates | chore | low | — | — | user |
 
 ## Dropped
 
