@@ -28,7 +28,7 @@
 - **Covers:** FR-3, FR-4, FR-7, FR-10; AC-2, AC-3, AC-6
 - **Touches:** `apps/client/src/atmosphere/ground.ts`, `apps/client/src/atmosphere/ground.test.ts`, `apps/client/src/scene-setup.ts`, `apps/client/src/scene.ts`
 - **Verification:** `bun run test:fast && bun run test:ui:smoke`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P2.T1: Replace flat ground with custom stylized shader and multi-scale world-space moss/terrain detail** — covers: FR-3
 - [ ] **P2.T2: Preserve visible creature grounding shadow and track creature movement/evolution** — covers: FR-4
