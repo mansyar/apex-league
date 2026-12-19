@@ -392,6 +392,49 @@ describe("ranch dressing latest-wins sequencing (FR-2, FR-3, NFR-2)", () => {
     expect(scene.children.length).toBe(0)
     expect(disposed.length).toBe(55)
   }, 20_000)
+
+  test("a repeated same-seed call while its scatter is in flight waits for the mount", async () => {
+    const scene = new THREE.Scene()
+    const disposed: THREE.Group[] = []
+    const disposeGroup = (group: THREE.Group): void => {
+      disposed.push(group)
+      disposeObject3D(group)
+      scene.remove(group)
+    }
+    const motion = createRanchMotion({
+      scene,
+      disposeGroup,
+      onCreatureMoved() {},
+      pileX: 0,
+      pileZ: 0,
+    })
+    const fake = deferredBroker()
+    const dressing = createRanchDressing({
+      scene,
+      motion,
+      disposeGroup,
+      broker: fake.broker,
+    })
+
+    let secondResolved = false
+    const first = dressing.setProps(101)
+    const second = dressing.setProps(101).then(() => {
+      secondResolved = true
+    })
+    // The repeat coalesces onto the in-flight scatter instead of a no-op.
+    expect(fake.pending.length).toBe(26)
+    await Promise.resolve()
+    expect(secondResolved).toBe(false)
+    expect(scene.children.length).toBe(0)
+
+    fake.respondRange(0, 26)
+    await Promise.all([first, second])
+    expect(secondResolved).toBe(true)
+    expect(scene.children.length).toBe(1)
+    expect(scene.children[0]?.name).toBe("ranch-scenery")
+    expect(disposed).toEqual([])
+    dressing.dispose()
+  }, 20_000)
 })
 
 // ---------------------------------------------------------------------------

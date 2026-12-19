@@ -79,6 +79,7 @@ export function createRanchDressing(host: RanchDressingHost): RanchDressing {
 
   let ranchScenery: THREE.Group | null = null
   let scenerySeed = -1
+  let pendingScenery: { seed: number; promise: Promise<void> } | null = null
   let mountedScenerySeed = -1
   let sceneryToken = 0
   let foodPile: THREE.Group | null = null
@@ -115,7 +116,11 @@ export function createRanchDressing(host: RanchDressingHost): RanchDressing {
 
   return {
     setProps(visualSeed) {
-      if (scenerySeed === visualSeed) return Promise.resolve()
+      if (scenerySeed === visualSeed) {
+        return pendingScenery?.seed === visualSeed
+          ? pendingScenery.promise
+          : Promise.resolve()
+      }
       scenerySeed = visualSeed
       const token = ++sceneryToken
       const rng = makeRng(visualSeed)
@@ -157,7 +162,7 @@ export function createRanchDressing(host: RanchDressingHost): RanchDressing {
       landmark("rock", 5.6, -4.4, -2.1, 2202)
       landmark("rock", -7.5, -1.6, 1.4, 2203)
 
-      return Promise.all(
+      const scatterPromise = Promise.all(
         placements.map((placement) => buildPlacement(placement, broker)),
       ).then((results) => {
         const built: BuiltProp[] = []
@@ -192,6 +197,13 @@ export function createRanchDressing(host: RanchDressingHost): RanchDressing {
         // Publish the fresh candidate list to the wanderer (FR3).
         motion.commitProps()
       })
+      const settled = scatterPromise.finally(() => {
+        if (pendingScenery?.seed === visualSeed && token === sceneryToken) {
+          pendingScenery = null
+        }
+      })
+      pendingScenery = { seed: visualSeed, promise: settled }
+      return settled
     },
     setFedToday(fedToday) {
       fedTodayVisible = fedToday
@@ -212,6 +224,7 @@ export function createRanchDressing(host: RanchDressingHost): RanchDressing {
       foodPileToken += 1
       scenerySeed = -1
       mountedScenerySeed = -1
+      pendingScenery = null
       if (ranchScenery) {
         disposeGroup(ranchScenery)
         ranchScenery = null
