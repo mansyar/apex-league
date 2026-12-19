@@ -14,17 +14,17 @@
 - **Covers:** FR-1, FR-2, FR-3, FR-4, NFR-1, NFR-2, NFR-3, AC-1, AC-2, AC-3, AC-4, AC-5
 - **Touches:** `packages/sim/src/training.ts`, `packages/sim/src/training.test.ts`, `packages/sim/src/care.test.ts`, `packages/sim/src/settlement.test.ts`, `packages/sim/src/reward-catchup.test.ts`, `packages/sim/src/form.ts`, `packages/sim/src/form.test.ts`, `packages/sim/src/battle/form.balance.test.ts`, `packages/sim/src/battle/form-seam.test.ts`, `packages/sim/src/cup/form-seam.test.ts`
 - **Verification:** `bun test packages/sim/src/training.test.ts packages/sim/src/care.test.ts packages/sim/src/settlement.test.ts packages/sim/src/form.test.ts packages/sim/src/battle/form.balance.test.ts packages/sim/src/battle/form-seam.test.ts packages/sim/src/cup/form-seam.test.ts --timeout 120000 && bun run test:fast && bun run check && bun run lint`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P1.T1: Correct Ring Craft catalog contract and sim behavior** — covers: FR-1, FR-4, AC-1, AC-2, AC-5
-  - [ ] **P1.T1.1: Update training catalog tests** for Ring Craft `primary: "def"` / `trickle: "hp"`, four distinct primaries covering HP/ATK/DEF/SPD, one-sentence accurate blurbs, and pinned historical `programFor("def") === "power"` migration mapping.
-  - [ ] **P1.T1.2: Update care/settlement/reward-catchup tests** for DEF primary, HP trickle nights, DEF-cap rejection before AP, capped HP trickle not blocking, and no ATK primary from Ring Craft; implement the catalog entry and copy in `training.ts`.
-- [ ] **P1.T2: Raise Sharp form to +2 ATK only** — covers: FR-2, NFR-1, AC-3, AC-5
-  - [ ] **P1.T2.1: Update form and seam tests** to require Sharp `{hp:0, atk:2, def:0, spd:0}`, updated copy, preserved lower tiers, ATK floor, and derived behavior with no save field.
-  - [ ] **P1.T2.2: Update `FORM_DELTAS` and `FORM_COPY`** for Sharp +2 ATK while keeping HP/DEF/SPD zero and the module dependency-free/deterministic.
-- [ ] **P1.T3: Refresh pinned balance baselines without weakening gates** — covers: FR-3, NFR-3, AC-4
-  - [ ] **P1.T3.1: Run form-balance tests** and refresh deterministic expected win-rate matrices/tables affected by Sharp +2 ATK while keeping every threshold, fairness floor, monotonicity, and gatekeeper envelope assertion unchanged.
-  - [ ] **P1.T3.2: Confirm save version, migrations, and non-form balance gates unchanged**; report any unrelated drift as debt rather than absorbing it into this track.
+- [x] **P1.T1: Correct Ring Craft catalog contract and sim behavior** — covers: FR-1, FR-4, AC-1, AC-2, AC-5
+  - [x] **P1.T1.1: Update training catalog tests** for Ring Craft `primary: "def"` / `trickle: "hp"`, four distinct primaries covering HP/ATK/DEF/SPD, one-sentence accurate blurbs, and pinned historical `programFor("def") === "power"` migration mapping.
+  - [x] **P1.T1.2: Update care/settlement/reward-catchup tests** for DEF primary, HP trickle nights, DEF-cap rejection before AP, capped HP trickle not blocking, and no ATK primary from Ring Craft; implement the catalog entry and copy in `training.ts`.
+- [x] **P1.T2: Raise Sharp form to +2 ATK only** — covers: FR-2, NFR-1, AC-3, AC-5
+  - [x] **P1.T2.1: Update form and seam tests** to require Sharp `{hp:0, atk:2, def:0, spd:0}`, updated copy, preserved lower tiers, ATK floor, and derived behavior with no save field.
+  - [x] **P1.T2.2: Update `FORM_DELTAS` and `FORM_COPY`** for Sharp +2 ATK while keeping HP/DEF/SPD zero and the module dependency-free/deterministic.
+- [x] **P1.T3: Refresh pinned balance baselines without weakening gates** — covers: FR-3, NFR-3, AC-4
+  - [x] **P1.T3.1: Run form-balance tests** and refresh deterministic expected win-rate matrices/tables affected by Sharp +2 ATK while keeping every threshold, fairness floor, monotonicity, and gatekeeper envelope assertion unchanged.
+  - [x] **P1.T3.2: Confirm save version, migrations, and non-form balance gates unchanged**; report any unrelated drift as debt rather than absorbing it into this track.
 
 ## Phase 2: Client training/form presentation and explicit Live opt-in flag
 
