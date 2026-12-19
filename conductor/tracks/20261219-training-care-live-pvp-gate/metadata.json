@@ -6,7 +6,7 @@
   "priority": "high",
   "depends_on": [],
   "created_at": "2026-12-19T11:35:45+11:00",
-  "updated_at": "2026-12-19T12:07:30+11:00",
+  "updated_at": "2026-12-19T12:10:06+11:00",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "fix/20261219-training-care-live-pvp-gate",
@@ -15,8 +15,8 @@
   "progress": {
     "phases_total": 3,
     "phases_verified": 3,
-    "tasks_total": 21,
-    "tasks_done": 21
+    "tasks_total": 25,
+    "tasks_done": 25
   },
   "last_checkpoint": null,
   "review_verdict": "BLOCK",
