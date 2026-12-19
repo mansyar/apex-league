@@ -300,7 +300,11 @@ neither a port nor a network.
 - **Environment variables:** `APEX_API_ORIGIN` (GitHub Variables; the public
   production API origin, injected as `VITE_API_ORIGIN` at Pages build time —
   build-time, not runtime), `VITE_API_ORIGIN` (the build constant; unset means
-  an offline-only client), `PORT` (default `3000`), `DATABASE_PATH` (default
+  an offline-only client), `VITE_ENABLE_LIVE_PVP` (explicit Live PvP opt-in;
+  only trimmed case-insensitive `1`/`true`/`yes` enable the gate in
+  `apps/client/src/live/flag.ts`, and the Live chip additionally requires a
+  non-empty `VITE_API_ORIGIN`; production defines no such flag — see
+  `.env.example`), `PORT` (default `3000`), `DATABASE_PATH` (default
   `/data/apex.sqlite` in the image), `ALLOWED_ORIGIN` (Coolify runtime; the one
   exact browser origin, e.g. `https://apex-league.pages.dev` — unset means no
   CORS headers). Local development uses `VITE_API_ORIGIN=http://localhost:3457`
@@ -502,7 +506,9 @@ Coolify when a push to `main` touches the server-image inputs.
   `ALLOWED_ORIGIN=https://apex-league.pages.dev`. The production Pages build
   injects that origin via the `APEX_API_ORIGIN` repository variable (as
   `VITE_API_ORIGIN` at build time) and fails fast on `main` when it is
-  missing; preview builds carry no origin and stay offline-only.
+  missing; preview builds carry no origin and stay offline-only. The Pages
+  build defines no `VITE_ENABLE_LIVE_PVP`, so production Live PvP stays hidden
+  (explicit opt-out, test-guarded in `scripts/deploy/workflow.test.ts`).
 
 ## Emergency Procedures
 

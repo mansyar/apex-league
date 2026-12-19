@@ -49,11 +49,11 @@
 - **Covers:** FR-6, FR-7, NFR-4, NFR-5, AC-7, AC-8
 - **Touches:** `scripts/deploy/workflow.test.ts`, `.env.example`, `README.md`, `conductor/workflow.md` (primary-executed), `conductor/tech-stack.md` (primary-executed), `.conductor/evidence/20261219-training-care-live-pvp-gate/**` (ignored artifacts)
 - **Verification:** `bun test scripts/deploy/workflow.test.ts scripts/dev/config.test.ts scripts/ui-regression/ranch.test.ts --timeout 120000 && bun run test:fast && bun run check && bun run lint && bun run build && bun run test:ui:smoke`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P3.T1: Pin production opt-out and document explicit opt-in** — covers: FR-6, FR-7, AC-7
-  - [ ] **P3.T1.1: Extend deployment workflow tests** to assert production build continues to inject `VITE_API_ORIGIN` and does not define `VITE_ENABLE_LIVE_PVP`; document the commented `VITE_ENABLE_LIVE_PVP=1` opt-in in `.env.example` and relevant `README.md` section.
-  - [ ] **P3.T1.2: Update touched docs truth** in `README.md` and `conductor/{workflow,tech-stack}.md` for Ring Craft DEF/HP primary, Sharp +2 ATK, and explicit Live opt-in (primary executes `conductor/**` edits; no unrelated RM-24 rewrite).
-- [ ] **P3.T2: Capture desktop and phone visual evidence** — covers: FR-7, NFR-4, NFR-5, AC-7, AC-8
-  - [ ] **P3.T2.1: With `bun run dev`, inspect the training picker/creature form** on desktop and phone viewports: verify Ring Craft DEF/HP copy, Sharp `+2 ATK`, default Live chip hidden, and clean console.
-  - [ ] **P3.T2.2: Save screenshots to `.conductor/evidence/20261219-training-care-live-pvp-gate/`** and record paths, console results, and acceptance-criteria evidence in the phase verification report.
+- [x] **P3.T1: Pin production opt-out and document explicit opt-in** — covers: FR-6, FR-7, AC-7
+  - [x] **P3.T1.1: Extend deployment workflow tests** to assert production build continues to inject `VITE_API_ORIGIN` and does not define `VITE_ENABLE_LIVE_PVP`; document the commented `VITE_ENABLE_LIVE_PVP=1` opt-in in `.env.example` and relevant `README.md` section.
+  - [x] **P3.T1.2: Update touched docs truth** in `README.md` and `conductor/{workflow,tech-stack}.md` for Ring Craft DEF/HP primary, Sharp +2 ATK, and explicit Live opt-in (primary executes `conductor/**` edits; no unrelated RM-24 rewrite).
+- [x] **P3.T2: Capture desktop and phone visual evidence** — covers: FR-7, NFR-4, NFR-5, AC-7, AC-8
+  - [x] **P3.T2.1: With `bun run dev`, inspect the training picker/creature form** on desktop and phone viewports: verify Ring Craft DEF/HP copy, Sharp `+2 ATK`, default Live chip hidden, and clean console.
+  - [x] **P3.T2.2: Save screenshots to `.conductor/evidence/20261219-training-care-live-pvp-gate/`** and record paths, console results, and acceptance-criteria evidence in the phase verification report.
