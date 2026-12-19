@@ -1,10 +1,10 @@
 /**
  * The shared atmosphere clock and blend state.
  *
- * One accumulated, deterministic time drives every atmosphere shader
- * (sky now, ground and grass in later phases). The frame loop owns the
- * dt clamp; this controller owns accumulation and the reduced-motion
- * freeze:
+ * One accumulated, deterministic time drives the animated atmosphere
+ * shaders (sky, grass wind, and pollen drift). Ground detail is static
+ * (a pure function of world XZ, no time uniform). The frame loop owns
+ * the dt clamp; this controller owns accumulation and the freeze:
  *
  * - `update(dt, reducedMotion)` advances time by dt only when motion is
  *   not reduced. Under reduced motion the accumulated value is returned
@@ -14,8 +14,6 @@
  *   delta can never run the clouds backwards or poison the clock.
  * - Time keeps accumulating in arena mode too (the ranch sky is simply
  *   hidden), so returning to the ranch never jumps.
- *
- * Phase 3 extends this file with the ground-detail layer bindings.
  */
 export class AtmosphereController {
   private accumulated = 0

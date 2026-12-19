@@ -50,7 +50,7 @@ export interface GrassPlacement {
   readonly dry: number
 }
 
-function inExclusions(x: number, z: number): boolean {
+function isValidGrassSpot(x: number, z: number): boolean {
   const r = Math.hypot(x, z)
   if (r < GRASS_CLEARING_RADIUS || r > GRASS_OUTER_RADIUS) return false
   if (
@@ -87,7 +87,7 @@ export function computeGrassPlacements(
     const jitter = Math.sqrt(rng.next()) * GRASS_CLUSTER_JITTER
     const x = center.x + Math.cos(jitterAngle) * jitter
     const z = center.z + Math.sin(jitterAngle) * jitter
-    if (!inExclusions(x, z)) continue
+    if (!isValidGrassSpot(x, z)) continue
     placements.push({
       x,
       z,

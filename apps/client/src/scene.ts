@@ -1,13 +1,14 @@
 import type * as THREE from "three"
 import { AtmosphereController } from "./atmosphere/controller"
-import { disposeGrass } from "./atmosphere/grass"
+import { disposeGrass, isGrassVisibleForBlend } from "./atmosphere/grass"
 import {
   applyGrounding,
   computeGroundingInto,
   type GroundingPlacementScratch,
   measureBaseFootprintRadius,
+  RANCH_BLEND_HIDE_THRESHOLD,
 } from "./atmosphere/ground"
-import { disposePollen } from "./atmosphere/pollen"
+import { disposePollen, isPollenVisibleForBlend } from "./atmosphere/pollen"
 import { resolveMotionPref } from "./motion"
 import {
   type ArenaStyle,
@@ -56,7 +57,8 @@ export function createScene(
   const composer = { current: setup.composer }
 
   // The shared atmosphere clock: deterministic accumulated time driving
-  // the ranch sky (and, in later phases, ground and grass detail).
+  // the ranch sky, grass wind, and pollen drift. Ground detail is static
+  // (a pure function of world XZ, no time uniform).
   const atmosphere = new AtmosphereController()
 
   // Drag-to-orbit camera around the creature, so the idles can be
@@ -201,10 +203,10 @@ export function createScene(
       lights.hemi.intensity = ranchRig.hemi * blend
       lights.sun.intensity = ranchRig.sun * blend
       lights.rim.intensity = ranchRig.rim * blend
-      sky.visible = blend > 0.001
-      ground.visible = blend > 0.001
-      grass.visible = blend > 0.001
-      pollen.visible = blend > 0.001
+      sky.visible = blend > RANCH_BLEND_HIDE_THRESHOLD
+      ground.visible = blend > RANCH_BLEND_HIDE_THRESHOLD
+      grass.visible = isGrassVisibleForBlend(blend)
+      pollen.visible = isPollenVisibleForBlend(blend)
       // Same hide rule as the ground (computeGrounding): no blob in arena.
       updateGroundingBlob()
       atmosphere.setBlend(blend)

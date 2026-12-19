@@ -11,6 +11,7 @@
 import { describe, expect, test } from "bun:test"
 import type * as THREE from "three"
 import { RANCH_SKY } from "../environment"
+import { PILE_POS } from "../scene/dressing"
 import { RANCH_SUN_INTENSITY, RANCH_SUN_POSITION } from "../scene-setup"
 import { AtmosphereController } from "./controller"
 import {
@@ -56,6 +57,14 @@ describe("horizon seam stays single-sourced", () => {
     })
     // The retuned rig stays a deliberate, pinned choice — not drift.
     expect(RANCH_SUN_INTENSITY).toBe(2.4)
+  })
+})
+
+describe("grass pile exclusion mirrors the dressing landmark", () => {
+  test("GRASS_PILE_POS matches PILE_POS", () => {
+    const grassPilePos: { x: number; z: number } = GRASS_PILE_POS
+    expect(grassPilePos.x).toBe(PILE_POS.x)
+    expect(grassPilePos.z).toBe(PILE_POS.z)
   })
 })
 
