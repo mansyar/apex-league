@@ -69,7 +69,7 @@
 - **Covers:** F1, F2, F3, F4, F5, F6, F7
 - **Touches:** `apps/client/src/atmosphere/grass.ts`, `apps/client/src/atmosphere/grass.test.ts`, `apps/client/src/atmosphere/ground.ts`, `apps/client/src/atmosphere/ground.test.ts`, `apps/client/src/atmosphere/controller.ts`, `apps/client/src/atmosphere/integration.test.ts`, `apps/client/src/scene.ts`, `scripts/ui-regression/atmosphere-evidence.ts`, `scripts/ui-regression/atmosphere-evidence.test.ts`, `conductor/tracks/20261220-glsl-living-ranch/verification/phase-R1.md` (plus `git rm -r --cached` of `.conductor/evidence/phase-1..4` — untracking only, files stay on disk)
 - **Verification:** `bun run test:fast && bun run test:ui:smoke` plus `bun run check` and biome clean on touched files; primary re-runs `bun run verify && bun run build && bun run test:ui:smoke` and re-captures evidence stills
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **R1.T1: Recompute `gl_Position` after grass wind bend; expand real three chunks in test** — covers: F1
 - [ ] **R1.T2: Zero-allocation grounding update (scratch placement + helper) with equivalence test** — covers: F2
