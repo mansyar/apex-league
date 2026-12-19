@@ -50,3 +50,11 @@
 - Ground stays LIT (`MeshLambertMaterial` + `onBeforeCompile` at `begin_vertex`/`color_fragment`): real sun shadows and built-in fog keep working, and the detail is static world-space noise (no time uniform), so it never crawls under a stationary camera.
 - Arena visuals/lights/fog/post, UI tokens/CSS/HUD, element hues, creature code/vertex colors/AO, dressing/scatter placements, sky shader/controller/palette/shader-utils, game/sim/save/server, and dependencies are untouched. CRLF-only diffs under `conductor/archive/**` untouched.
 - The far-rim ground tint equals the `RANCH_SKY` seam color and fog far (30) < disc radius (40), so the Phase-1 invisible ground→sky seam is preserved - confirmed visually in both after-screenshots.
+
+## Primary verification
+
+- **Result:** PASS (2026-12-20, primary agent independent re-run)
+- `bun run test:fast` — exit 0, 5058 pass / 2 skip / 0 fail (341 files)
+- `bun run test:ui:smoke` — exit 0, 3/3 cells pass, a11y 3 cells / 138 pairs
+- Visual check: `.conductor/evidence/phase-2/after/ranch-desktop.png` shows moss/dry-patch ground variation, creature grounded by sun shadow + contact blob, seamless horizon under the retuned ember/violet rig; creature vertex-color identity and UI intact. Deviations (onCreatureMoved blob seam; exported RANCH_* constants) reviewed and accepted.
+- Phase guard: run after state commit (see run log).

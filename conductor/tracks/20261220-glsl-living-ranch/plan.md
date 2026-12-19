@@ -28,12 +28,12 @@
 - **Covers:** FR-3, FR-4, FR-7, FR-10; AC-2, AC-3, AC-6
 - **Touches:** `apps/client/src/atmosphere/ground.ts`, `apps/client/src/atmosphere/ground.test.ts`, `apps/client/src/scene-setup.ts`, `apps/client/src/scene.ts`
 - **Verification:** `bun run test:fast && bun run test:ui:smoke`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P2.T1: Replace flat ground with custom stylized shader and multi-scale world-space moss/terrain detail** — covers: FR-3
-- [ ] **P2.T2: Preserve visible creature grounding shadow and track creature movement/evolution** — covers: FR-4
-- [ ] **P2.T3: Retune ranch lighting rig and fog for the new atmosphere while preserving creature palette/AO, UI, and arena contracts** — covers: FR-7, FR-10
-- [ ] **P2.T4: Add ground/shadow/lighting/horizon-seam regression tests** — covers: FR-3, FR-4, FR-7, FR-10
+- [x] **P2.T1: Replace flat ground with custom stylized shader and multi-scale world-space moss/terrain detail** — covers: FR-3
+- [x] **P2.T2: Preserve visible creature grounding shadow and track creature movement/evolution** — covers: FR-4
+- [x] **P2.T3: Retune ranch lighting rig and fog for the new atmosphere while preserving creature palette/AO, UI, and arena contracts** — covers: FR-7, FR-10
+- [x] **P2.T4: Add ground/shadow/lighting/horizon-seam regression tests** — covers: FR-3, FR-4, FR-7, FR-10
 
 ## Phase 3: Full-Density Instanced Grass and Pollen Motes
 
@@ -42,7 +42,7 @@
 - **Covers:** FR-5, FR-6, FR-8, FR-9, FR-10; AC-4, AC-5, AC-7
 - **Touches:** `apps/client/src/atmosphere/grass.ts`, `apps/client/src/atmosphere/grass.test.ts`, `apps/client/src/atmosphere/pollen.ts`, `apps/client/src/atmosphere/pollen.test.ts`, `apps/client/src/atmosphere/controller.ts`, `apps/client/src/scene.ts`, `apps/client/src/scene/frame.ts`, `apps/client/src/scene-setup.ts`
 - **Verification:** `bun run test:fast && bun run test:ui:smoke`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P3.T1: Create deterministic full-density grass cluster placement with a clear central clearing** — covers: FR-5
 - [ ] **P3.T2: Render instanced grass with vertex-shader wind, palette integration, ranch blend, and disposal** — covers: FR-5, FR-10
