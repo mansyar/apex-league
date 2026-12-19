@@ -31,9 +31,9 @@
 - **Goal:** Client copy/deltas reflect DEF/HP Ring Craft and Sharp +2 ATK, and the Live chip appears only when both `VITE_API_ORIGIN` and explicit `VITE_ENABLE_LIVE_PVP` are configured.
 - **Depends on:** Phase 1
 - **Covers:** FR-1, FR-2, FR-5, FR-6, FR-7, NFR-4, NFR-5, AC-1, AC-2, AC-3, AC-6
-- **Touches:** `apps/client/src/live/invite.ts`, `apps/client/src/live/flag.ts` (new), `apps/client/src/live/invite.test.ts`, `apps/client/src/live/flag.test.ts` (new), `apps/client/src/main.ts`, `apps/client/src/detail/training-tab.test.ts`, `apps/client/src/hud/copy.test.ts`, `apps/client/src/hud/programs.test.ts`, `apps/client/src/hud/dock.test.ts`, `scripts/dev/config.test.ts`, `apps/client/src/module-size.test.ts`
+- **Touches:** `apps/client/src/live/invite.ts`, `apps/client/src/live/flag.ts` (new), `apps/client/src/live/invite.test.ts`, `apps/client/src/live/flag.test.ts` (new), `apps/client/src/main.ts`, `apps/client/src/detail/training-tab.test.ts`, `apps/client/src/hud/copy.test.ts`, `apps/client/src/hud/programs.test.ts`, `apps/client/src/hud/dock.test.ts`, `apps/client/src/creature-detail.test.ts` (added by primary 2026-12-19: stale `ATK +1` assertion, Phase 1 evidence), `scripts/dev/config.test.ts`, `apps/client/src/module-size.test.ts`
 - **Verification:** `bun test apps/client/src/live apps/client/src/detail/training-tab.test.ts apps/client/src/hud/copy.test.ts apps/client/src/hud/programs.test.ts apps/client/src/hud/dock.test.ts scripts/dev/config.test.ts apps/client/src/module-size.test.ts --timeout 120000 && bun run test:fast && bun run check && bun run lint && bun run build`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P2.T1: Implement explicit Live PvP flag parsing and gating** — covers: FR-5, FR-6, NFR-4, AC-6
   - [ ] **P2.T1.1: Add unit tests** for trimmed case-insensitive truthy parsing (`1`/`true`/`yes`), falsy/garbage/empty/undefined values, the full gating matrix (missing API origin, missing flag, both present), and proof that disabled builds create no Live panel, transport, or socket.
