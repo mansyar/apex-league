@@ -26,11 +26,14 @@
 - **Covers:** FR-1, FR-6, NFR-2, NFR-4, AC-1, AC-7
 - **Touches:** `apps/client/src/creature.ts`, `apps/client/src/prop.ts`, `apps/client/src/creature.test.ts`, `apps/client/src/prop.test.ts`
 - **Verification:** `bun run test:fast && bun test --timeout 120000 apps/client/src/creature.test.ts apps/client/src/prop.test.ts`
-- **Status:** pending
+- **Status:** verified
+**Result:** verified
+**Checkpoint:** 96d21264
+**Evidence:** conductor/tracks/20261219-workerized-voxel-cache/verification/phase-2.md
 
-- [ ] **P2.T1: Add worker-backed async creature group assembly preserving the current rig/part/material contract and sync fallback** — covers: FR-1, FR-6
-- [ ] **P2.T2: Add worker-backed async prop group assembly preserving colors, scale, and shadow settings** — covers: FR-1, FR-6
-- [ ] **P2.T3: Add async creature/prop parity, metadata, material, and error-path tests** — covers: NFR-2, NFR-4
+- [x] **P2.T1: Add worker-backed async creature group assembly preserving the current rig/part/material contract and sync fallback** — covers: FR-1, FR-6
+- [x] **P2.T2: Add worker-backed async prop group assembly preserving colors, scale, and shadow settings** — covers: FR-1, FR-6
+- [x] **P2.T3: Add async creature/prop parity, metadata, material, and error-path tests** — covers: NFR-2, NFR-4
 
 ## Phase 3: Migrate runtime paths with stale-safe async sequencing
 

@@ -48,3 +48,17 @@ None. All code and tests are within the phase Touches. No `apps/client/src/voxel
 - Worker unavailable/factory failure uses the broker's existing one-warning synchronous fallback. Invalid archetype/prop/seed/stage/grid reject cleanly via broker validation; cancellation rejects with `GeometryRequestCancelledError`.
 - Test note: under `bun test` (v1.4.5), attaching `expect(pendingPromise).rejects...` to a still-pending promise before `broker.cancel` spun CPU indefinitely. Cancellation tests instead attach an explicit `.then(ok, err)` outcome promise before cancelling, then assert `GeometryRequestCancelledError` after awaiting, avoiding the runner hang.
 - Verification ran synchronously in the foreground. Full `bun run verify` and production build were not required by the Phase 2 brief and remain for primary verification / later phases; `bun run check` and changed-file Biome checks passed.
+
+## Primary verification
+
+Primary (conductor-implement orchestrator) independent verification on head 9af61114 (before squash):
+
+| Layer | Command | Exit | Summary |
+| --- | --- | --- | --- |
+| guard | python phase_guard.py --track 20261219-workerized-voxel-cache --phase 2 | 0 | ok=true, working tree clean, no state/secret violations, no outside-Touches files, squash_guard.can_squash=true |
+| unit | un run test:fast | 0 | 4961 pass / 2 skip / 0 fail (332 files) |
+| targeted | un test --timeout 120000 apps/client/src/creature.test.ts apps/client/src/prop.test.ts | 0 | 17 pass / 0 fail |
+| verify | un run verify | 0 | check clean (1,868 files); 5321 pass / 2 skip / 0 fail (481 files); biome 15 pre-existing warnings in untouched files; determinism gate OK |
+| build | un run build | 0 | Vite production build OK; worker chunk emitted (dist/assets/worker-*.js) |
+
+No rework required for Phase 2.
