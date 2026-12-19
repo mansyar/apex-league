@@ -16,7 +16,7 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-27 | Fix training dominance, strengthen care payoff, and gate the production Live PvP stub | bug | high | — | — | user |
+| RM-27 | Fix training dominance, strengthen care payoff, and gate the production Live PvP stub | bug | high | — | 20261219-training-care-live-pvp-gate | user |
 ## Next
 
 | id | title | type | priority | depends_on | track | origin |
