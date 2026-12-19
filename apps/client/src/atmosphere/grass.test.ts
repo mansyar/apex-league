@@ -78,7 +78,7 @@ describe("createGrassTuftGeometry", () => {
     expect(position.count).toBe(18) // 6 blades × 3 verts, 1 triangle each
     expect(normal.count).toBe(18)
     expect(uv.count).toBe(18)
-    expect(GRASS_BLADE_HEIGHT).toBe(0.72)
+    expect(GRASS_BLADE_HEIGHT).toBe(0.52)
   })
 })
 

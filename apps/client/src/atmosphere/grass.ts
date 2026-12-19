@@ -35,7 +35,7 @@ export const GRASS_OUTER_RADIUS = 15
 export const GRASS_PILE_POS = { x: -2.4, z: 0.4 } as const
 export const GRASS_PILE_CLEAR_RADIUS = 0.9
 /** Geometry-local blade height the wind/gradient math normalizes against. */
-export const GRASS_BLADE_HEIGHT = 0.72
+export const GRASS_BLADE_HEIGHT = 0.52
 /** Cluster jitter radius around each center. */
 export const GRASS_CLUSTER_JITTER = 0.55
 
@@ -110,12 +110,12 @@ export function isGrassVisibleForBlend(blend: number): boolean {
 // ---------------------------------------------------------------------------
 
 const BLADES = [
-  { azimuth: 0.0, height: 0.66, width: 0.19, lean: 0.3 },
-  { azimuth: 1.26, height: 0.52, width: 0.16, lean: 0.42 },
-  { azimuth: 2.51, height: 0.72, width: 0.2, lean: 0.26 },
-  { azimuth: 3.77, height: 0.58, width: 0.17, lean: 0.38 },
-  { azimuth: 5.03, height: 0.62, width: 0.18, lean: 0.34 },
-  { azimuth: 0.63, height: 0.46, width: 0.15, lean: 0.12 },
+  { azimuth: 0.0, height: 0.48, width: 0.19, lean: 0.3 },
+  { azimuth: 1.26, height: 0.37, width: 0.16, lean: 0.42 },
+  { azimuth: 2.51, height: 0.52, width: 0.2, lean: 0.26 },
+  { azimuth: 3.77, height: 0.42, width: 0.17, lean: 0.38 },
+  { azimuth: 5.03, height: 0.45, width: 0.18, lean: 0.34 },
+  { azimuth: 0.63, height: 0.33, width: 0.15, lean: 0.12 },
 ] as const
 
 /** One tuft: six tapered blade triangles, base at origin, tips leaning out. */
