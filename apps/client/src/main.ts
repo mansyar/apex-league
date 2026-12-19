@@ -232,6 +232,7 @@ const liveChip = createLiveInvite({
   staging,
   storage,
   apiOrigin: import.meta.env.VITE_API_ORIGIN ?? null,
+  livePvpFlag: import.meta.env.VITE_ENABLE_LIVE_PVP ?? null,
 })
 
 const hud = createHudScreen({

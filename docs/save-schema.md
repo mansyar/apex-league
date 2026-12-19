@@ -73,7 +73,7 @@ single-sourced in `packages/sim/src/training.ts`
 | `power` | Power Lifting | `atk` | `def` |
 | `endurance` | Endurance Circuit | `hp` | `def` |
 | `sprint` | Sprint Work | `spd` | `atk` |
-| `ring` | Ring Craft | `atk` | `def` |
+| `ring` | Ring Craft | `def` | `hp` |
 
 A program night pays only when the creature, at lights-out **before** the
 night's recovery, is not sick, not waking up starving, and has at least

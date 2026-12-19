@@ -55,9 +55,10 @@ const CATALOG: readonly TrainingProgramDef[] = [
   {
     id: "ring",
     label: "Ring Craft",
-    blurb: "Sparring builds ATK and lifts mood and bond on paying nights.",
-    primary: "atk",
-    trickle: "def",
+    blurb:
+      "Sparring builds DEF, with HP on breakthrough nights and mood and bond on paying nights.",
+    primary: "def",
+    trickle: "hp",
   },
 ]
 

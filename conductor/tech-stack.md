@@ -734,6 +734,17 @@
   `trainingProgram` (hp to endurance, atk/def to power, spd to sprint). No dependency
   change; `handbook.ts` split into `handbook/{common,chart,ladder,moves,raising}.ts` to
   stay under the 12,288 B cap.
+- `2026-12-19` - **Training catalog rebalance & Live PvP explicit opt-in**
+  (`20261219-training-care-live-pvp-gate`): Ring Craft is now DEF primary / HP
+  trickle (distinct primaries hp/atk/def/spd; historical v17 `programFor("def")`
+  still maps to power); Sharp is ATK +2 only (steady 0, flat -1, sluggish -2
+  unchanged), with the `GATEKEEPER_WINS` sharp column refreshed at unchanged
+  grind/band/tier thresholds. The client Live chip additionally requires
+  explicit `VITE_ENABLE_LIVE_PVP` (trimmed case-insensitive `1`/`true`/`yes`)
+  on top of a non-empty `VITE_API_ORIGIN` (`apps/client/src/live/flag.ts`);
+  production defines no such flag (test-guarded), disabled builds create no
+  Live panel/transport/socket, and the server `/live` handling is unchanged.
+  No save bump (`SAVE_VERSION` stays 26).
 - `2026-10-21` - **Type affinity drift & prestige perks** (`20261021-affinity-drift-prestige-perks`):
   save v20 adds an additive `affinity: Element | null` to the active creature and
   `RetiredRecord` — v19→v20 stamps `null` with no backfill, and load/import validation

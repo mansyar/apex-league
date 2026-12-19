@@ -53,7 +53,7 @@ function playFirst(c: Creature, day: number, seed: number) {
 }
 
 describe("cup seam — the player slot carries the form snapshot", () => {
-  test("a sharp creature's slot fights one ATK up and keeps its SPD", () => {
+  test("a sharp creature's slot fights two ATK up and keeps its SPD", () => {
     const owned = withCare(100, 100)
     expect(formTier(owned)).toBe("sharp")
     const eff = effectiveStats(owned)
@@ -61,7 +61,7 @@ describe("cup seam — the player slot carries the form snapshot", () => {
     expect(slot?.stats).toEqual(battleStats(owned))
     expect(slot?.stats).toEqual({
       hp: eff.hp,
-      atk: eff.atk + 1,
+      atk: eff.atk + 2,
       def: eff.def,
       spd: eff.spd,
     })

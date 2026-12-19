@@ -219,5 +219,21 @@ describe("the new lines respond to every training program (FR-5 parity)", () => 
         expect(plan.gains[primary], `${id} × ${program.id}`).toBe(1)
       }
     })
+
+    test(`${id} pays Ring Craft DEF primary and HP trickle, never ATK`, () => {
+      const egg = createGiftEgg(id, 89)
+      const plan = trainingPlan({ ...egg, trainingProgram: "ring" })
+      expect(plan.result).toBe("gained")
+      expect(plan.gains).toEqual({ def: 1 })
+      expect(plan.gains.atk).toBeUndefined()
+
+      const breaking = trainingPlan({
+        ...egg,
+        trainingProgram: "ring",
+        trainingDays: 3,
+      })
+      expect(breaking.gains).toEqual({ def: 1, hp: 1 })
+      expect(breaking.gains.atk).toBeUndefined()
+    })
   }
 })

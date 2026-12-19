@@ -9,6 +9,7 @@ import {
   createInitialState,
   EXHAUSTED_ENERGY,
   FORM_COPY,
+  FORM_DELTAS,
   type GameState,
   type RetiredRecord,
   TRAINING_PROGRAMS,
@@ -740,6 +741,21 @@ describe("training copy (2026-10-20)", () => {
     expect(programTradeoff("sprint")).toBe(
       "SPD +1/night — ATK on breakthrough nights",
     )
+    expect(programTradeoff("ring")).toBe(
+      "DEF +1/night — HP on breakthrough nights",
+    )
+  })
+
+  test("every tradeoff derives from the sim catalog's primary and trickle", () => {
+    for (const program of TRAINING_PROGRAMS) {
+      expect(programTradeoff(program.id)).toBe(
+        `${statLabel(program.primary)} +1/night — ${trickleLine(
+          statLabel(program.trickle),
+        )}`,
+      )
+    }
+    // Ring Craft is DEF-primary now; a stale ATK claim would fail here.
+    expect(programTradeoff("ring")).not.toContain("ATK")
   })
 
   test("the gains line reads as a payout, not a table", () => {
@@ -792,12 +808,14 @@ describe("training copy (2026-10-20)", () => {
   })
 
   test("the form delta is spelled out for every tier", () => {
-    expect(formDeltaLine("sharp")).toBe("ATK +1")
+    expect(formDeltaLine("sharp")).toBe("ATK +2")
     expect(formDeltaLine("steady")).toBe("ATK +0")
     expect(formDeltaLine("flat")).toBe("ATK -1")
     expect(formDeltaLine("sluggish")).toBe("ATK -2")
     // Every tier names the stat and carries a sign: a bare "0" reads as a bug.
     for (const tier of ["sharp", "steady", "flat", "sluggish"] as const) {
+      const atk = FORM_DELTAS[tier].atk
+      expect(formDeltaLine(tier)).toBe(`ATK ${atk >= 0 ? `+${atk}` : atk}`)
       expect(formDeltaLine(tier)).toMatch(/^ATK [+-]\d$/)
     }
   })

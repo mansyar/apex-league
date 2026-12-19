@@ -169,7 +169,7 @@ export function buildStage(motionBox: HTMLInputElement): HTMLElement {
       btn.disabled = true
       note.textContent = "SPD capped"
     } else {
-      note.textContent = id === "endurance" ? "+1 HP" : "+1 ATK"
+      note.textContent = id === "endurance" ? "+1 HP" : "+1 DEF"
     }
   }
 

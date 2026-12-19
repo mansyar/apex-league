@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
+import { HP_TRAINING_CAP } from "./creature"
 import {
   advanceDay,
   type Creature,
@@ -258,7 +259,7 @@ describe("settlement — training payout", () => {
       power: "atk",
       endurance: "hp",
       sprint: "spd",
-      ring: "atk",
+      ring: "def",
     } as const
     for (const [program, stat] of Object.entries(primaries)) {
       const s = advanceDay(
@@ -365,6 +366,49 @@ describe("settlement — training payout", () => {
       fixedRng(0.99),
     )
     expect(s.creature?.trained).toEqual({ hp: 0, atk: 2, def: 1, spd: 0 })
+  })
+
+  test("Ring Craft pays DEF primary and never ATK on a paying night", () => {
+    const s = advanceDay(
+      programState(rested, {
+        trainingProgram: "ring",
+        trainingDays: 1,
+        trained: { hp: 0, atk: 0, def: 0, spd: 0 },
+      }),
+      fixedRng(0.99),
+    )
+    expect(s.creature?.trained).toEqual({ hp: 0, atk: 0, def: 1, spd: 0 })
+    expect(s.creature?.trainingResult).toBe("gained")
+  })
+
+  test("Ring Craft's third trained night also pays the HP trickle", () => {
+    const s = advanceDay(
+      programState(rested, {
+        trainingProgram: "ring",
+        trainingDays: 3,
+        trained: { hp: 0, atk: 0, def: 1, spd: 0 },
+      }),
+      fixedRng(0.99),
+    )
+    expect(s.creature?.trained).toEqual({ hp: 1, atk: 0, def: 2, spd: 0 })
+  })
+
+  test("a Ring Craft breakthrough at the HP cap still pays DEF and clamps HP", () => {
+    const s = advanceDay(
+      programState(rested, {
+        trainingProgram: "ring",
+        trainingDays: 3,
+        trained: { hp: HP_TRAINING_CAP, atk: 0, def: 0, spd: 0 },
+      }),
+      fixedRng(0.99),
+    )
+    expect(s.creature?.trained).toEqual({
+      hp: HP_TRAINING_CAP,
+      atk: 0,
+      def: 1,
+      spd: 0,
+    })
+    expect(s.creature?.trainingResult).toBe("gained")
   })
 
   test("nights that are not a multiple of three pay no trickle", () => {
@@ -545,6 +589,28 @@ describe("previewTraining", () => {
     expect(previewTraining(s.creature)).toEqual({
       result: "gained",
       gains: { spd: 1, atk: 1 },
+    })
+  })
+
+  test("Ring Craft previews DEF primary and HP on breakthrough nights", () => {
+    const plain = programState(rested, {
+      trainingProgram: "ring",
+      trainingDays: 1,
+    })
+    if (!plain.creature) throw new Error("no creature")
+    expect(previewTraining(plain.creature)).toEqual({
+      result: "gained",
+      gains: { def: 1 },
+    })
+
+    const breaking = programState(rested, {
+      trainingProgram: "ring",
+      trainingDays: 3,
+    })
+    if (!breaking.creature) throw new Error("no creature")
+    expect(previewTraining(breaking.creature)).toEqual({
+      result: "gained",
+      gains: { def: 1, hp: 1 },
     })
   })
 

@@ -55,7 +55,7 @@ describe("the program picker rows", () => {
       "SPD +1/night — ATK on breakthrough nights",
     )
     expect(programRow(fresh, "ring").tradeoff).toBe(
-      "ATK +1/night — DEF on breakthrough nights",
+      "DEF +1/night — HP on breakthrough nights",
     )
   })
 
@@ -64,16 +64,18 @@ describe("the program picker rows", () => {
       "+1 ATK",
       "+1 HP",
       "+1 SPD",
-      "+1 ATK · +5 MOOD · +2 BOND",
+      "+1 DEF · +5 MOOD · +2 BOND",
     ])
   })
 
   test("ring craft is told apart from power lifting by its payoff", () => {
-    // Same two stats, but only the ring lifts mood and bond: the four rows
-    // must never read alike, or the picker cannot be used.
+    // The ring builds DEF with HP on breakthroughs, and only the ring lifts
+    // mood and bond: the four rows must never read alike, or the picker
+    // cannot be used.
     const power = programRow(fresh, "power")
     const ring = programRow(fresh, "ring")
-    expect(ring.tradeoff).toBe(power.tradeoff)
+    expect(ring.tradeoff).toBe("DEF +1/night — HP on breakthrough nights")
+    expect(ring.tradeoff).not.toBe(power.tradeoff)
     expect(ring.tonight).toContain("+5 MOOD")
     expect(ring.tonight).toContain("+2 BOND")
     expect(new Set(programRows(fresh).map((row) => row.tonight)).size).toBe(4)
@@ -81,9 +83,9 @@ describe("the program picker rows", () => {
 
   test("ring craft drops a payoff that is already maxed", () => {
     const full = condition({ mood: 100, bond: 100 })
-    expect(programRow(full, "ring").tonight).toBe("+1 ATK")
+    expect(programRow(full, "ring").tonight).toBe("+1 DEF")
     expect(programRow(condition({ mood: 100, bond: 10 }), "ring").tonight).toBe(
-      "+1 ATK · +2 BOND",
+      "+1 DEF · +2 BOND",
     )
   })
 
@@ -128,13 +130,24 @@ describe("the program picker rows", () => {
   })
 
   test("a capped primary closes that row only, never the picker", () => {
-    // ATK is power's and ring's primary, so capping it closes those two rows
-    // only — endurance (HP) and sprint (SPD) still have room.
+    // ATK is power's primary, so capping it closes only that row — endurance
+    // (HP), sprint (SPD) and ring (DEF) still have room.
     const atkCapped = trained({ atk: TRAINING_CAP })
     expect(allPrimariesCapped(atkCapped)).toBe(false)
     const rows = programRows(atkCapped)
-    expect(rows.map((row) => row.disabled)).toEqual([true, false, false, true])
+    expect(rows.map((row) => row.disabled)).toEqual([true, false, false, false])
     expect(rows[0]?.tonight).toBe("ATK capped")
+
+    // DEF is the ring's primary, so capping it closes only the ring row.
+    const defCapped = trained({ def: TRAINING_CAP })
+    expect(allPrimariesCapped(defCapped)).toBe(false)
+    expect(programRows(defCapped).map((row) => row.disabled)).toEqual([
+      false,
+      false,
+      false,
+      true,
+    ])
+    expect(programRow(defCapped, "ring").tonight).toBe("DEF capped")
   })
 
   test("reports every primary capped only when all four are", () => {
@@ -164,7 +177,7 @@ describe("the program picker rows", () => {
 
     const assignedRing = programRow(assigned("ring"), "ring")
     expect(assignedRing.assigned).toBe(true)
-    expect(assignedRing.tonight).toBe("+1 ATK · +5 MOOD · +2 BOND")
+    expect(assignedRing.tonight).toBe("+1 DEF · +5 MOOD · +2 BOND")
 
     const allCapped = trained({
       hp: TRAINING_CAP,
@@ -176,7 +189,7 @@ describe("the program picker rows", () => {
       "ATK capped",
       "HP capped",
       "SPD capped",
-      "ATK capped",
+      "DEF capped",
     ])
   })
 })
@@ -192,7 +205,7 @@ describe("the picker's roving tab stop", () => {
   })
 
   test("skips rows that cannot be picked, and wraps", () => {
-    const rows = programRows(trained({ atk: TRAINING_CAP }))
+    const rows = programRows(trained({ atk: TRAINING_CAP, def: TRAINING_CAP }))
     // power (0) and ring (3) are capped: 1 -> 2 -> wraps to 1.
     expect(nextRowIndex(rows, 1, 1)).toBe(2)
     expect(nextRowIndex(rows, 2, 1)).toBe(1)

@@ -24,14 +24,14 @@ function withCare(mood: number, bond: number, seed = 42): Creature {
 }
 
 describe("spar seam — the owned side fights with its form", () => {
-  test("a sharp owner spars one ATK up and nothing else", () => {
+  test("a sharp owner spars two ATK up and nothing else", () => {
     const owned = withCare(100, 100)
     expect(formTier(owned)).toBe("sharp")
     const eff = effectiveStats(owned)
     const spar = makeExhibition(owned, "balanced", 7)
     expect(spar.ownedSide.stats).toEqual({
       hp: eff.hp,
-      atk: eff.atk + 1,
+      atk: eff.atk + 2,
       def: eff.def,
       spd: eff.spd,
     })

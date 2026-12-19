@@ -607,7 +607,7 @@ describe("the detail modal's pages", () => {
     expect(text).toContain("Breakthrough in 2 nights")
     // Sharp form is a word plus the delta it applies, never colour alone.
     expect(text).toContain("Sharp")
-    expect(text).toContain("ATK +1")
+    expect(text).toContain("ATK +2")
     // A header row names the columns, and the marker sits inside its row.
     const head = classNamed(trainingPage, "detail-program-head").map((node) =>
       textOf(node).trim(),

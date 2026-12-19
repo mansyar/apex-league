@@ -34,9 +34,10 @@ const EXPECTED = [
   {
     id: "ring",
     label: "Ring Craft",
-    primary: "atk",
-    trickle: "def",
-    blurb: "Sparring builds ATK and lifts mood and bond on paying nights.",
+    primary: "def",
+    trickle: "hp",
+    blurb:
+      "Sparring builds DEF, with HP on breakthrough nights and mood and bond on paying nights.",
   },
 ] as const
 
@@ -67,14 +68,26 @@ describe("TRAINING_PROGRAMS", () => {
     }
   })
 
-  test("the primary stats cover ATK, HP and SPD (DEF trickles instead)", () => {
-    const primaries = new Set(TRAINING_PROGRAMS.map((p) => p.primary))
-    expect(primaries).toEqual(new Set<StatKey>(["atk", "hp", "spd"]))
-    expect(
-      TRAINING_PROGRAMS.every(
-        (p) => p.trickle === "def" || p.trickle === "atk",
-      ),
-    ).toBe(true)
+  test("the four programs have distinct primaries covering HP, ATK, DEF and SPD", () => {
+    const primaries = TRAINING_PROGRAMS.map((p) => p.primary)
+    expect(new Set<StatKey>(primaries)).toEqual(
+      new Set<StatKey>(["hp", "atk", "def", "spd"]),
+    )
+    expect(new Set(primaries).size).toBe(TRAINING_PROGRAMS.length)
+  })
+
+  test("Ring Craft builds DEF primary and HP trickle", () => {
+    const ring = getTrainingProgram("ring")
+    expect(ring.primary).toBe("def")
+    expect(ring.trickle).toBe("hp")
+  })
+
+  test("Ring Craft's blurb names DEF, HP breakthroughs, and its paying-night mood and bond lift", () => {
+    const ring = getTrainingProgram("ring")
+    expect(ring.blurb).toContain("DEF")
+    expect(ring.blurb).toContain("HP")
+    expect(ring.blurb).toContain("mood and bond")
+    expect(ring.blurb).toContain("paying nights")
   })
 
   test("every blurb is one sentence", () => {
@@ -110,6 +123,10 @@ describe("isTrainingProgram", () => {
 })
 
 describe("programFor — the v17 focus mapping", () => {
+  test("pins the historical v17 def -> power migration mapping", () => {
+    expect(programFor("def")).toBe("power")
+  })
+
   test("maps each stat exactly as the migration documents", () => {
     expect(programFor("hp")).toBe("endurance")
     expect(programFor("atk")).toBe("power")
