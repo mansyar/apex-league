@@ -85,4 +85,5 @@
 - [x] **Track: Protect cloud save boot and import flows from corrupt-save overwrite and clobbering** — [20261218-cloud-save-recovery](./archive/20261218-cloud-save-recovery/index.md) — bug — high
 - [x] **Track: Harden server auth, Live PvP concurrency, SQLite durability, backups, and graceful shutdown** - [20261218-server-live-hardening](./archive/20261218-server-live-hardening/index.md) - bug - high
 - [x] **Track: Fix training dominance, strengthen care payoff, and gate the production Live PvP stub** - [20261219-training-care-live-pvp-gate](./archive/20261219-training-care-live-pvp-gate/index.md) - bug - high
-- [x] **Track: Move runtime voxelization and meshing to a Web Worker with geometry caching** — [20261219-workerized-voxel-cache](./archive/20261219-workerized-voxel-cache/index.md) — refactor — high
+- [x] **Track: Move runtime voxelization and meshing to a Web Worker with geometry caching** - [20261219-workerized-voxel-cache](./archive/20261219-workerized-voxel-cache/index.md) - refactor - high
+- [ ] **Track: Elevate the ranch with a GLSL sky, moss ground detail, instanced grass wind, and pollen motes** — [20261220-glsl-living-ranch](./tracks/20261220-glsl-living-ranch/index.md) — feature — high
