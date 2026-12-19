@@ -518,6 +518,21 @@ describe("form balance probe (FR16)", () => {
     }
   }, 120000)
 
+  test("sharp keeps its recorded gatekeeper rate on every boss", () => {
+    const { cells } = runProbe(calibrationCreature)
+    const sharp = mixFor("sharp")
+    for (const boss of BOSSES) {
+      const speciesId = disadvantagedSpecies(boss)
+      const expected = GATEKEEPER_WINS[boss.id]
+      if (!expected) throw new Error(`no recorded ladder for ${boss.id}`)
+      const t = cellFor(cells, speciesId, sharp, boss.id)
+      expect(
+        { won: t.won, games: games(t) },
+        `${boss.name} vs ${speciesId} sharp`,
+      ).toEqual({ won: expected.sharp, games: GATEKEEPER_GAMES })
+    }
+  }, 120000)
+
   test("sharp and steady keep every gatekeeper cell above the AC-9 floor", () => {
     const { cells } = runProbe(calibrationCreature)
     for (const boss of BOSSES) {

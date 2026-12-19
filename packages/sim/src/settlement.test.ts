@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
+import { HP_TRAINING_CAP } from "./creature"
 import {
   advanceDay,
   type Creature,
@@ -390,6 +391,24 @@ describe("settlement — training payout", () => {
       fixedRng(0.99),
     )
     expect(s.creature?.trained).toEqual({ hp: 1, atk: 0, def: 2, spd: 0 })
+  })
+
+  test("a Ring Craft breakthrough at the HP cap still pays DEF and clamps HP", () => {
+    const s = advanceDay(
+      programState(rested, {
+        trainingProgram: "ring",
+        trainingDays: 3,
+        trained: { hp: HP_TRAINING_CAP, atk: 0, def: 0, spd: 0 },
+      }),
+      fixedRng(0.99),
+    )
+    expect(s.creature?.trained).toEqual({
+      hp: HP_TRAINING_CAP,
+      atk: 0,
+      def: 1,
+      spd: 0,
+    })
+    expect(s.creature?.trainingResult).toBe("gained")
   })
 
   test("nights that are not a multiple of three pay no trickle", () => {

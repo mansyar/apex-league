@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
+import { HP_TRAINING_CAP } from "./creature"
 import {
   ACTION_POINTS_PER_DAY,
   assignTraining,
@@ -262,7 +263,7 @@ describe("assignTraining", () => {
   test("a capped HP trickle never blocks Ring Craft", () => {
     const r = assignTraining(
       trainingState({
-        trained: { hp: TRAINING_CAP, atk: 0, def: 0, spd: 0 },
+        trained: { hp: HP_TRAINING_CAP, atk: 0, def: 0, spd: 0 },
       }),
       "ring",
     )
