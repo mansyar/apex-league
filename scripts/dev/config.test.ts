@@ -69,6 +69,23 @@ describe("dev config resolution", () => {
     expect(clientEnv(config, {}).VITE_API_ORIGIN).toBe("http://localhost:4555")
   })
 
+  test("client environment preserves an explicit Live PvP flag and never invents one", () => {
+    const config = resolveDevConfig({
+      mode: "full",
+      env: {},
+      tempDir: TEMP,
+    })
+
+    for (const flag of ["1", "true", "yes"]) {
+      expect(
+        clientEnv(config, { VITE_ENABLE_LIVE_PVP: flag }).VITE_ENABLE_LIVE_PVP,
+      ).toBe(flag)
+    }
+    const unset = clientEnv(config, { EXISTING: "yes" })
+    expect(unset.VITE_ENABLE_LIVE_PVP).toBeUndefined()
+    expect(Object.keys(unset)).not.toContain("VITE_ENABLE_LIVE_PVP")
+  })
+
   test("rejects malformed ports with a clear configuration error", () => {
     expect(() =>
       resolveDevConfig({ mode: "server", env: { PORT: "abc" }, tempDir: TEMP }),

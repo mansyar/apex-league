@@ -9,6 +9,8 @@ import {
   type Creature,
   createCreature,
   FORM_COPY,
+  FORM_DELTAS,
+  TRAINING_PROGRAMS,
   type TrainingProgram,
 } from "@apex/sim"
 import { trainingView } from "./training-tab"
@@ -84,10 +86,15 @@ describe("the form section", () => {
     })
   })
 
-  test("sharp carries ATK +1, flat -1 and sluggish -2", () => {
+  test("sharp carries ATK +2, flat -1 and sluggish -2", () => {
     expect(
       trainingView(condition({ mood: 100, bond: 100 })).form,
-    ).toMatchObject({ label: "Sharp", delta: "ATK +1" })
+    ).toMatchObject({
+      label: "Sharp",
+      delta: `ATK +${FORM_DELTAS.sharp.atk}`,
+      line: FORM_COPY.sharp.line,
+    })
+    expect(FORM_DELTAS.sharp.atk).toBe(2)
     expect(trainingView(condition({ mood: 30, bond: 20 })).form).toMatchObject({
       label: "Flat",
       delta: "ATK -1",
@@ -144,11 +151,20 @@ describe("the program table", () => {
       {
         id: "ring",
         label: "Ring Craft",
-        primary: "ATK",
-        trickle: "DEF",
+        primary: "DEF",
+        trickle: "HP",
         tonight: false,
       },
     ])
+    // The table mirrors the sim catalog's stats rather than a local copy.
+    expect(
+      trainingView(fresh).rows.map((row) => [row.primary, row.trickle]),
+    ).toEqual(
+      TRAINING_PROGRAMS.map((program) => [
+        program.primary.toUpperCase(),
+        program.trickle.toUpperCase(),
+      ]),
+    )
   })
 
   test("marks the assigned program as tonight's", () => {

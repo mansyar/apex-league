@@ -8,6 +8,7 @@ import type { Arena } from "../app/arena"
 import { castFighter } from "../battleUI"
 import { readCredentials, type TrainerCredentials } from "../cloud/credentials"
 import type { FightCasting, Staging } from "../staging"
+import { livePvpEnabled } from "./flag"
 import { createLivePanel, type LivePanel } from "./panel"
 import {
   type LiveVerdict,
@@ -27,6 +28,8 @@ export interface LiveInviteDeps {
   staging: Staging
   storage: Storage
   apiOrigin: string | null
+  /** Raw `VITE_ENABLE_LIVE_PVP` value; missing/non-truthy disables Live. */
+  livePvpFlag: string | null | undefined
 }
 
 /** FNV-1a over the room code: both clients derive the same visual seed. */
@@ -71,11 +74,12 @@ export function castingFor(
 export function createLiveInvite(
   deps: LiveInviteDeps,
 ): HTMLButtonElement | null {
-  // Without a configured API there is no socket to open; the ranch stays
-  // untouched rather than offering a button that can only fail.
-  if (!deps.apiOrigin) return null
+  // The Live spike is opt-in: no API origin or no explicit truthy flag means no
+  // panel, no transport, no socket, and the ranch stays untouched.
+  const origin = deps.apiOrigin?.trim() ?? ""
+  if (!livePvpEnabled(origin, deps.livePvpFlag)) return null
 
-  const url = socketUrl(deps.apiOrigin)
+  const url = socketUrl(origin)
   let transport: LiveTransport | null = null
   let code = ""
   let claimedId = ""
