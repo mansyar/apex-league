@@ -2,7 +2,7 @@
   "id": "20261219-workerized-voxel-cache",
   "title": "Move runtime voxelization and meshing to a Web Worker with geometry caching",
   "type": "refactor",
-  "status": "new",
+  "status": "in_progress",
   "priority": "high",
   "depends_on": [],
   "created_at": "2026-12-19T21:30:36+11:00",
