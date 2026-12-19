@@ -58,8 +58,11 @@
 - **Covers:** FR-2, FR-7, FR-8, NFR-1, NFR-5, AC-2, AC-8, AC-9, AC-10
 - **Touches:** `apps/client/src/gallery.ts`, `apps/client/src/preview.ts`, `apps/client/src/gallery.test.ts`, `apps/client/src/preview.test.ts`, `README.md`, `conductor/tech-stack.md`, `conductor/workflow.md`
 - **Verification:** `bun run test:fast && bun run test:ui:smoke`
-- **Status:** pending
+- **Status:** verified
+**Result:** verified (P4.T2/T3 primary-executed; docs commit 80a5614a)
+**Checkpoint:** 69396d99
+**Evidence:** conductor/tracks/20261219-workerized-voxel-cache/verification/phase-4.md
 
-- [ ] **P4.T1: Migrate gallery and preview pages to the async worker-backed builder preserving URL/render behavior** — covers: FR-2, FR-6
-- [ ] **P4.T2: Primary-executed full verification, UI smoke, runtime direct-generation audit, and before/after timing with desktop/phone long-task evidence** — covers: FR-7, NFR-1
-- [ ] **P4.T3: Primary-executed docs sync for worker/cache architecture and GLB baseline role; verify module-size caps and no new dependency** — covers: FR-8, NFR-5
+- [x] **P4.T1: Migrate gallery and preview pages to the async worker-backed builder preserving URL/render behavior** — covers: FR-2, FR-6
+- [x] **P4.T2: Primary-executed full verification, UI smoke, runtime direct-generation audit, and before/after timing with desktop/phone long-task evidence** — covers: FR-7, NFR-1
+- [x] **P4.T3: Primary-executed docs sync for worker/cache architecture and GLB baseline role; verify module-size caps and no new dependency** — covers: FR-8, NFR-5
