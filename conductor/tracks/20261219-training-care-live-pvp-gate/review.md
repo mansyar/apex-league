@@ -5,7 +5,7 @@
 - **Branch:** `fix/20261219-training-care-live-pvp-gate`
 - **Range:** `9e8edaa1210213f0aad8e665b5e75606883054ff..bd5dc61d` (large review: per-phase diffs + cross-phase; `conductor/` excluded from code review)
 - **Date:** `2026-12-19T12:07:30+11:00`
-- **Verdict:** `PASS WITH FINDINGS`
+- **Verdict:** `PASS` (round 1: PASS WITH FINDINGS; all findings fixed in Phase R1, delta round 2 PASS)
 
 ## Summary
 
@@ -13,7 +13,7 @@ All three product defects are fixed correctly in runtime code with no Critical o
 
 ## Verification
 
-Freshness reuse: `verification/integrated.md` passed every layer on `87ec0453` and zero non-`conductor/` files changed since (`bd5dc61d` added only `integrated.md`), so results are reused per the review skill.
+Freshness reuse: `verification/integrated.md` passed every layer on `87ec0453` and zero non-`conductor/` files changed since (`bd5dc61d` added only `integrated.md`), so results were reused per the review skill. Post-R1, integrated verification was re-run fresh on `2cca868a` (5,293 pass) and `integrated.md` refreshed in the post-review sync commit.
 
 | Layer | Command | Result | Evidence |
 | --- | --- | --- | --- |
@@ -112,10 +112,11 @@ All 3 phases verified with evidence (`verification/phase-1.md`, `phase-2.md`, `p
 
 ## Doc sync
 
-`pending` — post-review sync runs after the R1 fix round.
+`updated` (post-review, 2026-12-19) — Phase 3 synced `conductor/workflow.md` (env-var + production deploy truth) and `conductor/tech-stack.md` (dated 2026-12-19 bullet) in `87ec0453`; Phase R1 corrected `docs/save-schema.md` catalog truth (F-3) in `32c9449e`. `conductor/product.md` and `product-guidelines.md` state no training/form/Live facts contradicted by this track (verified at integrated-verification time), so no product-doc changes were needed. Final `doc_sync: complete` is set in the completion (archive) commit.
 
 ## History
 
 | Round | Verdict | Critical | High | Medium | Low | Fixed |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | PASS WITH FINDINGS | 0 | 0 | 2 | 2 | 0 (R1 pending) |
+| 1 | PASS WITH FINDINGS | 0 | 0 | 2 | 2 | 4 (Phase R1, `32c9449e`) |
+| 2 | PASS | 0 | 0 | 0 | 0 | — (delta re-review of `713f06e0..32c9449e`; F-1…F-4 confirmed fixed, no new findings) |
