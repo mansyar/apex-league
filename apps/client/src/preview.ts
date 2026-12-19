@@ -341,5 +341,7 @@ async function bootPreview(): Promise<void> {
 }
 
 if (typeof document !== "undefined") {
-  void bootPreview()
+  bootPreview().catch((error: unknown) => {
+    console.error(error)
+  })
 }

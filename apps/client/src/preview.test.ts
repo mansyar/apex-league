@@ -360,4 +360,8 @@ describe("preview module async-builder audit", () => {
       expect(pattern.test(source)).toBe(false)
     }
   })
+
+  test("bootPreview setup failures are caught at the call site", () => {
+    expect(source).toContain("bootPreview().catch((error: unknown) => {")
+  })
 })
