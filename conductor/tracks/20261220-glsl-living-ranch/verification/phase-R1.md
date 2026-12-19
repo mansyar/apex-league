@@ -45,3 +45,10 @@
 ## Deviations
 
 - None.
+
+## Primary verification
+
+- Re-ran the full gate independently after the delegate's commits: `bun run verify` exit 0 (typecheck clean 1,897 files; 5,461 pass / 2 skip / 0 fail across 493 files; biome 0 errors, 15 pre-existing warnings in untouched files; determinism gate OK), `bun run build` exit 0, `bun run test:ui:smoke` pass 3/3 (a11y 138 pairs).
+- Recaptured evidence via the probe into `.conductor/evidence/phase-R1/after` (untracked, gitignored): desktop mean 108.66 ms / phone mean 58.33 ms (150 frames/cell, SwiftShader software raster, not GPU-representative, no CI threshold), 0 console errors both cells, screenshot paths serialized repo-relative (`.conductor/evidence/phase-R1/after/ranch-desktop.png`).
+- Inspected `.conductor/evidence/phase-R1/after/ranch-desktop.png`: dense grass ring with clear central footprint, creature readable and grounded in the clearing, seamless ember horizon, pollen motes visible, UI intact. Grass wind motion itself is proven by the real-chunk expansion test (chunk `gl_Position` < bend < recomputed `gl_Position`), not by a still.
+- `.conductor/evidence/phase-1..4` are untracked (`git ls-files .conductor/evidence` shows only the pre-existing `20261117-polish-showcase` files); evidence files remain on disk.
