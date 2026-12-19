@@ -82,3 +82,16 @@ isolation changes; they are outside the allowed test paths anyway.
   `prop.test.ts` before `broker.test.ts` reproduced the exact failure.
 - The module cap test (`module-cap.test.ts`) passes; broker.ts is 10,303 bytes
   (cap 12,288).
+
+## Primary integrated verification
+
+Primary (conductor-implement orchestrator) independent runs on head 713c5663 (after INT-FIX commits 88a0a95d, 713c5663):
+
+| Layer | Command | Exit | Summary |
+| --- | --- | --- | --- |
+| test (serial full) | \un test --timeout 120000\ | 0 | 5370 pass / 2 skip / 0 fail, 484 files (692,357 expect calls) |
+| check | \un run check\ (via verify) | 0 | Typecheck clean |
+| verify_phase | \un run verify && bun run build\ | 0 | verify 0 (parallel suite + Biome + determinism gate OK); build 0 |
+| lint | \un run lint\ | 0 | Biome 15 pre-existing warnings in untouched files, no errors |
+
+Logs: .conductor/evidence/20261219-workerized-voxel-cache/{full-test,verify,build,lint}-after-fix.log. Pre-fix serial failures (2 runs, same single broker-latch test) documented above; parallel verify was green throughout, confirming the process-shared latch root cause.
