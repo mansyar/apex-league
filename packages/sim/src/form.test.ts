@@ -150,9 +150,9 @@ function tierConditions(tier: FormTier): Creature["conditions"] {
 }
 
 describe("formModifier and FORM_DELTAS", () => {
-  test("sharp pays +1 ATK only — never SPD, never HP", () => {
+  test("sharp pays +2 ATK only — never SPD, never HP", () => {
     const modifier = formModifier(creatureWith({ mood: 100, bond: 100 }))
-    expect(modifier).toEqual({ hp: 0, atk: 1, def: 0, spd: 0 })
+    expect(modifier).toEqual({ hp: 0, atk: 2, def: 0, spd: 0 })
   })
 
   test("steady is all zeros", () => {
@@ -189,7 +189,7 @@ describe("formModifier and FORM_DELTAS", () => {
       )
       expect(FORM_DELTAS[tier].hp).toBe(0)
     }
-    expect(FORM_DELTAS.sharp).toEqual({ hp: 0, atk: 1, def: 0, spd: 0 })
+    expect(FORM_DELTAS.sharp).toEqual({ hp: 0, atk: 2, def: 0, spd: 0 })
     expect(FORM_DELTAS.steady).toEqual({ hp: 0, atk: 0, def: 0, spd: 0 })
     expect(FORM_DELTAS.flat).toEqual({ hp: 0, atk: -1, def: 0, spd: 0 })
     expect(FORM_DELTAS.sluggish).toEqual({ hp: 0, atk: -2, def: 0, spd: 0 })
@@ -233,10 +233,18 @@ describe("battleStats", () => {
     const effective = effectiveStats(creature)
     expect(battleStats(creature)).toEqual({
       hp: effective.hp,
-      atk: effective.atk + 1,
+      atk: effective.atk + 2,
       def: effective.def,
       spd: effective.spd,
     })
+  })
+
+  test("form is derived from conditions with no save field", () => {
+    const sharp = creatureWith({ mood: 100, bond: 100 })
+    expect("form" in sharp).toBe(false)
+    expect(battleStats(sharp).atk).toBe(effectiveStats(sharp).atk + 2)
+    const steady = creatureWith({ mood: 60, bond: 10 })
+    expect(battleStats(steady).atk).toBe(effectiveStats(steady).atk)
   })
 
   test("SPD, DEF and HP are effectiveStats at every tier (FR-9, AC-2)", () => {
@@ -306,7 +314,7 @@ describe("FORM_COPY", () => {
   })
 
   test("the delta-carrying lines quote the actual modifier", () => {
-    expect(FORM_COPY.sharp.line).toContain("+1 ATK")
+    expect(FORM_COPY.sharp.line).toContain("+2 ATK")
     expect(FORM_COPY.flat.line).toContain("-1 ATK")
     expect(FORM_COPY.sluggish.line).toContain("-2 ATK")
   })

@@ -28,9 +28,10 @@
  * Regenerate the markdown report for the evidence file:
  *   APEX_FORM_BALANCE_REPORT=1 bun test packages/sim/src/battle/form.balance.test.ts
  *
- * The lever under test is ATK-only (product decision, 2026-10-20): sharp +1 ATK,
- * flat -1 ATK, sluggish -2 ATK, steady 0, and SPD never moves. The first run of
- * this probe measured the original ATK+SPD lever and found that a ±1 SPD delta
+ * The lever under test is ATK-only (product decision, 2026-10-20; sharp raised
+ * to +2 ATK by `20261219-training-care-live-pvp-gate`): sharp +2 ATK, flat -1
+ * ATK, sluggish -2 ATK, steady 0, and SPD never moves. The first run of this
+ * probe measured the original ATK+SPD lever and found that a ±1 SPD delta
  * flips initiative on the FR12 boundary (Koda 0.0% sluggish / 91.7% sharp), so
  * SPD was dropped from `FORM_DELTAS` and AC-9 was amended. What AC-9 now asks
  * of this probe: steady form holds the FR12 40-70% band, no tier pushes a
@@ -38,12 +39,11 @@
  *
  * Measured on the ATK-only lever: steady reproduces every FR12 tally, the
  * ladder is monotonic on all six gatekeeper cells, and AC-9's 15% floor holds
- * on all 24 tier-cells with the tightest margin at Delmar x fire_drake
- * sluggish (16.7%, 6 of 36); Delmar flat, Fenn sluggish and Thessa sluggish sit
- * under 25% but well clear of the floor. P3.T4.3's fallback was measured too:
- * sluggish at -1 ATK collapses the ladder (sluggish and flat become the same
- * battle) and still leaves Delmar at 22.2%, so the -2 ATK lever shipped. The
- * sub-25% cells and their margins are recorded in the phase evidence.
+ * for sharp and steady on every gatekeeper cell. The Sharp +2 ATK baseline
+ * refresh only moved the pinned sharp column; the pre-existing drift in the
+ * steady/flat/sluggish pin (and the Phase 8 test.failing markers) is reported
+ * as debt, not absorbed. The sub-25% cells and their margins are recorded in
+ * the phase evidence.
  */
 
 import { describe, expect, test } from "bun:test"
@@ -111,12 +111,12 @@ const FR12_DISADVANTAGED_CAP_WINS: Record<
  * pinning them keeps a new low-water mark from appearing unnoticed.
  */
 const GATEKEEPER_WINS: Record<string, Record<FormTier, number>> = {
-  koda: { sharp: 33, steady: 23, flat: 19, sluggish: 14 },
-  hesse: { sharp: 27, steady: 21, flat: 19, sluggish: 10 },
-  marlow: { sharp: 21, steady: 20, flat: 18, sluggish: 13 },
-  delmar: { sharp: 20, steady: 17, flat: 8, sluggish: 6 },
-  fenn: { sharp: 24, steady: 22, flat: 14, sluggish: 6 },
-  thessa: { sharp: 31, steady: 20, flat: 16, sluggish: 8 },
+  koda: { sharp: 36, steady: 23, flat: 19, sluggish: 14 },
+  hesse: { sharp: 36, steady: 21, flat: 19, sluggish: 10 },
+  marlow: { sharp: 36, steady: 20, flat: 18, sluggish: 13 },
+  delmar: { sharp: 36, steady: 17, flat: 8, sluggish: 6 },
+  fenn: { sharp: 36, steady: 22, flat: 14, sluggish: 6 },
+  thessa: { sharp: 30, steady: 20, flat: 16, sluggish: 8 },
 }
 
 /** Games behind every gatekeeper cell: six creature seeds x six battle seeds. */

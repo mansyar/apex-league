@@ -46,7 +46,7 @@ const FLAT_SCORE = 20
  */
 export const FORM_DELTAS: Readonly<Record<FormTier, Readonly<CreatureStats>>> =
   Object.freeze({
-    sharp: Object.freeze({ hp: 0, atk: 1, def: 0, spd: 0 }),
+    sharp: Object.freeze({ hp: 0, atk: 2, def: 0, spd: 0 }),
     steady: Object.freeze({ hp: 0, atk: 0, def: 0, spd: 0 }),
     flat: Object.freeze({ hp: 0, atk: -1, def: 0, spd: 0 }),
     sluggish: Object.freeze({ hp: 0, atk: -2, def: 0, spd: 0 }),
@@ -63,7 +63,7 @@ export const FORM_COPY: Readonly<
 > = Object.freeze({
   sharp: Object.freeze({
     label: "Sharp",
-    line: "Bonded and in fine fettle: +1 ATK.",
+    line: "Bonded and in fine fettle: +2 ATK.",
   }),
   steady: Object.freeze({
     label: "Steady",

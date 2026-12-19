@@ -226,11 +226,24 @@ describe("assignTraining", () => {
     expect(s.actionPoints).toBe(ACTION_POINTS_PER_DAY)
   })
 
-  test("Ring Craft shares ATK as its primary and rejects the same way", () => {
+  test("Ring Craft rejects a capped DEF primary before spending AP — at-cap", () => {
+    const s = trainingState({
+      trained: { hp: 0, atk: 0, def: TRAINING_CAP, spd: 0 },
+    })
+    const r = assignTraining(s, "ring")
+    expect(r).toEqual({ ok: false, reason: "at-cap" })
+    expect(s.actionPoints).toBe(ACTION_POINTS_PER_DAY)
+  })
+
+  test("an ATK-capped creature can still train Ring Craft — DEF is its primary", () => {
     const s = trainingState({
       trained: { hp: 0, atk: TRAINING_CAP, def: 0, spd: 0 },
     })
-    expect(assignTraining(s, "ring")).toEqual({ ok: false, reason: "at-cap" })
+    const r = assignTraining(s, "ring")
+    expect(r.ok).toBe(true)
+    if (!r.ok) throw new Error("unreachable")
+    expect(r.state.creature?.trainingProgram).toBe("ring")
+    expect(r.state.actionPoints).toBe(ACTION_POINTS_PER_DAY - 1)
   })
 
   test("a capped trickle never blocks its program", () => {
@@ -244,6 +257,18 @@ describe("assignTraining", () => {
     expect(r.ok).toBe(true)
     if (!r.ok) throw new Error("unreachable")
     expect(r.state.creature?.trainingProgram).toBe("power")
+  })
+
+  test("a capped HP trickle never blocks Ring Craft", () => {
+    const r = assignTraining(
+      trainingState({
+        trained: { hp: TRAINING_CAP, atk: 0, def: 0, spd: 0 },
+      }),
+      "ring",
+    )
+    expect(r.ok).toBe(true)
+    if (!r.ok) throw new Error("unreachable")
+    expect(r.state.creature?.trainingProgram).toBe("ring")
   })
 
   test("after a capped rejection other programs stay assignable", () => {
