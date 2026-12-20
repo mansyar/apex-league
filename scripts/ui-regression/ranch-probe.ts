@@ -138,9 +138,9 @@ export async function ranchProbePage(page: PageLike): Promise<RanchProbe> {
     }
     const panels = {
       creature: panelView(
-        ".creature-plate",
-        ".creature-plate .collapse-toggle",
-        (root) => !root.classList.contains("is-collapsed"),
+        ".pet-folio",
+        ".pet-segment",
+        (root) => !root.classList.contains("is-hidden"),
       ),
       overflow: panelView(
         ".hud-overflow",
@@ -148,9 +148,9 @@ export async function ranchProbePage(page: PageLike): Promise<RanchProbe> {
         (root) => !root.classList.contains("is-hidden"),
       ),
       dock: panelView(
-        ".command-dock",
-        ".dock-head",
-        (root) => !root.classList.contains("is-collapsed"),
+        ".picker",
+        ".ribbon-train",
+        (root) => getComputedStyle(root).display !== "none",
       ),
     }
     // Spar is the ranch-reachable modal that really isolates its background.
@@ -212,17 +212,20 @@ export async function ranchProbePage(page: PageLike): Promise<RanchProbe> {
     const generationMatch = (one(".lineage-meta")?.textContent ?? "").match(
       /Gen\s+(\d+)/,
     )
-    const hud = one(".hud-stack")
-    let hudNodes = 0
-    if (hud) {
-      for (const element of hud.querySelectorAll("*")) {
+    const hudRoots = all(
+      ".hud-identity, .hud-day-meter, .hud-rail, .compass-wrap",
+    )
+    const visibleNodes = new Set<Element>()
+    for (const root of hudRoots) {
+      for (const element of root.querySelectorAll("*")) {
         const rect = element.getBoundingClientRect()
-        if (rect.width > 0 && rect.height > 0) hudNodes += 1
+        if (rect.width > 0 && rect.height > 0) visibleNodes.add(element)
       }
     }
+    const hudNodes = visibleNodes.size
     return {
       panels,
-      pickerVisible: visible(one(".train-picker")),
+      pickerVisible: visible(one(".picker")),
       focusHidden: Boolean(
         active &&
           active !== document.body &&

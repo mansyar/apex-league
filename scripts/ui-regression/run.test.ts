@@ -601,7 +601,7 @@ describe("focusSwapViolations", () => {
 
 describe("foldViolations", () => {
   const message =
-    "the phone tier kept the focused creature plate laid out, so the hidden-focus case was not exercised"
+    "the phone tier kept the focused panel laid out, so the hidden-focus case was not exercised"
 
   test("accepts a plate the phone tier stops laying out", () => {
     expect(foldViolations({ open: false, visible: false })).toEqual([])

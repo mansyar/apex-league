@@ -862,12 +862,13 @@ describe("training copy seam (FR-5, AC-9)", () => {
     const dock = surface("./dock.ts")
     expect(dock).toContain('from "./copy"')
     expect(dock).toContain("trainButtonLabel(")
-    expect(dock).toContain('from "./copy-care"')
-    expect(dock).toContain("programTradeoff(")
+    const picker = surface("./picker.ts")
+    expect(picker).toContain('from "./copy-care"')
+    expect(picker).toContain("programTradeoff(")
     // The accessible name is written with the visible label in the update
     // pass (WCAG 2.5.3), so the dock must not freeze one at build time.
     expect(dock).not.toContain("TRAIN_CONTROL_ACTION")
-    expect(dock).not.toContain("trainButton.setAttribute")
+    expect(dock).not.toContain('trainButton.setAttribute("aria-label"')
     // The retired one-state wording cannot come back as a literal at the seam.
     expect(dock).not.toContain("No training set")
     expect(dock).not.toContain("Choose tonight's training")

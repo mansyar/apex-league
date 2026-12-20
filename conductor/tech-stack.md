@@ -63,10 +63,19 @@
 - **3D rendering**: Three.js — ranch scene and battle arena.
 - **UI layer**: DOM/HTML overlay styled with plain CSS, driven by TypeScript
   state bindings (no UI framework at MVP; revisit if HUD complexity demands
-  it). All surfaces are built from a shared imperative broadcast kit
-  (`apps/client/src/ui/kit.ts` + `ui/kit.css`) with per-surface CSS files
-  (ranch/spar/cup/starter/battle-hud); `ui/element.ts` single-sources element
-  glyphs + hues.
+  it). All player-facing surfaces use the Espresso Trailkeeper system: one
+  token source `apps/client/src/ui/tokens.css` (palette, derived surfaces,
+  typography, spacing, radius, shadow), locally bundled Gloock/Karla fonts in
+  `ui/fonts.css` + `apps/client/src/assets/fonts/` (`font-display: swap`, no
+  remote font requests), and shared imperative primitives
+  (`apps/client/src/ui/kit.ts` + `ui/kit.css`). Per-surface CSS files
+  (ranch/spar/cup/starter/battle-hud/graduation/nursery/live/cloud/board)
+  consume the tokens; `ui/element.ts` single-sources element glyphs + hues.
+  *(2026-12-20: Espresso Trailkeeper UI overhaul landed
+  (`20261220-espresso-trailkeeper-ui`) — replaces the broadcast kit across
+  every screen, adds the ranch top bar and Compass Ribbon, removes superseded
+  broadcast CSS and bridge aliases, and migrates the UI regression harness to
+  the Espresso DOM.)*
 - **Responsive layout**: mobile-first breakpoint tiers (base phone,
   ≥480, ≥768, ≥1024, ≥1200) documented in `ui/kit.css`, which also
   carries the fluid type-scale and safe-area tokens; surfaces write

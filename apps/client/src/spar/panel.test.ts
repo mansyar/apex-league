@@ -311,6 +311,31 @@ describe("buildSparPanel modal seam", () => {
       late,
     ] as unknown as HTMLElement[])
   })
+
+  test("the Espresso sheet carries its header, panel titles and sticky footer", () => {
+    const { refs } = build()
+    const panel = refs.panel as unknown as FakeElement
+    const titles: string[] = []
+    const visit = (node: FakeElement): void => {
+      if (node.classList.contains("spar-panel-title")) {
+        titles.push(node.textContent)
+      }
+      for (const child of node.children) visit(child)
+    }
+    visit(panel)
+    expect(titles).toEqual([
+      "The rival",
+      "Your partner",
+      "Your kit",
+      "Doctrine",
+      "Coach's note",
+    ])
+    const kicker = findByClass(panel, "spar-kicker-label")
+    expect(kicker?.textContent).toBe("Spar")
+    expect(findByClass(panel, "spar-kicker-chip")?.textContent).toBe(
+      "Free match · no AP",
+    )
+  })
 })
 
 describe("spar setup arms without launching", () => {

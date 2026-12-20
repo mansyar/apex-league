@@ -1,37 +1,48 @@
-/* Live cup surface (split from style.css, Phase B): backdrop dome, bracket, coach room, forfeit, results, battle chrome. */
-
-/* Live cup: full-screen broadcast panel — bracket reveal, coach room,
-   forfeit modal, results. Design language from live-cup-mock.html:
-   clipped plates, gold accents, container-unit scaling. */
+/* Live cup surface — Espresso Trailkeeper (Phase 4).
+   Bracket board, coaching room, forfeit confirm, results and battle chrome.
+   Every colour comes from ui/tokens.css; no palette hexes live here. */
 
 .cup-overlay {
   position: fixed;
   inset: 0;
-  /* Above the HUD motion chips (45): the broadcast is a modal surface, and
-     on phones the chips otherwise sit on top of the cup header. */
   z-index: var(--z-cup);
-  container-type: inline-size;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgb(0 0 0 / 0.55);
+  background: var(--espresso-scrim);
+  backdrop-filter: blur(6px);
+  font-family: var(--font-body);
+  color: var(--espresso-ivory);
 }
 
-/* Battle mode: the screens step aside and the arena plays behind the
-   scrim with the battle HUD floating — same broadcast dim as spar. */
+.cup-overlay *,
+.cup-overlay *::before,
+.cup-overlay *::after {
+  box-sizing: border-box;
+}
+
 .cup-overlay.cup-battling {
-  background: rgb(12 10 8 / 0.6);
+  background: color-mix(in srgb, var(--espresso-deep) 62%, transparent);
+  backdrop-filter: none;
 }
 
-/* The approved mock's dome: opaque navy base, warm floor glow, cool haze
-   bands, inset vignette — the broadcast owns the screen. */
+/* Espresso backdrop: deep surface wash with a warm floor glow. No mockup
+   inset frame or edge vignette. */
 .cup-backdrop {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(58% 42% at 50% 86%, rgb(255 210 130 / 0.1), transparent 70%),
-    radial-gradient(120% 90% at 50% 0%, #1a2030 0%, #0f1320 55%, #0a0d14 100%);
-  box-shadow: inset 0 -80px 120px rgb(0 0 0 / 0.55);
+    radial-gradient(
+      58% 42% at 50% 86%,
+      color-mix(in srgb, var(--espresso-gold) 10%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      120% 90% at 50% 0%,
+      color-mix(in srgb, var(--espresso-surface) 96%, transparent) 0%,
+      color-mix(in srgb, var(--espresso-surface) 86%, transparent) 55%,
+      var(--espresso-deep) 100%
+    );
 }
 
 .cup-backdrop::after {
@@ -39,11 +50,18 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(46% 16% at 50% 78%, rgb(122 134 158 / 0.3), transparent 75%),
-    radial-gradient(70% 24% at 50% 70%, rgb(90 100 122 / 0.18), transparent 80%);
+    radial-gradient(
+      46% 16% at 50% 78%,
+      color-mix(in srgb, var(--espresso-moss) 12%, transparent),
+      transparent 75%
+    ),
+    radial-gradient(
+      70% 24% at 50% 70%,
+      color-mix(in srgb, var(--espresso-gold) 6%, transparent),
+      transparent 80%
+    );
 }
 
-/* Battles play in the real 3D arena: the dome steps aside. */
 .cup-overlay.cup-battling .cup-backdrop {
   display: none;
 }
@@ -54,72 +72,307 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
+  padding: 24px 32px 30px;
+  overflow-y: auto;
+  color: var(--espresso-ivory);
 }
 
-/* ---- Bracket screen ------------------------------------------------ */
+.cup-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  margin: auto;
+}
+
+.bracket-wrap {
+  max-width: 1200px;
+}
+
+.coach-wrap {
+  max-width: 1140px;
+}
+
+/* ---- Shared buttons ---------------------------------------------------- */
+
+.cup-cta-go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
+  box-shadow: 0 5px 18px
+    color-mix(in srgb, var(--espresso-gold) 26%, transparent);
+  color: var(--espresso-on-accent);
+  font: inherit;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    transform 0.15s var(--espresso-ease),
+    filter 0.15s ease;
+}
+
+.cup-cta-go:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.cup-cta-go:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+.cup-cta-arrow {
+  display: grid;
+  place-items: center;
+}
+
+.cup-cta-arrow svg {
+  width: 16px;
+  height: 16px;
+}
+
+.cup-cta-danger {
+  border: 1px solid color-mix(in srgb, var(--espresso-ember) 56%, transparent);
+  background-color: color-mix(in srgb, var(--espresso-ember) 14%, transparent);
+  background-image: none;
+  box-shadow: none;
+  color: var(--espresso-ember);
+}
+
+.cup-cta-danger:hover {
+  background: color-mix(in srgb, var(--espresso-ember) 22%, transparent);
+  filter: none;
+}
+
+.cup-cta-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  background: var(--espresso-wash);
+  color: var(--espresso-mist);
+  font: inherit;
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    transform 0.15s var(--espresso-ease),
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.cup-screen .cup-cta-ghost:hover {
+  transform: translateY(-1px);
+  border-color: var(--espresso-gold);
+  background: color-mix(in srgb, var(--espresso-gold) 10%, transparent);
+  color: var(--espresso-ivory);
+}
+
+/* ---- Headers ----------------------------------------------------------- */
 
 .cup-head {
   display: flex;
-  align-items: baseline;
-  gap: 1cqw;
-  margin-bottom: 1.2cqw;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+
+.cup-head-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cup-head-sigil {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--espresso-gold);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--espresso-surface) 40%, transparent);
+  color: var(--espresso-gold-bright);
+}
+
+.cup-head-sigil::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px dashed color-mix(in srgb, var(--espresso-gold) 46%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.cup-head-sigil svg {
+  width: 22px;
+  height: 22px;
+}
+
+.cup-head-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cup-head-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .cup-head-tab {
-  padding: 0.35cqw 0.7cqw;
-  background: var(--accent);
-  color: #241a06;
-  font-family: var(--font-display, inherit);
-  font-size: 0.85cqw;
+  padding: 0;
+  background: none;
+  clip-path: none;
+  color: var(--espresso-gold);
+  font-family: var(--font-body);
+  font-size: 9px;
   font-weight: 800;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
 }
 
 .cup-head-title {
-  font-size: 2.2cqw;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(32px, 4vw, 48px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.02;
+  color: var(--espresso-ivory);
 }
 
 .cup-head-sub {
-  font-size: 0.95cqw;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--espresso-mist);
 }
+
+.cup-head-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.cup-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  background: var(--espresso-wash);
+  color: var(--espresso-mist);
+  font: inherit;
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    transform 0.15s var(--espresso-ease),
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.cup-close svg {
+  width: 13px;
+  height: 13px;
+}
+
+.cup-close:hover {
+  transform: translateY(-1px);
+  border-color: var(--espresso-gold);
+  background: color-mix(in srgb, var(--espresso-gold) 10%, transparent);
+  color: var(--espresso-ivory);
+}
+
+/* ---- Bracket screen ---------------------------------------------------- */
 
 .cup-bracket {
   display: grid;
-  grid-template-columns: 1fr 1fr 0.72fr;
-  column-gap: 2.6cqw;
+  grid-template-columns: 1fr 1fr 0.92fr 0.82fr;
+  column-gap: 22px;
   align-items: stretch;
-  width: min(92cqw, 1100px);
-  flex: 1;
-  min-height: 0;
-  padding: 3cqw 2cqw 0;
+  width: 100%;
+  padding: 20px 22px 22px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--espresso-gold) 7%, transparent),
+      transparent 40%
+    ),
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--espresso-surface) 88%, transparent),
+      color-mix(in srgb, var(--espresso-surface) 76%, transparent)
+    );
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(14px) saturate(1.1);
 }
 
 .cup-col {
   display: flex;
   flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cup-col-sf,
+.cup-col-f,
+.cup-col-champ {
+  padding-top: 42px;
+}
+
+.cup-col-f,
+.cup-col-champ {
+  padding-top: 84px;
 }
 
 .cup-col-head {
-  font-size: 0.8cqw;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px 4px;
+  border-bottom: 1px solid var(--espresso-line-soft);
+  color: var(--espresso-gold);
+  font-size: 9px;
   font-weight: 800;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--ink-dim);
-  margin-bottom: 1cqw;
   opacity: 0;
   transform: translateX(-16px);
   transition:
     opacity 0.45s ease,
-    transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    transform 0.45s var(--espresso-ease);
 }
 
 .cup-col-head.in {
@@ -127,8 +380,20 @@
   transform: none;
 }
 
-.cup-col-f .cup-col-head {
-  text-align: right;
+.cup-col-champ .cup-col-head {
+  opacity: 1;
+  transform: none;
+}
+
+.cup-col-label {
+  color: var(--espresso-gold);
+}
+
+.cup-col-count {
+  color: var(--espresso-muted);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
 }
 
 .cup-matches {
@@ -136,61 +401,73 @@
   flex: 1;
   flex-direction: column;
   justify-content: space-around;
-  gap: 0.8cqw;
+  gap: 10px;
 }
 
 .cup-match {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.4cqw;
-  padding: 0.7cqw 1cqw;
+  gap: 2px;
+  padding: 6px 10px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 13px;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--espresso-surface) 84%, transparent),
+    color-mix(in srgb, var(--espresso-surface) 72%, transparent)
+  );
+  box-shadow: 0 8px 22px
+    color-mix(in srgb, var(--espresso-deep) 20%, transparent);
   opacity: 0;
-  transition: opacity 0.5s ease;
+  transition:
+    opacity 0.5s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .cup-match.in {
   opacity: 1;
 }
 
-/* Column corner cuts read as the funnel: QF cut left, F cut right. */
-.cup-col-qf .cup-match {
-  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
-}
-
-.cup-col-sf .cup-match,
-.cup-col-f .cup-match {
-  clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%);
-}
-
 .cup-match.yours {
-  border-color: var(--accent);
+  border-color: color-mix(in srgb, var(--espresso-gold) 66%, transparent);
   animation: cup-pulse 1.6s ease-in-out infinite;
 }
 
 @keyframes cup-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgb(255 210 87 / 0.35);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--espresso-gold) 14%, transparent),
+      0 12px 28px color-mix(in srgb, var(--espresso-deep) 34%, transparent);
   }
+
   50% {
-    box-shadow: 0 0 1.2cqw 0 rgb(255 210 87 / 0.35);
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--espresso-gold) 32%, transparent),
+      0 12px 28px color-mix(in srgb, var(--espresso-deep) 34%, transparent);
   }
 }
 
 .cup-ribbon {
+  position: absolute;
+  top: -9px;
+  right: 9px;
   display: none;
-  justify-self: start;
-  margin-left: 14px;
-  padding: 0.25cqw 0.8cqw 0.2cqw;
-  background: var(--accent);
-  color: #241a06;
-  font-size: 0.85cqw;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
+  color: var(--espresso-on-accent);
+  font-size: 7.5px;
   font-weight: 800;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
+.cup-ribbon.show,
 .cup-match.yours .cup-ribbon {
   display: block;
 }
@@ -198,46 +475,58 @@
 .cup-slot {
   display: flex;
   align-items: center;
-  gap: 0.5cqw;
-  min-height: 2.5cqw;
-  padding: 0.35cqw 0.7cqw;
+  gap: 8px;
+  min-height: 30px;
+  padding: 5px 2px;
+}
+
+.cup-slot + .cup-slot {
+  border-top: 1px solid var(--espresso-line-soft);
 }
 
 .cup-s-name {
-  font-size: 1.3cqw;
-  font-weight: 700;
-  color: var(--ink);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--espresso-mist);
 }
 
-.cup-slot.tbd .cup-s-name {
-  color: rgb(244 236 223 / 0.35);
+.cup-slot.tbd .cup-s-name,
+.cup-dash {
+  color: var(--espresso-muted);
 }
 
 .cup-dash {
-  font-size: 1.3cqw;
+  font-size: 11px;
   letter-spacing: 0.3em;
-  color: rgb(244 236 223 / 0.3);
+  opacity: 0.7;
 }
 
 .cup-mini-crest {
   display: inline-flex;
-  width: 2cqw;
-  height: 2cqw;
   flex: none;
   align-items: center;
   justify-content: center;
+  width: 20px;
+  height: 20px;
   clip-path: polygon(50% 0, 100% 26%, 100% 74%, 50% 100%, 0 74%, 0 26%);
   background: currentcolor;
 }
 
 .cup-mini-crest svg {
-  width: 1.3cqw;
-  height: 1.3cqw;
-  color: #14100c;
+  width: 13px;
+  height: 13px;
+  color: var(--espresso-deep);
 }
 
 .cup-slot.won .cup-s-name {
-  color: var(--accent);
+  font-weight: 800;
+  color: var(--espresso-ivory);
 }
 
 .cup-slot.lost {
@@ -250,141 +539,807 @@
 
 .cup-you-tag {
   margin-left: auto;
-  padding: 0.1cqw 0.5cqw;
-  border: 1px solid var(--accent);
-  color: var(--accent);
-  font-size: 0.7cqw;
+  padding: 1px 7px;
+  border: 1px solid var(--espresso-line);
+  border-radius: var(--radius-pill);
+  color: var(--espresso-gold);
+  font-size: 7.5px;
   font-weight: 800;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
-/* Champion pedestal: materializes only at crowning. */
+/* Champion pedestal: dashed card, crown materializes on winning. */
 .cup-champ {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.8cqw;
-  margin-top: 1.4cqw;
+  gap: 4px;
+  margin: auto 0;
+  padding: 18px;
+  border: 1px dashed color-mix(in srgb, var(--espresso-gold) 44%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--espresso-surface) 38%, transparent);
+  text-align: center;
+}
+
+.cup-col-champ .cup-champ {
+  margin: auto 0;
 }
 
 .cup-champ-cup {
-  font-size: 4.5cqw;
-  line-height: 1;
-  opacity: 0;
-  transform: scale(0.6);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 4px;
+  border: 1px solid color-mix(in srgb, var(--espresso-gold) 45%, transparent);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 30%,
+    color-mix(in srgb, var(--espresso-gold) 20%, transparent),
+    color-mix(in srgb, var(--espresso-surface) 70%, transparent) 70%
+  );
+  color: var(--espresso-gold-bright);
+  opacity: 0.6;
+  transform: scale(0.86);
   transition:
     opacity 0.4s ease,
-    transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+    transform 0.5s var(--espresso-ease);
 }
 
-.cup-champ-name,
-.cup-champ-label {
-  opacity: 0;
-  transform: translateY(6px);
-  transition:
-    opacity 0.4s ease,
-    transform 0.4s ease;
+.cup-champ-cup svg {
+  width: 22px;
+  height: 22px;
 }
 
 .cup-champ-label {
-  font-size: 0.8cqw;
+  font-size: 8.5px;
   font-weight: 800;
-  letter-spacing: 0.3em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--ink-dim);
+  color: var(--espresso-gold);
 }
 
 .cup-champ-name {
-  font-size: 1.7cqw;
-  font-weight: 800;
-  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--espresso-ivory);
+}
+
+.cup-champ-sub {
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--espresso-muted);
 }
 
 .cup-champ.crowned .cup-champ-cup {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.cup-champ.crowned .cup-champ-label,
-.cup-champ.crowned .cup-champ-name {
   opacity: 1;
   transform: none;
 }
 
 .cup-champ.crowned .cup-champ-name {
-  transition-delay: 0.3s;
+  color: var(--espresso-gold-bright);
+}
+
+.cup-champ.crowned .cup-champ-sub {
+  display: none;
 }
 
 /* CTA pair during the player-match pause. */
-/* CTA pair during the player-match pause: in-flow bottom row, right-aligned. */
 .cup-cta {
-  align-self: stretch;
   display: none;
-  justify-content: flex-end;
-  gap: 1cqw;
-  margin: 1.2cqw 4cqw 0;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
 }
 
 .cup-cta.show {
   display: flex;
 }
 
-.cup-cta-go {
-  padding: 0.8cqw 1.6cqw;
-  border: 0;
-  background: var(--accent);
-  color: #241a06;
-  font-size: 1.1cqw;
+.cup-cta-copy {
+  margin: 0 0 0 auto;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--espresso-mist);
+}
+
+/* Apex feed ticker (announcer strip). */
+.cup-ticker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 14px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--espresso-surface) 64%, transparent);
+}
+
+.cup-ticker-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--espresso-gold);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.cup-ticker-tag::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--espresso-gold);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--espresso-gold) 60%, transparent);
+}
+
+.cup-ticker-line {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--espresso-mist);
+}
+
+.cup-ticker-line.swap {
+  animation: cup-swap 0.35s ease;
+}
+
+@keyframes cup-swap {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---- Coaching room ----------------------------------------------------- */
+
+.cup-coach-body {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr 1fr;
+  gap: 14px;
+  align-items: start;
+  width: 100%;
+}
+
+.cup-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--espresso-moss) 7%, transparent),
+      transparent 42%
+    ),
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--espresso-surface) 92%, transparent),
+      color-mix(in srgb, var(--espresso-surface) 78%, transparent)
+    );
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(14px) saturate(1.1);
+}
+
+.cup-card-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.cup-card-crest {
+  width: 40px;
+  height: 40px;
+}
+
+.cup-card-crest svg {
+  width: 20px;
+  height: 20px;
+}
+
+.cup-card-title {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.cup-card-kicker {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--espresso-gold);
+}
+
+.cup-fighter-name {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.08;
+  color: var(--espresso-ivory);
+}
+
+.cup-fighter-name.rival {
+  color: var(--espresso-gold-bright);
+}
+
+.cup-fighter-species {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--espresso-mist);
+}
+
+.cup-kit-count {
+  margin-left: auto;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--espresso-moss);
+}
+
+.cup-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 2px 0;
+  border-top: 1px solid var(--espresso-line-soft);
+  border-bottom: 1px solid var(--espresso-line-soft);
+}
+
+.cup-stat {
+  display: grid;
+  gap: 2px;
+  padding: 8px 8px;
+  border-right: 1px solid var(--espresso-line-soft);
+}
+
+.cup-stat:last-child {
+  border-right: 0;
+}
+
+.cup-stat-name {
+  font-size: 8px;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  cursor: pointer;
-  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  color: var(--espresso-muted);
 }
 
-.cup-cta-go:hover {
-  filter: brightness(1.08);
+.cup-stat-num {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--espresso-ivory);
 }
 
-.cup-cta-danger {
-  background: #ff5a4e;
-  color: #2a0705;
+.cup-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--espresso-line-soft);
 }
 
-.cup-cta-ghost {
-  padding: 0.8cqw 1.4cqw;
-  background: transparent;
-  color: var(--ink);
-  font-size: 1cqw;
-  font-weight: 700;
+.cup-form-tier {
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--espresso-moss) 30%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--espresso-moss) 12%, transparent);
+  color: var(--espresso-moss);
+  font-size: 8.5px;
+  font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+
+.cup-form-line {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--espresso-mist);
+}
+
+.cup-kit-list {
+  display: grid;
+  gap: 4px;
+}
+
+.cup-kit-move {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--espresso-ivory) 3.2%, transparent);
+  color: var(--espresso-ivory);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cup-kit-move.on {
+  border-color: var(--espresso-gold);
+}
+
+.cup-kit-move.locked {
+  opacity: 0.45;
+}
+
+.cup-move-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.cup-move-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.cup-move-meta {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--espresso-muted);
+}
+
+.cup-tactic-unknown {
+  font-size: 10.5px;
+  font-style: italic;
+  line-height: 1.45;
+  color: var(--espresso-mist);
+}
+
+.cup-pick {
+  display: grid;
+  gap: 1px;
+  padding: 7px 10px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--espresso-ivory) 3%, transparent);
+  color: var(--espresso-mist);
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
   cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
-.cup-cta-ghost:hover {
-  border-color: var(--accent);
+.cup-pick:hover {
+  border-color: var(--espresso-line);
 }
 
-/* Boss lower-third (silver_ladder_bosses_20261016, FR11): a broadcast
-   chyron over the arena carrying the boss' registry intro for the fight.
-   Slides in from the left like a broadcast graphic; reduced motion mutes
-   the entrance. */
+.cup-pick.on {
+  border-color: var(--espresso-gold);
+  background: color-mix(in srgb, var(--espresso-gold) 10%, transparent);
+  color: var(--espresso-ivory);
+}
+
+.cup-pick.locked {
+  border-style: dashed;
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cup-card-title.tactic {
+  display: block;
+  margin-top: 4px;
+  padding-top: 9px;
+  border-top: 1px solid var(--espresso-line-soft);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--espresso-gold);
+}
+
+.cup-tactic-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cup-tactic {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--espresso-ivory) 3%, transparent);
+  color: var(--espresso-mist);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.cup-tactic:hover {
+  border-color: var(--espresso-line);
+}
+
+.cup-tactic.on {
+  border-color: var(--espresso-gold);
+  background: color-mix(in srgb, var(--espresso-gold) 11%, transparent);
+  color: var(--espresso-gold-bright);
+}
+
+.cup-tactic-label {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--espresso-ivory);
+}
+
+.cup-tactic-preview {
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--espresso-muted);
+}
+
+.cup-rule-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.cup-note-chip {
+  display: inline-flex;
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cup-coach-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.cup-coach-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 9px 14px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--espresso-surface) 52%, transparent);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--espresso-mist);
+}
+
+.cup-coach-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+}
+
+/* ---- Forfeit modal ----------------------------------------------------- */
+
+.cup-giveup {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-cup-inner);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--espresso-deep) 66%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.cup-giveup-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(460px, 100%);
+  padding: 28px 26px;
+  border: 1px solid var(--espresso-line);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      color-mix(in srgb, var(--espresso-gold) 12%, transparent),
+      transparent 58%
+    ),
+    var(--espresso-panel-solid);
+  box-shadow: var(--shadow-modal);
+  text-align: center;
+}
+
+.cup-giveup-tab {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--espresso-gold);
+}
+
+.cup-giveup-title {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 5vw, 32px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.06;
+  text-transform: none;
+  color: var(--espresso-ivory);
+}
+
+.cup-giveup-copy {
+  max-width: 400px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--espresso-mist);
+}
+
+.cup-giveup-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 10px;
+}
+
+.cup-giveup-row .cup-cta-ghost {
+  border-color: transparent;
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
+  box-shadow: 0 5px 18px
+    color-mix(in srgb, var(--espresso-gold) 26%, transparent);
+  color: var(--espresso-on-accent);
+}
+
+.cup-giveup-row .cup-cta-ghost:hover {
+  border-color: transparent;
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
+  color: var(--espresso-on-accent);
+  filter: brightness(1.06);
+}
+
+/* ---- Results screen ---------------------------------------------------- */
+
+.cup-result-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(820px, 100%);
+  margin: 0 auto;
+  text-align: center;
+}
+
+.cup-result-ornament {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--espresso-gold);
+}
+
+.cup-result-ornament::before,
+.cup-result-ornament::after {
+  content: "";
+  width: 58px;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--espresso-gold));
+}
+
+.cup-result-ornament::after {
+  background: linear-gradient(to left, transparent, var(--espresso-gold));
+}
+
+.cup-result-ornament svg {
+  width: 20px;
+  height: 20px;
+}
+
+.cup-result-kicker {
+  margin: 0;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--espresso-gold);
+}
+
+.cup-result-stamp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.cup-result-title {
+  font-family: var(--font-display);
+  font-size: clamp(48px, 8vw, 84px);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  color: var(--espresso-gold-bright);
+  text-shadow: 0 10px 40px
+    color-mix(in srgb, var(--espresso-gold) 22%, transparent);
+}
+
+.cup-result-stamp.lost .cup-result-title,
+.cup-result-title.lost {
+  color: var(--espresso-ember);
+  text-shadow: none;
+}
+
+.cup-result-rule {
+  width: 140px;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--espresso-gold),
+    transparent
+  );
+}
+
+.cup-result-sub {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--espresso-mist);
+}
+
+.cup-result-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(700px, 100%);
+  padding: 18px 20px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--espresso-gold) 6%, transparent),
+      transparent 46%
+    ),
+    color-mix(in srgb, var(--espresso-surface) 58%, transparent);
+  box-shadow: var(--shadow-panel);
+  text-align: left;
+}
+
+.cup-result-plate {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--espresso-ivory) 3.5%, transparent);
+}
+
+.cup-result-tab {
+  flex: none;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
+  color: var(--espresso-on-accent);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.cup-result-line {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--espresso-ivory);
+}
+
+.cup-result-rewards {
+  display: grid;
+  gap: 6px;
+}
+
+.cup-reward-row {
+  display: flex;
+  align-items: center;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--espresso-gold) 10%, transparent);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--espresso-ivory) 3%, transparent);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--espresso-ivory);
+}
+
+.cup-result-card.play .cup-reward-row {
+  animation: cup-rise 0.4s ease both;
+}
+
+@keyframes cup-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.cup-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* ---- Battle chrome ----------------------------------------------------- */
+
 .cup-boss-intro {
   position: absolute;
+  bottom: 86px;
   left: 50%;
-  bottom: 7.5cqw;
-  transform: translateX(-50%);
-  max-width: 62cqw;
-  padding: 1cqw 1.8cqw;
-  border-left: 0.45cqw solid var(--accent);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
-  font-size: 1.15cqw;
-  font-weight: 700;
-  font-style: italic;
-  color: var(--ink);
   z-index: var(--z-sheet);
+  max-width: min(62vw, 720px);
+  padding: 11px 18px;
+  border: 1px solid var(--espresso-line-soft);
+  border-left: 3px solid var(--espresso-gold);
+  border-radius: var(--radius-md);
+  background: var(--espresso-panel-solid);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(14px) saturate(1.1);
+  color: var(--espresso-ivory);
+  font-size: 12px;
+  font-weight: 600;
+  font-style: italic;
+  line-height: 1.4;
+  transform: translateX(-50%);
   animation: boss-intro-in 0.45s ease-out;
 }
 
@@ -395,471 +1350,84 @@
 @keyframes boss-intro-in {
   from {
     opacity: 0;
-    transform: translateX(-50%) translateY(1.2cqw);
+    transform: translateX(-50%) translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
   }
 }
 
-/* APEX FEED ticker (announcer strip). */
-/* APEX FEED ticker (announcer strip): in-flow footer row of the screen. */
-.cup-ticker {
-  align-self: stretch;
-  display: flex;
-  align-items: stretch;
-  gap: 0.6cqw;
-  margin: 1.2cqw 4cqw 1.2cqw;
-}
-
-.cup-ticker-tab {
-  display: flex;
-  align-items: center;
-  padding: 0.35cqw 0.9cqw;
-  background: var(--accent);
-  color: #241a06;
-  font-size: 0.95cqw;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
-.cup-ticker-line {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  padding: 0.35cqw 1.2cqw;
-  font-size: 1.1cqw;
-  color: var(--ink);
-}
-
-.cup-ticker-line.swap {
-  animation: cup-swap 0.35s ease;
-}
-
-@keyframes cup-swap {
-  from {
-    opacity: 0;
-    transform: translateY(0.6cqw);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* ---- Coach screen --------------------------------------------------- */
-
-.cup-coach-body {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 1.6cqw;
-  width: min(88cqw, 1060px);
-  flex: 1;
-  align-content: center;
-  padding: 2cqw 0;
-}
-
-.cup-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.8cqw;
-  padding: 1.2cqw 1.4cqw;
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% calc(100% - 10px),
-    calc(100% - 10px) 100%,
-    0 100%
-  );
-}
-
-.cup-card-title {
-  font-size: 0.85cqw;
-  font-weight: 800;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
-}
-
-.cup-fighter-name {
-  font-size: 1.5cqw;
-  font-weight: 800;
-  color: var(--ink);
-}
-
-.cup-fighter-name.rival {
-  color: var(--accent);
-}
-
-.cup-fighter-species {
-  font-size: 0.9cqw;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
-}
-
-.cup-stat {
-  display: grid;
-  grid-template-columns: 3.2cqw 1fr 2.4cqw;
-  align-items: center;
-  gap: 0.6cqw;
-}
-
-.cup-stat-name {
-  font-size: 0.8cqw;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  color: var(--ink-dim);
-}
-
-.cup-stat-bar {
-  height: 0.8cqw;
-  background: rgb(255 236 200 / 0.12);
-  clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
-}
-
-.cup-stat-fill {
-  height: 100%;
-  background: var(--accent);
-}
-
-.cup-stat-num {
-  font-size: 0.9cqw;
-  font-weight: 700;
-  color: var(--ink);
-  text-align: right;
-}
-
-/* Form line under the owned stat rows: the tier chip plus the sim's own
-   sentence, both straight from FORM_COPY so the coach room cannot drift from
-   the arena's numbers. The tier is a word, never colour alone. */
-.cup-form {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.3cqw;
-  margin-top: 0.4cqw;
-  padding-top: 0.6cqw;
-  border-top: 1px solid var(--kit-keyline);
-}
-
-.cup-form-tier {
-  padding: 0.1cqw 0.6cqw;
-  background: rgb(255 209 102 / 0.14);
-  color: var(--accent);
-  font-size: 0.8cqw;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
-}
-
-.cup-form-line {
-  font-size: 0.9cqw;
-  line-height: 1.35;
-  color: var(--ink-dim);
-}
-
-.cup-kit-move {
-  padding: 0.45cqw 0.8cqw;
-  background: transparent;
-  color: var(--ink);
-  font-size: 0.95cqw;
-  font-weight: 700;
-  text-align: left;
-  cursor: pointer;
-}
-
-.cup-kit-move.on {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.cup-kit-move.locked {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.cup-kit-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4cqw;
-  font-size: 0.95cqw;
-  color: var(--ink);
-}
-
-.cup-tactic-row {
-  display: flex;
-  gap: 0.6cqw;
-}
-
-.cup-tactic {
-  flex: 1;
-  padding: 0.5cqw 0.8cqw;
-  background: transparent;
-  color: var(--ink);
-  font-size: 0.9cqw;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.cup-tactic.on {
-  border-color: var(--accent);
-  background: rgb(255 210 87 / 0.14);
-  color: var(--accent);
-}
-
-.cup-tactic-unknown {
-  font-size: 0.9cqw;
-  font-style: italic;
-  color: var(--ink-dim);
-}
-
-.cup-coach-note {
-  font-size: 0.9cqw;
-  font-style: italic;
-  color: var(--ink-dim);
-}
-
-.cup-coach-foot {
-  display: flex;
-  align-items: center;
-  gap: 1.2cqw;
-  margin-bottom: 3cqw;
-}
-
-/* ---- Forfeit modal --------------------------------------------------- */
-
-.cup-giveup {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgb(0 0 0 / 0.5);
-  z-index: var(--z-cup-inner);
-}
-
-.cup-giveup-card {
-  display: flex;
-  flex-direction: column;
-  gap: 1cqw;
-  width: min(46cqw, 520px);
-  padding: 1.6cqw 2cqw;
-  background: var(--kit-panel-bg);
-  border: 1px solid #ff5a4e;
-  clip-path: polygon(
-    14px 0,
-    100% 0,
-    100% calc(100% - 14px),
-    calc(100% - 14px) 100%,
-    0 100%,
-    0 14px
-  );
-}
-
-.cup-giveup-tab {
-  align-self: flex-start;
-  padding: 0.3cqw 0.8cqw;
-  background: #ff5a4e;
-  color: #2a0705;
-  font-size: 0.85cqw;
-  font-weight: 800;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-}
-
-.cup-giveup-title {
-  font-size: 1.9cqw;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-
-.cup-giveup-copy {
-  font-size: 1cqw;
-  line-height: 1.55;
-  color: var(--ink-dim);
-}
-
-.cup-giveup-row {
-  display: flex;
-  justify-content: flex-end;
-  gap: 1cqw;
-  margin-top: 0.4cqw;
-}
-
-/* ---- Results screen --------------------------------------------------- */
-
-.cup-result-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1cqw;
-  padding: 2.4cqw 3.2cqw;
-  clip-path: polygon(
-    18px 0,
-    100% 0,
-    100% calc(100% - 18px),
-    calc(100% - 18px) 100%,
-    0 100%,
-    0 18px
-  );
-}
-
-.cup-result-stamp {
-  font-size: 0.9cqw;
-  font-weight: 800;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
-}
-
-.cup-result-title {
-  font-size: 4.4cqw;
-  font-weight: 800;
-  letter-spacing: 0.24em;
-  color: var(--accent);
-  animation: cup-stamp 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
-}
-
-.cup-result-title.lost {
-  color: #ff5a4e;
-}
-
-@keyframes cup-stamp {
-  from {
-    opacity: 0;
-    transform: scale(1.2);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.cup-result-rule {
-  width: 16cqw;
-  height: 3px;
-  background: var(--accent);
-  animation: cup-rule 0.6s ease 0.2s both;
-}
-
-@keyframes cup-rule {
-  from {
-    width: 0;
-  }
-  to {
-    width: 16cqw;
-  }
-}
-
-.cup-result-sub {
-  font-size: 1.05cqw;
-  color: var(--ink-dim);
-}
-
-.cup-result-plate {
-  display: flex;
-  align-items: center;
-  gap: 0.9cqw;
-  margin-top: 0.6cqw;
-  padding: 0.6cqw 1.2cqw;
-  background: rgb(255 236 200 / 0.05);
-}
-
-.cup-result-tab {
-  padding: 0.25cqw 0.7cqw;
-  background: var(--accent);
-  color: #241a06;
-  font-size: 0.95cqw;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-}
-
-.cup-result-line {
-  font-size: 1.05cqw;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.cup-result-rewards {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5cqw;
-  margin-top: 0.8cqw;
-}
-
-.cup-reward-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 2cqw;
-  min-width: 22cqw;
-  padding: 0.45cqw 0.9cqw;
-  font-size: 1cqw;
-  color: var(--ink);
-  opacity: 0;
-  animation: cup-rise 0.4s ease forwards;
-}
-
-.cup-reward-row:nth-child(1) {
-  animation-delay: 0.3s;
-}
-.cup-reward-row:nth-child(2) {
-  animation-delay: 0.55s;
-}
-.cup-reward-row:nth-child(3) {
-  animation-delay: 0.8s;
-}
-.cup-reward-row:nth-child(4) {
-  animation-delay: 1.05s;
-}
-
-@keyframes cup-rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.cup-result-card:not(.play) .cup-reward-row {
-  animation: none;
-  opacity: 1;
-}
-
-.cup-result-card:not(.play) .cup-result-title,
-.cup-result-card:not(.play) .cup-result-rule {
-  animation: none;
-}
-
-/* ---- Battle chrome + close -------------------------------------------- */
-
 .cup-battle-chips {
   position: absolute;
-  top: 3cqw;
-  right: 3cqw;
+  right: 24px;
+  bottom: 86px;
+  z-index: var(--z-sheet);
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
-  gap: 1cqw;
-  /* Three pills must never push the page wide (NFR-1). */
-  max-width: calc(100vw - 6cqw);
+  gap: 3px;
+  max-width: calc(100vw - 48px);
+  padding: 4px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--espresso-surface) 82%, transparent);
+  backdrop-filter: blur(12px);
 }
 
-/* Cup chrome visibility (ui_cleanliness_20261027 Phase 2): the bracket,
-   coach and results screens, the global close, the battle chips and the
-   boss lower-third fold via `is-hidden` toggles in cup.ts / arena.ts —
-   no `style.display` writes. One rule each beats the surface `display`
-   declarations above. */
+.cup-pause,
+.cup-speed,
+.cup-replay {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--espresso-mist);
+  font: inherit;
+  font-family: var(--font-body);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.cup-pause:hover:not(:disabled),
+.cup-speed:hover:not(:disabled),
+.cup-replay:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--espresso-gold) 10%, transparent);
+  color: var(--espresso-gold-bright);
+}
+
+.cup-pause[aria-pressed="true"] {
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
+  color: var(--espresso-on-accent);
+}
+
+.cup-pause:disabled,
+.cup-replay:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.cup-pause:focus-visible,
+.cup-speed:focus-visible,
+.cup-replay:focus-visible {
+  outline: 2px solid var(--espresso-gold);
+  outline-offset: 2px;
+}
+
+/* Visibility folds driven by is-hidden toggles (no inline display writes). */
 .cup-screen.is-hidden,
 .cup-close.is-hidden,
 .cup-battle-chips.is-hidden,
@@ -867,63 +1435,7 @@
   display: none;
 }
 
-.cup-pause,
-.cup-speed,
-.cup-replay {
-  padding: 0.6cqw 1.2cqw;
-  color: var(--ink);
-  font-size: 1cqw;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-}
-
-.cup-pause:hover,
-.cup-speed:hover,
-.cup-replay:hover {
-  border-color: var(--accent);
-}
-
-.cup-pause:disabled,
-.cup-replay:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.cup-close {
-  align-self: center;
-  margin-top: 1.2cqw;
-  padding: 0.7cqw 1.8cqw;
-  background: transparent;
-  color: var(--ink);
-  font-size: 1cqw;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.cup-close:hover {
-  border-color: var(--accent);
-}
-
-/* Reduced motion: the kit's global kill (ui/kit.css) already stops every
-   animation and transition. These opacity restores are load-bearing: the
-   bracket reveal and reward rows animate with `forwards` fills to end
-   visible, and the global `animation: none` would otherwise leave them
-   stuck at their pre-entrance opacity 0. */
-@media (prefers-reduced-motion: reduce) {
-  .cup-result-title,
-  .cup-result-rule,
-  .cup-reward-row,
-  .cup-ticker-line.swap {
-    opacity: 1;
-  }
-}
-
-/* Enter Cup chip - kit-chip plate with the broadcast title/sub stack. */
-/* Stacks under the spar chip: the old right:110px offset coupled the
-   two chips' widths and they collided whenever both showed (cup days). */
+/* Enter Cup chip - kit-chip plate with the title/sub stack. */
 .cup-button {
   position: absolute;
   top: calc(72px + var(--kit-safe-top));
@@ -932,17 +1444,12 @@
   align-items: center;
   gap: 8px;
   text-align: left;
-  animation: settle-down 0.5s var(--kit-settle) 0.24s both;
+  max-width: min(240px, calc(100vw - 28px));
+  animation: settle-down 0.5s var(--espresso-ease) 0.24s both;
 }
 
 .cup-button .kit-chip-glyph {
-  color: var(--accent);
-}
-
-/* FR-4/FR-6: the inline state line wraps inside the pinned chip instead of
-   growing it into the viewport edge (393px portrait and landscape). */
-.cup-button {
-  max-width: min(240px, calc(100vw - 28px));
+  color: var(--espresso-gold);
 }
 
 .cup-button:disabled {
@@ -950,387 +1457,30 @@
   cursor: not-allowed;
 }
 
-/* Hidden once a battle takes over the screen (spar.css owns the spar twin). */
 .app-in-arena .cup-button {
   display: none;
 }
 
-/* ---- Responsive tiers (responsive_foundation_20261013) ----
-   The cup surface scales in cqw units, which floors out unreadable on
-   small screens (~3px type at a 390px container). Under 1024px every
-   size gets a px floor; under 768px the bracket becomes a scroll-first
-   single-column list and the coach room stacks. Tier definitions live
-   in ui/kit.css. */
-
-/* px twin of the results rule keyframe: the original animates to a
-   cqw width that would override the px floor below. */
-@keyframes cup-rule-px {
-  from {
-    width: 0;
-  }
-
-  to {
-    width: 140px;
-  }
-}
+/* ---- Responsive tiers -------------------------------------------------- */
 
 @media (max-width: 1023.98px) {
-  .cup-head {
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 8px;
-  }
-
-  .cup-head-tab {
-    padding: 4px 9px;
-    font-size: 10px;
-    white-space: nowrap;
-  }
-
   .cup-head-title {
-    font-size: 18px;
-    white-space: nowrap;
-  }
-
-  .cup-head-sub {
-    font-size: 10px;
-  }
-
-  .cup-col-head {
-    font-size: 10px;
-    margin-bottom: 6px;
-  }
-
-  .cup-matches {
-    gap: 6px;
-  }
-
-  .cup-match {
-    gap: 4px;
-    padding: 8px 10px;
-  }
-
-  .cup-ribbon {
-    margin-left: 10px;
-    padding: 2px 8px 2px;
-    font-size: 9px;
-  }
-
-  .cup-slot {
-    gap: 6px;
-    min-height: 30px;
-    padding: 4px 8px;
-  }
-
-  .cup-s-name {
-    font-size: 13px;
-  }
-
-  .cup-dash {
-    font-size: 12px;
-  }
-
-  .cup-mini-crest {
-    width: 16px;
-    height: 16px;
-  }
-
-  .cup-mini-crest svg {
-    width: 11px;
-    height: 11px;
-  }
-
-  .cup-you-tag {
-    padding: 1px 5px;
-    font-size: 9px;
-  }
-
-  .cup-champ {
-    gap: 6px;
-    margin-top: 12px;
-  }
-
-  .cup-champ-cup {
-    font-size: 36px;
-  }
-
-  .cup-champ-label {
-    font-size: 9px;
-  }
-
-  .cup-champ-name {
-    font-size: 16px;
-  }
-
-  .cup-cta {
-    gap: 8px;
-    margin: 12px 16px 0;
-  }
-
-  .cup-cta-go {
-    padding: 10px 16px;
-    font-size: 12px;
-  }
-
-  .cup-cta-ghost {
-    padding: 10px 14px;
-    font-size: 11px;
-  }
-
-  .cup-ticker {
-    gap: 6px;
-    margin: 12px 16px;
-  }
-
-  .cup-ticker-tab {
-    padding: 5px 10px;
-    font-size: 10px;
-  }
-
-  .cup-ticker-line {
-    padding: 6px 10px;
-    font-size: 12px;
-  }
-
-  .cup-coach-body {
-    gap: 12px;
-    padding: 12px 0;
-  }
-
-  .cup-card {
-    gap: 8px;
-    padding: 12px 14px;
-  }
-
-  .cup-card-title {
-    font-size: 10px;
-  }
-
-  .cup-fighter-name {
-    font-size: 15px;
-  }
-
-  .cup-fighter-species {
-    font-size: 10px;
-  }
-
-  .cup-stat {
-    grid-template-columns: 40px 1fr 30px;
-    gap: 8px;
-  }
-
-  .cup-stat-name {
-    font-size: 9px;
-  }
-
-  .cup-stat-bar {
-    height: 7px;
-  }
-
-  .cup-stat-num {
-    font-size: 11px;
-  }
-
-  .cup-form {
-    gap: 3px 8px;
-    margin-top: 4px;
-    padding-top: 6px;
-  }
-
-  .cup-form-tier {
-    padding: 1px 6px;
-    font-size: 9px;
-  }
-
-  .cup-form-line {
-    font-size: 11px;
-  }
-
-  .cup-kit-move {
-    padding: 7px 10px;
-    font-size: 12px;
-  }
-
-  .cup-kit-list {
-    gap: 6px;
-    font-size: 12px;
-  }
-
-  .cup-tactic-row {
-    gap: 8px;
-  }
-
-  .cup-tactic {
-    padding: 9px 10px;
-    font-size: 11px;
-  }
-
-  .cup-tactic-unknown {
-    font-size: 11px;
-  }
-
-  .cup-coach-note {
-    font-size: 11px;
-  }
-
-  .cup-coach-foot {
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-
-  .cup-giveup-card {
-    gap: 8px;
-    width: min(88vw, 520px);
-    padding: 16px;
-  }
-
-  .cup-giveup-tab {
-    padding: 3px 9px;
-    font-size: 10px;
-  }
-
-  .cup-giveup-title {
-    font-size: 17px;
-  }
-
-  .cup-giveup-copy {
-    font-size: 12px;
-  }
-
-  .cup-giveup-row {
-    gap: 8px;
-  }
-
-  .cup-result-card {
-    gap: 8px;
-    width: min(90vw, 440px);
-    padding: 22px 18px;
-  }
-
-  .cup-result-stamp {
-    font-size: 10px;
-  }
-
-  .cup-result-title {
-    font-size: 26px;
-  }
-
-  .cup-result-rule {
-    width: 140px;
-    animation-name: cup-rule-px;
-  }
-
-  .cup-result-sub {
-    font-size: 12px;
-  }
-
-  .cup-result-plate {
-    gap: 8px;
-    padding: 6px 10px;
-  }
-
-  .cup-result-tab {
-    padding: 3px 8px;
-    font-size: 10px;
-  }
-
-  .cup-result-line {
-    font-size: 12px;
-  }
-
-  .cup-reward-row {
-    gap: 12px;
-    width: 100%;
-    min-width: 0;
-    padding: 6px 10px;
-    font-size: 12px;
-  }
-
-  .cup-battle-chips {
-    top: calc(12px + var(--kit-safe-top));
-    right: calc(12px + var(--kit-safe-right));
-    gap: 6px;
-  }
-
-  .cup-pause,
-  .cup-speed,
-  .cup-replay {
-    padding: 7px 11px;
-    font-size: 11px;
-  }
-
-  .cup-close {
-    margin-top: 10px;
-    padding: 8px 14px;
-    font-size: 11px;
-  }
-}
-
-/* Phone: the bracket reads as one scrollable round-by-round column and
-   the coach room stacks fighter → rival → kit/tactic. */
-@media (max-width: 767.98px) {
-  .cup-screen {
-    justify-content: flex-start;
-    padding: calc(12px + var(--kit-safe-top)) 0
-      calc(16px + var(--kit-safe-bottom));
-    overflow-y: auto;
+    font-size: 30px;
   }
 
   .cup-bracket {
-    display: grid;
-    grid-template-columns: 1fr;
-    column-gap: 0;
-    row-gap: 14px;
-    /* The screen is a centred column: an auto width shrink-wraps to the
-       longest match (~181px) and the bracket reads as a thin strip. Stretch
-       it to the phone width, margins included. */
-    align-self: stretch;
-    width: auto;
-    flex: none;
-    margin: 0 14px;
-    padding: 8px 0 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 18px;
   }
 
-  .cup-matches {
-    flex: none;
-    justify-content: flex-start;
-  }
-
-  .cup-col-f .cup-col-head {
-    text-align: left;
+  .cup-col-sf,
+  .cup-col-f,
+  .cup-col-champ {
+    padding-top: 0;
   }
 
   .cup-coach-body {
-    display: flex;
-    flex-direction: column;
-    width: auto;
-    margin: 0 14px;
-    flex: none;
-  }
-
-  .cup-result-card {
-    margin: auto;
-  }
-}
-
-/* Tablet: two rounds side by side, the final spanning below. */
-@media (min-width: 768px) and (max-width: 1023.98px) {
-  .cup-bracket {
-    grid-template-columns: 1fr 1fr;
-    width: min(92cqw, 760px);
-  }
-
-  .cup-col-f {
-    grid-column: 1 / -1;
-  }
-
-  .cup-col-f .cup-col-head {
-    text-align: left;
-  }
-
-  .cup-coach-body {
-    grid-template-columns: 1fr 1fr;
-    width: min(92cqw, 760px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .cup-card-kit {
@@ -1338,24 +1488,158 @@
   }
 }
 
-/* Landscape-short phones (orientation-gated like the kit/ranch blocks):
-   the viewport is only ~390px tall, so the bracket and coach room scroll
-   internally like the phone tier instead of clipping the head bar and the
-   commit footer off-screen. Width keeps the desktop multi-round grid. */
-@media (orientation: landscape) and (max-height: 500px) {
+@media (max-width: 767.98px) {
   .cup-screen {
+    align-items: stretch;
     justify-content: flex-start;
-    padding: 10px 0 14px;
-    overflow-y: auto;
+    padding: calc(14px + var(--kit-safe-top)) 14px
+      calc(18px + var(--kit-safe-bottom));
   }
 
-  /* The screen scrolls here, so the bracket must not be squeezed into the
-     leftover viewport: `flex: 1` + `min-height: 0` collapsed it to ~190px
-     while the four quarterfinal cards overflowed underneath the CTA row and
-     the ticker. Size it to its content like the phone tier does. */
+  .cup-flow {
+    gap: 12px;
+    margin: 0 auto;
+  }
+
+  .cup-head {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .cup-head-brand {
+    gap: 10px;
+  }
+
+  .cup-head-sigil {
+    width: 38px;
+    height: 38px;
+  }
+
+  .cup-head-sigil svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .cup-head-title {
+    font-size: clamp(28px, 9vw, 36px);
+  }
+
+  .cup-head-sub {
+    font-size: 11.5px;
+  }
+
+  .cup-head-actions {
+    margin-left: auto;
+  }
+
+  .cup-bracket {
+    grid-template-columns: 1fr;
+    row-gap: 14px;
+    padding: 14px;
+  }
+
+  .cup-col-sf,
+  .cup-col-f,
+  .cup-col-champ {
+    padding-top: 0;
+  }
+
+  .cup-matches {
+    flex: none;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .cup-col-champ .cup-champ {
+    margin: 0;
+  }
+
+  .cup-cta-copy {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .cup-coach-body {
+    grid-template-columns: 1fr;
+  }
+
+  .cup-card-kit {
+    grid-column: auto;
+  }
+
+  .cup-coach-actions {
+    justify-content: stretch;
+  }
+
+  .cup-coach-actions > * {
+    flex: 1 1 140px;
+  }
+
+  .cup-giveup-card {
+    padding: 22px 18px;
+  }
+
+  .cup-result-card {
+    gap: 10px;
+  }
+
+  .cup-result-title {
+    font-size: clamp(42px, 14vw, 60px);
+  }
+
+  .cup-result-sheet {
+    padding: 14px;
+  }
+
+  .cup-result-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .cup-result-actions > * {
+    width: 100%;
+  }
+
+  .cup-battle-chips {
+    right: 14px;
+    bottom: calc(14px + var(--kit-safe-bottom));
+  }
+
+  .cup-boss-intro {
+    bottom: calc(76px + var(--kit-safe-bottom));
+    max-width: calc(100vw - 28px);
+    font-size: 11px;
+  }
+
+  .cup-button {
+    right: calc(14px + var(--kit-safe-right));
+  }
+}
+
+/* Landscape-short phones (orientation-gated like the kit/ranch blocks):
+   the viewport is only ~390px tall, so screens scroll internally instead of
+   clipping the head bar and the commit footer off-screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .cup-screen {
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 12px 16px;
+  }
+
+  .cup-flow {
+    gap: 10px;
+    margin: 0 auto;
+  }
+
   .cup-bracket {
     flex: none;
-    min-height: auto;
+  }
+
+  .cup-col-sf,
+  .cup-col-f,
+  .cup-col-champ {
+    padding-top: 0;
   }
 
   .cup-matches {
@@ -1363,17 +1647,16 @@
     justify-content: flex-start;
   }
 
-  .cup-result-card {
-    margin: auto;
+  .cup-coach-body {
+    align-content: start;
   }
-}
 
-/* Phone: margins tighten to match the ranch phone tier. */
-@media (max-width: 767.98px) {
-  .cup-button {
-    /* 120px clears the spar chip's phone slot (top 64px + ~45px height,
-       spar.css) with a real gap instead of the 3px this 112px pin left. */
-    top: calc(120px + var(--kit-safe-top));
-    right: calc(14px + var(--kit-safe-right));
+  .cup-giveup-card {
+    max-height: 100%;
+    overflow-y: auto;
+  }
+
+  .cup-result-card {
+    margin: 0 auto;
   }
 }

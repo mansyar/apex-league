@@ -1,0 +1,129 @@
+/*
+ * Espresso Trailkeeper token layer — the single source of truth for colour,
+ * surfaces, typography, radius, spacing, shadow and motion (FR-1, NFR-6).
+ *
+ * Every player-facing surface consumes the `--espresso-*` palette and the
+ * semantic tokens below. Legacy broadcast-kit aliases were removed in Phase 6;
+ * never define theme hexes outside this file.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- Espresso palette (spec FR-1, authoritative over THEMES.md) ---- */
+  --espresso-surface: #18110c;
+  --espresso-deep: #0c0806;
+  --espresso-soft: #2b1f15;
+  --espresso-ivory: #f5ecdf;
+  --espresso-mist: #cdc0ae;
+  --espresso-muted: #a59786;
+  --espresso-gold: #ecc488;
+  --espresso-gold-bright: #ffdfa6;
+  --espresso-moss: #a9b58e;
+  --espresso-ember: #e88a64;
+
+  /* ---- Derived surfaces, lines and washes (all derive from the palette) */
+  --espresso-on-accent: var(--espresso-deep);
+  --espresso-line: color-mix(in srgb, var(--espresso-gold) 34%, transparent);
+  --espresso-line-soft: color-mix(
+    in srgb,
+    var(--espresso-gold) 17%,
+    transparent
+  );
+  --espresso-line-strong: color-mix(
+    in srgb,
+    var(--espresso-gold) 56%,
+    transparent
+  );
+  --espresso-wash: color-mix(in srgb, var(--espresso-ivory) 4.5%, transparent);
+  --espresso-wash-strong: color-mix(
+    in srgb,
+    var(--espresso-ivory) 9%,
+    transparent
+  );
+  --espresso-glow: color-mix(in srgb, var(--espresso-gold) 14%, transparent);
+  --espresso-panel: color-mix(
+    in srgb,
+    var(--espresso-surface) 72%,
+    transparent
+  );
+  --espresso-panel-solid: color-mix(
+    in srgb,
+    var(--espresso-surface) 95%,
+    transparent
+  );
+  --espresso-scrim: color-mix(in srgb, var(--espresso-deep) 72%, transparent);
+  --espresso-sheen: color-mix(in srgb, var(--espresso-moss) 8%, transparent);
+  --espresso-gold-gradient: linear-gradient(
+    135deg,
+    var(--espresso-gold-bright),
+    var(--espresso-gold)
+  );
+
+  /* ---- Condition fill tokens (Espresso-derived, single source) ---- */
+  --condition-hunger: var(--espresso-gold);
+  --condition-energy: var(--espresso-moss);
+  --condition-health: color-mix(
+    in srgb,
+    var(--espresso-moss) 55%,
+    var(--espresso-ivory)
+  );
+  --condition-mood: var(--espresso-ember);
+  --condition-bond: color-mix(
+    in srgb,
+    var(--espresso-ember) 45%,
+    var(--espresso-mist)
+  );
+
+  /* ---- Typography (bundled in fonts.css; fallbacks live here) ---- */
+  --font-display: "Gloock", Georgia, "Times New Roman", serif;
+  --font-body: "Karla", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  /* ---- Radius, spacing, shadow and motion ---- */
+  --radius-sm: 11px;
+  --radius-md: 16px;
+  --radius-lg: 26px;
+  --radius-pill: 999px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --shadow-panel:
+    0 22px 58px color-mix(in srgb, var(--espresso-deep) 72%, transparent),
+    inset 0 1px 0
+    color-mix(in srgb, var(--espresso-gold-bright) 12%, transparent);
+  --shadow-modal:
+    0 30px 74px color-mix(in srgb, var(--espresso-surface) 60%, transparent),
+    inset 0 1px 0
+    color-mix(in srgb, var(--espresso-gold-bright) 12%, transparent);
+  --espresso-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* ---- Fluid type scale (shared kit names) ---- */
+  --kit-step--2: clamp(10px, 0.36vw + 9.3px, 11px); /* labels, costs */
+  --kit-step--1: clamp(12px, 0.36vw + 11.3px, 13px); /* body */
+  --kit-step-0: clamp(14px, 0.4vw + 13px, 15px); /* headings, CTAs */
+  --kit-step-1: clamp(16px, 0.7vw + 14.3px, 18px); /* section titles */
+  --kit-step-2: clamp(19px, 1.2vw + 16.4px, 24px); /* display */
+
+  /* ---- Safe-area insets for notched devices (0 default off-device) ---- */
+  --kit-safe-top: env(safe-area-inset-top, 0px);
+  --kit-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --kit-safe-left: env(safe-area-inset-left, 0px);
+  --kit-safe-right: env(safe-area-inset-right, 0px);
+
+  /* ---- Layer tokens: every z-index in the client reads one of these ---- */
+  --z-battle: 1;
+  --z-cup-inner: 2;
+  --z-bar: 10;
+  --z-tip: 20;
+  --z-sheet: 30;
+  --z-veil: 40;
+  --z-dock: 45;
+  --z-cup: 50;
+  --z-notice: 60;
+  --z-grad: 65;
+  --z-modal: 70;
+  --z-failure: 80;
+}

@@ -8,10 +8,10 @@
       name="description"
       content="Raise a voxel partner, keep the ranch thriving, and climb the Apex League — a cozy creature-raising game in your browser."
     />
-    <meta name="theme-color" content="#241c10" />
+    <meta name="theme-color" content="#18110c" />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23241c10'/%3E%3Crect x='4' y='6' width='3' height='3' fill='%23ffd166'/%3E%3Crect x='9' y='6' width='3' height='3' fill='%23ffd166'/%3E%3Crect x='4' y='11' width='8' height='2' fill='%23ffd166'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2318110c'/%3E%3Crect x='4' y='6' width='3' height='3' fill='%23ecc488'/%3E%3Crect x='9' y='6' width='3' height='3' fill='%23ecc488'/%3E%3Crect x='4' y='11' width='8' height='2' fill='%23ecc488'/%3E%3C/svg%3E"
     />
     <meta property="og:title" content="Apex League" />
     <meta
@@ -19,10 +19,27 @@
       content="Raise a voxel partner, keep the ranch thriving, and climb the Apex League — a cozy creature-raising game in your browser."
     />
     <meta property="og:type" content="website" />
+    <link
+      rel="preload"
+      href="/src/assets/fonts/gloock.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/src/assets/fonts/karla.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/src/ui/fonts.css" />
+    <link rel="stylesheet" href="/src/ui/tokens.css" />
     <style>
-      /* Boot placeholder + no-JS notice (F7). Styled inline because the kit
-         stylesheet arrives with the module; kept visually identical to the
-         failure plate so a failure never flashes a blank page. */
+      /* Boot placeholder + no-JS notice (F7). Styled inline because the boot
+         markup paints before the module arrives; tokens.css and fonts.css are
+         linked ahead of it so the Espresso tokens and bundled fonts resolve
+         without a flash of the broadcast palette. No remote font request. */
       #boot-plate,
       #noscript-plate {
         position: fixed;
@@ -31,26 +48,30 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 16px;
+        gap: 14px;
         padding: 24px;
-        background: #14100c;
-        color: #f4ecdf;
+        background: var(--espresso-deep);
+        color: var(--espresso-ivory);
         text-align: center;
-        font-family: system-ui, sans-serif;
+        font-family: var(--font-body);
       }
       #boot-plate p,
       #noscript-plate p {
         margin: 0;
       }
       .boot-title {
-        font-size: 15px;
-        font-weight: 800;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
+        font-family: var(--font-display);
+        font-size: clamp(28px, 8vw, 44px);
+        font-weight: 400;
+        line-height: 1.1;
+        color: var(--espresso-ivory);
       }
       .boot-sub {
+        max-width: 34ch;
         font-size: 12px;
-        color: #b8ad9c;
+        letter-spacing: 0.08em;
+        line-height: 1.5;
+        color: var(--espresso-mist);
       }
     </style>
   </head>

@@ -1,7 +1,8 @@
 /**
- * The spar's setup rows (spar_modules split): the rival read-out (name, crest,
- * tactic/temperament/seed line, cards) and the combat-prep readout (stat card,
- * kit-gate progress, the kit picker). Moved verbatim out of spar.ts.
+ * The spar's setup rows (spar_modules split, Espresso Trailkeeper Phase 4):
+ * the rival read-out (name, crest, doctrine/temperament/seed line, stat
+ * chips) and the combat-prep readout (partner card with stat chips and form,
+ * kit-gate progress, the kit picker). Behaviour stays in spar.ts.
  */
 
 import {
@@ -15,15 +16,60 @@ import {
 import { buildKitPicker } from "../battleUI"
 import { crestGlyph, elementHue } from "../element"
 import { formReadout } from "../hud/copy-care"
+import { crest } from "../ui/kit"
 import { DOCTRINE_LABELS, TEMPERAMENT_LINES } from "./copy"
-import {
-  kitHintMessage,
-  kitProgress,
-  loadoutOf,
-  statLine,
-  toggleKit,
-} from "./loadout-vm"
+import { kitHintMessage, kitProgress, loadoutOf, toggleKit } from "./loadout-vm"
 import type { SparHandlers, SparPanelRefs, SparSetup } from "./types"
+
+const STAT_KEYS = [
+  ["HP", "hp"],
+  ["ATK", "atk"],
+  ["DEF", "def"],
+  ["SPD", "spd"],
+] as const
+
+type StatLineValues = Readonly<{
+  hp: number
+  atk: number
+  def: number
+  spd: number
+}>
+
+/** One row of stat chips matching the partner's exact fight numbers. */
+function statChips(
+  stats: StatLineValues,
+  trained?: StatLineValues,
+): HTMLElement {
+  const row = document.createElement("div")
+  row.className = "spar-stat-chips"
+  for (const [label, key] of STAT_KEYS) {
+    const chip = document.createElement("span")
+    chip.className = "spar-stat-chip"
+    const bonus = trained?.[key] ?? 0
+    chip.textContent = `${label} ${stats[key]}${bonus > 0 ? ` (+${bonus})` : ""}`
+    row.append(chip)
+  }
+  return row
+}
+
+/** Card header: element crest, Gloock name and a small meta line. */
+function cardHead(element: string, name: string, meta: string): HTMLElement {
+  const head = document.createElement("div")
+  head.className = "spar-card-head"
+  const badge = crest(element)
+  badge.classList.add("spar-card-crest")
+  const copy = document.createElement("div")
+  copy.className = "spar-card-title"
+  const strong = document.createElement("strong")
+  strong.className = "spar-card-name"
+  strong.textContent = name
+  const sub = document.createElement("span")
+  sub.className = "spar-card-meta"
+  sub.textContent = meta
+  copy.append(strong, sub)
+  head.append(badge, copy)
+  return head
+}
 
 /**
  * Re-arm the tactic highlight on a fresh setup. The choice-row factory owns
@@ -55,15 +101,30 @@ export function renderRival(
   rivalDetail.textContent = `Rival doctrine: ${
     DOCTRINE_LABELS[rivalDoctrine]
   } · ${TEMPERAMENT_LINES[setup.rivalSide.temperament]} · Seed ${battleSeed}`
-  ownedCard.className = `spar-card el-border-${setup.ownedSide.element}`
-  rivalCard.className = `spar-card el-border-${setup.rivalSide.element}`
-  rivalCard.textContent = `${setup.rivalSide.name} — ${statLine(setup.rivalSide.stats)}`
+  ownedCard.className = "spar-card"
+  rivalCard.className = "spar-card"
+  ownedCard.style.setProperty(
+    "--hue",
+    String(elementHue(setup.ownedSide.element)),
+  )
+  rivalCard.style.setProperty(
+    "--hue",
+    String(elementHue(setup.rivalSide.element)),
+  )
+  rivalCard.replaceChildren(
+    cardHead(
+      setup.rivalSide.element,
+      setup.rivalSide.name,
+      `${setup.rival.element} · ${TEMPERAMENT_LINES[setup.rivalSide.temperament]}`,
+    ),
+    statChips(setup.rivalSide.stats),
+  )
 }
 
 /**
- * The combat-prep readout: effective stat card with trained chips, the
- * kit-gate progress line, and the picker row (FR5). Called on open and
- * whenever the creature reference changes while the panel is up.
+ * The combat-prep readout: partner card with effective stat chips and form
+ * line, the kit-gate progress line, and the picker row (FR5). Called on open
+ * and whenever the creature reference changes while the panel is up.
  */
 export function refreshPrep(
   refs: SparPanelRefs,
@@ -78,10 +139,15 @@ export function refreshPrep(
   // the spar's owned side resolves with — plus one form line under it. The
   // rival card stays form-neutral on purpose: rivals are generated fresh, so
   // they have no care history to read.
-  ownedCard.textContent = `${creature.name} — ${statLine(
-    battleStats(creature),
-    creature.trained,
-  )}`
+  ownedCard.style.setProperty("--hue", String(elementHue(species.element)))
+  ownedCard.replaceChildren(
+    cardHead(
+      species.element,
+      creature.name,
+      `${species.displayName} · ${species.element}`,
+    ),
+    statChips(battleStats(creature), creature.trained),
+  )
   const form = document.createElement("div")
   form.className = "spar-form"
   form.textContent = formReadout(formTier(creature))

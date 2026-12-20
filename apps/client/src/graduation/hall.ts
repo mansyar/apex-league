@@ -1,7 +1,10 @@
 /**
- * The Hall of Fame panel (graduation_modules split): the retired line and the
- * scalp ledger. Moved verbatim out of graduation.ts — same rows, same copy,
- * same empty states; the close chip stays with the flow that dismisses it.
+ * The Hall of Fame panel (graduation_modules split): the archived champions
+ * and the scalp ledger, in the Espresso sheet layout — a header with kicker
+ * and sub line, two titled sections with their counts, and row cards with the
+ * element crest, the record copy and the cups tally. Moved verbatim out of
+ * graduation.ts — same rows, same copy, same empty states; the close chip
+ * stays with the flow that dismisses it.
  */
 
 import { BOSSES, type GameState, getSpecies } from "@apex/sim"
@@ -24,25 +27,59 @@ export interface HallView {
   actions: HTMLDivElement
   list: HTMLUListElement
   scalpsList: HTMLUListElement
+  championCount: HTMLElement
+  scalpCount: HTMLElement
+}
+
+/** One titled section: a heading row with a live count and its ledger list. */
+function section(title: string): {
+  node: HTMLDivElement
+  count: HTMLSpanElement
+  list: HTMLUListElement
+} {
+  const node = document.createElement("div")
+  node.className = "hall-section"
+  const head = document.createElement("div")
+  head.className = "hall-section-title"
+  const label = document.createElement("h3")
+  label.textContent = title
+  const count = document.createElement("span")
+  count.className = "hall-section-count"
+  head.append(label, count)
+  const list = document.createElement("ul")
+  list.className = "hall-list"
+  node.append(head, list)
+  return { node, count, list }
 }
 
 /** Build the Hall of Fame modal (hidden) with both ledgers in place. */
 export function buildHall(): HallView {
-  const shell = modalShell("hall-of-fame-title")
+  const shell = modalShell("hall-of-fame-title", "hall-box")
+  shell.kicker.textContent = "Legacy"
   shell.title.textContent = HALL_OF_FAME
-  const list = document.createElement("ul")
-  list.className = "hall-list"
-  shell.box.append(list)
+  shell.text.textContent =
+    "Champions of the line, and the gate bosses they conquered."
+
+  const body = document.createElement("div")
+  body.className = "hall-body"
+
+  const champions = section("Champions")
+  body.append(champions.node)
+
   // Scalps (silver_ladder_bosses_20261016, FR11): the boss ledger rides in
   // the Hall of Fame — the definitive list of gatekeepers this line has
   // put down, in defeat order.
-  const scalpsTitle = document.createElement("div")
-  scalpsTitle.className = "hall-scalps-title"
-  scalpsTitle.textContent = "Scalps"
-  const scalpsList = document.createElement("ul")
-  scalpsList.className = "hall-list"
-  shell.box.append(scalpsTitle, scalpsList)
-  return { ...shell, list, scalpsList }
+  const scalps = section("Scalps")
+  body.append(scalps.node)
+
+  shell.box.append(body)
+  return {
+    ...shell,
+    list: champions.list,
+    scalpsList: scalps.list,
+    championCount: champions.count,
+    scalpCount: scalps.count,
+  }
 }
 
 /** Mirror live state into both ledgers. */
@@ -54,13 +91,19 @@ export function renderHall(view: HallView, state: GameState): void {
       const li = document.createElement("li")
       li.className = "hall-entry"
       const badge = crest(record.element)
+      const copy = document.createElement("div")
+      copy.className = "hall-entry-copy"
       const label = document.createElement("span")
       label.className = "hall-entry-label"
       label.textContent = hallEntryLabel(record)
       const meta = document.createElement("span")
       meta.className = "hall-entry-meta"
       meta.textContent = hallEntryMeta(record)
-      li.append(badge, label, meta)
+      copy.append(label, meta)
+      const side = document.createElement("span")
+      side.className = "hall-entry-cups"
+      side.textContent = `${record.cupsWon} cup${record.cupsWon === 1 ? "" : "s"}`
+      li.append(badge, copy, side)
       return li
     }),
   )
@@ -70,6 +113,7 @@ export function renderHall(view: HallView, state: GameState): void {
     empty.textContent = `No ${RETIRE_PAST} champions yet — ${RETIRE_ACTION} one to begin the line.`
     view.list.append(empty)
   }
+  view.championCount.textContent = `${records.length} champion${records.length === 1 ? "" : "s"}`
   // Scalps: the boss ledger, in defeat order, resolved through the
   // registry so the display can never drift from the boss roster.
   const scalps = state.bossDefeats
@@ -81,11 +125,17 @@ export function renderHall(view: HallView, state: GameState): void {
       li.className = "hall-entry"
       const species = getSpecies(boss.speciesId)
       const badge = species ? crest(species.element) : null
+      const copy = document.createElement("div")
+      copy.className = "hall-entry-copy"
       const label = document.createElement("span")
       label.className = "hall-entry-label"
       label.textContent = `${boss.name} · ${boss.milestone} gate`
+      copy.append(label)
+      const side = document.createElement("span")
+      side.className = "hall-entry-side"
+      side.textContent = "Scalped"
       if (badge) li.append(badge)
-      li.append(label)
+      li.append(copy, side)
       return li
     }),
   )
@@ -95,4 +145,5 @@ export function renderHall(view: HallView, state: GameState): void {
     empty.textContent = "No gate bosses scalped yet — the gates await."
     view.scalpsList.append(empty)
   }
+  view.scalpCount.textContent = `${scalps.length} of ${BOSSES.length} gate bosses`
 }

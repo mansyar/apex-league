@@ -3,11 +3,12 @@
  * `requiredTierDays`. Rows come from `species.kit`, so the table and the
  * picker cannot disagree. The list is every species in the sim's catalog —
  * a reward line joins the page the moment its data exists, no special case.
+ * Espresso layout: one card per species in a two-column grid.
  */
 
 import { ALL_SPECIES, getMove, requiredTierDays } from "@apex/sim"
 import { CHOICE_VERB, MOVE_NOUN } from "../spar/loadout-vm"
-import { ELEMENT_LABELS, tip } from "./common"
+import { ELEMENT_LABELS, subhead, tip } from "./common"
 
 /** What opens a move: the gate is the sim's, phrased for a coach. */
 function gateCopy(index: number): string {
@@ -23,11 +24,15 @@ export function buildMoves(panel: HTMLElement): void {
       `Each partner knows six ${MOVE_NOUN} and can ${CHOICE_VERB} four of them. Swapping is free and legal any time outside a cup match.`,
     ),
   )
+  const cards = document.createElement("div")
+  cards.className = "handbook-cards"
   for (const species of ALL_SPECIES) {
-    const head = document.createElement("h3")
-    head.className = "handbook-moves-head"
-    head.textContent = `${ELEMENT_LABELS[species.element] ?? species.element} · ${species.displayName}`
-    panel.append(head)
+    const block = document.createElement("div")
+    block.className = "handbook-card"
+    const head = subhead(
+      `${ELEMENT_LABELS[species.element] ?? species.element} · ${species.displayName}`,
+    )
+    block.append(head)
     const table = document.createElement("div")
     table.className = "handbook-moves"
     table.setAttribute("role", "table")
@@ -53,6 +58,8 @@ export function buildMoves(panel: HTMLElement): void {
       row.append(name, stats, gate)
       table.append(row)
     }
-    panel.append(table)
+    block.append(table)
+    cards.append(block)
   }
+  panel.append(cards)
 }

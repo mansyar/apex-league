@@ -53,6 +53,7 @@ import {
   withTimeout,
 } from "./browser"
 import {
+  accordionSeedPayload,
   loadMatureFixture,
   parseMatureFixture,
   seedStorageState,
@@ -640,7 +641,7 @@ export function foldViolations(panel: {
 }): string[] {
   if (panel.open || panel.visible) {
     return [
-      "the phone tier kept the focused creature plate laid out, so the hidden-focus case was not exercised",
+      "the phone tier kept the focused panel laid out, so the hidden-focus case was not exercised",
     ]
   }
   return []
@@ -750,7 +751,12 @@ export async function driveCell(
   let page: PageLike | null = null
   let transport: TransportCapture | null = null
   let opened = false
-  const seedPayload = scenario === "mature-ranch" ? seedSave : null
+  const seedPayload =
+    scenario === "mature-ranch"
+      ? seedSave
+      : scenario === "ranch-accordion" && seedSave !== null
+        ? accordionSeedPayload(seedSave)
+        : null
   if (scenario === "mature-ranch" && seedPayload === null) {
     return {
       result: emptyResult(
@@ -1021,30 +1027,11 @@ export async function driveCell(
     }
 
     const openDock = async (): Promise<void> => {
-      const initial = await probe()
-      if (initial.dock.expanded !== "true") {
-        // On phone tiers the expanded creature plate hides the whole dock
-        // (:has in ranch.css), so its head cannot be tapped until the plate
-        // folds. This is a real user gesture, not a state injection.
-        if (spec.touch && initial.creature.expanded === "true") {
-          await requirePage()
-            .locator(".creature-plate .collapse-toggle")
-            .click({ timeout: DRAFT_TIMEOUT_MS })
-          await waitFor(
-            "the creature plate to fold",
-            DRAFT_TIMEOUT_MS,
-            async () => (await probe()).creature.expanded === "false",
-          )
-        }
-        await requirePage()
-          .locator(".dock-head")
-          .click({ timeout: DRAFT_TIMEOUT_MS })
-        await waitFor(
-          "the action dock to open",
-          DRAFT_TIMEOUT_MS,
-          async () => (await probe()).dock.expanded === "true",
-        )
-      }
+      await waitFor(
+        "the Compass Ribbon to be visible",
+        DRAFT_TIMEOUT_MS,
+        async () => (await probe()).dock.expanded === "true",
+      )
     }
 
     const care = async (): Promise<void> => {
@@ -1149,34 +1136,8 @@ export async function driveCell(
         cupCycles += 1
       }
 
-      /**
-       * Short landscape seats the open More panel under the expanded lineage
-       * plate, which puts its last chip (Stable) behind the bottom-left
-       * creature plate. Folding the lineage plate first is a real user gesture
-       * and lets the panel re-seat above the plate; desktop and portrait never
-       * overlap, so they keep the plain click.
-       */
-      const openStable = async (): Promise<ActionOutcome> => {
-        if (spec.touch && spec.height <= 500) {
-          const summary = requirePage().locator(".lineage-summary")
-          if (
-            (await summary.count()) > 0 &&
-            (await summary.isVisible()) &&
-            (await summary.getAttribute("aria-expanded")) === "true"
-          ) {
-            await summary.click()
-            await waitFor(
-              "the lineage plate to fold",
-              DRAFT_TIMEOUT_MS,
-              async () =>
-                (await requirePage()
-                  .locator(".lineage-summary")
-                  .getAttribute("aria-expanded")) !== "true",
-            )
-          }
-        }
-        return runAction("open-stable")
-      }
+      const openStable = async (): Promise<ActionOutcome> =>
+        runAction("open-stable")
 
       let cupTarget = 56
       while (cupCycles < MAX_CUP_CYCLES && !giftObserved) {
@@ -1375,7 +1336,7 @@ export async function driveCell(
         const hiddenFocus = await runAction("focus-hidden-control")
         if (!hiddenFocus.focused || !hiddenFocus.visible) {
           scenarioFound.push(
-            "the rename control could not take focus before the tier round trip",
+            "a control in the More panel could not take focus before the tier round trip",
           )
         }
         await requirePage().setViewportSize({ width: 393, height: 852 })
@@ -1386,7 +1347,7 @@ export async function driveCell(
         )
         await settleFocus()
         const shrunk = await ranchProbe()
-        scenarioFound.push(...foldViolations(shrunk.panels.creature))
+        scenarioFound.push(...foldViolations(shrunk.panels.overflow))
         scenarioFound.push(
           ...tierRoundTripViolations({
             width: shrunk.viewport.width,
@@ -1435,7 +1396,7 @@ export async function driveCell(
           ),
         )
         // Phone tiers keep one surface open. The swap action opens More, proves
-        // focus landed inside it, then clicks only the dock head, so the
+        // focus landed inside it, then clicks only Tonight's training, so the
         // accordion - not the harness - closes More and rescues focus.
         scenarioFound.push(...swapViolations(await runAction("focus-swap")))
       }
@@ -1524,15 +1485,15 @@ export async function driveCell(
         )
       }
       await sampleA11y()
-      await requirePage().keyboard.press("Escape")
-      // Escape returns to Settings, which is still open, so sample that state.
-      await sampleA11y()
+      // New game closes Settings before opening the reset confirm; Escape
+      // closes the confirm and returns focus to the Gear rail entry.
       await requirePage().keyboard.press("Escape")
       await waitFor(
-        "the settings modal to close",
+        "the reset confirm to close",
         DRAFT_TIMEOUT_MS,
         async () => !(await ranchProbe()).modal.open,
       )
+      await sampleA11y()
       const handbookOpened = await runAction("open-handbook")
       if (!handbookOpened.clicked) {
         throw new Error(
@@ -1574,6 +1535,17 @@ export async function driveCell(
         "the partner details to close",
         DRAFT_TIMEOUT_MS,
         async () => !(await ranchProbe()).modal.open,
+      )
+      // The partner folio stays open behind the details sheet; Escape returns
+      // focus to its head, then closes the folio back onto the partner plate.
+      await requirePage().keyboard.press("Escape")
+      await waitFor(
+        "the partner folio to close",
+        DRAFT_TIMEOUT_MS,
+        async () =>
+          (await requirePage()
+            .locator(".pet-folio")
+            .evaluate((node) => node.classList.contains("is-hidden"))) === true,
       )
     }
 
@@ -1823,7 +1795,8 @@ export async function main(
   let fixturePayload: string | null = null
   if (setupError === null && selection !== null) {
     const needsMatureFixture = selection.cells.some(
-      (cell) => cell.scenario === "mature-ranch",
+      (cell) =>
+        cell.scenario === "mature-ranch" || cell.scenario === "ranch-accordion",
     )
     if (needsMatureFixture) {
       try {
@@ -1890,7 +1863,9 @@ export async function main(
                   scenario,
                   evidenceDir,
                   emit,
-                  scenario === "mature-ranch" ? fixturePayload : null,
+                  scenario === "mature-ranch" || scenario === "ranch-accordion"
+                    ? fixturePayload
+                    : null,
                 )
           } catch (error) {
             cellRun = {

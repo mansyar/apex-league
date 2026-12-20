@@ -101,7 +101,7 @@ export function createCup(
   const close = document.createElement("button")
   close.className = "cup-close kit-line"
   close.type = "button"
-  close.textContent = "Back to the ranch"
+  close.innerHTML = `${icons.close}<span>Back to the ranch</span>`
   shared.close = close
 
   shared.giveup = buildGiveupModal()
@@ -270,10 +270,10 @@ export function createCup(
     board.walk()
   })
 
-  // In-flow bottom furniture of the bracket screen (between the CTA row and
-  // the feed) — absolutely positioning it over the grid made it overlap the
-  // semifinal cards on shorter viewports.
-  shared.bracket.cta.after(close)
+  // In-flow header action of the bracket screen (between the brand and the
+  // board): the global close belongs to the bracket only; the coach and the
+  // results have their own exits.
+  shared.bracket.headActions.append(close)
   close.addEventListener("click", () => {
     const intent = closeIntent({
       inBattle: mem.inBattle,

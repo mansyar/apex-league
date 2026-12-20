@@ -1,0 +1,32 @@
+{
+  "id": "20261220-espresso-trailkeeper-ui",
+  "title": "Implement the Espresso Trailkeeper UI overhaul across all screens",
+  "type": "feature",
+  "status": "complete",
+  "priority": "high",
+  "depends_on": [],
+  "created_at": "2026-12-20T19:50:23+11:00",
+  "updated_at": "2026-12-21T01:20:00+11:00",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "t3/espresso-trailkeeper-ui",
+  "base_branch": "main",
+  "base_sha": "78930218b186dfe078b1121ec77a3ccf02aa5576",
+  "progress": {
+    "phases_total": 7,
+    "phases_verified": 7,
+    "tasks_total": 30,
+    "tasks_done": 30
+  },
+  "last_checkpoint": "77720802",
+  "phase_r1_head": "77720802",
+  "review_verdict": "PASS",
+  "review_rounds": 2,
+  "doc_sync": "none",
+  "pr_url": "https://github.com/mansyar/apex-league/pull/117",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-21T01:20:00+11:00",
+  "archive_path": "conductor/archive/20261220-espresso-trailkeeper-ui"
+}

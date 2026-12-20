@@ -1,18 +1,25 @@
 /**
  * The graduation flow (graduation_modules split): the confirm modal, the egg
  * screen, the Hall of Fame and the Nursery assembled behind one handle, plus
- * the open/show/close wiring. Moved verbatim out of graduation.ts, which still
- * exports createGraduation unchanged.
+ * the open/show/close wiring. The dialog shells carry the Espresso header
+ * (kicker, Gloock title, coach copy, inherited-floor line) while every
+ * behaviour and handler stays as it was.
  */
 
-import type { GameState } from "@apex/sim"
+import {
+  effectiveStats,
+  type GameState,
+  getSpecies,
+  inheritedFloor,
+  lineagePrestige,
+} from "@apex/sim"
 import { chip } from "../ui/kit"
 import { closeModal, modalBackground, openModal } from "../ui/modal"
 import {
   confirmCopy,
   confirmLabel,
+  floorSummary,
   hatchFailureCopy,
-  RETIRE_VERB,
 } from "./copy"
 import { buildEgg, renderEgg } from "./egg"
 import { buildHall, renderHall } from "./hall"
@@ -31,6 +38,8 @@ export function createGraduation(
 ): GraduationFlow {
   // -- Confirm modal ---------------------------------------------------------
   const confirm = modalShell("graduation-confirm-title")
+  confirm.box.classList.add("confirm-box")
+  confirm.kicker.textContent = "Legacy"
   // Open/close, trap, scrim-click, Escape, and return-focus are the shared
   // modal helper's (ui/modal); dismissals below only name the helper.
   /** Dismiss the confirm modal and hand focus back to the Graduate chip. */
@@ -43,10 +52,13 @@ export function createGraduation(
     onClick: dismissConfirm,
   })
   const confirmButton = document.createElement("button")
-  confirmButton.className = "kit-button"
+  confirmButton.className = "kit-button kit-button-danger confirm-button"
   confirmButton.type = "button"
   confirm.actions.append(keepChip, confirmButton)
-  confirm.box.append(confirm.actions)
+  const floorLine = document.createElement("p")
+  floorLine.className = "confirm-floor"
+  floorLine.hidden = true
+  confirm.box.append(floorLine, confirm.actions)
 
   // -- Egg screen ------------------------------------------------------------
   // The egg screen offers the starter species and the pets waiting in the
@@ -93,7 +105,22 @@ export function createGraduation(
       if (!creature) return
       confirm.title.textContent = confirmLabel(creature.name)
       confirm.text.textContent = confirmCopy(creature.name)
-      confirmButton.textContent = RETIRE_VERB
+      confirmButton.textContent = confirmLabel(creature.name)
+      // The floor the next egg inherits, from the sim's own seam — the same
+      // number the successor's hatch applies.
+      const species = getSpecies(creature.speciesId)
+      if (species) {
+        const floor = inheritedFloor(
+          effectiveStats(creature),
+          species,
+          lineagePrestige(state),
+        )
+        floorLine.textContent = `Inherited floor — ${floorSummary(floor)}`
+        floorLine.hidden = false
+      } else {
+        floorLine.textContent = ""
+        floorLine.hidden = true
+      }
       confirmButton.onclick = () => {
         // A commit: the egg screen takes focus next, so no handoff here.
         closeModal(confirm.root, { returnFocus: false })

@@ -347,6 +347,19 @@ describe("the modal with an empty stable", () => {
     expect(byClass(root, "stable-note").attributes.role).toBe("status")
     expect(classNamed(root, "stable-pet")).toHaveLength(0)
   })
+
+  test("renders the Espresso sheet header and footer", () => {
+    const modal = buildStableModal(quietHandlers())
+    modal.open(stateWith([pet({ name: "Rolo" }), pet({ name: "Bramble" })]))
+    const root = fakeOf(modal.root)
+    expect(byClass(root, "sheet-head").classList.contains("stable-head")).toBe(
+      true,
+    )
+    expect(byClass(root, "sheet-kicker").textContent).toBe("Ranch")
+    expect(byClass(root, "stable-intro").textContent).toBe(STABLE_INTRO)
+    expect(byClass(root, "sheet-micro").textContent).toBe("2 partners waiting")
+    expect(classNamed(root, "stable-pet")).toHaveLength(2)
+  })
 })
 
 describe("renaming a waiting pet", () => {
@@ -504,7 +517,7 @@ describe("the stable's bring-forward copy (C-8, FR-5)", () => {
   })
 
   test("the swap label is not re-typed at the call site", () => {
-    const source = surface("./stable.ts")
+    const source = surface("./detail/stable-modal.ts")
     expect(source).toContain("textContent = STABLE_ACTION_LABEL")
     expect(source).toContain("stableActionAriaLabel(row.name)")
     expect(source).not.toContain("Bring to the ranch")

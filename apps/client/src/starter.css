@@ -1,140 +1,322 @@
-/* Starter overlay surface (split from style.css, Phase B; rebuilt on the
-   broadcast kit in Phase D): the draft-day dome borrows the approved
-   cup-backdrop dome language, cards wear the kit plate. */
+/* Starter draft screen — Espresso Trailkeeper (Phase 4).
+   Scoped to the starter overlay itself so the Legacy/Nursery flows that reuse
+   `.starter-overlay` with their own graduation-overlay styles stay untouched. */
 
-/* First-run starter choice */
-.starter-overlay {
+.starter-overlay:not(.graduation-overlay) {
   position: absolute;
   inset: 0;
+  z-index: var(--z-cup);
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 28px;
+  padding: 28px;
+  overflow-y: auto;
   background:
-    radial-gradient(120% 90% at 50% 0%, #1a2030 0%, #0f1320 52%, #0a0d14 100%),
-    #0a0d14;
-  animation: settle-up 0.5s var(--kit-settle) both;
+    radial-gradient(
+      70% 46% at 50% 100%,
+      color-mix(in srgb, var(--espresso-gold) 10%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--espresso-surface) 92%, transparent),
+      var(--espresso-deep)
+    );
+  color: var(--espresso-ivory);
+  font-family: var(--font-body);
+  animation: settle-up 0.5s var(--espresso-ease) both;
 }
 
-/* Warm floor glow, like the cup dome. */
-.starter-overlay::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 34%;
-  background: radial-gradient(
-    60% 100% at 50% 100%,
-    rgb(255 210 130 / 0.1) 0%,
-    transparent 70%
-  );
-  pointer-events: none;
+.starter-overlay:not(.graduation-overlay) *,
+.starter-overlay:not(.graduation-overlay) *::before,
+.starter-overlay:not(.graduation-overlay) *::after {
+  box-sizing: border-box;
+}
+
+.starter-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: min(1080px, 100%);
+  margin: auto;
 }
 
 .starter-head {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  animation: settle-down 0.55s var(--kit-settle) 0.1s both;
+  gap: 8px;
+  margin-bottom: 4px;
+  text-align: center;
+  animation: settle-down 0.55s var(--espresso-ease) 0.08s both;
 }
 
-.starter-heading {
-  font-size: 22px;
+.starter-kicker {
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
+  color: var(--espresso-gold);
+}
+
+.starter-overlay:not(.graduation-overlay) .starter-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(34px, 4.4vw, 50px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.03;
+  text-transform: none;
+  color: var(--espresso-ivory);
+}
+
+.starter-sub {
+  max-width: 580px;
+  margin: 0 auto;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--espresso-mist);
 }
 
 .starter-grid {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
-  animation: settle-up 0.55s var(--kit-settle) 0.2s both;
+  animation: settle-up 0.55s var(--espresso-ease) 0.16s both;
 }
 
-/* Kit plate card: keyline + blur come from .kit-plate; the dome card cuts
-   its own chamfers and stacks crest / name / flavor. */
 .starter-card {
-  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  width: 190px;
-  min-height: 170px;
-  padding: 20px 14px 16px;
-  color: var(--ink);
+  align-items: stretch;
+  gap: 12px;
+  width: auto;
+  min-height: 0;
+  padding: 22px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 20px;
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--espresso-gold) 8%, transparent),
+      transparent 46%
+    ),
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--espresso-surface) 96%, transparent),
+      color-mix(in srgb, var(--espresso-surface) 84%, transparent)
+    );
+  box-shadow: var(--shadow-panel);
+  color: var(--espresso-ivory);
+  font: inherit;
+  text-align: left;
   cursor: pointer;
-  clip-path: polygon(
-    12px 0,
-    100% 0,
-    100% calc(100% - 12px),
-    calc(100% - 12px) 100%,
-    0 100%,
-    0 12px
-  );
+  transition:
+    transform 0.16s var(--espresso-ease),
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
-.starter-card:hover:not(:disabled) {
+.starter-card:hover:not(:disabled),
+.starter-card.is-selected {
   transform: translateY(-2px);
-  background-image:
-    linear-gradient(rgb(36 29 20 / 0.85), rgb(36 29 20 / 0.85)),
-    linear-gradient(var(--kit-keyline-warm), var(--kit-keyline-warm));
+  border-color: var(--espresso-gold);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--espresso-gold) 26%, transparent),
+    var(--shadow-panel);
+}
+
+.starter-card:focus-visible {
+  outline: 2px solid var(--espresso-gold-bright);
+  outline-offset: 2px;
 }
 
 .starter-card:disabled,
 .starter-card.locked {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
-.starter-name {
-  font-size: 14px;
+.starter-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.starter-card .starter-card-crest {
+  width: 46px;
+  height: 46px;
+}
+
+.starter-card .starter-card-crest svg {
+  width: 24px;
+  height: 24px;
+}
+
+.starter-card-title {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.starter-card-el {
+  font-size: 9px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
+  color: var(--espresso-gold);
+}
+
+.starter-name {
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+  text-transform: none;
+  color: var(--espresso-ivory);
 }
 
 .starter-flavor {
-  font-size: 12px;
-  color: var(--ink-dim);
-  text-align: center;
+  flex: 1;
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: left;
+  color: var(--espresso-mist);
 }
 
-/* ---- Phone + large-phone tier (responsive_foundation_20261013) ----
-   The three-card row (~602px minimum) overflows phones: cards stack
-   under 480px and wrap from 480px up; the original single row returns
-   at ≥768px. Tier definitions live in ui/kit.css. */
-@media (max-width: 479.98px) {
-  .starter-overlay {
-    /* Reserve the top strip for the Settings/Handbook/Stable chip cluster
-       (three stacked 40px chips + gaps end at 146px, see the ranch phone
-       tier) and let a tall three-card stack scroll instead of clipping
-       under the viewport. */
-    gap: 18px;
-    justify-content: flex-start;
-    overflow-y: auto;
-    padding: 168px 16px 24px;
-  }
+.starter-card-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--espresso-moss);
+}
 
-  .starter-heading {
-    font-size: 18px;
-    text-align: center;
-  }
+.starter-card-moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
 
-  .starter-grid {
-    flex-direction: column;
-    width: min(100%, 340px);
-  }
+.starter-move {
+  padding: 4px 9px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  background: var(--espresso-wash);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--espresso-mist);
+}
 
-  .starter-card {
-    width: auto;
-    min-height: 0;
-  }
+.starter-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 18px 13px 22px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  background: var(--espresso-panel);
+  box-shadow: var(--shadow-panel);
+  animation: settle-up 0.55s var(--espresso-ease) 0.22s both;
+}
+
+.starter-foot-copy {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--espresso-mist);
+}
+
+.starter-foot-copy strong {
+  font-weight: 700;
+  color: var(--espresso-gold-bright);
+}
+
+.starter-cta {
+  flex: none;
+  padding: 12px 20px;
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 @media (max-width: 767.98px) {
+  .starter-overlay:not(.graduation-overlay) {
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: calc(20px + var(--kit-safe-top)) 14px
+      calc(24px + var(--kit-safe-bottom));
+  }
+
+  .starter-wrap {
+    gap: 11px;
+    width: 100%;
+  }
+
+  .starter-head {
+    gap: 5px;
+    margin-bottom: 2px;
+  }
+
+  .starter-sub {
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
+
   .starter-grid {
-    flex-wrap: wrap;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    width: min(100%, 420px);
+    margin: 0 auto;
+  }
+
+  .starter-card {
+    padding: 12px 14px;
+    gap: 6px;
+  }
+
+  .starter-name {
+    font-size: 20px;
+  }
+
+  .starter-card .starter-card-crest {
+    width: 38px;
+    height: 38px;
+  }
+
+  .starter-card .starter-card-crest svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .starter-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+    padding: 11px 14px;
+    border-radius: 20px;
+    width: min(100%, 420px);
+    margin: 0 auto;
+  }
+
+  .starter-cta {
     justify-content: center;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 479.98px) {
+  .starter-card-head {
+    gap: 9px;
+  }
+
+  .starter-card .starter-card-crest {
+    width: 40px;
+    height: 40px;
   }
 }

@@ -1,26 +1,30 @@
 /**
- * Creature detail modal: the full 4-way stat breakdown per stat (rolled
- * base, trained bonus, evolution boost, inherited floor) plus the partner's
- * context rows (stage, age, generation, cups won, bond, mood) and the Growth
- * section naming the gate it is growing through. Opened by tapping the
- * ranch creature plate; renders fresh from state on every open and repaints
- * the Growth section in place while it stays open.
+ * Creature detail modal (Partner details): the Espresso sheet with a header
+ * (crest, kicker, name, sub line), the shared tab strip, the four pages —
+ * Stats (four stat cards + context + path), Growth (the gate section),
+ * Training (program, progress, form, program table) and Moves (the six-move
+ * pool) — and the footer close. Opened by tapping the ranch creature plate or
+ * the folio head; renders fresh from state on every open and repaints the
+ * Growth/Training/Path slots in place while it stays open.
  *
- * The shell is pinned like the handbook: header, tab strip and close action
- * stay put while the active page scrolls. Tabs are the shared controller's,
- * so the same keyboard rules apply to both modals.
- *
- * Pure DOM from the shared broadcast kit — no interaction wiring beyond the
- * modal's own Escape/backdrop/close semantics and the tab strip.
+ * The shell is pinned: header, tab strip and close action stay put while the
+ * active page scrolls. Tabs are the shared controller's, so the same keyboard
+ * rules apply to both modals. Pure DOM from the shared Espresso kit — no
+ * interaction wiring beyond the modal's own Escape/backdrop/close semantics
+ * and the tab strip.
  */
 import {
   effectiveTraits,
+  FORM_COPY,
+  formTier,
   type GameState,
-  type StatKey,
+  getSpecies,
   statBreakdown,
 } from "@apex/sim"
 import { kitRows } from "./detail/kit-rows"
 import { buildPathSection } from "./detail/path"
+import { sheetFoot } from "./detail/sheet"
+import { contextRow, STAT_LABELS, statRow } from "./detail/stats-panel"
 import { createTrainingHost } from "./detail/training-tab"
 import { parentageLabel, traitCopy } from "./graduation/nursery-vm"
 import { createGrowthHost } from "./growth-panel"
@@ -32,71 +36,9 @@ import { romanNumeral, stageLabel } from "./ui/labels"
 import { closeModal, modalBackground, openModal } from "./ui/modal"
 import { createTabs, type TabSpec } from "./ui/tabs"
 
-const STAT_LABELS: Array<{ key: StatKey; label: string }> = [
-  { key: "hp", label: "HP" },
-  { key: "atk", label: "ATK" },
-  { key: "def", label: "DEF" },
-  { key: "spd", label: "SPD" },
-]
-
 /** A generation as a Roman numeral — "Gen I", "Gen II" (0 → "Gen 0"). */
 function generationLabel(generation: number): string {
   return generation < 1 ? "Gen 0" : `Gen ${romanNumeral(generation)}`
-}
-
-/** One stat row: label + total, then the four breakdown chips beneath. */
-function statRow(
-  key: StatKey,
-  label: string,
-  breakdown: ReturnType<typeof statBreakdown>,
-): HTMLElement {
-  const row = document.createElement("div")
-  row.className = "detail-stat"
-  const head = document.createElement("div")
-  head.className = "detail-stat-head"
-  const name = document.createElement("span")
-  name.className = "detail-stat-label"
-  name.textContent = label
-  const total = document.createElement("span")
-  total.className = "detail-stat-total"
-  total.textContent = String(breakdown[key].total)
-  head.append(name, total)
-  const chips = document.createElement("div")
-  chips.className = "detail-stat-chips"
-  const parts: Array<[string, number | null]> = [
-    ["rolled", breakdown[key].baseRolled],
-    ["trained", breakdown[key].trainedBonus],
-    ["evolved", breakdown[key].stageBoost],
-    ["floor", breakdown[key].inheritedFloor],
-  ]
-  for (const [word, value] of parts) {
-    const chipEl = document.createElement("span")
-    chipEl.className = "detail-stat-chip"
-    const shown =
-      value === null
-        ? "—"
-        : value > 0 && word !== "rolled"
-          ? `+${value}`
-          : String(value)
-    chipEl.textContent = `${word} ${shown}`
-    chips.append(chipEl)
-  }
-  row.append(head, chips)
-  return row
-}
-
-/** One context row: a dim label and its value. */
-function contextRow(label: string, value: string): HTMLElement {
-  const row = document.createElement("div")
-  row.className = "detail-context-row"
-  const name = document.createElement("span")
-  name.className = "detail-context-label"
-  name.textContent = label
-  const val = document.createElement("span")
-  val.className = "detail-context-value"
-  val.textContent = value
-  row.append(name, val)
-  return row
 }
 
 export interface CreatureDetail {
@@ -128,17 +70,25 @@ export function buildCreatureDetail(): CreatureDetail {
   const box = document.createElement("div")
   box.className = "kit-plate kit-modal-box creature-detail-box"
 
-  // Head: crest + name + stage tab — mirrors the plate's head row.
+  // Head: crest + kicker + name + sub line + stage chip (repainted on open).
   const head = document.createElement("div")
-  head.className = "creature-detail-head"
+  head.className = "sheet-head creature-detail-head"
   const crestEl = crest("fire")
   paintCrest(crestEl, "fire", null)
+  const copy = document.createElement("div")
+  copy.className = "detail-head-copy"
+  const kicker = document.createElement("p")
+  kicker.className = "detail-kicker sheet-kicker"
+  kicker.textContent = "Partner details"
   const name = document.createElement("span")
   name.className = "creature-detail-name"
+  const sub = document.createElement("p")
+  sub.className = "detail-sub"
+  copy.append(kicker, name, sub)
   const stageTab = tab("Baby", "stage")
-  head.append(crestEl, name, stageTab)
+  head.append(crestEl, copy, stageTab)
 
-  // Stats page: the four stat rows, rebuilt on every open.
+  // Stats page: the four stat cards, rebuilt on every open.
   const statList = document.createElement("div")
   statList.className = "detail-stat-list"
 
@@ -151,6 +101,11 @@ export function buildCreatureDetail(): CreatureDetail {
   // only this section.
   const pathSlot = document.createElement("div")
   pathSlot.className = "detail-path-host"
+
+  // The Stats body's second row: the context panel beside the Path reading.
+  const statsCols = document.createElement("div")
+  statsCols.className = "detail-cols"
+  statsCols.append(context, pathSlot)
 
   // Moves page: six rows, the equipped four marked and every locked row
   // spelling out its gate (move_pool_20261018 FR5).
@@ -184,7 +139,7 @@ export function buildCreatureDetail(): CreatureDetail {
   const TABS: TabSpec[] = [
     {
       label: "Stats",
-      build: (panel) => panel.append(statList, context, pathSlot),
+      build: (panel) => panel.append(statList, statsCols),
     },
     { label: "Growth", build: (panel) => panel.append(growth) },
     { label: "Training", build: (panel) => panel.append(training) },
@@ -206,15 +161,14 @@ export function buildCreatureDetail(): CreatureDetail {
   }
   for (const panel of panels) panel.classList.add("detail-panel")
 
-  const actions = document.createElement("div")
-  actions.className = "kit-modal-actions"
+  const foot = sheetFoot({ micro: "Partner details · 4 tabs" })
   const close = document.createElement("button")
   close.className = "kit-button"
   close.type = "button"
   close.textContent = "Back to the ranch"
-  actions.append(close)
+  foot.actions.append(close)
 
-  box.append(head, tablist, ...panels, actions)
+  box.append(head, tablist, ...panels, foot.foot)
   root.append(box)
 
   // Open/close, focus trap, scrim-click, Escape, and return-focus are the
@@ -229,8 +183,12 @@ export function buildCreatureDetail(): CreatureDetail {
     open: (state) => {
       const creature = state.creature
       if (!creature) return
+      const species = getSpecies(creature.speciesId)
+      const speciesName = species?.displayName ?? creature.speciesId
       paintCrest(crestEl, creature.element, creature.affinity)
+      kicker.textContent = `Partner details · ${speciesName}`
       name.textContent = creature.name
+      sub.textContent = `${speciesName} · ${stageLabel(creature.stage)} · ${FORM_COPY[formTier(creature)].label} form`
       stageTab.textContent = stageLabel(creature.stage)
 
       const breakdown = statBreakdown(creature, state.lineage)

@@ -3,17 +3,20 @@ import {
   type CareAction,
   type CareResult,
   type GameState,
-  TRAINING_PROGRAMS,
   type TrainingProgram,
 } from "@apex/sim"
 import { RETIRE_VERB } from "../graduation/copy"
 import { icons } from "../ui/icons"
-import { button, cta, plate } from "../ui/kit"
+import { button, crest } from "../ui/kit"
 import { REJECTION_COPY, trainButtonLabel } from "./copy"
-import { programTradeoff } from "./copy-care"
-import { allPrimariesCapped, nextRowIndex } from "./programs"
+import { shellIcons } from "./icons"
+import type { PickerRowRefs } from "./picker"
+import { buildTrainingPicker } from "./picker"
+import { allPrimariesCapped } from "./programs"
 
-/** Care actions in dock order, with their coach labels and glyphs. */
+export type { PickerRowRefs } from "./picker"
+
+/** Care actions in ribbon order, with their coach labels and glyphs. */
 const ACTIONS: Array<{ action: CareAction; label: string; glyph: string }> = [
   { action: "feed", label: "Feed", glyph: icons.feed },
   { action: "rest", label: "Rest", glyph: icons.rest },
@@ -93,23 +96,15 @@ export function trainButtonState(
   }
 }
 
-/** One picker row's elements, in catalog order. */
-export interface PickerRowRefs {
-  button: HTMLButtonElement
-  name: HTMLElement
-  tradeoff: HTMLElement
-  blurb: HTMLElement
-  note: HTMLElement
-  assigned: HTMLElement
-  id: TrainingProgram
-}
-
-/** The command-dock elements the daily update writes into. */
+/** The Compass Ribbon's elements the daily update writes into. */
 export interface CommandDockRefs {
   root: HTMLElement
-  dockHead: HTMLButtonElement
-  /** The collapsed head's one-fact read: the assigned program. */
-  dockHeadMeta: HTMLElement
+  /** The ribbon partner plate: toggles the partner folio. */
+  partnerSegment: HTMLButtonElement
+  partnerCrest: HTMLElement
+  partnerMeta: HTMLElement
+  partnerName: HTMLElement
+  /** The care action row (hidden before a partner exists). */
   dockRow: HTMLElement
   actionButtons: Array<{
     button: HTMLButtonElement
@@ -117,63 +112,25 @@ export interface CommandDockRefs {
     /** The visible state/cost/reason line under the label. */
     state: HTMLElement
   }>
+  /** The train control (the element hidden before a partner exists). */
   dockTrain: HTMLElement
   trainButton: HTMLButtonElement
   trainName: HTMLElement | null
   trainCost: HTMLElement | null
   /** The train button's visible state/cost/reason line. */
   trainState: HTMLElement
+  /** Screen-reader program meta (kept for the dock's existing contract). */
+  dockHeadMeta: HTMLElement
   picker: HTMLElement
   pickerRows: PickerRowRefs[]
-  advance: HTMLElement
+  advance: HTMLButtonElement
   advanceLabel: HTMLElement | null
   /** Graduation send-off container + chip (shown only when eligible). */
   dockGraduate: HTMLElement
   graduateChip: HTMLButtonElement
 }
 
-/** One picker row: name + assigned marker, the tradeoff, tonight's line. */
-function pickerRow(
-  id: TrainingProgram,
-  onPick: (program: TrainingProgram) => void,
-): PickerRowRefs {
-  const program = TRAINING_PROGRAMS.find((entry) => entry.id === id)
-  const entry = document.createElement("button")
-  entry.className = "train-entry"
-  entry.type = "button"
-  entry.setAttribute("role", "radio")
-  entry.setAttribute("aria-checked", "false")
-  entry.tabIndex = -1
-  entry.dataset.program = id
-  if (program) entry.title = program.blurb
-  const head = document.createElement("span")
-  head.className = "train-entry-head"
-  const name = document.createElement("span")
-  name.className = "train-entry-name"
-  const assigned = document.createElement("span")
-  assigned.className = "train-assigned"
-  assigned.textContent = "Assigned"
-  assigned.hidden = true
-  head.append(name, assigned)
-  const tradeoff = document.createElement("span")
-  tradeoff.className = "train-tradeoff"
-  tradeoff.textContent = programTradeoff(id)
-  // The catalog blurb reads inline (FR-16): the tradeoff says the numbers,
-  // and this says the character — nothing key lives only in the tooltip.
-  const blurb = document.createElement("span")
-  blurb.className = "train-blurb"
-  if (program) {
-    entry.title = program.blurb
-    blurb.textContent = program.blurb
-  }
-  const note = document.createElement("span")
-  note.className = "train-note"
-  entry.append(head, tradeoff, blurb, note)
-  entry.addEventListener("click", () => onPick(id))
-  return { button: entry, name, tradeoff, blurb, note, assigned, id }
-}
-
-/** The always-visible second line a dock button uses for its state and cost. */
+/** The always-visible second line a care button uses for its state and cost. */
 function buttonStateLine(): HTMLElement {
   const line = document.createElement("span")
   line.className = "kit-button-state"
@@ -181,40 +138,54 @@ function buttonStateLine(): HTMLElement {
 }
 
 /**
- * Bottom-right command dock (broadcast kit plate): care buttons, the
- * train control with its inline program picker, and the Advance Day CTA.
- * Care/pick clicks call the given handlers; the train-toggle, the picker's
- * own keyboard rules and the collapse interactions stay with createHud
- * (they re-render).
+ * The unified bottom Compass Ribbon (Espresso): partner plate, care actions,
+ * tonight's training summary, graduation entry, the inline program picker
+ * and the Advance Day CTA, in that frozen order. Care/pick clicks call the
+ * given handlers; partner/folio, picker keyboard rules and focus belong to
+ * the shell.
  */
 export function buildCommandDock(handlers: {
   onCare: (action: CareAction) => void
   /** A program picked from the inline picker (re-picking the set one clears). */
   onTrain: (program: TrainingProgram) => void
-  /** Escape inside the picker: leave it, keep the dock folded out. */
+  /** Escape inside the picker: leave it, keep the ribbon in place. */
   onClosePicker: () => void
   onAdvanceDay: () => void
   /** Open the graduation send-off confirm (legacy track). */
   onGraduate: () => void
 }): CommandDockRefs {
-  // A slim header row doubles as the collapse toggle; collapsed, the
-  // "ACTIONS" label and the assigned program stay pinned to the corner.
-  const root = plate({ className: "command-dock" })
-  const dockHead = document.createElement("button")
-  dockHead.className = "dock-head"
-  dockHead.type = "button"
-  dockHead.setAttribute("aria-expanded", "true")
-  dockHead.title = "Collapse panel"
-  const dockHeadLabel = document.createElement("span")
-  dockHeadLabel.textContent = "Actions"
-  const dockHeadMeta = document.createElement("span")
-  dockHeadMeta.className = "dock-head-meta"
-  const dockChev = document.createElement("span")
-  dockChev.className = "collapse-chev"
-  dockChev.innerHTML = icons.chevron
-  dockHead.append(dockHeadLabel, dockHeadMeta, dockChev)
+  const root = document.createElement("div")
+  root.className = "compass-ribbon ribbon"
+
+  const partnerSegment = document.createElement("button")
+  partnerSegment.className = "pet-segment creature-head"
+  partnerSegment.type = "button"
+  partnerSegment.title = "Partner folio"
+  partnerSegment.setAttribute("aria-expanded", "false")
+  partnerSegment.setAttribute("aria-controls", "partner-folio")
+  const partnerCrest = crest("fire")
+  partnerCrest.classList.add("pet-flame")
+  const partnerCopy = document.createElement("span")
+  partnerCopy.className = "pet-copy"
+  const partnerMeta = document.createElement("span")
+  partnerMeta.className = "pet-kicker"
+  partnerMeta.textContent = "Partner"
+  const partnerName = document.createElement("span")
+  partnerName.className = "pet-name"
+  partnerCopy.append(partnerMeta, partnerName)
+  const partnerChev = document.createElement("span")
+  partnerChev.className = "pet-chevron"
+  partnerChev.innerHTML = icons.chevron
+  partnerSegment.append(partnerCrest, partnerCopy, partnerChev)
+
+  const ribbonRule = document.createElement("span")
+  ribbonRule.className = "ribbon-rule"
+  ribbonRule.setAttribute("aria-hidden", "true")
+
   const dockRow = document.createElement("div")
-  dockRow.className = "dock-row"
+  dockRow.className = "care-group ribbon-care"
+  dockRow.setAttribute("role", "group")
+  dockRow.setAttribute("aria-label", "Care actions")
   const actionButtons = ACTIONS.map(({ action, label, glyph }) => {
     const btn = button({
       label,
@@ -222,67 +193,43 @@ export function buildCommandDock(handlers: {
       cost: AP_COST_LINE,
       onClick: () => handlers.onCare(action),
     })
+    btn.classList.add("care-btn")
     const state = buttonStateLine()
     btn.append(state)
     dockRow.append(btn)
     return { button: btn, action, state }
   })
-  // Train control and its inline program picker. Opening or closing the
-  // picker spends nothing — only a first assignment of the day can.
-  const dockTrain = document.createElement("div")
-  dockTrain.className = "dock-train"
-  const trainButton = button({
-    label: trainButtonLabel(null),
-    glyph: icons.train,
-    cost: AP_COST_LINE,
-    tag: "",
-  })
-  // The visible label and the accessible name are written together in the
-  // update pass (hud/update), so the name always contains the label (NFR-5).
-  const trainName = trainButton.querySelector<HTMLElement>(".kit-button-name")
-  const trainCost = trainButton.querySelector<HTMLElement>(".kit-button-cost")
-  const trainState = buttonStateLine()
-  trainButton.append(trainState)
-  dockTrain.append(trainButton)
 
-  const picker = document.createElement("div")
-  picker.className = "train-picker"
-  picker.style.display = "none"
-  picker.setAttribute("role", "radiogroup")
-  picker.setAttribute("aria-label", "Training program")
-  const pickerRows = TRAINING_PROGRAMS.map(({ id }) =>
-    pickerRow(id, handlers.onTrain),
-  )
-  picker.append(...pickerRows.map((row) => row.button))
-  // Roving tabindex: the arrow keys move focus between pickable rows,
-  // Escape leaves the picker without folding the dock away.
-  picker.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      event.preventDefault()
-      handlers.onClosePicker()
-      return
-    }
-    const delta =
-      event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0
-    if (delta === 0) return
-    event.preventDefault()
-    const buttons = pickerRows.map((row) => row.button)
-    const from = buttons.indexOf(document.activeElement as HTMLButtonElement)
-    const next = nextRowIndex(
-      pickerRows.map((row) => ({ disabled: row.button.disabled })),
-      from,
-      delta,
-    )
-    const target = buttons[next]
-    if (!target) return
-    for (const btn of buttons) btn.tabIndex = -1
-    target.tabIndex = 0
-    target.focus()
-  })
-  const advance = cta("Advance Day", handlers.onAdvanceDay)
-  const advanceLabel = advance.querySelector<HTMLElement>(".kit-cta-label")
-  // Graduation send-off (legacy track): hidden until the sim reports the
-  // champion eligible (canGraduate), so the dock never offers a dead end.
+  // The train control: kicker, program name, state/cost/reason line and the
+  // inline picker popover. Opening the picker spends nothing.
+  const trainButton = document.createElement("button")
+  trainButton.type = "button"
+  trainButton.className = "train-btn ribbon-train kit-button"
+  trainButton.setAttribute("aria-expanded", "false")
+  trainButton.setAttribute("aria-controls", "training-picker")
+  const trainMark = document.createElement("span")
+  trainMark.className = "train-mark kit-button-glyph"
+  trainMark.innerHTML = icons.train
+  const trainCopy = document.createElement("span")
+  trainCopy.className = "train-copy"
+  const trainKicker = document.createElement("span")
+  trainKicker.className = "train-kicker"
+  trainKicker.textContent = "Tonight's training"
+  const trainName = document.createElement("span")
+  trainName.className = "train-name kit-button-name"
+  trainName.textContent = trainButtonLabel(null)
+  const trainCost = document.createElement("span")
+  trainCost.className = "kit-button-cost"
+  trainCost.textContent = AP_COST_LINE
+  const trainState = buttonStateLine()
+  trainState.classList.add("train-state")
+  trainCopy.append(trainKicker, trainName, trainCost, trainState)
+  trainButton.append(trainMark, trainCopy)
+
+  const dockHeadMeta = document.createElement("span")
+  dockHeadMeta.className = "dock-head-meta kit-sr-only"
+  const dockTrain = trainButton
+
   const dockGraduate = document.createElement("div")
   dockGraduate.className = "dock-graduate"
   dockGraduate.hidden = true
@@ -292,11 +239,46 @@ export function buildCommandDock(handlers: {
     onClick: () => handlers.onGraduate(),
   })
   dockGraduate.append(graduateChip)
-  root.append(dockHead, dockRow, dockTrain, dockGraduate, picker, advance)
+
+  const { root: picker, rows: pickerRows } = buildTrainingPicker({
+    onTrain: handlers.onTrain,
+    onClosePicker: handlers.onClosePicker,
+  })
+
+  const advance = document.createElement("button")
+  advance.type = "button"
+  advance.className = "advance-btn kit-cta"
+  advance.setAttribute("aria-label", "Advance Day")
+  advance.addEventListener("click", handlers.onAdvanceDay)
+  const advanceIcon = document.createElement("span")
+  advanceIcon.className = "advance-icon"
+  advanceIcon.innerHTML = shellIcons.sun
+  const advanceCopy = document.createElement("span")
+  advanceCopy.className = "advance-copy"
+  const advanceSmall = document.createElement("small")
+  advanceSmall.textContent = "Let the day settle"
+  const advanceLabel = document.createElement("strong")
+  advanceLabel.className = "kit-cta-label"
+  advanceLabel.textContent = "Advance Day"
+  advanceCopy.append(advanceSmall, advanceLabel)
+  advance.append(advanceIcon, advanceCopy)
+
+  root.append(
+    partnerSegment,
+    ribbonRule,
+    dockRow,
+    dockTrain,
+    dockGraduate,
+    advance,
+    picker,
+    dockHeadMeta,
+  )
   return {
     root,
-    dockHead,
-    dockHeadMeta,
+    partnerSegment,
+    partnerCrest,
+    partnerMeta,
+    partnerName,
     dockRow,
     actionButtons,
     dockTrain,
@@ -304,6 +286,7 @@ export function buildCommandDock(handlers: {
     trainName,
     trainCost,
     trainState,
+    dockHeadMeta,
     picker,
     pickerRows,
     advance,

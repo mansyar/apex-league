@@ -20,7 +20,7 @@ body.mock {
   margin: 0 auto;
   padding: 32px 20px 80px;
   background: #171310;
-  color: var(--ink);
+  color: var(--espresso-ivory);
   font-family: system-ui, sans-serif;
   line-height: 1.5;
 }
@@ -43,7 +43,7 @@ body.mock {
 .mock p {
   margin: 0 0 14px;
   max-width: 62ch;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
   font-size: 14px;
 }
 
@@ -58,8 +58,8 @@ body.mock {
 .mock .mock-tag {
   display: inline-block;
   padding: 5px 12px 6px;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--espresso-gold);
+  color: var(--espresso-on-accent);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.2em;
@@ -70,14 +70,14 @@ body.mock {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
   font-size: 13px;
   cursor: pointer;
   user-select: none;
 }
 
 .mock .mock-toggle input {
-  accent-color: var(--accent);
+  accent-color: var(--espresso-gold);
 }
 
 /* ------------------------------------------------------------------ */
@@ -157,7 +157,7 @@ body.mock {
 .mock .show-item figcaption {
   margin-top: 10px;
   font-size: 11px;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
 }
 
 .mock .show-plates {
@@ -237,11 +237,11 @@ body.mock {
     0 calc(100% - 12px),
     0 12px
   );
-  color: var(--ink);
+  color: var(--espresso-ivory);
   font: inherit;
   cursor: pointer;
   transition:
-    transform 0.2s var(--kit-settle),
+    transform 0.2s var(--espresso-ease),
     background 0.2s;
 }
 
@@ -259,7 +259,7 @@ body.mock {
 
 .mock .starter-flavor {
   font-size: 11px;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
 }
 
 /* ------------------------------------------------------------------ */
@@ -279,14 +279,14 @@ body.mock {
   align-items: center;
   gap: 10px;
   font-size: 13px;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
 }
 
 .mock .resp-tier-tag {
   min-width: 74px;
   padding: 3px 9px;
   background: rgb(255 209 102 / 0.12);
-  color: var(--accent);
+  color: var(--espresso-gold);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -310,7 +310,7 @@ body.mock {
   height: 560px;
   margin: 0 auto;
   overflow: hidden;
-  border: 1px solid var(--kit-keyline);
+  border: 1px solid var(--espresso-line-soft);
   border-radius: 22px;
   background: linear-gradient(
     #1a1f2e 0%,
@@ -444,7 +444,66 @@ body.mock {
   line-height: 1.55;
 }
 
+/* Dev-only showcase of the retired broadcast shape modifiers, kept scoped
+   under the mock root so the player-facing kit no longer carries them. */
+.mock .kit-plate.is-chamfer-left {
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.mock .kit-plate.is-chamfer-right {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 10px 100%);
+}
+
+.mock .kit-button.is-slant {
+  clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+}
+
+.mock .kit-button.is-notch {
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+}
+
+.mock .kit-button.is-shard {
+  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 100%, 0 100%);
+}
+
+.mock .ap-pip {
+  transform: skewX(-14deg);
+}
+
+.mock .kit-stamp {
+  display: inline-block;
+  padding: 6px 22px;
+  border: 2px solid var(--espresso-gold);
+  color: var(--espresso-gold);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  transform: skewX(-8deg) rotate(-2deg);
+}
+
+.mock .kit-stamp.is-loss {
+  border-color: var(--espresso-ember);
+  color: var(--espresso-ember);
+}
+
+/* The mock stage still renders the pre-Espresso top-left preference cluster. */
+.mock .hud-motion {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  z-index: var(--z-dock);
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.mock .hud-motion .kit-chip {
+  pointer-events: auto;
+}
+
 .mock .notes strong {
-  color: var(--accent);
+  color: var(--espresso-gold);
   font-weight: 700;
 }

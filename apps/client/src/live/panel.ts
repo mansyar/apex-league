@@ -1,10 +1,12 @@
 /**
- * The spar-invite surface (FR-5, AC-5): a small modal on the ranch HUD, one
- * polite announcer, and keyboard-reachable controls. No second `aria-live`
- * region — `announcer()` owns the only one, and this panel's status line is
- * purely visual so screen readers never hear a line twice.
+ * The spar-invite surface (FR-5, AC-5, Espresso Trailkeeper Phase 4): a
+ * labelled modal sheet on the ranch HUD, one polite announcer, and
+ * keyboard-reachable controls. No second `aria-live` region — `announcer()`
+ * owns the only one, and this panel's status line is purely visual so screen
+ * readers never hear a line twice.
  */
 import { announcer } from "../ui/announcer"
+import { icons } from "../ui/icons"
 import { button, chip } from "../ui/kit"
 import { closeModal, modalBackground, openModal } from "../ui/modal"
 import type { LiveVerdict } from "./protocol"
@@ -53,26 +55,44 @@ export function createLivePanel(actions: LivePanelActions): LivePanel {
   root.setAttribute("role", "dialog")
   root.setAttribute("aria-modal", "true")
   root.setAttribute("aria-label", "Live spar invite")
+  root.dataset.status = "idle"
 
   const box = document.createElement("div")
   box.className = "kit-plate kit-modal-box live-box"
 
+  const head = document.createElement("div")
+  head.className = "sheet-head live-head"
+  const headCopy = document.createElement("div")
+  headCopy.className = "sheet-head-copy"
+  const kicker = line("sheet-kicker", "Live spar · optional")
   const title = document.createElement("h2")
   title.className = "kit-modal-title"
   title.textContent = "Live spar invite"
-
   const notice = line(
     "kit-modal-text live-notice",
     "Share a room code with one friend. Your passphrase travels in the channel — never in the link.",
   )
+  headCopy.append(kicker, title, notice)
+  const closeIcon = document.createElement("button")
+  closeIcon.type = "button"
+  closeIcon.className = "kit-icon-button live-close"
+  closeIcon.setAttribute("aria-label", "Close live spar")
+  closeIcon.innerHTML = icons.close
+  closeIcon.addEventListener("click", () => actions.leave())
+  head.append(headCopy, closeIcon)
 
+  const body = document.createElement("div")
+  body.className = "live-body"
+
+  const codeRow = document.createElement("div")
+  codeRow.className = "live-code-row"
   const field = document.createElement("label")
-  field.className = "live-field"
+  field.className = "live-field kit-field"
   const fieldLabel = document.createElement("span")
-  fieldLabel.className = "live-label"
+  fieldLabel.className = "live-label kit-field-label"
   fieldLabel.textContent = "Room code"
   const codeInput = document.createElement("input")
-  codeInput.className = "live-code-input"
+  codeInput.className = "live-code-input kit-input"
   codeInput.type = "text"
   codeInput.maxLength = 12
   codeInput.placeholder = "e.g. A1B2C3"
@@ -81,14 +101,24 @@ export function createLivePanel(actions: LivePanelActions): LivePanel {
   field.append(fieldLabel, codeInput)
 
   const startControls = document.createElement("div")
-  startControls.className = "live-controls"
-  const createButton = button({ label: "Create room", onClick: actions.create })
+  startControls.className = "live-controls live-start-controls"
   const joinButton = button({
     label: "Join room",
     onClick: () => actions.join(codeInput.value),
   })
-  startControls.append(createButton, joinButton)
+  const createButton = button({ label: "Create room", onClick: actions.create })
+  joinButton.classList.add("live-ghost")
+  createButton.classList.add("live-primary")
+  startControls.append(joinButton, createButton)
+  codeRow.append(field, startControls)
 
+  const note = line(
+    "live-note",
+    "One friend per room. A code only works while the host is waiting.",
+  )
+
+  const roomCard = document.createElement("div")
+  roomCard.className = "live-room-card is-hidden"
   const roomRow = document.createElement("div")
   roomRow.className = "live-room is-hidden"
   const roomLabel = document.createElement("span")
@@ -99,24 +129,37 @@ export function createLivePanel(actions: LivePanelActions): LivePanel {
   roomRow.append(roomLabel, roomCode)
 
   const matchControls = document.createElement("div")
-  matchControls.className = "live-controls is-hidden"
+  matchControls.className = "live-controls live-match-controls is-hidden"
   const readyButton = button({ label: "Ready", onClick: actions.ready })
   const leaveButton = button({ label: "Back to ranch", onClick: actions.leave })
+  readyButton.classList.add("live-primary")
+  leaveButton.classList.add("live-ghost")
   matchControls.append(readyButton, leaveButton)
+  roomCard.append(roomRow, matchControls)
 
   const status = line("live-status", statusCopy("idle"))
   const result = line("live-result is-hidden")
 
-  box.append(
-    title,
-    notice,
-    field,
-    startControls,
-    roomRow,
-    matchControls,
-    status,
-    result,
+  const optionalNote = line(
+    "live-optional-note",
+    "Live spar is optional and not part of the cup ladder.",
   )
+
+  body.append(codeRow, note, roomCard, status, result, optionalNote)
+
+  const foot = document.createElement("div")
+  foot.className = "sheet-foot live-foot"
+  const micro = document.createElement("span")
+  micro.className = "sheet-micro live-micro"
+  micro.textContent = "Live spar · no AP cost"
+  const footActions = document.createElement("div")
+  footActions.className = "kit-modal-actions"
+  const closeButton = button({ label: "Close", onClick: actions.leave })
+  closeButton.classList.add("live-ghost")
+  footActions.append(closeButton)
+  foot.append(micro, footActions)
+
+  box.append(head, body, foot)
   root.append(box)
 
   /** Clear the per-invite state so the next open starts a fresh room. */
@@ -127,10 +170,12 @@ export function createLivePanel(actions: LivePanelActions): LivePanel {
     createButton.disabled = false
     joinButton.disabled = false
     readyButton.disabled = false
+    roomCard.classList.add("is-hidden")
     roomRow.classList.add("is-hidden")
     matchControls.classList.add("is-hidden")
     result.classList.add("is-hidden")
     status.textContent = statusCopy("idle")
+    root.dataset.status = "idle"
   }
 
   function open(): void {
@@ -165,6 +210,7 @@ export function createLivePanel(actions: LivePanelActions): LivePanel {
     },
 
     status(next) {
+      root.dataset.status = next
       status.textContent = statusCopy(next)
       readyButton.disabled = next === "fighting" || next === "connecting"
       if (
@@ -181,6 +227,7 @@ export function createLivePanel(actions: LivePanelActions): LivePanel {
 
     room(code) {
       roomCode.textContent = code
+      roomCard.classList.remove("is-hidden")
       roomRow.classList.remove("is-hidden")
       matchControls.classList.remove("is-hidden")
       codeInput.value = code
@@ -202,6 +249,7 @@ export function createLivePanel(actions: LivePanelActions): LivePanel {
       result.textContent = text
       result.classList.remove("is-hidden")
       status.textContent = statusCopy("error")
+      root.dataset.status = "error"
       announcer().say(text)
     },
   }

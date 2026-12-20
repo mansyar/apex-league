@@ -1,6 +1,7 @@
 /* Trainer cloud (FR-8, FR-11): one chip in the HUD's chip cluster and one
-   quiet modal. Scoped to `cloud-`/`.cloud-chip` so nothing here can reach
-   the existing plates. Loaded only by the client that has a cloud build. */
+   quiet Espresso sheet. Scoped to `cloud-`/`.cloud-chip` so nothing here can
+   reach the existing plates. Loaded only by the client that has a cloud build.
+   Theme colours come only from ui/tokens.css. */
 
 .cloud-chip {
   display: inline-flex;
@@ -15,36 +16,125 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--ink-dim);
-  transition: background 0.2s var(--kit-settle);
+  background: var(--espresso-muted);
+  transition: background 0.2s var(--espresso-ease);
 }
 
 .cloud-chip[data-sync="synced"]::before {
-  background: var(--accent);
+  background: var(--espresso-moss);
+}
+
+.cloud-chip[data-sync="error"]::before {
+  background: var(--espresso-ember);
 }
 
 .cloud-chip[data-sync="offline"]::before,
 .cloud-chip[data-sync="locked"]::before {
-  background: var(--ink-dim);
+  background: var(--espresso-muted);
 }
+
+/* ---- Sheet shell -------------------------------------------------------- */
 
 .cloud-box {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0;
+  width: min(620px, calc(100vw - 24px));
+  max-width: 100%;
+  max-height: min(88dvh, 760px);
+  padding: 0;
+  overflow: hidden;
   text-align: left;
-  gap: 10px;
+  border: 1px solid var(--espresso-line);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--espresso-moss) 9%, transparent),
+      transparent 38%
+    ),
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--espresso-surface) 97%, transparent),
+      color-mix(in srgb, var(--espresso-surface) 91%, transparent)
+    );
+  box-shadow: var(--shadow-modal);
+  backdrop-filter: blur(18px);
 }
 
-.cloud-actions {
-  flex-wrap: wrap;
+.cloud-close {
+  flex: none;
+}
+
+.cloud-body {
+  display: grid;
+  gap: 12px;
+  min-height: 0;
+  padding: 18px 26px 24px;
+  overflow-y: auto;
+}
+
+/* ---- Sync card ---------------------------------------------------------- */
+
+.cloud-sync-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px 14px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--espresso-surface) 46%, transparent);
+}
+
+.cloud-sync-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--espresso-muted);
+}
+
+.cloud-sync-card[data-sync="synced"] {
+  border-color: color-mix(in srgb, var(--espresso-moss) 30%, transparent);
+  background: color-mix(in srgb, var(--espresso-moss) 8%, transparent);
+}
+
+.cloud-sync-card[data-sync="synced"] .cloud-sync-dot {
+  background: var(--espresso-moss);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--espresso-moss) 70%, transparent);
+}
+
+.cloud-sync-card[data-sync="error"] {
+  border-color: color-mix(in srgb, var(--espresso-ember) 34%, transparent);
+  background: color-mix(in srgb, var(--espresso-ember) 9%, transparent);
+}
+
+.cloud-sync-card[data-sync="error"] .cloud-sync-dot {
+  background: var(--espresso-ember);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--espresso-ember) 65%, transparent);
+}
+
+.cloud-status {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--espresso-mist);
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 .cloud-retry {
+  flex: none;
   justify-content: center;
   min-height: 44px;
   min-width: 44px;
 }
 
 .cloud-retry:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--espresso-gold);
   outline-offset: -3px;
 }
 
@@ -53,9 +143,18 @@
   opacity: 0.7;
 }
 
-.cloud-notice {
+/* ---- Queue and fields --------------------------------------------------- */
+
+.cloud-queue {
   margin: 0;
-  max-width: 340px;
+  padding: 9px 11px;
+  border: 1px dashed var(--espresso-line-soft);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--espresso-gold) 5%, transparent);
+  color: var(--espresso-gold-bright);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
 .cloud-form {
@@ -65,54 +164,91 @@
 
 .cloud-row {
   display: grid;
-  gap: 4px;
+  gap: 6px;
 }
 
 .cloud-label {
-  color: var(--ink-dim);
-  font-size: 11px;
-  letter-spacing: 0.06em;
+  color: var(--espresso-gold);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
 .cloud-input {
-  background: rgb(0 0 0 / 35%);
-  border: 1px solid var(--kit-keyline);
-  border-radius: 3px;
   box-sizing: border-box;
-  color: var(--ink);
-  font: inherit;
-  font-size: 13px;
-  padding: 6px 8px;
   width: 100%;
 }
 
 .cloud-input:focus-visible {
-  border-color: var(--accent);
-  outline: none;
+  border-color: var(--espresso-gold);
+  outline: 2px solid var(--espresso-gold);
+  outline-offset: 2px;
 }
 
-.cloud-status,
-.cloud-queue {
-  color: var(--ink-dim);
-  font-size: 12px;
-  line-height: 1.4;
+.cloud-actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.cloud-footer-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 0 auto;
+}
+
+.cloud-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
   margin: 0;
-  max-width: 340px;
+  padding: 11px 13px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--espresso-gold) 5%, transparent);
+  color: var(--espresso-mist);
+  font-size: 11.5px;
+  line-height: 1.5;
 }
 
-/* Phone: ranch.css stacks the cluster in a column and seats the lineage plate
-   at 176px, which clears three chips. A fourth chip in that column would run
-   to 208 and step the plate, the panel stack and the callout down with it. So
-   with the cloud chip present the cluster wraps into rows instead: at 199px
-   the first row is Settings alone, the second is Handbook + Stable and the
-   third is Cloud, ending at 158 — above the 176px seat and clear of the score
-   bug (which starts at 213 on a 393px screen) on every row that shares its
-   band. Every existing seat then stays exactly where it was. */
+.cloud-notice-icon {
+  flex: none;
+  display: grid;
+  margin-top: 2px;
+  color: var(--espresso-gold);
+}
+
+.cloud-notice-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
 @media (max-width: 767.98px) {
-  .hud-motion:has(.cloud-chip) {
-    flex-flow: row wrap;
-    max-width: 199px;
+  .cloud-box {
+    width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .cloud-body {
+    gap: 10px;
+    padding: 14px 16px 18px;
+  }
+
+  .cloud-sync-card {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+
+  .cloud-retry {
+    margin-left: 18px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .cloud-box {
+    max-height: calc(100dvh - 24px);
   }
 }
 

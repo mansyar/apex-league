@@ -1,5 +1,5 @@
 import { chip } from "./ui/kit"
-import { closeModal, modalBackground, openModal } from "./ui/modal"
+import { closeModal, modalBackground, modalIcons, openModal } from "./ui/modal"
 
 /**
  * Corrupt-save recovery (release_polish_20261018 Phase 3).
@@ -56,27 +56,43 @@ export function buildRecoveryModal(handlers: {
   onReset: () => void
 }): RecoveryModalRefs {
   const root = document.createElement("div")
-  root.className = "kit-modal"
+  root.className = "kit-modal recovery-modal"
   root.classList.add("is-hidden")
   root.setAttribute("role", "dialog")
   root.setAttribute("aria-modal", "true")
   root.setAttribute("aria-label", "Save recovery")
 
   const box = document.createElement("div")
-  box.className = "kit-plate kit-modal-box"
+  box.className = "kit-plate kit-modal-box dialog-box recovery-box"
+  const icon = document.createElement("div")
+  icon.className = "dialog-icon"
+  icon.setAttribute("aria-hidden", "true")
+  icon.innerHTML = modalIcons.warning
+  const kicker = document.createElement("p")
+  kicker.className = "dialog-kicker"
+  kicker.textContent = "Save recovery"
   const title = document.createElement("h2")
-  title.className = "kit-modal-title"
+  title.className = "kit-modal-title dialog-title"
   const text = document.createElement("p")
-  text.className = "kit-modal-text"
+  text.className = "kit-modal-text dialog-copy"
+  const notice = document.createElement("p")
+  notice.className = "dialog-notice"
+  const noticeIcon = document.createElement("span")
+  noticeIcon.className = "dialog-notice-icon"
+  noticeIcon.innerHTML = modalIcons.info
+  const noticeText = document.createElement("span")
+  noticeText.textContent = "Nothing is overwritten until you confirm."
+  notice.append(noticeIcon, noticeText)
   const status = document.createElement("p")
-  status.className = "settings-notice"
+  status.className = "settings-notice dialog-status"
   status.setAttribute("role", "status")
   status.hidden = true
 
   const actions = document.createElement("div")
-  actions.className = "kit-modal-actions"
+  actions.className = "kit-modal-actions dialog-actions"
   const download = chip({
     label: "Download broken save",
+    glyph: modalIcons.download,
     variant: "dim",
     onClick: () => {
       const saved = handlers.onDownload()
@@ -92,10 +108,10 @@ export function buildRecoveryModal(handlers: {
     onClick: () => render("offer"),
   })
   const primary = document.createElement("button")
-  primary.className = "kit-button"
+  primary.className = "kit-button kit-button-danger"
   primary.type = "button"
   actions.append(download, keep, primary)
-  box.append(title, text, status, actions)
+  box.append(icon, kicker, title, text, notice, status, actions)
   root.append(box)
 
   let step: RecoveryStep = "offer"
@@ -106,7 +122,10 @@ export function buildRecoveryModal(handlers: {
     title.textContent = copy.title
     text.textContent = copy.text
     primary.textContent = copy.confirm
-    keep.hidden = step === "offer"
+    const onOffer = step === "offer"
+    keep.hidden = onOffer
+    keep.classList.toggle("is-hidden", onOffer)
+    actions.classList.toggle("dialog-actions--stack", onOffer)
     primary.focus()
   }
 

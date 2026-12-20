@@ -13,6 +13,7 @@ import {
   SAVE_VERSION,
 } from "../../packages/sim/src/index"
 import {
+  accordionSeedPayload,
   generateMatureFixtureRaw,
   loadMatureFixture,
   MATURE_FIXTURE_PATH,
@@ -94,6 +95,18 @@ describe("mature-ranch fixture", () => {
       "electric_hound",
       "fernstag",
     ])
+  })
+
+  test("the accordion seed adds one pending league egg to a validated fixture", () => {
+    const raw = loadMatureFixture()
+    const payload = accordionSeedPayload(raw)
+    const data = parseMatureFixture(payload)
+    expect(data.state.pendingRewards).toEqual([
+      { speciesId: "electric_hound", seed: 4242 },
+    ])
+    expect(data.state.settings.seenHints).toEqual(["boss-koda", "boss-hesse"])
+    expect(data.state.day).toBe(56)
+    expect(payload).not.toBe(raw)
   })
 
   test("seed payload round-trips through the real save writer and isolates copies", () => {

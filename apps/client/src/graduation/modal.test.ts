@@ -79,6 +79,22 @@ describe("graduation dialog names", () => {
     expect(confirm.title.id).not.toBe(hall.title.id)
   })
 
+  test("each shell renders the Espresso header with kicker, title and copy", () => {
+    const shell = modalShell("header-title")
+    shell.kicker.textContent = "Legacy"
+    shell.title.textContent = "Ember Drake"
+    const box = (shell.root as unknown as FakeElement)
+      .children[0] as FakeElement
+    const head = box.children[0] as FakeElement
+    expect(head.className).toBe("sheet-head")
+    const copy = head.children[0] as FakeElement
+    expect(copy.children.map((node) => node.textContent)).toEqual([
+      "Legacy",
+      "Ember Drake",
+      "",
+    ])
+  })
+
   test("the production Hall shell uses its own title id", () => {
     const hall = buildHall()
     const labelledBy = hall.root.getAttribute("aria-labelledby")

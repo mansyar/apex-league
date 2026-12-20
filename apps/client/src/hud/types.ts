@@ -16,6 +16,7 @@ import type {
   LineagePlateRefs,
   ScoreBugRefs,
 } from "./plates"
+import type { WhisperRefs } from "./whisper"
 
 /**
  * The HUD's shared seams. `shell`, `update` and `hints` are three passes over
@@ -38,20 +39,23 @@ export interface HudRefs {
   stable: StableModal
   /** The chip that opens the stable; hidden while the stable is empty. */
   stableChip: HTMLButtonElement
-  motionWrap: HTMLElement
+  /** The top-right rail nav holding Book/Stable/Gear and More. */
+  rail: HTMLElement
   lineage: LineagePlateRefs
-  /** The ranch flow column shell builds: motion, lineage, stack, callout. */
+  /** The transparent flow column hints mount in. */
   ranch: HTMLElement
   /** The More toggle + panel the secondary chips fold behind. */
   overflow: OverflowRefs
+  whisper: WhisperRefs
 }
 
 /** The interaction state `shell` owns and `update` reads. */
 export interface HudViewState {
   current: GameState | null
+  /** The partner folio popover. */
+  folioOpen: boolean
+  /** The training picker popover. */
   pickerOpen: boolean
-  creatureOpen: boolean
-  dockOpen: boolean
   renaming: boolean
   /** The More panel: shut on phones, open where the ranch has room. */
   overflowOpen: boolean
@@ -94,9 +98,8 @@ export interface HudShellHandlers {
    */
   onRenameStable: (creatureId: string, name: string) => RenameStableResult
   /**
-   * Chips the composition root adds to the chip cluster — the cloud chip when
-   * this build has an api origin (FR-11). Absent in a local-only build, which
-   * is how "no cloud" stays invisible (AC-11).
+   * Chips the composition root adds to the rail's More panel — the cloud,
+   * boards and live chips when this build has an api origin (FR-11).
    */
   extraChips?: HTMLElement[]
 }

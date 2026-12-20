@@ -1,9 +1,9 @@
 import type { Creature, CreatureConditions, FormTier, StatKey } from "@apex/sim"
-import { FORM_COPY, formTier } from "@apex/sim"
+import { FORM_COPY, formTier, getSpecies } from "@apex/sim"
 import { crestGlyph, elementHue } from "../element"
 import { ELEMENT_LABELS } from "../handbook/common"
 import { icons } from "../ui/icons"
-import { bar, crest, plate, tab, ticker } from "../ui/kit"
+import { bar, crest, tab, ticker } from "../ui/kit"
 import { branchPath } from "./copy-branch"
 import { formDeltaLine, STATS } from "./copy-care"
 
@@ -17,30 +17,43 @@ const CONDITIONS: Array<{
     key: "hunger",
     label: "Hunger",
     glyph: icons.hunger,
-    color: "var(--bar-hunger)",
+    color: "var(--condition-hunger)",
   },
   {
     key: "energy",
     label: "Energy",
     glyph: icons.energy,
-    color: "var(--bar-energy)",
+    color: "var(--condition-energy)",
   },
   {
     key: "health",
     label: "Health",
     glyph: icons.health,
-    color: "var(--bar-health)",
+    color: "var(--condition-health)",
   },
-  { key: "mood", label: "Mood", glyph: icons.mood, color: "var(--bar-mood)" },
-  { key: "bond", label: "Bond", glyph: icons.bond, color: "var(--bar-bond)" },
+  {
+    key: "mood",
+    label: "Mood",
+    glyph: icons.mood,
+    color: "var(--condition-mood)",
+  },
+  {
+    key: "bond",
+    label: "Bond",
+    glyph: icons.bond,
+    color: "var(--condition-bond)",
+  },
 ]
 
-/** The creature lower-third elements the daily update writes into. */
+/** The partner-folio elements the daily update writes into. */
 export interface CreaturePlateRefs {
   root: HTMLElement
-  creatureHead: HTMLButtonElement
-  collapseButton: HTMLButtonElement
+  /** Opens the full partner-details modal. */
+  detailButton: HTMLButtonElement
+  /** Closes the folio popover and returns focus to the ribbon trigger. */
+  closeButton: HTMLButtonElement
   headRow: HTMLElement
+  speciesKicker: HTMLElement
   creatureName: HTMLElement
   stageTab: HTMLElement
   formChip: HTMLElement
@@ -61,71 +74,79 @@ export interface CreaturePlateRefs {
   statusTicker: ReturnType<typeof ticker>
 }
 
+/** The folio kicker naming the species beside "Your partner". */
+export function speciesKickerText(creature: Creature): string {
+  const species = getSpecies(creature.speciesId)?.displayName
+  return species ? `Your partner · ${species}` : "Your partner"
+}
+
 /**
- * Bottom-left creature lower-third (broadcast kit plate): head row with
- * collapse/rename affordances, stat cells, condition bars with transient
- * delta chips, and the live-region status ticker. Pure DOM — interaction
- * wiring and values stay with createHud.
+ * The partner folio popover (Espresso Compass Ribbon): head row with
+ * details/rename/close affordances, species kicker, name and stage/form
+ * chips, the branch line, stats, condition bars with transient delta chips,
+ * and the live-region coach line. Pure DOM — interaction wiring and values
+ * stay with createHud.
  */
 export function buildCreaturePlate(): CreaturePlateRefs {
-  const root = plate({ className: "creature-plate" })
-  // The creature head opens the partner-details modal (coach_knowledge_20261016):
-  // crest + name + stage, one tap to the full stat breakdown.
-  const creatureHead = document.createElement("button")
-  creatureHead.className = "creature-head"
-  creatureHead.type = "button"
-  creatureHead.title = "Partner details"
+  const root = document.createElement("aside")
+  root.className = "pet-folio"
+  root.id = "partner-folio"
+  root.setAttribute("aria-label", "Partner folio")
+
+  const detailButton = document.createElement("button")
+  detailButton.className = "folio-head partner-head"
+  detailButton.type = "button"
+  detailButton.title = "Partner details"
+  detailButton.setAttribute("aria-label", "Partner details")
   const crestEl = crest("fire")
+  crestEl.classList.add("pet-crest")
+  const titleWrap = document.createElement("span")
+  titleWrap.className = "pet-title"
+  const speciesKicker = document.createElement("span")
+  speciesKicker.className = "pet-kicker"
+  speciesKicker.textContent = "Your partner"
   const creatureName = document.createElement("span")
-  creatureName.className = "creature-name"
+  creatureName.className = "pet-name creature-name"
+  const petSub = document.createElement("span")
+  petSub.className = "pet-sub creature-chips"
   const stageTab = tab("Baby", "stage")
-  // Form chip (FR-14): the tier word rides the existing chip row, stacked with
-  // the stage tab so the 74px collapsed plate keeps its height. The word is the
-  // carrier and the title spells the ATK consequence (NFR-5: never colour
-  // alone). Values are painted by `paintFormChip` from the daily update.
   const formChip = tab(FORM_COPY.steady.label, "stage")
   formChip.classList.add("creature-form", "is-outline")
+  const dot = document.createElement("i")
+  dot.setAttribute("aria-hidden", "true")
+  petSub.append(stageTab, dot, formChip)
+  titleWrap.append(speciesKicker, creatureName, petSub)
+  detailButton.append(crestEl, titleWrap)
+
   // Branch line (FR-10): the earned form's label and favored stats on their
-  // own full-width row under the head, for a juvenile or champion only. It
-  // used to ride the chips column, where a long label squeezed the creature
-  // name; the row lets the whole label show. Text is the carrier; the branch
-  // hue rides the same accent variable every other surface uses.
+  // own full-width row under the head, for a juvenile or champion only.
   const branchBadge = document.createElement("div")
   branchBadge.className = "creature-branch"
   branchBadge.hidden = true
-  const chips = document.createElement("span")
-  chips.className = "creature-chips"
-  chips.append(stageTab, formChip)
-  creatureHead.append(crestEl, creatureName, chips)
 
   // Rename affordance: a sibling button (never nested inside a button) that
   // swaps the head row for an inline edit form.
   const renameButton = document.createElement("button")
-  renameButton.className = "rename-button"
+  renameButton.className = "rename-button kit-icon-button"
   renameButton.type = "button"
   renameButton.title = "Rename partner"
   renameButton.setAttribute("aria-label", "Rename partner")
   renameButton.innerHTML = icons.pencil
-  // Collapse affordance: its own button so the head stays free for the
-  // details modal. The chevron points down expanded, right collapsed (CSS).
-  const collapseButton = document.createElement("button")
-  collapseButton.className = "collapse-toggle"
-  collapseButton.type = "button"
-  collapseButton.title = "Collapse panel"
-  collapseButton.setAttribute("aria-label", "Collapse panel")
-  collapseButton.setAttribute("aria-expanded", "true")
-  const creatureChev = document.createElement("span")
-  creatureChev.className = "collapse-chev"
-  creatureChev.innerHTML = icons.chevron
-  collapseButton.append(creatureChev)
+  // Close affordance: the folio popover's own Escape/close button.
+  const closeButton = document.createElement("button")
+  closeButton.className = "folio-close kit-icon-button"
+  closeButton.type = "button"
+  closeButton.title = "Close partner folio"
+  closeButton.setAttribute("aria-label", "Close partner folio")
+  closeButton.innerHTML = icons.close
   const headRow = document.createElement("div")
-  headRow.className = "creature-headrow"
-  headRow.append(creatureHead, renameButton, collapseButton)
+  headRow.className = "pet-head creature-headrow"
+  headRow.append(detailButton, renameButton, closeButton)
 
   // Inline edit form: name input + confirm/cancel. Hidden until the
   // pencil is pressed; Enter confirms, Escape cancels.
   const nameInput = document.createElement("input")
-  nameInput.className = "creature-name-input kit-surface"
+  nameInput.className = "creature-name-input kit-input"
   nameInput.type = "text"
   nameInput.maxLength = 16
   nameInput.setAttribute("aria-label", "Creature name")
@@ -148,7 +169,7 @@ export function buildCreaturePlate(): CreaturePlateRefs {
   statRow.className = "stat-row"
   const statCells = STATS.map(({ key, label }) => {
     const cell = document.createElement("span")
-    cell.className = "stat-cell kit-line"
+    cell.className = "stat-cell"
     const statLabel = document.createElement("span")
     statLabel.className = "stat-label"
     statLabel.textContent = label
@@ -185,7 +206,7 @@ export function buildCreaturePlate(): CreaturePlateRefs {
     return { handle, delta, key: def.key, prev: null }
   })
   const statusTicker = ticker()
-  // Hardening: the announcer strip is live region (screen readers hear
+  // Hardening: the announcer strip is a live region (screen readers hear
   // routine callouts without focus).
   statusTicker.root.setAttribute("aria-live", "polite")
   root.append(
@@ -198,9 +219,10 @@ export function buildCreaturePlate(): CreaturePlateRefs {
   )
   return {
     root,
-    creatureHead,
-    collapseButton,
+    detailButton,
+    closeButton,
     headRow,
+    speciesKicker,
     creatureName,
     stageTab,
     formChip,

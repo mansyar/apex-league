@@ -17,6 +17,7 @@ export function createResults(shared: CupShared): {
   const { mem, handlers } = shared
   const {
     resultCard,
+    resultKicker,
     resultStamp,
     resultTitle,
     resultSub,
@@ -38,6 +39,7 @@ export function createResults(shared: CupShared): {
     )
     // The title follows the session's status, not the placement: a drawn
     // final (double-KO) crowns the player while placement rounds survive.
+    resultKicker.textContent = view.cupName
     resultTitle.textContent = view.title
     resultStamp.classList.toggle("lost", !view.won)
     resultSub.textContent = view.sub
@@ -68,7 +70,8 @@ export function createResults(shared: CupShared): {
     resultCard.classList.add("play")
     shared.showScreen("results")
     // The results screen is the only place to act: put focus on its Back.
-    shared.results.resultBack.focus()
+    // preventScroll keeps the card's title at the top on short-landscape scroll tiers.
+    shared.results.resultBack.focus({ preventScroll: true })
   }
 
   /** The bracket fully played out: finalize the placement through the sim. */

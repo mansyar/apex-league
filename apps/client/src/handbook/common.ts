@@ -53,3 +53,11 @@ export function subhead(text: string): HTMLHeadingElement {
   head.textContent = text
   return head
 }
+
+/** A titled card inside a handbook page (the Espresso panel shape). */
+export function card(title?: string): HTMLDivElement {
+  const node = document.createElement("div")
+  node.className = "handbook-card"
+  if (title !== undefined) node.append(subhead(title))
+  return node
+}

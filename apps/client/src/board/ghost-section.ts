@@ -10,6 +10,7 @@ import { getMove } from "@apex/sim"
 import type { GhostBoardEntry } from "../cloud/api"
 import type { GhostBoardLoad } from "../cloud/ghosts"
 import { isVersionSkippedBundle, readGhostContender } from "../spar/ghost"
+import { crest } from "../ui/kit"
 import {
   GHOST_BADGE_LABEL,
   GHOST_EMPTY_COPY,
@@ -27,6 +28,32 @@ function stampOf(bundle: unknown, key: string): number | null {
   }
   const value = (bundle as Record<string, unknown>)[key]
   return typeof value === "number" && Number.isInteger(value) ? value : null
+}
+
+/** The recorded champion's element, when the bundle carries a string one. */
+function elementOf(bundle: unknown): string | null {
+  if (typeof bundle !== "object" || bundle === null || Array.isArray(bundle)) {
+    return null
+  }
+  const player = (bundle as Record<string, unknown>).player
+  if (typeof player !== "object" || player === null || Array.isArray(player)) {
+    return null
+  }
+  const element = (player as Record<string, unknown>).element
+  return typeof element === "string" && element.length > 0 ? element : null
+}
+
+function crestOf(bundle: unknown): HTMLElement {
+  const element = elementOf(bundle)
+  if (element !== null) {
+    const mark = crest(element)
+    mark.className = "kit-crest board-ghost-crest"
+    return mark
+  }
+  const mark = document.createElement("span")
+  mark.className = "board-ghost-mark"
+  mark.setAttribute("aria-hidden", "true")
+  return mark
 }
 
 function paintRow(
@@ -76,15 +103,16 @@ function paintRow(
     fight.className = "board-fight"
     fight.textContent = GHOST_FIGHT_LABEL
     fight.addEventListener("click", () => onFight(entry))
-    row.append(rank, main, fight)
+    row.append(rank, crestOf(entry.ghost), main, fight)
   } else {
     if (isVersionSkippedBundle(entry.ghost)) {
+      row.className += " is-stale"
       const note = document.createElement("span")
       note.className = "board-ghost-preview"
       note.textContent = GHOST_VERSION_COPY
       main.append(note)
     }
-    row.append(rank, main)
+    row.append(rank, crestOf(entry.ghost), main)
   }
 
   list.append(row)

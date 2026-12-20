@@ -984,7 +984,7 @@ describe("mature fixture setup errors", () => {
     })
   }
 
-  test("the smoke tier does not read or require the mature fixture", async () => {
+  test("the smoke tier reads the seeded fixture for the ranch-accordion cell", async () => {
     const dir = tempDir()
     try {
       const { server } = fixtureServer()
@@ -997,7 +997,7 @@ describe("mature fixture setup errors", () => {
           startServer: () => server,
           readFixture: () => {
             read = true
-            throw new Error("the smoke tier should not read the fixture")
+            return loadMatureFixture()
           },
           launch: async () => fakeBrowser([]),
           driveCell: async (_browser, _url, spec, scenario) =>
@@ -1007,7 +1007,7 @@ describe("mature fixture setup errors", () => {
         },
       )
       expect(exit).toBe(0)
-      expect(read).toBe(false)
+      expect(read).toBe(true)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

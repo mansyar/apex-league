@@ -438,3 +438,25 @@ describe("full battle HUD names (FR-5, AC-5)", () => {
     )
   })
 })
+
+describe("Espresso battle HUD chrome (Phase 4)", () => {
+  test("the context bar, HP readout and lower third render in Espresso", () => {
+    const overlay = new FakeElement()
+    const hud = createBattleHud(overlay as unknown as HTMLElement)
+    const root = overlay.children[0] ?? new FakeElement()
+    const context = find(root, "battle-hud-context")
+    expect(context.textContent).toBeNull()
+    // The context line is game state (cup round / spar): assistive tech must
+    // receive it, so it is not hidden from the accessibility tree (F4).
+    expect(context.attributes["aria-hidden"]).toBeUndefined()
+    hud.setContext("Silver Cup · Final")
+    expect(context.textContent).toBe("Silver Cup · Final")
+    hud.show(FIGHT)
+    const left = find(root, "battle-plate-left")
+    const right = find(root, "battle-plate-right")
+    expect(find(left, "battle-hp-max").textContent).toBe(" / 40 HP")
+    expect(find(right, "battle-hp-max").textContent).toBe(" / 44 HP")
+    expect(find(left, "battle-hp-num").textContent).toBe("40")
+    expect(find(root, "battle-hud-lower-tab").textContent).toBe("Apex feed")
+  })
+})

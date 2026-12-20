@@ -71,7 +71,7 @@ export function createEntry(shared: CupShared): {
     closeModal(overlay, { returnFocus: false })
     battleHud.hide()
     champ.classList.remove("crowned")
-    champName.textContent = "—"
+    champName.textContent = "The cup waits"
     for (const [id, card] of cards) {
       card.el.className = `cup-match kit-surface m-${id}`
       card.slots.a.replaceChildren()
@@ -131,7 +131,7 @@ export function createEntry(shared: CupShared): {
     headTitle.textContent = header.title
     battleHud.hide()
     champ.classList.remove("crowned")
-    champName.textContent = "—"
+    champName.textContent = "The cup waits"
     // Reset the board, then start the strict-order reveal.
     for (const [id, card] of cards) {
       card.el.className = `cup-match kit-surface m-${id}`

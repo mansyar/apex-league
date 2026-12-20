@@ -12,9 +12,11 @@
  * keeps playing. A failed request paints a sentence; it never blocks, and it
  * never touches the save.
  */
+import { sheetFoot, sheetHead } from "../detail/sheet"
 import { announcer } from "../ui/announcer"
+import { icons } from "../ui/icons"
 import { button, chip } from "../ui/kit"
-import { closeModal, modalBackground, openModal } from "../ui/modal"
+import { closeModal, modalBackground, modalIcons, openModal } from "../ui/modal"
 import {
   cloudQueueLine,
   cloudStatusLine,
@@ -23,6 +25,10 @@ import {
 } from "./copy"
 import type { TrainerCredentials } from "./credentials"
 import type { CloudStatus, CloudSync } from "./sync"
+
+/** Shown once in the panel body: how signed-in imports behave. */
+const IMPORT_NOTICE =
+  "Signed-in imports become the newest cloud save; if an upload fails, the local save stays pending and never gets overwritten."
 
 export interface CloudPanel {
   /** The modal root — append once. Starts hidden. */
@@ -37,9 +43,9 @@ export interface CloudPanel {
 
 function field(labelText: string, input: HTMLInputElement): HTMLElement {
   const row = document.createElement("label")
-  row.className = "cloud-row"
+  row.className = "kit-field cloud-row"
   const name = document.createElement("span")
-  name.className = "cloud-label"
+  name.className = "kit-field-label cloud-label"
   name.textContent = labelText
   row.append(name, input)
   return row
@@ -47,7 +53,7 @@ function field(labelText: string, input: HTMLInputElement): HTMLElement {
 
 function textInput(placeholder: string): HTMLInputElement {
   const input = document.createElement("input")
-  input.className = "cloud-input"
+  input.className = "kit-input cloud-input"
   input.type = "text"
   input.autocomplete = "off"
   input.placeholder = placeholder
@@ -68,7 +74,7 @@ export function buildCloudPanel(opts: {
   const { sync, credentials, queued } = opts
 
   const root = document.createElement("div")
-  root.className = "kit-modal"
+  root.className = "kit-modal cloud-modal"
   root.classList.add("is-hidden")
   root.setAttribute("role", "dialog")
   root.setAttribute("aria-modal", "true")
@@ -77,24 +83,29 @@ export function buildCloudPanel(opts: {
   const box = document.createElement("div")
   box.className = "kit-plate kit-modal-box cloud-box"
 
-  const title = document.createElement("h2")
-  title.className = "kit-modal-title"
-  title.textContent = "Trainer cloud"
-
   // Stated before any passphrase is chosen — no reset, and the id is the
   // credential (the spec's two hard statements, in the coach's voice).
-  const notice = document.createElement("p")
-  notice.className = "kit-modal-text cloud-notice"
-  notice.textContent = PASSPHRASE_NOTICE
+  const head = sheetHead({
+    kicker: "Account",
+    title: "Trainer cloud",
+    headClass: "cloud-head",
+  })
+  head.sub.textContent = PASSPHRASE_NOTICE
+  const closeIcon = document.createElement("button")
+  closeIcon.type = "button"
+  closeIcon.className = "kit-icon-button cloud-close"
+  closeIcon.setAttribute("aria-label", "Close trainer cloud")
+  closeIcon.innerHTML = icons.close
+  head.head.append(closeIcon)
 
-  const nameInput = textInput("Ranch name")
-  const idInput = textInput("Trainer id")
-  const passInput = document.createElement("input")
-  passInput.className = "cloud-input"
-  passInput.type = "password"
-  passInput.autocomplete = "current-password"
-  passInput.placeholder = "Passphrase"
+  const body = document.createElement("div")
+  body.className = "cloud-body"
 
+  const syncCard = document.createElement("div")
+  syncCard.className = "cloud-sync-card"
+  const syncDot = document.createElement("span")
+  syncDot.className = "cloud-sync-dot"
+  syncDot.setAttribute("aria-hidden", "true")
   const status = document.createElement("p")
   status.className = "cloud-status"
   // FR-5: the polite announcement now comes from the single shared region
@@ -108,22 +119,52 @@ export function buildCloudPanel(opts: {
   queue.setAttribute("role", "status")
   queue.hidden = true
 
+  // FR-5: Retry is offered only when the cloud actually failed, and only
+  // when a signed-in trainer can retry (F6). While an attempt is in flight
+  // it stays put, disabled, so keyboard focus never drops out of the modal
+  // (F2); when it is finally hidden while focused, hand focus to Done first.
+  const retryChip = chip({
+    label: "Retry",
+    variant: "accent",
+    glyph: modalIcons.refresh,
+  })
+  retryChip.classList.add("cloud-retry", "is-hidden")
+  retryChip.setAttribute("aria-label", "Retry cloud sync")
+  syncCard.append(syncDot, status, retryChip)
+
+  const nameInput = textInput("Ranch name")
+  const idInput = textInput("Trainer id")
+  const passInput = document.createElement("input")
+  passInput.className = "kit-input cloud-input"
+  passInput.type = "password"
+  passInput.autocomplete = "current-password"
+  passInput.placeholder = "Passphrase"
+
   // Two rows: the pair a player acts with, then the quieter sign-out beside
   // Done. Three chips in one row wrap their own labels at 393px.
   const actions = document.createElement("div")
   actions.className = "kit-modal-actions cloud-actions"
-  const retryChip = chip({ label: "Retry", variant: "accent" })
-  retryChip.classList.add("cloud-retry", "is-hidden")
-  retryChip.setAttribute("aria-label", "Retry cloud sync")
   const signIn = chip({ label: "Sign in" })
   const create = button({ label: "Create trainer" })
-  actions.append(retryChip, signIn, create)
+  actions.append(signIn, create)
 
   const signOut = chip({ label: "Sign out", variant: "dim" })
   const closeChip = chip({ label: "Done", variant: "dim" })
-  const footer = document.createElement("div")
-  footer.className = "kit-modal-actions"
-  footer.append(signOut, closeChip)
+  const footer = sheetFoot({
+    micro: "Cloud save · optional",
+    actionsClass: "kit-modal-actions cloud-footer-actions",
+  })
+  footer.actions.append(signOut, closeChip)
+
+  const notice = document.createElement("p")
+  notice.className = "cloud-notice"
+  const noticeIcon = document.createElement("span")
+  noticeIcon.className = "cloud-notice-icon"
+  noticeIcon.setAttribute("aria-hidden", "true")
+  noticeIcon.innerHTML = modalIcons.info
+  const noticeText = document.createElement("span")
+  noticeText.textContent = IMPORT_NOTICE
+  notice.append(noticeIcon, noticeText)
 
   // A real form around the three fields: a password input outside one makes
   // the browser log a DOM notice, and Enter is the obvious way to sign in.
@@ -135,7 +176,8 @@ export function buildCloudPanel(opts: {
     field("Passphrase", passInput),
   )
 
-  box.append(title, notice, form, status, queue, actions, footer)
+  body.append(syncCard, queue, form, actions, notice)
+  box.append(head.head, body, footer.foot)
   root.append(box)
 
   const chipEl = chip({ label: "Cloud", variant: "dim", onClick: () => open() })
@@ -184,13 +226,10 @@ export function buildCloudPanel(opts: {
     queue.hidden = line === null
     queue.textContent = line ?? ""
     chipEl.dataset.sync = next.kind
+    syncCard.dataset.sync = next.kind
     // Text carries the meaning; the dot only reinforces it (accessibility:
     // colour is never the only carrier).
     chipEl.title = cloudStatusLine(next)
-    // FR-5: Retry is offered only when the cloud actually failed, and only
-    // when a signed-in trainer can retry (F6). While an attempt is in flight
-    // it stays put, disabled, so keyboard focus never drops out of the modal
-    // (F2); when it is finally hidden while focused, hand focus to Done first.
     const hideRetry =
       credentials() === null || (!retrying && next.kind !== "error")
     if (hideRetry && document.activeElement === retryChip) closeChip.focus()
@@ -244,6 +283,7 @@ export function buildCloudPanel(opts: {
     paint(sync.status())
   })
   closeChip.addEventListener("click", close)
+  closeIcon.addEventListener("click", close)
   form.addEventListener("submit", (event) => {
     event.preventDefault()
     void run(() => sync.signIn(idInput.value, passInput.value))

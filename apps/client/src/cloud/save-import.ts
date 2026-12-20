@@ -7,8 +7,12 @@
  * does a signed-in import record pending-import authority: a failed write
  * leaves the prior save untouched and surfaces the existing notice.
  */
-import { type SaveAdapter, type SaveData, saveGame } from "@apex/sim"
-import { buildImportModal, type ImportModalRefs } from "../save-transfer"
+import { loadSave, type SaveAdapter, type SaveData, saveGame } from "@apex/sim"
+import {
+  buildImportModal,
+  type ImportModalRefs,
+  importSummary,
+} from "../save-transfer"
 import { readCredentials } from "./credentials"
 import { writePendingImport } from "./pending-import"
 
@@ -50,13 +54,21 @@ export function buildSaveImport(opts: {
   now?: () => number
   onImported?: () => void
 }): ImportModalRefs {
-  return buildImportModal((data) => {
-    applySaveImport(data, {
-      storage: opts.storage,
-      cloud: opts.cloud,
-      now: opts.now ?? (() => Date.now()),
-      onImported: opts.onImported ?? (() => window.location.reload()),
-      onFailed: opts.onFailed,
-    })
-  })
+  return buildImportModal(
+    (data) => {
+      applySaveImport(data, {
+        storage: opts.storage,
+        cloud: opts.cloud,
+        now: opts.now ?? (() => Date.now()),
+        onImported: opts.onImported ?? (() => window.location.reload()),
+        onFailed: opts.onFailed,
+      })
+    },
+    {
+      currentSummary: () => {
+        const existing = loadSave(opts.storage)
+        return existing === null ? null : importSummary(existing)
+      },
+    },
+  )
 }

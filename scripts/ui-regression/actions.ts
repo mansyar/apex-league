@@ -49,15 +49,15 @@ export interface ActionOutcome {
 }
 
 const TOGGLES: Record<PanelKey, string> = {
-  creature: ".creature-plate .collapse-toggle",
+  creature: ".pet-segment",
   overflow: ".overflow-toggle",
-  dock: ".dock-head",
+  dock: ".ribbon-train",
 }
 
 const PANEL_ROOTS: Record<PanelKey, string> = {
-  creature: ".creature-plate",
+  creature: ".pet-folio",
   overflow: ".hud-overflow",
-  dock: ".command-dock",
+  dock: ".picker",
 }
 
 /** Prepend a real Got it tap to every generated control gesture. */
@@ -88,7 +88,7 @@ export async function dismissCallout(page: PageLike): Promise<void> {
 export async function careAction(
   page: PageLike,
 ): Promise<{ index: number; state: string }> {
-  const buttons = page.locator(".command-dock .dock-row button")
+  const buttons = page.locator(".compass-ribbon .care-btn")
   const count = await buttons.count()
   for (let index = 0; index < count; index += 1) {
     const button = buttons.nth(index)
@@ -205,12 +205,13 @@ async function clickLabelWithMore(
 }
 
 /**
- * Open More, prove focus landed inside it, then click only the dock head. The
- * accordion - not the harness - has to close More and rescue focus.
+ * Open More, prove focus landed inside it, then click only the Tonight's
+ * training control. The shell accordion - not the harness - has to close
+ * More and rescue focus.
  */
 async function focusSwap(page: PageLike): Promise<ActionOutcome> {
   const more = page.locator(".overflow-toggle")
-  const dock = page.locator(".dock-head")
+  const dock = page.locator(".ribbon-train")
   if ((await more.count()) === 0 || !(await more.isVisible())) {
     return { clicked: false, reason: "the More toggle is not visible" }
   }
@@ -237,13 +238,13 @@ async function focusSwap(page: PageLike): Promise<ActionOutcome> {
     return {
       clicked: false,
       focusInsideBefore: before.inside,
-      reason: "the Actions head is not visible",
+      reason: "the Tonight's training control is not visible",
     }
   }
-  // A real click would focus the dock head itself and hide the stand-in
-  // evidence; dispatch the same bubbled event without moving focus.
+  // A real click would focus the training control itself and hide the
+  // stand-in evidence; dispatch the same bubbled event without moving focus.
   await page.evaluate(() => {
-    const head = document.querySelector(".dock-head")
+    const head = document.querySelector(".ribbon-train")
     if (!head) return
     head.dispatchEvent(
       new MouseEvent("click", {
@@ -272,8 +273,9 @@ async function focusSwap(page: PageLike): Promise<ActionOutcome> {
           .querySelector(".overflow-toggle")
           ?.getAttribute("aria-expanded") === "true",
       dockOpen:
-        document.querySelector(".dock-head")?.getAttribute("aria-expanded") ===
-        "true",
+        document
+          .querySelector(".ribbon-train")
+          ?.getAttribute("aria-expanded") === "true",
       focusHidden: !active || active.getClientRects().length === 0,
       focusOnBody: !active || active === document.body,
       survivorVisible: Boolean(
@@ -302,9 +304,10 @@ async function focusSwap(page: PageLike): Promise<ActionOutcome> {
 }
 
 /**
- * Open the creature plate and the Actions dock without the harness's
- * close-others step, then focus the plate's rename button - a control the phone
- * tier hides once it folds the plate.
+ * Open the partner folio and the More panel on desktop without the harness's
+ * close-others step, then focus a control inside More. On the phone tier the
+ * accordion keeps the folio (higher priority) and folds More away, so focus
+ * has to be rescued onto a visible survivor.
  */
 async function focusHiddenControl(page: PageLike): Promise<ActionOutcome> {
   // Bubbled events open both desktop surfaces without moving focus.
@@ -323,23 +326,21 @@ async function focusHiddenControl(page: PageLike): Promise<ActionOutcome> {
       }
       return true
     }
-    click(".creature-plate .collapse-toggle")
-    click(".dock-head")
+    click(".pet-segment")
+    click(".overflow-toggle")
   })
   await page.waitForFunction(
     () =>
+      document.querySelector(".pet-segment")?.getAttribute("aria-expanded") ===
+        "true" &&
       document
-        .querySelector(".creature-plate .collapse-toggle")
-        ?.getAttribute("aria-expanded") === "true" &&
-      document.querySelector(".dock-head")?.getAttribute("aria-expanded") ===
-        "true",
+        .querySelector(".overflow-toggle")
+        ?.getAttribute("aria-expanded") === "true",
     null,
     { timeout: 5000 },
   )
   const result = await page.evaluate(() => {
-    const button = document.querySelector<HTMLElement>(
-      ".creature-plate .rename-button",
-    )
+    const button = document.querySelector<HTMLElement>(".hud-overflow button")
     if (!button) return { focused: false, visible: false, label: "" }
     button.focus()
     const active = document.activeElement
@@ -379,48 +380,7 @@ async function advanceToCup(page: PageLike): Promise<ActionOutcome> {
       }
     }
     if (start !== null && current % 7 === 0 && current > start) break
-    const dock = page.locator(".command-dock .dock-head")
-    let dockVisible = (await dock.count()) > 0 && (await dock.isVisible())
-    if (!dockVisible) {
-      const creature = page.locator(".creature-plate .collapse-toggle")
-      if (
-        (await creature.count()) > 0 &&
-        (await creature.isVisible()) &&
-        (await creature.getAttribute("aria-expanded")) === "true"
-      ) {
-        await creature.click()
-        await page.waitForFunction(
-          () => {
-            const node = document.querySelector(
-              ".creature-plate .collapse-toggle",
-            )
-            return node?.getAttribute("aria-expanded") !== "true"
-          },
-          null,
-          { timeout: 3000 },
-        )
-        dockVisible = await dock.isVisible()
-      }
-    }
-    if (!dockVisible) {
-      return {
-        day: current,
-        advances,
-        failed: "the Actions dock could not be reached to advance the day",
-      }
-    }
-    if ((await dock.getAttribute("aria-expanded")) !== "true") {
-      await dock.click()
-      await page.waitForFunction(
-        () => {
-          const node = document.querySelector(".command-dock .dock-head")
-          return node?.getAttribute("aria-expanded") === "true"
-        },
-        null,
-        { timeout: 3000 },
-      )
-    }
-    const ctas = page.locator(".command-dock .kit-cta")
+    const ctas = page.locator(".compass-ribbon .advance-btn")
     const count = await ctas.count()
     let clicked = false
     for (let index = 0; index < count; index += 1) {
@@ -466,7 +426,7 @@ async function advanceToCup(page: PageLike): Promise<ActionOutcome> {
 }
 
 async function assignTraining(page: PageLike): Promise<ActionOutcome> {
-  const train = page.locator(".dock-train button").first()
+  const train = page.locator(".ribbon-train").first()
   if ((await train.count()) === 0 || !(await train.isVisible())) {
     return { assigned: false, failed: "the training control is not visible" }
   }
@@ -535,48 +495,7 @@ async function dailyRoutine(page: PageLike): Promise<ActionOutcome> {
       failed: "no visible day number in the score bug",
     }
   }
-  const dock = page.locator(".command-dock .dock-head")
-  let dockVisible = (await dock.count()) > 0 && (await dock.isVisible())
-  if (!dockVisible) {
-    const creature = page.locator(".creature-plate .collapse-toggle")
-    if (
-      (await creature.count()) > 0 &&
-      (await creature.isVisible()) &&
-      (await creature.getAttribute("aria-expanded")) === "true"
-    ) {
-      await creature.click()
-      await page.waitForFunction(
-        () => {
-          const node = document.querySelector(
-            ".creature-plate .collapse-toggle",
-          )
-          return node?.getAttribute("aria-expanded") !== "true"
-        },
-        null,
-        { timeout: 3000 },
-      )
-      dockVisible = await dock.isVisible()
-    }
-  }
-  if (!dockVisible) {
-    return {
-      day: before,
-      cared: 0,
-      failed: "the Actions dock could not be reached",
-    }
-  }
-  if ((await dock.getAttribute("aria-expanded")) !== "true") {
-    await dock.click()
-    await page.waitForFunction(
-      () => {
-        const node = document.querySelector(".command-dock .dock-head")
-        return node?.getAttribute("aria-expanded") === "true"
-      },
-      null,
-      { timeout: 3000 },
-    )
-  }
-  const train = page.locator(".command-dock .dock-train .kit-button").first()
+  const train = page.locator(".ribbon-train").first()
   if (
     (await train.count()) > 0 &&
     (await train.isVisible()) &&
@@ -629,7 +548,7 @@ async function dailyRoutine(page: PageLike): Promise<ActionOutcome> {
     }
   }
   const labels = ["treat", "feed", "play", "rest"]
-  const buttons = page.locator(".command-dock .dock-row button")
+  const buttons = page.locator(".compass-ribbon .care-btn")
   const count = await buttons.count()
   let cared = 0
   for (const label of labels) {
@@ -649,7 +568,7 @@ async function dailyRoutine(page: PageLike): Promise<ActionOutcome> {
     }
   }
   await dismissCallout(page)
-  const ctas = page.locator(".command-dock .kit-cta")
+  const ctas = page.locator(".compass-ribbon .advance-btn")
   const ctaCount = await ctas.count()
   let clicked = false
   for (let index = 0; index < ctaCount; index += 1) {
@@ -793,9 +712,9 @@ async function observePanel(
       target: selected,
       panels: {
         creature: view(
-          ".creature-plate",
-          ".creature-plate .collapse-toggle",
-          (root) => !root.classList.contains("is-collapsed"),
+          ".pet-folio",
+          ".pet-segment",
+          (root) => !root.classList.contains("is-hidden"),
         ),
         overflow: view(
           ".hud-overflow",
@@ -803,12 +722,12 @@ async function observePanel(
           (root) => !root.classList.contains("is-hidden"),
         ),
         dock: view(
-          ".command-dock",
-          ".dock-head",
-          (root) => !root.classList.contains("is-collapsed"),
+          ".picker",
+          ".ribbon-train",
+          (root) => getComputedStyle(root).display !== "none",
         ),
       },
-      pickerVisible: visible(one(".train-picker")),
+      pickerVisible: visible(one(".picker")),
       focusHidden: Boolean(
         active &&
           active !== document.body &&
@@ -908,22 +827,6 @@ async function accordionOrders(page: PageLike): Promise<ActionOutcome> {
         return { rows, failed: `${key} toggle is not visible` }
       }
       opens.push(await observePanel(page, key))
-      if (key === "dock") {
-        const train = page.locator(".dock-train .kit-button")
-        if ((await train.count()) > 0 && (await train.isVisible())) {
-          await train.click()
-          await page.waitForFunction(
-            () => {
-              const picker = document.querySelector(".train-picker")
-              return Boolean(
-                picker && (picker as HTMLElement).style.display !== "none",
-              )
-            },
-            null,
-            { timeout: 3000 },
-          )
-        }
-      }
       await dismissCallout(page)
     }
     const last = order[order.length - 1] ?? "dock"
@@ -931,10 +834,14 @@ async function accordionOrders(page: PageLike): Promise<ActionOutcome> {
       return { rows, failed: `${last} toggle could not be closed` }
     }
     await page.waitForFunction(
-      (selector) =>
-        document.querySelector(selector)?.getAttribute("aria-expanded") !==
-        "true",
-      TOGGLES[last],
+      (args) => {
+        const toggle = document.querySelector(args.toggle)
+        if (toggle?.getAttribute("aria-expanded") === "true") return false
+        const root = document.querySelector(args.root)
+        if (!root) return true
+        return getComputedStyle(root).display === "none"
+      },
+      { toggle: TOGGLES[last], root: PANEL_ROOTS[last] },
       { timeout: 3000 },
     )
     await dismissCallout(page)
@@ -1153,22 +1060,8 @@ async function playCup(page: PageLike): Promise<ActionOutcome> {
     .locator(".cup-overlay:not(.is-hidden)")
     .isVisible()
   if (!overlayOpen) {
-    const dock = page.locator(".command-dock .dock-head")
-    if (
-      (await dock.count()) > 0 &&
-      (await dock.isVisible()) &&
-      (await dock.getAttribute("aria-expanded")) === "true"
-    ) {
-      await dock.click()
-      await page.waitForFunction(
-        () => {
-          const node = document.querySelector(".command-dock .dock-head")
-          return node?.getAttribute("aria-expanded") !== "true"
-        },
-        null,
-        { timeout: 5000 },
-      )
-    }
+    // The Compass Ribbon stays visible in the Espresso shell; nothing to fold
+    // before clicking Enter Cup.
   }
   if (!overlayOpen && !(await clickLabelInCup(".cup-button", "enter cup"))) {
     return failed("ranch", "the cup chip could not be clicked")
@@ -1317,7 +1210,7 @@ async function playFullCup(page: PageLike): Promise<ActionOutcome> {
 }
 
 async function advanceDay(page: PageLike): Promise<ActionOutcome> {
-  const ctas = page.locator(".command-dock .kit-cta")
+  const ctas = page.locator(".compass-ribbon .advance-btn")
   const count = await ctas.count()
   for (let index = 0; index < count; index += 1) {
     const cta = ctas.nth(index)
@@ -1375,16 +1268,31 @@ async function openLineage(page: PageLike): Promise<ActionOutcome> {
 }
 
 async function openDetail(page: PageLike): Promise<ActionOutcome> {
-  const head = page.locator("button.creature-head")
+  const partner = page.locator(".pet-segment")
+  if ((await partner.count()) === 0 || !(await partner.first().isVisible())) {
+    return { clicked: false, reason: "the partner plate is not visible" }
+  }
+  if ((await partner.first().getAttribute("aria-expanded")) !== "true") {
+    await partner.first().click()
+    await page.waitForFunction(
+      () => {
+        const folio = document.querySelector(".pet-folio")
+        return Boolean(folio && !folio.classList.contains("is-hidden"))
+      },
+      null,
+      { timeout: 3000 },
+    )
+  }
+  const head = page.locator(".folio-head")
   if ((await head.count()) === 0 || !(await head.first().isVisible())) {
-    return { clicked: false, reason: "the creature head is not visible" }
+    return { clicked: false, reason: "the partner details head is not visible" }
   }
   await head.first().click()
   return { clicked: true }
 }
 
 async function openPicker(page: PageLike): Promise<ActionOutcome> {
-  const train = page.locator(".dock-train .kit-button")
+  const train = page.locator(".ribbon-train")
   if ((await train.count()) === 0 || !(await train.isVisible())) {
     return { clicked: false, reason: "train button is not visible" }
   }
@@ -1452,12 +1360,12 @@ const RANCH_ACTIONS: Record<
   "play-full-cup": playFullCup,
   "open-gift": (page) =>
     clickLabelWithMore(page, ".hud-overflow .gift-chip, .gift-chip", ""),
-  "open-stable": (page) => clickLabelWithMore(page, ".stable-chip", ""),
+  "open-stable": (page) => clickLabel(page, ".stable-chip", ""),
   "open-lineage": openLineage,
   "open-hall": (page) => clickLabel(page, ".lineage-hall", ""),
   "open-settings": (page) => clickLabel(page, ".settings-chip", ""),
   "open-reset": (page) => clickLabel(page, ".new-game-chip", ""),
-  "open-handbook": (page) => clickLabelWithMore(page, ".handbook-chip", ""),
+  "open-handbook": (page) => clickLabel(page, ".handbook-chip", ""),
   "open-detail": openDetail,
   "hatch-gift": (page) =>
     clickLabel(
@@ -1465,8 +1373,7 @@ const RANCH_ACTIONS: Record<
       '.gift-box .kit-button, [aria-label="League Reward"] button',
       "Hatch the egg",
     ),
-  "open-spar": (page) =>
-    clickLabelWithMore(page, ".hud-overflow .spar-button, .spar-button", ""),
+  "open-spar": (page) => clickLabel(page, ".spar-button", ""),
   "open-picker": openPicker,
   "click-scrim": clickScrim,
 }

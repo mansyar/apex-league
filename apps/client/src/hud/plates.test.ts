@@ -14,6 +14,7 @@ import {
   formChipTitle,
   paintBranchBadge,
   paintFormChip,
+  speciesKickerText,
 } from "./plates-creature"
 import {
   buildScoreBug,
@@ -257,6 +258,14 @@ describe("statCell", () => {
   })
 })
 
+describe("speciesKickerText", () => {
+  test("names the species beside the partner kicker", () => {
+    const drake = createCreature("fire_drake", 42)
+    expect(speciesKickerText(drake)).toContain("Your partner")
+    expect(speciesKickerText(drake)).toContain("Ember")
+  })
+})
+
 describe("lineageMeta", () => {
   test("golden: singular cup reads bare", () => {
     expect(lineageMeta(1, 2, 1)).toBe("Gen 1 · Prestige 2 · 1 cup")
@@ -491,11 +500,11 @@ describe("the plate's branch line", () => {
     expect(root.children.indexOf(line)).toBeLessThan(
       root.children.indexOf(statRow),
     )
-    // The chips still hold exactly the stage tab and the form chip.
+    // The subtitle still holds the stage tab, separator dot and form chip.
     const chips = stageTab.parent as FakeNode
-    expect(chips.children.length).toBe(2)
+    expect(chips.children.length).toBe(3)
     expect(chips.children[0]).toBe(stageTab)
-    expect(chips.children[1]).toBe(refs.formChip as unknown as FakeNode)
+    expect(chips.children[2]).toBe(refs.formChip as unknown as FakeNode)
   })
 
   test("paints the whole label and favored stats, then hides for a baby", () => {

@@ -18,18 +18,23 @@ import {
   type TrainButtonState,
   trainButtonState,
 } from "./dock"
-import { seatOverflowBelow, seatRanchFlow } from "./overflow"
 import { conditionDelta, paintLineage, statCell } from "./plates"
-import { paintBranchBadge, paintCrest, paintFormChip } from "./plates-creature"
+import {
+  paintBranchBadge,
+  paintCrest,
+  paintFormChip,
+  speciesKickerText,
+} from "./plates-creature"
 import { paintScoreBug, type ScoreBugPaint } from "./plates-score"
 import { programRows, rovingRow } from "./programs"
 import { capturePrefChips } from "./settings"
 import type { HudHints, HudShell } from "./types"
 
 /**
- * Paint one train-button state into the dock: the visible label, its accessible
- * name, the AP badge, the inline line, and availability. The update pass and
- * the dock test drive this same paint, so the rendered name is what is asserted.
+ * Paint one train-button state into the ribbon: the visible label, its
+ * accessible name, the AP badge, the inline line, and availability. The
+ * update pass and the dock test drive this same paint, so the rendered name
+ * is what is asserted.
  */
 export function paintTrainControl(
   refs: Pick<
@@ -45,7 +50,12 @@ export function paintTrainControl(
   } else {
     refs.trainButton.dataset.reason = train.reason
   }
-  if (refs.trainName) refs.trainName.textContent = train.label
+  // The visible name drops the "Training: " prefix the accessible label keeps
+  // (WCAG 2.5.3: the name still contains the visible program label).
+  const visible = train.label.startsWith("Training: ")
+    ? train.label.slice("Training: ".length)
+    : train.label
+  if (refs.trainName) refs.trainName.textContent = visible
   // The accessible name is written with the visible label, so it always
   // contains what the button says (WCAG 2.5.3) and still names the action.
   refs.trainButton.setAttribute("aria-label", trainButtonAriaLabel(train.label))
@@ -59,9 +69,9 @@ export function paintTrainControl(
 
 /**
  * The HUD's update pass: one routine paint of the current state into the
- * plates `shell` built. The one-update bookkeeping (the AP spend flash, the
- * climb announcement, the remembered training focus) lives in this closure,
- * exactly where it sat inside createHud, and the onboarding callout is
+ * identity, day/AP meter, folio and ribbon `shell` built. The one-update
+ * bookkeeping (the AP spend flash, the climb announcement, the remembered
+ * training focus) lives in this closure, and the onboarding callout is
  * `hints`' business — a dismissal still persists through the sim.
  */
 export function createHudUpdate(
@@ -69,19 +79,11 @@ export function createHudUpdate(
   hints: HudHints,
 ): (state: GameState) => void {
   const { view, refs } = shell
+  const { scoreBug, creaturePlate, dock, settings, lineage, creatureDetail } =
+    refs
   const {
-    scoreBug,
-    creaturePlate,
-    dock,
-    settings,
-    lineage,
-    motionWrap,
-    creatureDetail,
-    overflow,
-  } = refs
-  const { apMeter } = scoreBug
-  const {
-    root: lowerThird,
+    root: folio,
+    speciesKicker,
     creatureName,
     stageTab,
     formChip,
@@ -94,15 +96,18 @@ export function createHudUpdate(
   } = creaturePlate
   const {
     root: dockPlate,
-    dockHeadMeta,
+    partnerSegment,
+    partnerCrest,
+    partnerMeta,
+    partnerName,
     dockRow,
     actionButtons,
     dockTrain,
-    picker,
     pickerRows,
     advanceLabel,
     dockGraduate,
     graduateChip,
+    dockHeadMeta,
   } = dock
   const { motionChip, cameraChip, soundChip } = settings
 
@@ -113,41 +118,27 @@ export function createHudUpdate(
     prevAp: null,
     prevLadder: null,
     climbLine: null,
-    apPips: apMeter.pips,
-  }
-
-  // The open overflow panel seats below the lineage plate, and the ranch
-  // flow column's lineage clearance seats below the real chip geometry —
-  // so every primary stays visible behind them. Re-derived on every paint,
-  // when the anchor seats are real — boot seats off hidden anchors
-  // (starter-pick reveals them), and unhiding restarts the plate's settle
-  // animation, which the plate's animationend re-seat follows
-  // (hud/plates-lineage).
-  const reseatOverflow = (): void => {
-    if (view.overflowOpen) seatOverflowBelow(overflow, motionWrap, lineage.root)
-    seatRanchFlow(lineage.root, scoreBug.root)
+    apPips: scoreBug.apMeter.pips,
   }
 
   return (state: GameState): void => {
     view.current = state
-    // Score bug paints through its owner module (hud/plates-score); the
-    // climb handoff banks onto the shared paint state for the status line
-    // to consume below.
+    // Day/AP sun-path paints through its owner module (hud/plates-score);
+    // the climb handoff banks onto the shared paint state for the status
+    // line to consume below.
     paintScoreBug(scoreBug, advanceLabel, state, scorePaint)
 
     const creature = state.creature
     if (!creature) {
-      // Pre-starter: score bug + settings pill are the meaningful bits.
-      lowerThird.style.display = "none"
+      // Pre-starter: the day/AP meter, identity-less rail and settings remain.
+      folio.style.display = "none"
+      partnerSegment.style.display = "none"
       dockRow.style.display = "none"
       dockTrain.style.display = "none"
       dockGraduate.hidden = true
-      picker.style.display = "none"
       dockHeadMeta.textContent = ""
       lineage.root.style.display = "none"
       statusTicker.say("")
-      motionWrap.style.display = ""
-      reseatOverflow()
       capturePrefChips({ motionChip, cameraChip, soundChip }, state.settings)
       settings.setVolumes({
         music: state.settings.musicVolume,
@@ -160,13 +151,14 @@ export function createHudUpdate(
       music: state.settings.musicVolume,
       sfx: state.settings.sfxVolume,
     })
-    lowerThird.style.display = ""
+    folio.style.display = ""
+    partnerSegment.style.display = ""
     dockRow.style.display = ""
     dockTrain.style.display = ""
     lineage.root.style.display = ""
 
-    // Legacy (v10): the lineage plate mirrors the bloodline, and the
-    // graduate chip appears only when the sim says the champion is eligible.
+    // Legacy (v10): the identity plate mirrors the bloodline, and the
+    // graduation entry appears only when the sim says the champion is eligible.
     paintLineage(lineage, state, view.lineageOpen)
     const gradVerdict = canGraduate(state)
     dockGraduate.hidden = !gradVerdict.eligible
@@ -175,7 +167,15 @@ export function createHudUpdate(
     // The creature carries its own identity (the species catalog is only
     // for starter cards). FR-6: a drifted partner paints a dual crest.
     paintCrest(crestEl, creature.element, creature.affinity)
+    paintCrest(partnerCrest, creature.element, creature.affinity)
     creatureName.textContent = creature.name
+    partnerName.textContent = creature.name
+    speciesKicker.textContent = speciesKickerText(creature)
+    partnerMeta.textContent = `Partner · Mood ${creature.conditions.mood}`
+    partnerSegment.setAttribute(
+      "aria-label",
+      `Partner folio — ${creature.name}, mood ${creature.conditions.mood}`,
+    )
     // Rename is a day-phase affordance; mid-cup the pencil hides and an
     // open editor folds away (the sim would reject anyway).
     renameButton.style.display = state.phase === "cup" ? "none" : ""
@@ -184,10 +184,6 @@ export function createHudUpdate(
     // Onboarding callout: the first unseen hint whose moment is now.
     // Dismissal persists through the sim, so a hint never asks twice.
     hints.sync(state)
-    // Seats measure after every visibility change in this pass — the
-    // callout above flips on this same paint, and the lineage plate the
-    // seat clears was painted just before it.
-    reseatOverflow()
     stageTab.textContent = stageLabel(creature.stage)
     stageTab.className = "kit-tab is-stage"
     // Form chip: the tier word in text, the ATK consequence in its title.
@@ -216,9 +212,6 @@ export function createHudUpdate(
     // `aria-checked` — never colour alone.
     const rows = programRows(creature)
     const rove = rovingRow(rows)
-    picker.style.display = view.pickerOpen ? "" : "none"
-    // The narrow layout turns an open picker into a program sheet: CSS hides
-    // the care row and the two CTAs off this attribute so all four rows fit.
     dockPlate.dataset.picking = view.pickerOpen ? "true" : "false"
     for (const [index, row] of rows.entries()) {
       const ref = pickerRows.find((entry) => entry.id === row.id)
@@ -278,9 +271,6 @@ export function createHudUpdate(
         entry.button.dataset.reason = REJECTION_COPY[result.reason]
       }
     }
-
-    // (The motion pill was already mirrored by capturePrefUpdate above —
-    // it runs on every update path.)
 
     // Remember the program across Advance Day so the morning result can
     // name the stat it sharpened.

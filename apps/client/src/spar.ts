@@ -225,6 +225,9 @@ export function createSpar(
     log.hidden = true
     logToggle.textContent = logToggleLabel(true)
     logToggle.setAttribute("aria-expanded", "false")
+    battleHud.setContext(
+      pendingGhost ? "Spar · Board ghost" : "Spar · Free match",
+    )
     battleHud.hide()
     panel.style.display = ""
     chips.style.display = "none"

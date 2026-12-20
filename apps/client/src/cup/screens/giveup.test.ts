@@ -75,4 +75,21 @@ describe("give-up dialog", () => {
     expect(title?.id).toBe(labelledBy)
     expect(title?.textContent).toBe("Walk away?")
   })
+
+  test("the Espresso card keeps the forfeit copy and action pair", () => {
+    const refs = buildGiveupModal()
+    const root = refs.root as unknown as FakeElement
+    const card = root.children[0]
+    expect(card?.className).toBe("cup-giveup-card")
+    expect(card?.children[0]?.className).toBe("cup-giveup-tab")
+    expect(card?.children[0]?.textContent).toBe("Forfeit")
+    expect(card?.children[3]?.className).toBe("cup-giveup-row")
+    expect(card?.children[3]?.children[0]?.textContent).toBe(
+      "Stay in the bracket",
+    )
+    expect(card?.children[3]?.children[1]?.textContent).toBe("Give up")
+    expect(card?.children[3]?.children[1]?.className).toContain(
+      "cup-cta-danger",
+    )
+  })
 })

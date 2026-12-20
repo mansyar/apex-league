@@ -24,7 +24,13 @@ class FakeElement {
   children: FakeElement[] = []
   className = ""
   textContent: string | null = null
-  style: { display: string } = { display: "" }
+  style: {
+    display: string
+    setProperty: (name: string, value: string) => void
+  } = {
+    display: "",
+    setProperty: () => {},
+  }
   attributes: Record<string, string> = {}
   listeners: Record<string, Listener[]> = {}
 
@@ -154,6 +160,7 @@ describe("ghost board section", () => {
     ])
     // the badge and preview keep their own nodes.
     expect(nodesIn(section.element, "board-ghost-badge").length).toBe(2)
+    expect(nodesIn(section.element, "board-ghost-crest").length).toBe(2)
     expect(nodesIn(section.element, "board-fight").length).toBe(2)
   })
 
@@ -176,6 +183,7 @@ describe("ghost board section", () => {
     })
     const rows = nodesIn(section.element, "board-ghost-row")
     expect(rows.length).toBe(1)
+    expect(rows[0]?.className).toContain("is-stale")
     expect(rows[0]?.children[0]?.textContent).toBe("3")
     expect(
       nodesIn(section.element, "board-ghost-main").map((main) =>

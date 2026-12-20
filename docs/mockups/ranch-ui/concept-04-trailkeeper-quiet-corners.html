@@ -1,0 +1,1104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trailkeeper Iteration — Quiet Corners</title>
+<style>
+  @font-face {
+    font-family: "Gloock";
+    src: url("assets/fonts/gloock.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Karla";
+    src: url("assets/fonts/karla.woff2") format("woff2");
+    font-weight: 500 800;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    --pine: #0b1e19;
+    --pine-soft: #17342b;
+    --ivory: #f4ecd6;
+    --mist: #c8c4ae;
+    --muted: #9ea595;
+    --gold: #e6bd7a;
+    --gold-bright: #f6d79c;
+    --moss: #9db68c;
+    --ember: #e68659;
+    --water: #82b9c9;
+    --line: rgba(230, 189, 122, 0.34);
+    --line-soft: rgba(230, 189, 122, 0.17);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+
+  body {
+    font-family: "Karla", "Segoe UI", sans-serif;
+    color: var(--ivory);
+    background: #0c1714 url("assets/ranch-clean-desktop.png") center / cover no-repeat;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    background: none;
+    border: 0;
+  }
+  button:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; }
+
+  .screen {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .screen::before {
+    content: "";
+    position: absolute;
+    inset: 13px;
+    z-index: 1;
+    border: 1px solid rgba(248, 225, 184, 0.17);
+    border-radius: 18px;
+    box-shadow: inset 0 0 140px rgba(4, 13, 11, 0.44);
+    pointer-events: none;
+  }
+  .screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background:
+      radial-gradient(ellipse at 50% 46%, transparent 25%, rgba(5, 17, 14, 0.26) 76%, rgba(4, 12, 10, 0.62) 100%),
+      linear-gradient(to bottom, rgba(5, 18, 15, 0.32), transparent 30%, transparent 64%, rgba(5, 15, 12, 0.48));
+    pointer-events: none;
+  }
+
+  /* ---------- Top bar: same Trailkeeper foundation ---------- */
+  .identity {
+    position: absolute;
+    top: 26px;
+    left: 30px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    filter: drop-shadow(0 2px 10px rgba(3, 12, 9, 0.6));
+  }
+  .sigil {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--gold-bright);
+    border: 1px solid var(--gold);
+    border-radius: 50%;
+  }
+  .sigil::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 1px dashed rgba(230, 189, 122, 0.46);
+    border-radius: 50%;
+  }
+  .sigil svg { width: 22px; height: 22px; }
+  .identity-copy { display: grid; gap: 2px; }
+  .identity-name {
+    margin: 0;
+    font-family: "Gloock", Georgia, serif;
+    font-size: 27px;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0.015em;
+    color: var(--ivory);
+  }
+  .identity-sub {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+
+  .day-meter {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    column-gap: 12px;
+    justify-items: start;
+    padding: 2px 14px 8px;
+    border-bottom: 1px solid var(--line-soft);
+    text-align: left;
+    transform: translateX(-50%);
+    filter: drop-shadow(0 2px 12px rgba(3, 12, 9, 0.65));
+  }
+  .day-top { grid-row: 1 / span 2; display: flex; align-items: baseline; gap: 6px; }
+  .day-label {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.24em;
+    color: var(--gold);
+  }
+  .day-number {
+    font-family: "Gloock", Georgia, serif;
+    font-size: 43px;
+    line-height: 0.9;
+    font-weight: 400;
+    color: var(--ivory);
+  }
+  .day-sub {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--mist);
+  }
+  .day-sub i {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--gold);
+  }
+  .ap-meter {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 2px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+  }
+  .ap-seed {
+    width: 7px;
+    height: 11px;
+    border: 1px solid var(--gold-bright);
+    border-radius: 70% 30% 70% 30%;
+    background: radial-gradient(circle at 35% 35%, #fff1c8, #dca45e);
+    transform: rotate(28deg);
+    box-shadow: 0 0 9px rgba(247, 208, 140, 0.5);
+  }
+  .ap-meter span { margin-left: 3px; }
+
+  .rail {
+    position: absolute;
+    top: 22px;
+    right: 26px;
+    z-index: 5;
+    display: flex;
+    gap: 3px;
+    padding: 4px 6px;
+    background: rgba(8, 25, 20, 0.52);
+    border: 1px solid var(--line-soft);
+    border-radius: 999px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .rail-btn {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    width: 40px;
+    padding: 4px 2px 3px;
+    color: var(--mist);
+    border-radius: 999px;
+    transition: color 0.16s ease, background 0.16s ease;
+  }
+  .rail-btn:hover { color: var(--gold-bright); background: rgba(230, 189, 122, 0.09); }
+  .rail-btn svg { width: 17px; height: 17px; stroke-width: 1.5; }
+  .rail-btn span {
+    font-size: 7px;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- Quiet corner: partner chip + folio ---------- */
+  .pet-corner {
+    position: absolute;
+    left: 24px;
+    bottom: 22px;
+    z-index: 8;
+  }
+  .pet-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px 6px 7px;
+    background:
+      linear-gradient(135deg, rgba(10, 29, 24, 0.9), rgba(10, 27, 22, 0.66));
+    border: 1px solid var(--line-soft);
+    border-left: 2px solid var(--gold);
+    border-radius: 999px;
+    box-shadow: 0 12px 30px rgba(2, 10, 8, 0.36), inset 0 1px 0 rgba(246, 215, 156, 0.1);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    text-align: left;
+    animation: rise-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    transition: border-color 0.16s ease, background 0.16s ease;
+  }
+  .pet-chip:hover { border-color: var(--line); background: linear-gradient(135deg, rgba(12, 34, 28, 0.94), rgba(12, 31, 25, 0.74)); }
+  .pet-flame {
+    display: grid;
+    place-items: center;
+    width: 35px;
+    height: 35px;
+    flex: none;
+    color: var(--ember);
+    border: 1px solid rgba(230, 134, 89, 0.58);
+    border-radius: 50% 50% 50% 10%;
+    transform: rotate(-6deg);
+  }
+  .pet-flame svg { width: 19px; height: 19px; transform: rotate(6deg); }
+  .pet-chip-copy { display: grid; gap: 1px; min-width: 0; }
+  .pet-chip-kicker {
+    font-size: 7.5px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gold);
+    white-space: nowrap;
+  }
+  .pet-chip-name {
+    font-family: "Gloock", Georgia, serif;
+    font-size: 18px;
+    line-height: 1.05;
+    color: var(--ivory);
+    white-space: nowrap;
+  }
+  .pet-chip-vital {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: 4px;
+    padding-left: 11px;
+    border-left: 1px solid var(--line-soft);
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+    white-space: nowrap;
+  }
+  .vital-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #ecc672;
+    box-shadow: 0 0 7px rgba(236, 198, 114, 0.7);
+  }
+  .chip-caret {
+    width: 14px;
+    height: 14px;
+    flex: none;
+    color: var(--gold);
+    transition: transform 0.2s ease;
+  }
+  .pet-chip[aria-expanded="true"] .chip-caret { transform: rotate(180deg); }
+
+  .pet-folio {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 12px);
+    width: 324px;
+    padding: 16px 17px 13px 19px;
+    background:
+      radial-gradient(circle at 0% 0%, rgba(158, 183, 139, 0.12), transparent 46%),
+      linear-gradient(125deg, rgba(9, 27, 22, 0.96), rgba(10, 29, 24, 0.86) 64%, rgba(10, 26, 22, 0.7));
+    border-top: 1px solid var(--line);
+    border-right: 1px solid var(--line-soft);
+    border-bottom: 1px solid var(--line);
+    border-left: 2px solid var(--gold);
+    border-radius: 5px 28px 28px 5px;
+    box-shadow: 0 18px 40px rgba(2, 10, 8, 0.46), inset 0 0 36px rgba(230, 189, 122, 0.03);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    animation: folio-in 0.22s ease-out both;
+  }
+  .pet-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .pet-title { display: grid; gap: 1px; min-width: 0; flex: 1; }
+  .pet-kicker {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.19em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .pet-name {
+    margin: 0;
+    font-family: "Gloock", Georgia, serif;
+    font-size: 25px;
+    line-height: 1.05;
+    font-weight: 400;
+    color: var(--ivory);
+  }
+  .pet-sub {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--moss);
+  }
+  .pet-sub i { width: 3px; height: 3px; border-radius: 50%; background: var(--gold); opacity: 0.75; }
+  .rename {
+    display: grid;
+    place-items: center;
+    width: 27px;
+    height: 27px;
+    align-self: flex-start;
+    color: var(--mist);
+    border: 1px solid var(--line-soft);
+    border-radius: 50%;
+    transition: color 0.16s ease, border-color 0.16s ease;
+  }
+  .rename:hover { color: var(--gold-bright); border-color: var(--gold); }
+  .rename svg { width: 13px; height: 13px; }
+
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 12px;
+    border-top: 1px solid var(--line-soft);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .stat-cell {
+    position: relative;
+    display: grid;
+    gap: 1px;
+    padding: 8px 7px;
+    border-right: 1px solid var(--line-soft);
+  }
+  .stat-cell:first-child { padding-left: 0; }
+  .stat-cell:last-child { border-right: 0; padding-right: 0; }
+  .stat-label {
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+  }
+  .stat-number {
+    font-family: "Gloock", Georgia, serif;
+    font-size: 24px;
+    line-height: 1.05;
+    font-weight: 400;
+    color: var(--ivory);
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-delta {
+    position: absolute;
+    top: 9px;
+    right: 4px;
+    font-size: 9.5px;
+    font-weight: 800;
+    color: var(--gold-bright);
+  }
+  .stat-cell:last-child .stat-delta { right: 0; }
+
+  .condition-list { display: grid; gap: 5px; margin-bottom: 10px; }
+  .condition-row {
+    display: grid;
+    grid-template-columns: 49px minmax(0, 1fr) 25px;
+    align-items: center;
+    gap: 8px;
+  }
+  .condition-label {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--mist);
+  }
+  .condition-track {
+    height: 5px;
+    background: rgba(244, 236, 214, 0.11);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .condition-fill {
+    height: 100%;
+    width: var(--value);
+    border-radius: 99px;
+    background: var(--fill);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--fill) 40%, transparent);
+  }
+  .condition-value {
+    font-size: 10.5px;
+    font-weight: 800;
+    text-align: right;
+    color: var(--ivory);
+    font-variant-numeric: tabular-nums;
+  }
+  .pet-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 0;
+    padding-top: 8px;
+    border-top: 1px solid var(--line-soft);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--gold-bright);
+  }
+  .pet-note svg { width: 11px; height: 11px; flex: none; margin-top: 3px; color: var(--gold); }
+
+  /* ---------- Quiet corner: action capsule ---------- */
+  .action-corner {
+    position: absolute;
+    right: 24px;
+    bottom: 22px;
+    z-index: 9;
+  }
+  .action-dock {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 7px 6px 8px;
+    background:
+      linear-gradient(155deg, rgba(9, 27, 22, 0.9), rgba(12, 34, 28, 0.7));
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    box-shadow: 0 14px 32px rgba(2, 10, 8, 0.4), inset 0 1px 0 rgba(246, 215, 156, 0.12);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    animation: rise-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s both;
+  }
+  .care-group { display: flex; align-items: center; gap: 1px; }
+  .care-btn {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    width: 47px;
+    padding: 3px 2px 4px;
+    color: var(--mist);
+    border-radius: 999px;
+    transition: color 0.16s ease, background 0.16s ease;
+  }
+  .care-btn:hover { color: var(--gold-bright); background: rgba(230, 189, 122, 0.08); }
+  .care-glyph {
+    display: grid;
+    place-items: center;
+    width: 29px;
+    height: 29px;
+    background: rgba(244, 236, 214, 0.055);
+    border: 1px solid rgba(230, 189, 122, 0.26);
+    border-radius: 50%;
+    transition: border-color 0.16s ease, background 0.16s ease;
+  }
+  .care-btn:hover .care-glyph { background: rgba(230, 189, 122, 0.12); border-color: var(--gold); }
+  .care-glyph svg { width: 16px; height: 16px; }
+  .care-name {
+    font-size: 6.8px;
+    font-weight: 800;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+  }
+  .dock-rule {
+    width: 1px;
+    height: 32px;
+    margin: 0 4px;
+    background: linear-gradient(to bottom, transparent, var(--line), transparent);
+    flex: none;
+  }
+  .train-btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 5px 9px 5px 5px;
+    text-align: left;
+    border-radius: 999px;
+    transition: background 0.16s ease;
+  }
+  .train-btn:hover { background: rgba(230, 189, 122, 0.08); }
+  .train-mark {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    color: var(--gold);
+    background: rgba(230, 189, 122, 0.07);
+    border: 1px solid var(--line-soft);
+    border-radius: 50%;
+  }
+  .train-mark svg { width: 17px; height: 17px; }
+  .train-copy { display: grid; gap: 0; min-width: 0; }
+  .train-kicker {
+    font-size: 6.5px;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--gold);
+    white-space: nowrap;
+  }
+  .train-name {
+    font-family: "Gloock", Georgia, serif;
+    font-size: 15px;
+    line-height: 1.1;
+    color: var(--ivory);
+    white-space: nowrap;
+  }
+  .train-sub { display: none; }
+  .advance-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    padding: 5px 12px 5px 5px;
+    color: #17231d;
+    background: linear-gradient(135deg, #f4d79d, #e3ac62);
+    border: 1px solid rgba(255, 243, 212, 0.56);
+    border-radius: 999px;
+    box-shadow: 0 4px 16px rgba(231, 174, 96, 0.28), inset 0 1px 0 rgba(255, 250, 232, 0.62);
+    transition: transform 0.16s ease, filter 0.16s ease;
+  }
+  .advance-btn:hover { transform: translateY(-1px); filter: brightness(1.05); }
+  .advance-btn:active { transform: translateY(1px); }
+  .advance-icon {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    flex: none;
+    border: 1px solid rgba(24, 36, 29, 0.3);
+    border-radius: 50%;
+  }
+  .advance-icon svg { width: 15px; height: 15px; }
+  .advance-copy { display: grid; line-height: 1.08; text-align: left; }
+  .advance-copy small { display: none; }
+  .advance-copy strong {
+    font-family: "Gloock", Georgia, serif;
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+
+  /* ---------- Training menu ---------- */
+  .picker {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 12px);
+    z-index: 12;
+    width: 352px;
+    padding: 12px;
+    background:
+      radial-gradient(circle at 100% 0%, rgba(230, 189, 122, 0.13), transparent 42%),
+      linear-gradient(145deg, rgba(9, 27, 22, 0.97), rgba(10, 30, 25, 0.93));
+    border: 1px solid var(--line);
+    border-radius: 20px 20px 6px 20px;
+    box-shadow: 0 22px 48px rgba(1, 8, 6, 0.55), inset 0 1px 0 rgba(255, 238, 204, 0.1);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    animation: pop-in 0.2s ease-out both;
+  }
+  .picker-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 2px 9px;
+    font-family: "Gloock", Georgia, serif;
+    font-size: 19px;
+    font-weight: 400;
+    color: var(--ivory);
+  }
+  .picker-title span {
+    font-family: "Karla", sans-serif;
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .program-list { display: grid; gap: 3px; }
+  .program {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 9px 8px 11px;
+    text-align: left;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    transition: background 0.14s ease, border-color 0.14s ease;
+  }
+  .program:hover { background: rgba(244, 236, 214, 0.055); }
+  .program.is-selected {
+    background: linear-gradient(90deg, rgba(230, 189, 122, 0.14), rgba(230, 189, 122, 0.03));
+    border-color: rgba(230, 189, 122, 0.34);
+  }
+  .program-main { display: grid; gap: 2px; min-width: 0; }
+  .program-name {
+    font-family: "Gloock", Georgia, serif;
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--ivory);
+  }
+  .program-blurb { font-size: 10.5px; font-weight: 600; line-height: 1.3; color: var(--muted); }
+  .program-gain {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+    white-space: nowrap;
+  }
+  .program.is-selected .program-name::before {
+    content: "✦ ";
+    color: var(--gold);
+    font-size: 11px;
+  }
+
+  /* ---------- Whisper toast ---------- */
+  .whisper {
+    position: absolute;
+    left: 50%;
+    bottom: 96px;
+    z-index: 20;
+    max-width: min(460px, calc(100vw - 32px));
+    padding: 9px 16px;
+    background: rgba(8, 25, 20, 0.9);
+    border: 1px solid var(--line-soft);
+    border-radius: 999px;
+    box-shadow: 0 10px 28px rgba(2, 10, 8, 0.4);
+    color: var(--gold-bright);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 8px);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .whisper.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+  @keyframes rise-in {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes folio-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: translateY(7px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @media (max-width: 760px) {
+    body { background-image: url("assets/ranch-clean-phone.png"); }
+    .screen::before { inset: 7px; border-radius: 13px; }
+    .identity { top: 15px; left: 15px; gap: 7px; }
+    .sigil { width: 33px; height: 33px; }
+    .sigil svg { width: 17px; height: 17px; }
+    .identity-name { font-size: 20px; }
+    .identity-sub { font-size: 7.5px; letter-spacing: 0.13em; }
+    .day-meter {
+      top: 14px;
+      left: auto;
+      right: 15px;
+      transform: none;
+      display: grid;
+      grid-template-columns: none;
+      justify-items: end;
+      gap: 2px;
+      padding: 0;
+      border: 0;
+      text-align: right;
+    }
+    .day-top { grid-row: auto; display: flex; align-items: baseline; gap: 4px; }
+    .day-number { font-size: 31px; }
+    .day-label { font-size: 8px; }
+    .day-sub { grid-column: auto; grid-row: auto; font-size: 7px; gap: 4px; }
+    .ap-meter { grid-column: auto; grid-row: auto; font-size: 8px; gap: 3px; margin-top: 3px; }
+    .ap-seed { width: 5px; height: 8px; }
+    .rail {
+      top: 84px;
+      right: 12px;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 12px;
+      background: rgba(8, 25, 20, 0.54);
+    }
+    .rail-btn { width: 31px; padding: 4px 1px; }
+    .rail-btn svg { width: 15px; height: 15px; }
+    .rail-btn span { font-size: 6px; }
+
+    .pet-corner {
+      left: 10px;
+      right: auto;
+      bottom: 128px;
+      max-width: calc(100vw - 20px);
+    }
+    .pet-chip { gap: 8px; padding: 5px 10px 5px 6px; }
+    .pet-flame { width: 31px; height: 31px; }
+    .pet-flame svg { width: 16px; height: 16px; }
+    .pet-chip-kicker { font-size: 6.5px; letter-spacing: 0.12em; }
+    .pet-chip-name { font-size: 16px; }
+    .pet-chip-vital { font-size: 7.5px; padding-left: 8px; margin-left: 1px; gap: 4px; }
+    .chip-caret { width: 12px; height: 12px; }
+    .pet-folio {
+      left: 0;
+      width: calc(100vw - 20px);
+      padding: 12px 12px 10px 14px;
+      border-radius: 4px 22px 22px 4px;
+    }
+    .pet-head { gap: 8px; margin-bottom: 8px; }
+    .pet-name { font-size: 21px; }
+    .pet-kicker { font-size: 7px; }
+    .pet-sub { font-size: 8px; margin-top: 1px; }
+    .rename { width: 23px; height: 23px; }
+    .stat-row { margin-bottom: 9px; }
+    .stat-cell { padding: 6px 5px; }
+    .stat-number { font-size: 19px; }
+    .stat-label { font-size: 7px; }
+    .stat-delta { font-size: 8px; top: 7px; right: 2px; }
+    .condition-list { gap: 4px; margin-bottom: 7px; }
+    .condition-row { grid-template-columns: 42px minmax(0, 1fr) 22px; gap: 6px; }
+    .condition-label { font-size: 8px; }
+    .condition-value { font-size: 9px; }
+    .pet-note { padding-top: 6px; font-size: 10.5px; }
+
+    .action-corner {
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+    }
+    .action-dock {
+      flex-wrap: wrap;
+      gap: 5px 4px;
+      padding: 8px;
+      border-radius: 22px;
+    }
+    .care-group { width: 100%; justify-content: space-between; gap: 2px; }
+    .care-btn { flex: 1; width: auto; padding: 2px; }
+    .care-glyph { width: 30px; height: 30px; }
+    .care-glyph svg { width: 15px; height: 15px; }
+    .care-name { font-size: 7.2px; letter-spacing: 0.1em; }
+    .dock-rule { display: none; }
+    .train-btn { flex: 1; padding: 4px 7px 4px 4px; gap: 6px; }
+    .train-mark { width: 29px; height: 29px; }
+    .train-name { font-size: 14px; }
+    .advance-btn { padding: 5px 10px 5px 5px; gap: 6px; }
+    .advance-icon { width: 27px; height: 27px; }
+    .advance-copy strong { font-size: 13px; }
+    .picker {
+      left: 0;
+      right: 0;
+      width: auto;
+      bottom: calc(100% + 9px);
+      padding: 9px;
+      border-radius: 17px;
+    }
+    .picker-title { font-size: 16px; margin-bottom: 6px; }
+    .program { padding: 6px 7px; }
+    .program-name { font-size: 14px; }
+    .program-blurb { font-size: 9.5px; }
+    .whisper {
+      bottom: auto;
+      top: 120px;
+      font-size: 11px;
+      padding: 7px 13px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="screen">
+  <header class="identity" aria-label="Emberline Ranch, lineage six, Silver II with 18 points">
+    <span class="sigil" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2.5l2.7 6.8 6.8 2.7-6.8 2.7L12 21.5l-2.7-6.8L2.5 12l6.8-2.7z"/>
+        <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>
+      </svg>
+    </span>
+    <span class="identity-copy">
+      <h1 class="identity-name">Emberline</h1>
+      <span class="identity-sub">Lineage VI · Silver II · 18 pts</span>
+    </span>
+  </header>
+
+  <section class="day-meter" aria-label="Day 56, cup day, 3 AP left">
+    <div class="day-top">
+      <span class="day-label">DAY</span>
+      <span class="day-number">56</span>
+    </div>
+    <div class="day-sub"><span>Cup day</span><i></i><span>Golden hour</span></div>
+    <div class="ap-meter" aria-label="3 action points left">
+      <i class="ap-seed"></i><i class="ap-seed"></i><i class="ap-seed"></i>
+      <span>3 AP left</span>
+    </div>
+  </section>
+
+  <nav class="rail" aria-label="Ranch menu">
+    <button class="rail-btn" type="button" title="Handbook">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v16H6.5A2.5 2.5 0 004 21.5z"/><path d="M4 19V5.5"/><path d="M8 7h8M8 11h6"/></svg>
+      <span>Book</span>
+    </button>
+    <button class="rail-btn" type="button" title="Stable">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>
+      <span>Stable</span>
+    </button>
+    <button class="rail-btn" type="button" title="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6v.2h-4V21a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 00.3-1.9A1.7 1.7 0 003 14H2.8v-4H3a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 001.9.3A1.7 1.7 0 0010 3V2.8h4V3a1.7 1.7 0 001 1.6 1.7 1.7 0 001.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 00-.3 1.9 1.7 1.7 0 001.6 1h.2v4H21a1.7 1.7 0 00-1.6 1z"/></svg>
+      <span>Gear</span>
+    </button>
+  </nav>
+
+  <aside class="pet-corner" aria-label="Partner summary and details">
+    <div class="pet-folio" id="pet-folio" hidden>
+      <div class="pet-head">
+        <span class="pet-flame" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M13 2.8c.3 2.7-1.4 4.2-2.9 5.6-1.7 1.6-2.9 3-2.9 5.3a5 5 0 0010 .2c.1-2.8-2.1-4.4-1.9-7.3-1.4.7-2 1.9-2.2 3.3-.8-1.8-1-4.4-.1-7.1z"/></svg>
+        </span>
+        <div class="pet-title">
+          <span class="pet-kicker">Your partner · Fire Drake</span>
+          <h2 class="pet-name">Fixture Ember</h2>
+          <span class="pet-sub">Juvenile <i></i> Steady form</span>
+        </div>
+        <button class="rename" type="button" title="Rename partner" aria-label="Rename partner">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.3-1 9.8-9.8-3.3-3.3L5 15.7z"/><path d="M13.5 7.2l3.3 3.3"/></svg>
+        </button>
+      </div>
+      <div class="stat-row" aria-label="Stats">
+        <div class="stat-cell"><span class="stat-label">HP</span><span class="stat-number">38</span><span class="stat-delta">+6</span></div>
+        <div class="stat-cell"><span class="stat-label">ATK</span><span class="stat-number">18</span><span class="stat-delta">+2</span></div>
+        <div class="stat-cell"><span class="stat-label">DEF</span><span class="stat-number">14</span><span class="stat-delta">+2</span></div>
+        <div class="stat-cell"><span class="stat-label">SPD</span><span class="stat-number">17</span><span class="stat-delta">+2</span></div>
+      </div>
+      <div class="condition-list" aria-label="Conditions">
+        <div class="condition-row">
+          <span class="condition-label">Hunger</span>
+          <div class="condition-track"><div class="condition-fill" style="--value:80%; --fill:#e39a67"></div></div>
+          <span class="condition-value">80</span>
+        </div>
+        <div class="condition-row">
+          <span class="condition-label">Energy</span>
+          <div class="condition-track"><div class="condition-fill" style="--value:80%; --fill:#85b8cc"></div></div>
+          <span class="condition-value">80</span>
+        </div>
+        <div class="condition-row">
+          <span class="condition-label">Health</span>
+          <div class="condition-track"><div class="condition-fill" style="--value:100%; --fill:#a9c393"></div></div>
+          <span class="condition-value">100</span>
+        </div>
+        <div class="condition-row">
+          <span class="condition-label">Mood</span>
+          <div class="condition-track"><div class="condition-fill" style="--value:70%; --fill:#ecc672"></div></div>
+          <span class="condition-value">70</span>
+        </div>
+        <div class="condition-row">
+          <span class="condition-label">Bond</span>
+          <div class="condition-track"><div class="condition-fill" style="--value:35%; --fill:#c9909f"></div></div>
+          <span class="condition-value">35</span>
+        </div>
+      </div>
+      <p class="pet-note" id="pet-note" aria-live="polite">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>
+        <span>A full night's rest will sharpen SPD.</span>
+      </p>
+    </div>
+
+    <button class="pet-chip" id="pet-toggle" type="button" aria-expanded="false" aria-controls="pet-folio">
+      <span class="pet-flame" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M13 2.8c.3 2.7-1.4 4.2-2.9 5.6-1.7 1.6-2.9 3-2.9 5.3a5 5 0 0010 .2c.1-2.8-2.1-4.4-1.9-7.3-1.4.7-2 1.9-2.2 3.3-.8-1.8-1-4.4-.1-7.1z"/></svg>
+      </span>
+      <span class="pet-chip-copy">
+        <span class="pet-chip-kicker">Your partner · Fire Drake</span>
+        <span class="pet-chip-name">Fixture Ember</span>
+      </span>
+      <span class="pet-chip-vital"><i class="vital-dot"></i>Mood 70</span>
+      <svg class="chip-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+    </button>
+  </aside>
+
+  <div class="action-corner">
+    <div class="picker" id="picker" role="radiogroup" aria-label="Training program" hidden>
+      <h3 class="picker-title">Tonight's training <span>Choose one</span></h3>
+      <div class="program-list">
+        <button class="program" type="button" role="radio" aria-checked="false" data-program="Power Lifting" data-sub="ATK +1 · breakthrough DEF">
+          <span class="program-main"><span class="program-name">Power Lifting</span><span class="program-blurb">Heavy sets build ATK, with DEF on breakthrough nights.</span></span>
+          <span class="program-gain">ATK +1</span>
+        </button>
+        <button class="program" type="button" role="radio" aria-checked="false" data-program="Endurance Circuit" data-sub="HP +1 · breakthrough DEF">
+          <span class="program-main"><span class="program-name">Endurance Circuit</span><span class="program-blurb">Long circuits build HP, with DEF on breakthrough nights.</span></span>
+          <span class="program-gain">HP +1</span>
+        </button>
+        <button class="program is-selected" type="button" role="radio" aria-checked="true" data-program="Sprint Work" data-sub="SPD +1 · breakthrough tonight">
+          <span class="program-main"><span class="program-name">Sprint Work</span><span class="program-blurb">Sprints build SPD, with ATK on breakthrough nights.</span></span>
+          <span class="program-gain">SPD +1</span>
+        </button>
+        <button class="program" type="button" role="radio" aria-checked="false" data-program="Ring Craft" data-sub="DEF +1 · HP trickle · mood & bond">
+          <span class="program-main"><span class="program-name">Ring Craft</span><span class="program-blurb">Sparring builds DEF, with HP trickle and mood and bond on paying nights.</span></span>
+          <span class="program-gain">DEF +1</span>
+        </button>
+      </div>
+    </div>
+
+    <section class="action-dock" aria-label="Ranch actions">
+      <div class="care-group">
+        <button class="care-btn" type="button" data-care="feed" title="Feed">
+          <span class="care-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16a7 7 0 01-14 0z"/><path d="M7 19h10"/><path d="M12 5v3M9 6l1.5 2M15 6l-1.5 2"/></svg></span>
+          <span class="care-name">Feed</span>
+        </button>
+        <button class="care-btn" type="button" data-care="rest" title="Rest">
+          <span class="care-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14A7 7 0 119.5 4.6 5.5 5.5 0 0019 14z"/><path d="M16 5h.01M20 8h.01"/></svg></span>
+          <span class="care-name">Rest</span>
+        </button>
+        <button class="care-btn" type="button" data-care="treat" title="Treat">
+          <span class="care-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-7-10a4 4 0 017-2.5A4 4 0 0119 11c0 5.6-7 10-7 10z"/><path d="M9 12h6M12 9v6"/></svg></span>
+          <span class="care-name">Treat</span>
+        </button>
+        <button class="care-btn" type="button" data-care="play" title="Play">
+          <span class="care-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 2.6 3 13.4 0 16M12 4c-3 2.6-3 13.4 0 16"/></svg></span>
+          <span class="care-name">Play</span>
+        </button>
+      </div>
+
+      <i class="dock-rule" aria-hidden="true"></i>
+
+      <button class="train-btn" type="button" id="train-toggle" aria-expanded="false" aria-controls="picker">
+        <span class="train-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h11v6H4zM15 10h3l2 3v2h-5z"/><circle cx="8" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+        </span>
+        <span class="train-copy">
+          <span class="train-kicker">Tonight's training</span>
+          <span class="train-name" id="train-name">Sprint Work</span>
+          <span class="train-sub">SPD +1 · breakthrough tonight</span>
+        </span>
+      </button>
+
+      <button class="advance-btn" type="button" id="advance-day">
+        <span class="advance-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.8"/><path d="M12 2.6v2M12 19.4v2M2.6 12h2M19.4 12h2M5.4 5.4l1.4 1.4M17.2 17.2l1.4 1.4M18.6 5.4l-1.4 1.4M6.8 17.2l-1.4 1.4"/></svg></span>
+        <span class="advance-copy"><small>Let the day settle</small><strong>Advance Day</strong></span>
+      </button>
+    </section>
+  </div>
+
+  <p class="whisper" id="whisper" role="status" aria-live="polite"></p>
+</div>
+
+<script>
+  const note = document.querySelector("#pet-note span");
+  const whisper = document.querySelector("#whisper");
+  let whisperTimer;
+  const say = (text) => {
+    whisper.textContent = text;
+    whisper.classList.add("is-visible");
+    clearTimeout(whisperTimer);
+    whisperTimer = setTimeout(() => whisper.classList.remove("is-visible"), 3200);
+  };
+  const hush = () => {
+    whisper.classList.remove("is-visible");
+    clearTimeout(whisperTimer);
+  };
+
+  const careReplies = {
+    feed: "Ember gobbles a warm meal. The bowl is empty in seconds.",
+    rest: "Ember settles into the grass for a soft, golden nap.",
+    treat: "A berry biscuit disappears with one contented crunch.",
+    play: "Ember bounds around the clearing after a bright ball.",
+  };
+  document.querySelectorAll("[data-care]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const reply = careReplies[button.dataset.care];
+      note.textContent = reply;
+      say(reply);
+    });
+  });
+
+  const petToggle = document.querySelector("#pet-toggle");
+  const petFolio = document.querySelector("#pet-folio");
+  const trainToggle = document.querySelector("#train-toggle");
+  const picker = document.querySelector("#picker");
+  const trainName = document.querySelector("#train-name");
+  const trainSub = document.querySelector(".train-sub");
+
+  const closeFolio = () => {
+    petFolio.hidden = true;
+    petToggle.setAttribute("aria-expanded", "false");
+  };
+  const closePicker = () => {
+    picker.hidden = true;
+    trainToggle.setAttribute("aria-expanded", "false");
+  };
+  petToggle.addEventListener("click", () => {
+    const open = petFolio.hidden;
+    if (open) hush();
+    petFolio.hidden = !open;
+    petToggle.setAttribute("aria-expanded", String(open));
+  });
+  trainToggle.addEventListener("click", () => {
+    const open = picker.hidden;
+    if (open) hush();
+    picker.hidden = !open;
+    trainToggle.setAttribute("aria-expanded", String(open));
+    if (open) picker.querySelector("[aria-checked='true']")?.focus();
+  });
+  document.querySelectorAll(".program").forEach((program) => {
+    program.addEventListener("click", () => {
+      document.querySelectorAll(".program").forEach((row) => {
+        row.classList.toggle("is-selected", row === program);
+        row.setAttribute("aria-checked", String(row === program));
+      });
+      trainName.textContent = program.dataset.program;
+      trainSub.textContent = program.dataset.sub;
+      note.textContent = program.dataset.program + " is set for tonight.";
+      say(program.dataset.program + " is set for tonight.");
+      closePicker();
+      trainToggle.focus();
+    });
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (!picker.hidden) {
+      closePicker();
+      trainToggle.focus();
+    } else if (!petFolio.hidden) {
+      closeFolio();
+      petToggle.focus();
+    }
+  });
+  document.querySelector("#advance-day").addEventListener("click", () => {
+    const message = "The sun dips low. Day 57 begins at first light.";
+    note.textContent = message;
+    say(message);
+  });
+</script>
+</body>
+</html>

@@ -31,6 +31,12 @@ brought forward. Saves can be exported and imported, the audio mix has
 separate music and SFX levels, and every surface has a keyboard and
 reduced-motion pass.
 
+The interface wears the **Espresso Trailkeeper** look: warm brown surfaces,
+parchment ivory text, lantern-gold accents, Gloock headings and Karla body
+copy bundled locally (no remote font requests), a Trailkeeper top bar with a
+sun-path day/AP meter and slim Book/Stable/Gear rail, and a bottom Compass
+Ribbon for care, training and Advance Day.
+
 ## Core loop
 
 1. **Day phase** — accelerated in-game days with a fixed action-point budget.
@@ -133,7 +139,8 @@ places a voxel food pile beside it until the night resets. Dev pages are
 available at `/gallery.html` (creature lineup; `?archetype=<id>` picks a
 registered archetype, `mixed` rotates them all),
 `/preview.html` (grey silhouette viewer, `?seed=&archetype=&angle=`), and
-`/mock.html` (broadcast HUD design mock built from the production kit).
+`/mock.html` (developer design mock built from the production kit; the
+player-facing look is the Espresso Trailkeeper system).
 
 ## Development
 
