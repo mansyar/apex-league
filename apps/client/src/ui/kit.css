@@ -1,9 +1,9 @@
 /*
  * Espresso Trailkeeper shared UI kit — the shared primitive layer.
  * Warm Espresso tokens (ui/tokens.css), locally bundled Gloock/Karla
- * (ui/fonts.css), soft panels and gold accents; everything collapses under
- * reduced motion. Surfaces consume these primitives and add only their own
- * layout; nothing here knows about a specific screen.
+ * (ui/fonts.css), rounded soft panels and gold accents; everything collapses
+ * under reduced motion. Surfaces consume these primitives and add only their
+ * own layout; nothing here knows about a specific screen.
  *
  * Breakpoint tiers — mobile-first: the base styles target a phone; each tier
  * below progressively restores density and full layouts. Surfaces write their
@@ -28,17 +28,9 @@
   border-radius: var(--radius-md);
   background: var(--espresso-panel);
   box-shadow: var(--shadow-panel);
-  backdrop-filter: var(--kit-blur);
-  color: var(--ink);
+  backdrop-filter: blur(14px) saturate(1.1);
+  color: var(--espresso-ivory);
   font-family: var(--font-body);
-}
-
-.kit-plate.is-chamfer-left {
-  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
-}
-
-.kit-plate.is-chamfer-right {
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 10px 100%);
 }
 
 /* ---- Surface pair ----------------------------------------------------- */
@@ -76,7 +68,7 @@
   border-radius: var(--radius-md);
   background: var(--espresso-panel);
   box-shadow: var(--shadow-panel);
-  color: var(--ink);
+  color: var(--espresso-ivory);
   font-family: var(--font-body);
 }
 
@@ -105,7 +97,7 @@
   border: 1px solid var(--espresso-line);
   border-radius: var(--radius-sm);
   background: var(--espresso-panel-solid);
-  color: var(--ink);
+  color: var(--espresso-ivory);
   text-align: center;
   font-family: var(--font-body);
   font-size: 13px;
@@ -121,7 +113,7 @@
   border-radius: var(--radius-pill);
   background-color: var(--espresso-gold);
   background-image: var(--espresso-gold-gradient);
-  color: var(--accent-ink);
+  color: var(--espresso-on-accent);
   font-family: var(--font-body);
   font-size: 10px;
   font-weight: 800;
@@ -133,7 +125,7 @@
 .kit-tab.is-outline {
   background: var(--espresso-glow);
   box-shadow: inset 0 0 0 1px var(--espresso-line-soft);
-  color: var(--accent);
+  color: var(--espresso-gold);
 }
 
 .kit-tab.is-stage {
@@ -152,7 +144,7 @@
   background: var(--espresso-wash);
   border: 1px solid var(--espresso-line-soft);
   border-radius: var(--radius-pill);
-  color: var(--ink);
+  color: var(--espresso-ivory);
   font: inherit;
   font-family: var(--font-body);
   font-size: 11px;
@@ -161,7 +153,7 @@
   text-transform: uppercase;
   cursor: pointer;
   transition:
-    transform 0.15s var(--kit-settle),
+    transform 0.15s var(--espresso-ease),
     border-color 0.15s ease,
     background 0.15s ease;
 }
@@ -181,11 +173,11 @@
   background-color: var(--espresso-gold);
   background-image: var(--espresso-gold-gradient);
   border-color: transparent;
-  color: var(--accent-ink);
+  color: var(--espresso-on-accent);
 }
 
 .kit-chip.is-dim {
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
   font-weight: 600;
 }
 
@@ -219,7 +211,7 @@
   background: var(--espresso-wash);
   border: 1px solid var(--espresso-line-soft);
   border-radius: var(--radius-sm);
-  color: var(--ink);
+  color: var(--espresso-ivory);
   font: inherit;
   font-family: var(--font-body);
   font-size: 12px;
@@ -228,7 +220,7 @@
   text-transform: uppercase;
   cursor: pointer;
   transition:
-    transform 0.15s var(--kit-settle),
+    transform 0.15s var(--espresso-ease),
     border-color 0.15s ease,
     background 0.15s ease;
 }
@@ -247,7 +239,7 @@
   grid-area: glyph;
   display: grid;
   place-items: center;
-  color: var(--accent);
+  color: var(--espresso-gold);
 }
 
 .kit-button-glyph svg {
@@ -264,7 +256,7 @@
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: var(--accent);
+  color: var(--espresso-gold);
 }
 
 /* FR-1/FR-2: state, cost and the disabled reason stay as text in the button itself.
@@ -272,7 +264,7 @@
    the base grid for kit buttons that have no state line. */
 .kit-button-state {
   grid-column: 1 / -1;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
   font-size: 10px;
   font-weight: 500;
   letter-spacing: 0;
@@ -294,7 +286,7 @@
   flex: 0 0 100%;
   min-width: 0;
   max-width: 100%;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
   font-size: 9px;
   font-weight: 500;
   letter-spacing: 0;
@@ -309,7 +301,7 @@
   padding: 1px 8px;
   border-radius: var(--radius-pill);
   background: var(--espresso-glow);
-  color: var(--accent);
+  color: var(--espresso-gold);
   font-family: var(--font-body);
   font-size: 10px;
   font-weight: 700;
@@ -334,20 +326,6 @@
   background: var(--espresso-glow);
 }
 
-/* Button shape modifiers — kept after the base rule so the neutral base
-   stays plain; the dock may wear a shape, surfaces pick per review. */
-.kit-button.is-slant {
-  clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
-}
-
-.kit-button.is-notch {
-  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
-}
-
-.kit-button.is-shard {
-  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 100%, 0 100%);
-}
-
 .kit-button[data-reason] {
   position: relative;
 }
@@ -366,7 +344,7 @@
   border: 1px solid var(--espresso-line-strong);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-panel);
-  color: var(--ink);
+  color: var(--espresso-ivory);
   font-family: var(--font-body);
   font-size: 12px;
   font-weight: 500;
@@ -390,7 +368,7 @@
   background-image: var(--espresso-gold-gradient);
   box-shadow: 0 5px 18px
     color-mix(in srgb, var(--espresso-gold) 26%, transparent);
-  color: var(--accent-ink);
+  color: var(--espresso-on-accent);
   font: inherit;
   font-family: var(--font-body);
   font-size: 12px;
@@ -399,7 +377,7 @@
   text-transform: uppercase;
   cursor: pointer;
   transition:
-    transform 0.15s var(--kit-settle),
+    transform 0.15s var(--espresso-ease),
     filter 0.15s ease;
 }
 
@@ -462,7 +440,7 @@
   border: 1px solid var(--espresso-line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-modal);
-  color: var(--ink);
+  color: var(--espresso-ivory);
   text-align: center;
 }
 
@@ -479,7 +457,7 @@
   margin: 0;
   font-size: 13px;
   line-height: 1.55;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
 }
 
 .kit-modal-actions {
@@ -519,7 +497,7 @@
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--espresso-gold);
 }
 
 .kit-input {
@@ -528,7 +506,7 @@
   background: color-mix(in srgb, var(--espresso-surface) 52%, transparent);
   border: 1px solid var(--espresso-line-soft);
   border-radius: var(--radius-sm);
-  color: var(--ink);
+  color: var(--espresso-ivory);
   font: inherit;
   font-family: var(--font-body);
   font-size: 13px;
@@ -547,9 +525,14 @@
 }
 
 .kit-input:focus {
-  border-color: var(--accent);
+  border-color: var(--espresso-gold);
   background: var(--espresso-panel);
   outline: none;
+}
+
+.kit-input:focus-visible {
+  outline: 2px solid var(--espresso-gold);
+  outline-offset: 2px;
 }
 
 .kit-slider {
@@ -607,11 +590,11 @@
   border: 1px solid var(--espresso-line-soft);
   border-radius: 50%;
   background: var(--espresso-wash);
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
   font: inherit;
   cursor: pointer;
   transition:
-    transform 0.15s var(--kit-settle),
+    transform 0.15s var(--espresso-ease),
     border-color 0.15s ease,
     background 0.15s ease,
     color 0.15s ease;
@@ -709,14 +692,14 @@
   font-weight: 800;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--espresso-gold);
 }
 
 .detail-growth-note {
   margin: 0;
   font-size: 12px;
   line-height: 1.45;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
 }
 
 .detail-growth-rows {
@@ -740,18 +723,18 @@
 .detail-growth-glyph {
   font-size: 12px;
   line-height: 1;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
 }
 
 .detail-growth-row[data-met="true"] .detail-growth-glyph {
-  color: var(--accent);
+  color: var(--espresso-gold);
 }
 
 .detail-growth-detail {
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
 }
 
 /* Path reading (branching evolution): the day-5 lean preview or the earned
@@ -774,7 +757,7 @@
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
 }
 
 .detail-growth-path-label {
@@ -788,7 +771,7 @@
   margin: 0;
   font-size: 12px;
   line-height: 1.4;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
 }
 
 /* Stats page Path section: form, favored stats, signature, coach line. */
@@ -818,7 +801,7 @@
   flex: 1;
   min-width: 0;
   font-size: 12px;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
 }
 
 .detail-path-value {
@@ -831,16 +814,16 @@
   margin: 0;
   font-size: 12px;
   line-height: 1.45;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
 }
 
 /* The one destructive action in the game earns its own color. */
 .kit-button-danger {
-  color: var(--danger);
+  color: var(--espresso-ember);
 }
 
 .kit-button-danger:focus-visible {
-  outline: 2px solid var(--danger);
+  outline: 2px solid var(--espresso-ember);
   outline-offset: 2px;
 }
 
@@ -855,21 +838,18 @@ select:focus-visible,
 textarea:focus-visible,
 summary:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--espresso-gold);
   outline-offset: 2px;
 }
 
-/* Chamfered plates (clip-path) shear an outer ring away entirely, so the
-   chamfer-cut controls below draw theirs just inside the border box
-   instead. These are geometry exceptions to the generic rule above —
-   the colour and width still come from the same tokens. */
+/* Inset focus rings for controls whose own border carries the ring. */
 .spar-kit-move:focus-visible,
 .spar-tactic:focus-visible,
 .spar-fast:focus-visible,
 .spar-replay:focus-visible,
 .starter-card:focus-visible,
 .cup-cta-go:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--espresso-gold);
   outline-offset: -3px;
 }
 
@@ -884,35 +864,13 @@ summary:focus-visible,
   display: block;
   font-size: 11px;
   letter-spacing: 0.02em;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
   font-variant-numeric: tabular-nums;
-}
-
-/* Element border accents: custom-property setters so a surface's own
-   `border` shorthand can pick them up without cascade-order fights:
-   border: 1px solid var(--el-border-color, var(--kit-keyline)). */
-.el-border-fire {
-  --el-border-color: var(--el-fire);
-}
-.el-border-water {
-  --el-border-color: var(--el-water);
-}
-.el-border-plant {
-  --el-border-color: var(--el-plant);
-}
-.el-border-electric {
-  --el-border-color: var(--el-electric);
-}
-.el-border-earth {
-  --el-border-color: var(--el-earth);
-}
-.el-border-wind {
-  --el-border-color: var(--el-wind);
 }
 
 /* ---- AP meter --------------------------------------------------------- */
 
-/* AP meter — skewed pips in the placard's skew language. */
+/* AP meter pips; the ranch day meter applies its own seed shape. */
 .ap-pips {
   display: inline-flex;
   gap: 7px;
@@ -921,8 +879,7 @@ summary:focus-visible,
 .ap-pip {
   width: 13px;
   height: 20px;
-  transform: skewX(-14deg);
-  background: var(--accent);
+  background: var(--espresso-gold);
 }
 
 .ap-pip.is-empty,
@@ -962,7 +919,7 @@ summary:focus-visible,
   display: block;
   height: 100%;
   border-radius: var(--radius-pill);
-  transition: width 0.4s var(--kit-settle);
+  transition: width 0.4s var(--espresso-ease);
 }
 
 .condition-fill.is-low {
@@ -986,7 +943,7 @@ summary:focus-visible,
   font-weight: 800;
   letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
 }
 
 .condition-glyph {
@@ -999,7 +956,7 @@ summary:focus-visible,
 .condition-glyph svg {
   width: 13px;
   height: 13px;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
 }
 
 .condition-value {
@@ -1017,12 +974,12 @@ summary:focus-visible,
   margin-left: 4px;
   padding: 0 5px;
   border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--espresso-gold);
+  color: var(--espresso-on-accent);
   font-size: 9.5px;
   font-weight: 800;
   font-style: normal;
-  animation: chip-pop 1.2s var(--kit-settle) both;
+  animation: chip-pop 1.2s var(--espresso-ease) both;
 }
 
 /* ---- Ticker ------------------------------------------------------------ */
@@ -1035,7 +992,7 @@ summary:focus-visible,
   border-top: 1px solid var(--espresso-line-soft);
   font-family: var(--font-body);
   font-size: 12.5px;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
 }
 
 .kit-ticker-tick {
@@ -1044,7 +1001,7 @@ summary:focus-visible,
   height: 14px;
   flex: none;
   border-radius: var(--radius-pill);
-  background: var(--accent);
+  background: var(--espresso-gold);
 }
 
 .kit-ticker-line {
@@ -1052,27 +1009,7 @@ summary:focus-visible,
 }
 
 .kit-ticker-line.is-settling {
-  animation: ticker-settle 0.4s var(--kit-settle) both;
-}
-
-/* ---- Stamp -------------------------------------------------------------- */
-
-.kit-stamp {
-  display: inline-block;
-  padding: 6px 22px;
-  border: 2px solid var(--accent);
-  color: var(--accent);
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 400;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  transform: skewX(-8deg) rotate(-2deg);
-}
-
-.kit-stamp.is-loss {
-  border-color: var(--kit-danger);
-  color: var(--kit-danger);
+  animation: ticker-settle 0.4s var(--espresso-ease) both;
 }
 
 /* ---- Animations --------------------------------------------------------- */
@@ -1170,15 +1107,15 @@ summary:focus-visible,
 
 @keyframes pip-spent {
   0% {
-    background: var(--accent);
+    background: var(--espresso-gold);
   }
   45% {
     filter: brightness(2.2);
-    transform: skewX(-14deg) scale(1.15);
+    transform: scale(1.15);
   }
   100% {
     filter: brightness(1);
-    transform: skewX(-14deg) scale(1);
+    transform: scale(1);
   }
 }
 

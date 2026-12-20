@@ -177,7 +177,7 @@
     color 0.15s ease;
 }
 
-.cup-cta-ghost:hover {
+.cup-screen .cup-cta-ghost:hover {
   transform: translateY(-1px);
   border-color: var(--espresso-gold);
   background: color-mix(in srgb, var(--espresso-gold) 10%, transparent);
@@ -335,7 +335,7 @@
       color-mix(in srgb, var(--espresso-surface) 76%, transparent)
     );
   box-shadow: var(--shadow-panel);
-  backdrop-filter: var(--kit-blur);
+  backdrop-filter: blur(14px) saturate(1.1);
 }
 
 .cup-col {
@@ -738,7 +738,7 @@
       color-mix(in srgb, var(--espresso-surface) 78%, transparent)
     );
   box-shadow: var(--shadow-panel);
-  backdrop-filter: var(--kit-blur);
+  backdrop-filter: blur(14px) saturate(1.1);
 }
 
 .cup-card-head {
@@ -1333,7 +1333,7 @@
   border-radius: var(--radius-md);
   background: var(--espresso-panel-solid);
   box-shadow: var(--shadow-panel);
-  backdrop-filter: var(--kit-blur);
+  backdrop-filter: blur(14px) saturate(1.1);
   color: var(--espresso-ivory);
   font-size: 12px;
   font-weight: 600;
@@ -1423,7 +1423,7 @@
 .cup-pause:focus-visible,
 .cup-speed:focus-visible,
 .cup-replay:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--espresso-gold);
   outline-offset: 2px;
 }
 
@@ -1449,7 +1449,7 @@
 }
 
 .cup-button .kit-chip-glyph {
-  color: var(--accent);
+  color: var(--espresso-gold);
 }
 
 .cup-button:disabled {
@@ -1657,6 +1657,6 @@
   }
 
   .cup-result-card {
-    margin: auto;
+    margin: 0 auto;
   }
 }

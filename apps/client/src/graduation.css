@@ -152,7 +152,8 @@
     var(--espresso-gold-bright) 56%,
     transparent
   );
-  background: var(--espresso-gold-gradient);
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
   filter: brightness(1.05);
 }
 
@@ -798,7 +799,8 @@
 
 .detail-growth-row[data-met="true"] .detail-growth-glyph {
   border-color: transparent;
-  background: var(--espresso-gold-gradient);
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
   color: var(--espresso-on-accent);
 }
 
@@ -1132,7 +1134,8 @@
     var(--espresso-gold-bright) 56%,
     transparent
   );
-  background: var(--espresso-gold-gradient);
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
   color: var(--espresso-on-accent);
 }
 
@@ -1163,7 +1166,8 @@
 }
 
 .handbook-legend-mark.is-strong {
-  background: var(--espresso-gold-gradient);
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
 }
 
 .handbook-legend-mark.is-even {

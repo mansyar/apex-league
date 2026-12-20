@@ -1,1898 +1,7 @@
-/* Ranch HUD surface (split from style.css, Phase B): score bug, creature lower-third, care + training cluster, chip family. */
-
-/* Top-center score bug (broadcast kit) */
-.score-bug {
-  position: absolute;
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 20px 11px;
-  clip-path: polygon(
-    12px 0,
-    calc(100% - 12px) 0,
-    100% 12px,
-    100% 100%,
-    0 100%,
-    0 12px
-  );
-  filter: drop-shadow(0 8px 24px rgb(0 0 0 / 0.35));
-  animation: settle-down-centered 0.55s var(--kit-settle) both;
-  user-select: none;
-}
-
-.score-day {
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-}
-
-.score-day-label,
-.score-ap-label {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
-}
-
-.score-ap-label {
-  color: var(--accent);
-}
-
-.score-day-num {
-  font-size: 30px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.score-divider {
-  width: 1px;
-  height: 22px;
-  background: var(--kit-keyline);
-}
-
-.score-ap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.score-trophy {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--accent);
-}
-
-.score-trophy svg {
-  width: 17px;
-  height: 17px;
-}
-
-.score-trophy-count {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-
-/* Ladder standing (save v11): rank tab + points, matching the
- * trophy segment's one-fact-per-segment grammar. */
-.score-ladder {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.score-ladder-rank {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-
-/* Silver standing (save v11): cooler accent for the second tier. */
-.score-ladder--silver .score-ladder-rank {
-  color: var(--silver);
-}
-
-/* Gold & Legend standings (save v14): deeper gold for the third tier,
- * royal violet for the plateau. */
-.score-ladder--gold .score-ladder-rank {
-  color: var(--gold);
-}
-
-.score-ladder--legend .score-ladder-rank {
-  color: var(--legend);
-}
-
-/* Collected legend titles (save v14): a small star tally beside the
- * banked points — only visible on the Legend plateau. */
-.score-ladder-titles {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--legend);
-}
-
-.score-ladder-pts {
-  font-size: 12px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Score-bug hierarchy (UI cleanliness): phase/day/AP read primary — the
- * 30px day numeral and the gold AP label carry the bug — while the trophy
- * and ladder tallies ride quieter so the readout leads at a glance. The
- * phone tier already drops these segments entirely (day + AP only). */
-.score-trophy,
-.score-ladder {
-  opacity: 0.72;
-}
-
-/* Bottom-left creature lower-third (broadcast kit plate). It owns its hits
-   so the transparent ranch flow wrappers can pass yard gestures through. */
-.creature-plate {
-  position: absolute;
-  bottom: 18px;
-  left: 18px;
-  width: 300px;
-  padding: 14px;
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
-  z-index: var(--z-dock);
-  pointer-events: auto;
-  animation: settle-up 0.5s var(--kit-settle) 0.08s both;
-  user-select: none;
-}
-
-/* The creature head doubles as the collapse toggle — a real button so
-   keyboard focus and aria-expanded come for free. */
-.creature-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-  width: 100%;
-  padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  text-align: left;
-}
-
-.creature-head:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
-}
-
-/* Head row: collapse toggle flexes to full width, the rename pencil sits
-   beside it — two real buttons, no nesting. */
-.creature-headrow {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 10px;
-}
-
-.creature-headrow .creature-head {
-  flex: 1;
-  /* Without this the head keeps its 100% width, pushes the pencil outside
-     the plate's clipped box, and the canvas steals the click. */
-  min-width: 0;
-  margin-bottom: 0;
-}
-
-.creature-plate.is-collapsed .creature-headrow {
-  margin-bottom: 0;
-}
-
-/* Stage and form chips stack beside the name instead of taking a new row, so
-   the collapsed plate keeps its height. The form chip's word is the carrier
-   and its title names the ATK consequence (colour is never the only cue). */
-.creature-chips {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-}
-
-.creature-chips .kit-tab {
-  font-size: 9px;
-  padding: 1px 7px;
-}
-
-.creature-form {
-  letter-spacing: 0.12em;
-}
-
-/* Branch line (branching evolution): the earned form's label and favored
-   stats on their own full-width row under the head. It used to ride the
-   chips column, where a long label widened the chips and squeezed the
-   creature name into an ellipsis; the row lets the whole label show. Text
-   carries the form, the branch hue reinforces it, and the label wraps
-   instead of truncating. */
-.creature-branch {
-  display: block;
-  margin: 0 0 9px;
-  padding-left: 7px;
-  border-left: 2px solid hsl(var(--hue, 40) 70% 55%);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  line-height: 1.4;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-  color: hsl(var(--hue, 40) 70% 66%);
-}
-
-.creature-branch[hidden] {
-  display: none;
-}
-
-/* Collapsed plate keeps its two-chip head: the branch line returns with the stats. */
-.creature-plate.is-collapsed .creature-branch {
-  display: none;
-}
-
-.rename-button {
-  flex: none;
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: none;
-  color: var(--ink-dim);
-  cursor: pointer;
-}
-
-.rename-button:hover {
-  color: var(--ink);
-  background: var(--kit-panel-bg);
-}
-
-/* The chevron button: same affordance family as the rename pencil. */
-.collapse-toggle {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: none;
-  color: var(--ink-dim);
-  cursor: pointer;
-}
-
-.collapse-toggle:hover {
-  color: var(--ink);
-  background: var(--kit-panel-bg);
-}
-
-.rename-button svg {
-  width: 13px;
-  height: 13px;
-}
-
-/* Inline rename form replaces the head row while editing. */
-.creature-name-edit {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.creature-name-input {
-  flex: 1;
-  min-width: 0;
-  padding: 6px 10px;
-  border-radius: 6px;
-  color: var(--ink);
-  font: inherit;
-  font-weight: 800;
-  font-size: 15px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.creature-name-input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.creature-name-edit .kit-button {
-  flex: none;
-  padding: 6px 10px;
-  font-size: 12px;
-}
-
-/* Collapsed lower-third: only the head row (crest + name + stage) stays,
-   the briefest useful readout pinned to the corner. */
-.creature-plate.is-collapsed .stat-row,
-.creature-plate.is-collapsed .condition-list,
-.creature-plate.is-collapsed .kit-ticker {
-  display: none;
-}
-
-.creature-plate.is-collapsed .creature-head {
-  margin-bottom: 0;
-}
-
-/* Creature detail modal (coach_knowledge_20261016): the partner's 4-way
-   stat breakdown plus context rows, opened by tapping the plate head. */
-.creature-detail-box {
-  text-align: left;
-  /* detail_modal_tabs_20261020: header, tab strip and close action stay
-     pinned while the active page is the only scroll surface. Same four-row
-     grid as the handbook. Anchored to the top rather than centred, so a
-     shorter page only lifts its own bottom edge: the header and strip never
-     move when the reader switches tabs. */
-  align-self: flex-start;
-  margin: 5dvh 0 auto;
-  max-height: min(86dvh, 720px);
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-}
-
-.detail-tabs {
-  display: flex;
-  gap: 4px;
-  margin: 10px 0 12px;
-}
-
-.detail-tab {
-  border: 0;
-  cursor: pointer;
-  font-family: inherit;
-}
-
-/* Selection is never colour-only: the filled plate, the heavier weight and
-   the underline all move together, and `aria-selected` is authoritative. */
-.detail-tab[aria-selected="true"] {
-  font-weight: 900;
-  box-shadow: inset 0 -2px 0 var(--accent-ink);
-}
-
-.detail-panel {
-  display: grid;
-  gap: 12px;
-  min-height: 0;
-  overflow-y: auto;
-  padding-right: 4px;
-}
-
-/* `hidden` loses to the display rule above without this. */
-.detail-panel[hidden] {
-  display: none;
-}
-
-.creature-detail-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.creature-detail-name {
-  font-weight: 800;
-  font-size: 19px;
-  letter-spacing: 0.02em;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.detail-stat-list {
-  display: grid;
-  gap: 10px;
-}
-
-.detail-stat {
-  display: grid;
-  gap: 3px;
-}
-
-.detail-stat-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
-
-.detail-stat-label {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
-}
-
-.detail-stat-total {
-  font-weight: 800;
-  font-size: 18px;
-  font-variant-numeric: tabular-nums;
-}
-
-.detail-stat-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.detail-stat-chip {
-  font-size: 11px;
-  color: var(--ink-dim);
-  background: var(--kit-panel-bg);
-  padding: 2px 7px;
-  border-radius: 4px;
-  font-variant-numeric: tabular-nums;
-}
-
-.detail-context {
-  display: grid;
-  gap: 5px;
-  border-top: 1px solid var(--kit-keyline);
-  padding-top: 10px;
-}
-
-.detail-context-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
-
-.detail-context-label {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
-}
-
-.detail-context-value {
-  font-size: 13px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Move pool in the detail modal (move_pool_20261018): six compact rows,
-   equipped and learned marked, locked rows carrying their gate. */
-.detail-kit {
-  display: grid;
-  gap: 3px;
-  border-top: 1px solid var(--kit-keyline);
-  padding-top: 10px;
-}
-
-.detail-kit-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 10px;
-}
-
-.detail-kit-name {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.detail-kit-state {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
-}
-
-.detail-kit-state[data-state="equipped"] {
-  color: var(--kit-accent, var(--ink-dim));
-}
-
-/* Training tab (training programs, 2026-10-20): program, progress, form and
-   the four-program table. Same grammar as the other pages — dim caps labels,
-   bold values, chip rows — so the tab adds no new design language. */
-.detail-training {
-  display: grid;
-  gap: 12px;
-}
-
-.detail-training-section {
-  display: grid;
-  gap: 5px;
-  border-top: 1px solid var(--kit-keyline);
-  padding-top: 10px;
-}
-
-.detail-training-section:first-child {
-  border-top: none;
-  padding-top: 0;
-}
-
-.detail-training-title {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
-}
-
-.detail-training-program {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.detail-training-program[data-empty="true"] {
-  font-weight: 600;
-  color: var(--ink-dim);
-}
-
-.detail-training-blurb,
-.detail-training-note,
-.detail-training-line {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--ink-dim);
-}
-
-.detail-program-table {
-  display: grid;
-  gap: 4px;
-}
-
-.detail-program-head,
-.detail-program-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: baseline;
-  gap: 3px 10px;
-}
-
-/* Column names, so the tonight marker has a heading to sit under instead of
-   floating under the last row. */
-.detail-program-head {
-  padding-bottom: 3px;
-  border-bottom: 1px solid var(--kit-keyline);
-}
-
-.detail-program-head-cell {
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
-}
-
-.detail-program-head-cell:last-child {
-  justify-self: end;
-}
-
-.detail-program-name {
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.detail-program-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-/* The marker lives in its own table cell: bordered, normal-contrast text on
-   the panel, so it reads without the accent colour doing the work. */
-.detail-program-tonight {
-  justify-self: end;
-  white-space: nowrap;
-  padding: 1px 6px;
-  border: 1px solid var(--accent);
-  border-radius: 4px;
-  background: var(--kit-panel-bg);
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-
-/* Coach's Handbook (coach_knowledge_20261016): tabbed ranch modal — type
-   chart, ladder rules, raising guidance. Ranch-only surface. */
-.handbook-box {
-  text-align: left;
-  /* Keep the modal inside the viewport at every tier; the active panel
-     scrolls while title, tabs, and actions stay pinned. */
-  max-height: min(86dvh, 720px);
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-}
-
-.handbook-tabs {
-  display: flex;
-  gap: 4px;
-  margin: 10px 0 12px;
-}
-
-.handbook-tab {
-  border: 0;
-  cursor: pointer;
-  font-family: inherit;
-}
-
-.handbook-panel {
-  display: grid;
-  gap: 8px;
-  /* The move table runs longer than the panel at every tier, so the panel
-     is the scroll surface (the box grid gives it the 1fr row). */
-  overflow-y: auto;
-  min-height: 0;
-  padding-right: 4px;
-}
-
-/* `hidden` loses to the display rule above without this. */
-/* Row wrappers carry the ARIA table rows; display:contents lets their
-   children lay out as direct grid items unchanged. */
-.handbook-chart-row {
-  display: contents;
-}
-.handbook-panel[hidden] {
-  display: none;
-}
-
-.handbook-chart {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(28px, 1fr));
-  gap: 3px;
-  text-align: center;
-}
-
-.handbook-chart-corner {
-  align-self: end;
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  color: var(--ink-dim);
-}
-
-.handbook-chart-head svg {
-  display: block;
-  width: 14px;
-  height: 14px;
-  margin: 0 auto;
-}
-
-.handbook-chart-cell {
-  padding: 4px 0;
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-dim);
-}
-
-.handbook-chart-cell.is-strong {
-  color: var(--accent);
-  background: rgb(255 209 102 / 0.08);
-}
-
-.handbook-chart-cell.is-weak {
-  background: rgb(0 0 0 / 0.2);
-}
-
-.handbook-note {
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--ink-dim);
-}
-
-.handbook-rule {
-  display: grid;
-  grid-template-columns: 92px 1fr;
-  gap: 10px;
-  align-items: baseline;
-}
-
-.handbook-rule-term {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
-}
-
-.handbook-rule-copy,
-.handbook-tip {
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-/* Move pool table (move_pool_20261018): six rows per starter element, the
-   gate spelled out per row so a coach reads what opens next. */
-.handbook-moves-head {
-  margin: 14px 0 6px;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.75;
-}
-
-.handbook-moves {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.handbook-move {
-  display: grid;
-  grid-template-columns: minmax(88px, 1fr) minmax(160px, 1.4fr) auto;
-  gap: 10px;
-  align-items: baseline;
-  padding: 4px 8px;
-  font-size: 12px;
-  border-radius: 2px;
-  background: rgb(255 255 255 / 3%);
-}
-
-.handbook-move-name {
-  font-weight: 600;
-}
-
-.handbook-move-stats {
-  opacity: 0.65;
-  font-variant-numeric: tabular-nums;
-}
-
-.handbook-move-gate {
-  justify-self: end;
-  opacity: 0.8;
-}
-
-/* Phones: name + stats + gate cannot hold their min tracks inside the modal
-   (88 + 160 + the gate copy overruns a 393px screen), so the gate drops to
-   its own row instead of pushing the panel out of the box. The tab row also
-   wraps: as a non-wrapping flex row it set the modal's min-content width
-   wider than the viewport, which clipped every panel it held. */
-@media (max-width: 767.98px) {
-  .handbook-tabs {
-    flex-wrap: wrap;
-  }
-
-  .handbook-move {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .handbook-move-gate {
-    grid-column: 1 / -1;
-    justify-self: start;
-  }
-}
-
-/* The Storm Gift card (electric species line FR-5): the league's one-time
-   Silver reward, previewed in the nursery. The stat rows read as the kit
-   tables do, so the card matches the rest of the ranch's plates. */
-.gift-box {
-  text-align: left;
-}
-
-.gift-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.gift-name {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.gift-flavor {
-  margin: 0 0 10px;
-  opacity: 0.8;
-  font-size: 13px;
-}
-
-.gift-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.gift-stat {
-  display: grid;
-  gap: 2px;
-  padding: 6px 8px;
-  border-radius: 2px;
-  background: rgb(255 255 255 / 3%);
-  font-size: 12px;
-}
-
-.gift-stat-label {
-  opacity: 0.6;
-  letter-spacing: 0.08em;
-}
-
-.gift-stat-value {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
-.gift-note {
-  margin: 0 0 12px;
-  font-size: 12px;
-  opacity: 0.75;
-}
-
-/* The gift chip folds through this class rather than an inline `display`
-   (species roster FR-7): the seat rules below ask whether the chip is
-   showing, and a class is a signal a selector can read exactly — an inline
-   style can only be substring-matched, so any other declaration containing
-   "none" would move the HUD. `.gift-chip` outranks `.kit-chip`'s own
-   `display`, which is why the chip needs its own fold rule at all. */
-.gift-chip.is-hidden {
-  display: none;
-}
-
-/* Settings modal (coach_knowledge_20261016 Phase 5): the three floating
-   chips consolidated behind one Settings chip — same chips, same labels,
-   same handlers. Camera/new-game surface scoping stays on the chips
-   themselves (spar.css), so the rows need no extra rules. */
-.settings-box {
-  text-align: left;
-}
-
-.settings-rows {
-  display: grid;
-  gap: 8px;
-  justify-items: start;
-}
-
-/* Volume sliders (save v16): one labeled 0-100 row per audio bus. */
-.settings-volume {
-  align-items: center;
-  display: grid;
-  gap: 8px;
-  grid-template-columns: 96px 1fr 42px;
-  width: min(320px, 100%);
-}
-
-.settings-volume-label {
-  color: var(--ink-dim);
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.settings-volume-slider {
-  accent-color: var(--accent);
-  width: 100%;
-}
-
-.settings-volume-value {
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-/* Save transfer (Phase 3): two chips plus the hidden file picker. */
-.settings-transfer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.settings-notice {
-  color: var(--ink-dim);
-  font-size: 12px;
-  line-height: 1.4;
-  margin: 0;
-  max-width: 320px;
-}
-
-.settings-notice.is-warn {
-  color: var(--accent);
-}
-
-/* Shared collapse chevron: points down while expanded, right when
-   collapsed. */
-.collapse-chev {
-  display: inline-flex;
-  color: var(--ink-dim);
-  transition: transform 0.2s var(--kit-settle);
-}
-
-.collapse-chev svg {
-  width: 13px;
-  height: 13px;
-}
-
-.is-collapsed .collapse-chev {
-  transform: rotate(-90deg);
-}
-
-.creature-name {
-  font-weight: 800;
-  font-size: 19px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  flex: 1;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Onboarding callout: the teaching banner, stacked in the left column under
-   the lineage plate (top: 100px). It used to be a fixed top-center banner,
-   where it sat on top of the centered score bug and buried the day / AP /
-   ladder readout for as long as a hint was up. Still fixed, so it stays
-   visible whichever panel is collapsed; the banner is transient, the
-   readouts are not. */
-.hud-callout {
-  position: fixed;
-  top: calc(146px + var(--kit-safe-top));
-  left: calc(18px + var(--kit-safe-left));
-  transform: none;
-  z-index: var(--z-notice);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: min(560px, 90vw);
-  padding: 10px 14px 10px 18px;
-}
-
-.hud-callout-text {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.4;
-  text-align: left;
-}
-
-/* biome-ignore lint/style/noDescendingSpecificity: the collapsed-state override above is intentionally more specific than this base rule */
-.condition-list {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-bottom: 10px;
-}
-
-/* biome-ignore lint/style/noDescendingSpecificity: the collapsed-state override above is intentionally more specific than this base rule */
-.creature-plate .kit-ticker {
-  margin-top: 2px;
-}
-
-/* Stat row: rolled base + trained bonus, between name and conditions */
-/* biome-ignore lint/style/noDescendingSpecificity: the collapsed-state override above is intentionally more specific than this base rule */
-.stat-row {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  margin: 0 0 10px;
-}
-
-.stat-cell {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  padding: 7px 4px 6px;
-  background: rgb(255 236 200 / 0.04);
-}
-
-.stat-label {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
-}
-
-.stat-total {
-  font-size: 17px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-
-.stat-chip {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--accent-ink);
-  background: var(--accent);
-  clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
-  padding: 1px 5px;
-  margin-top: 2px;
-}
-
-/* Bottom-right command dock (broadcast kit plate) */
-.command-dock {
-  position: absolute;
-  bottom: 18px;
-  right: 18px;
-  width: 328px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%, 0 14px);
-  pointer-events: auto;
-  animation: settle-up 0.5s var(--kit-settle) 0.16s both;
-  user-select: none;
-}
-
-/* Dock collapse toggle: a slim always-visible header row. Collapsed,
-   only "ACTIONS" stays pinned to the corner. */
-.dock-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: -2px 0 4px;
-  padding: 0 2px 6px;
-  border-bottom: 1px solid var(--kit-keyline);
-  background: none;
-  border-top: none;
-  border-left: none;
-  border-right: none;
-  font: inherit;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
-  cursor: pointer;
-}
-
-.dock-head:hover {
-  color: var(--ink);
-}
-
-/* The collapsed head's one-fact training read: the dock states tonight's
-   program without being expanded, so the choice is never hidden. */
-.dock-head-meta {
-  margin-left: auto;
-  margin-right: 6px;
-  max-width: 58%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--ink-dim);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: none;
-}
-
-.command-dock.is-collapsed .dock-head-meta {
-  max-width: 100%;
-}
-
-.dock-head:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
-}
-
-/* Graduation send-off row (legacy track): revealed only when the champion is
-   eligible, so the dock never offers a dead end. */
-.dock-graduate {
-  border-top: 1px solid var(--kit-keyline);
-  padding-top: 8px;
-}
-
-.dock-graduate .kit-button {
-  width: 100%;
-}
-
-/* FR-5: a keyline separates the care-row group from the training group, and
-   the single Advance CTA keeps the only solid accent fill. DOM order is
-   frozen — grouping is expressed with borders/emphasis, never by moving a
-   button. */
-.command-dock .dock-train {
-  border-top: 1px solid var(--kit-keyline);
-  padding-top: 8px;
-}
-
-.dock-row .kit-button,
-.dock-train .kit-button,
-.dock-graduate .kit-button {
-  background: rgb(255 236 200 / 0.04);
-}
-
-.command-dock .kit-cta {
-  background: var(--accent);
-}
-
-/* FR-3/AC-3: the eve-of-advance facts sit under the primary CTA. The
-   divider groups it with Advance Day without moving any action. */
-.advance-summary {
-  margin: 6px 2px 0;
-  padding-top: 6px;
-  border-top: 1px solid var(--kit-keyline);
-  color: var(--ink-dim);
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: 0;
-  overflow-wrap: anywhere;
-  text-transform: none;
-}
-
-.command-dock.is-collapsed .dock-row,
-.command-dock.is-collapsed .dock-train,
-.command-dock.is-collapsed .dock-graduate,
-.command-dock.is-collapsed .train-picker,
-.command-dock.is-collapsed .kit-cta {
-  display: none;
-}
-
-.command-dock.is-collapsed .dock-head {
-  margin-bottom: 0;
-  padding-bottom: 0;
-  border-bottom: none;
-}
-
-/* biome-ignore lint/style/noDescendingSpecificity: the collapsed-state override above is intentionally more specific than this base rule */
-.dock-row {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-}
-
-.dock-row .kit-button {
-  justify-items: start;
-}
-
-.dock-row .kit-button-name {
-  font-size: 12px;
-}
-
-.dock-train .kit-button {
-  width: 100%;
-  grid-template-columns: auto 1fr auto auto;
-  grid-template-areas: "glyph name cost tag";
-  gap: 8px;
-}
-
-/* Settings cluster (save v5 chips, now the Settings entry): top-left.
-   The wrapper's transparent box passes hits through so it can never swallow
-   a tap meant for the SPAR chip or the yard; only the real chips and the
-   overflow panel below own pointer events. */
-.hud-motion {
-  position: absolute;
-  top: 18px;
-  left: 18px;
-  z-index: var(--z-dock);
-  pointer-events: none;
-  animation: settle-down 0.5s var(--kit-settle) 0.24s both;
-  user-select: none;
-}
-
-/* Ranch overflow (UI cleanliness): the panel floats over the scene without
-   moving the lineage plate or the stack seats — opening More never
-   reflows the ranch, so the phone and landscape seat math needs no
-   gift-conditional nudge anymore (the pending-gift chip folds inside the
-   panel instead of growing the cluster). The open seat is measured below
-   the lineage plate at open time (overflow.seatOverflowBelow); the static
-   top here is only the pre-JS fallback. Shut, it leaves the tab order
-   via `is-hidden`, like every other folded surface. */
-.hud-overflow {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 8px;
-}
-
-.hud-overflow.is-hidden {
-  display: none;
-}
-
-/* FR-4/FR-6: the stable chip's inline refusal/count line wraps inside the
-   folded panel instead of widening it past the phone viewport. */
-.stable-chip {
-  max-width: min(260px, calc(100vw - 28px));
-}
-
-.hud-motion .kit-chip,
-.hud-motion .hud-overflow {
-  pointer-events: auto;
-}
-
-/* Lineage plate (save v10): the family name with its generation numeral
-   stays visible; the bloodline counters and the Hall of Fame opener fold
-   behind the summary. It sits BELOW the top band — the centered score bug
-   and the fixed top-center teaching callout both live there, and a long
-   dynasty name reaching right used to slide under the bug's left corner. */
-.hud-lineage {
-  position: absolute;
-  top: 100px;
-  left: 18px;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-  padding: 7px 12px;
-  animation: settle-down 0.5s var(--kit-settle) 0.28s both;
-  user-select: none;
-}
-
-/* The summary row is the plate's toggle: family name plus a chevron that
-   points right while the detail folds and swings down when it opens (the
-   collapsed-rotation grammar the other plates already use). */
-.lineage-summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.lineage-summary:hover {
-  color: var(--accent);
-}
-
-.lineage-summary .collapse-chev {
-  transform: rotate(-90deg);
-}
-
-.lineage-summary[aria-expanded="true"] .collapse-chev {
-  transform: none;
-}
-
-/* The detail folds behind the summary: counters plus the Hall of Fame
-   opener. `is-hidden` keeps shut detail out of the tab order; keyboard
-   users toggle with the summary and open the hall with the button inside. */
-.lineage-detail {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.lineage-detail.is-hidden {
-  display: none;
-}
-
-.lineage-family {
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  /* A renamed creature plus its numeral is still short; this only bounds a
-     pathological name so the plate can never march across the screen. */
-  max-width: min(280px, 36vw);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.lineage-meta {
-  font-size: 11px;
-  color: var(--ink-dim);
-}
-
-/* Training: a separate row plus an inline four-program picker. Each row
-   carries the label, the tradeoff in plain words and tonight's line, so a
-   program can be judged without expanding anything else. */
-/* biome-ignore lint/style/noDescendingSpecificity: the collapsed-state override above is intentionally more specific than this base rule */
-.train-picker {
-  border-top: 1px solid var(--kit-keyline);
-  display: flex;
-  flex-direction: column;
-}
-
-.train-entry {
-  display: grid;
-  gap: 2px;
-  padding: 8px 2px;
-  border: 0;
-  border-bottom: 1px solid var(--kit-keyline);
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.train-entry:hover:not(:disabled) {
-  color: var(--accent);
-}
-
-.train-entry:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-.train-entry:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.train-entry.is-focus .train-note {
-  color: var(--accent);
-}
-
-.train-entry-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.train-entry-name {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-/* The assigned check is a word plus aria-checked: the state never depends
-   on the accent colour. It is a chip, not a floating caption, so it keeps
-   normal text contrast against the plate. */
-.train-assigned {
-  padding: 1px 6px;
-  border: 1px solid var(--accent);
-  border-radius: 4px;
-  background: var(--kit-panel-bg);
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-
-.train-assigned[hidden] {
-  display: none;
-}
-
-.train-tradeoff {
-  font-size: 11px;
-  color: var(--ink-dim);
-}
-
-/* The catalog blurb reads inline under the tradeoff (FR-16): quiet note words, never a hover-only title. */
-.train-blurb {
-  font-size: 11px;
-  color: var(--ink-dim);
-}
-
-.train-entry.is-capped .train-note {
-  font-style: italic;
-  color: rgb(184 173 156 / 0.65);
-}
-
-/* biome-ignore lint/style/noDescendingSpecificity: the capped/focus-state overrides above are intentionally more specific than this base rule */
-.train-note {
-  font-size: 11px;
-  font-weight: 400;
-  color: var(--ink-dim);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Top-right spar chip - its own control, separate from the care cluster. */
-
-/* ---- Phone tier (responsive_foundation_20261013) ----
-   Under 768px the ranch HUD rearranges: the motion cluster, lineage
-   plate, teaching callout and the two bottom plates flow full-width
-   inside the .hud-ranch column (built by hud/shell), the score bug
-   compacts to the top-right corner, and anchored overlays hug the
-   margins plus the safe-area insets. At ≥768px the original
-   corner-pinned layout above applies unchanged. Tier definitions live
-   in ui/kit.css. */
-
-/* Stack wrapper: a transparent box on desktop (display:contents keeps
-   the children positioned against the root), a real column on phones. */
-.hud-stack {
-  display: contents;
-}
-
-/* Ranch flow column (UI cleanliness): `shell` wraps the motion cluster,
-   the lineage plate, the stack and the teaching callout in one flow
-   parent. Desktop keeps the wrapper transparent (display: contents), so
-   every absolute seat below paints exactly where it always has; the
-   phone and landscape tiers turn the wrapper into the column the plates
-   flow in, which lets an expanding lineage push its siblings without
-   any measured-per-state top nudges. */
-.hud-ranch {
-  display: contents;
-}
-
-@media (max-width: 767.98px) {
-  .score-bug {
-    top: calc(10px + var(--kit-safe-top));
-    left: auto;
-    right: calc(14px + var(--kit-safe-right));
-    transform: none;
-    gap: 10px;
-    padding: 8px 14px 9px;
-    animation: settle-down 0.5s var(--kit-settle) both;
-  }
-
-  .score-day-num {
-    font-size: 22px;
-  }
-
-  /* Day + AP is the load-bearing readout; the rest folds away. */
-  .score-divider,
-  .score-trophy,
-  .score-ladder {
-    display: none;
-  }
-
-  /* The "Day phase" tab is decorative — the DAY label says it. */
-  .score-bug .kit-tab {
-    display: none;
-  }
-
-  /* The stack is the wrapper grid's last row: it stretches to the bottom
-     inset and bottom-justifies its plates, so a short dock still hugs the
-     corner exactly as before. Its top edge is whatever the lineage plate
-     and the callout above leave it — no measured band top. */
-  .hud-stack {
-    position: static;
-    inset: auto;
-    grid-area: stack;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    gap: 8px;
-    min-height: 0;
-    pointer-events: none;
-  }
-
-  .hud-stack > * {
-    pointer-events: auto;
-  }
-
-  .creature-plate,
-  .command-dock {
-    position: static;
-    width: auto;
-    /* A wider fallback face (Linux CI, no Segoe UI) can push a child's
-       min-content past the column, and an auto-min grid item then overflows
-       the viewport by that difference. Floors, not widths: the column wins. */
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  /* The plate keeps its size so its own numbers stay put; the dock is the
-     child that may give way inside the stack's bottom-justified column. */
-  .creature-plate {
-    flex: 0 0 auto;
-  }
-
-  .command-dock {
-    flex: 0 1 auto;
-    min-height: 0;
-    gap: 6px;
-  }
-
-  /* An open picker becomes a program sheet rather than a squeezed child: the
-     care row, the train button and both CTAs step aside (they are unreachable
-     by keyboard too, since display:none drops them from the tab order), which
-     frees the 242px the four rows need inside the stack's bottom-justified
-     column (plate 74 + gap 8 + dock 294 = 376). The list never scrolls
-     internally, so all four programs are readable at once. Only the train
-     button is hidden, never .dock-train itself: the sheet is appended to the
-     dock root as .dock-train's sibling, and hiding the wrapper would also take
-     the dock's top border and head spacing with it. */
-  .command-dock[data-picking="true"] .dock-row,
-  .command-dock[data-picking="true"] .dock-train > .kit-button,
-  .command-dock[data-picking="true"] .dock-graduate,
-  .command-dock[data-picking="true"] .kit-cta {
-    display: none;
-  }
-
-  .train-picker {
-    flex: 0 0 auto;
-    min-height: 0;
-    max-height: none;
-    overflow: visible;
-  }
-
-  .train-entry {
-    padding: 6px 2px;
-  }
-
-  /* The ranch flow column owns the left rail: motion cluster, lineage
-     plate, teaching callout and the creature/dock stack share one grid,
-     so an expanding lineage pushes the callout and the stack down by
-     construction. The right-column chips (score bug, spar, cup) keep
-     their own absolute seats in their own surfaces; the lineage row's
-     clearance below them is measured at paint time (hud/overflow
-     `seatRanchFlow`), never hardcoded — and the pending-gift chip folds
-     inside the overflow panel, so its appearance moves nothing. */
-  .hud-ranch {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    /* One column, floored at zero: an implicit `auto` track takes its width
-       from the widest child's min-content, and a wider fallback face (Linux
-       CI, no Segoe UI) then pushes the whole column past the padding - the
-       plates inherit that width and hang over the right edge. */
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto minmax(0, 1fr);
-    grid-template-areas:
-      "motion"
-      "lineage"
-      "callout"
-      "stack";
-    row-gap: 8px;
-    padding: calc(14px + var(--kit-safe-top)) calc(14px + var(--kit-safe-right))
-      calc(14px + var(--kit-safe-bottom)) calc(14px + var(--kit-safe-left));
-    pointer-events: none;
-  }
-
-  .hud-ranch > .hud-motion {
-    grid-area: motion;
-    position: relative;
-    top: auto;
-    left: auto;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    /* Stretched transparent grid cell: never take hits; its chips do. */
-    pointer-events: none;
-  }
-
-  .hud-ranch > .hud-lineage {
-    grid-area: lineage;
-    position: static;
-    justify-self: start;
-    padding: 6px 10px;
-    pointer-events: auto;
-  }
-
-  .hud-ranch > .hud-callout {
-    grid-area: callout;
-    position: static;
-    inset-inline: auto;
-    transform: none;
-    max-width: none;
-    pointer-events: auto;
-  }
-
-  /* Expanded sheets get tighter rows on phone — same readouts, less
-     height, so an open sheet keeps the yard above it on screen. */
-  .creature-plate,
-  .command-dock {
-    padding: 10px 12px 12px;
-  }
-
-  .creature-plate .stat-cell {
-    padding: 5px 4px 4px;
-  }
-
-  .creature-plate .condition-list {
-    gap: 5px;
-    margin-bottom: 8px;
-  }
-
-  /* HUD-local small controls hold the kit's phone touch floor
-     (ui/kit.css responsive tiers): the plate's two head buttons and
-     the dock's collapse row are the tappables narrower than it. */
-  .rename-button,
-  .collapse-toggle {
-    width: 36px;
-    height: 36px;
-  }
-
-  .dock-head {
-    min-height: 44px;
-  }
-
-  /* The two bottom panels share one corner, so opening one folds the
-     other away entirely (:has): at most one sheet ever covers the yard
-     and a panel can never sit on top of the other's controls. The
-     hidden panel's own state is untouched — closing the open sheet
-     brings its collapsed head straight back. */
-  .hud-stack:has(.command-dock:not(.is-collapsed)) .creature-plate,
-  .hud-stack:has(.creature-plate:not(.is-collapsed)) .command-dock {
-    display: none;
-  }
-}
-
-/* Tablet band (768–1023): the centered full score bug still crowds the
-   top-left chips, so the chip cluster stacks vertically here too. */
-@media (min-width: 768px) and (max-width: 1023.98px) {
-  .hud-motion {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-  }
-}
-
-/* Landscape, short viewport (852x393 — FR-3/AC-1 landscape): the width sits
-   in the tablet band, so the panels keep their desktop corner-pinned seats
-   side by side; the height is the constraint, not the width. The stacked
-   chip cluster keeps its band seat, so the lineage plate pins below it on
-   a measured seat, the expanded creature plate caps above that plate and scrolls internally
-   (the edge-case contract: long panels scroll, never clip), and the dock
-   gets a ceiling too so a shorter rotated window still reaches every
-   control without climbing into the score bug. */
-@media (orientation: landscape) and (max-height: 500px) {
-  /* The transparent wrapper (display: contents) leaves no flow to push
-     with, so the lineage plate pins below the motion cluster and the
-     visible callout on a measured absolute seat (`seatRanchFlow` sets the
-     inline top at paint time): the corner inset here is only the
-     pre-paint origin, and an expanding lineage never climbs toward the
-     corner-pinned plates. The gift chip folds inside the overflow panel,
-     so its appearance moves nothing. */
-  .hud-ranch {
-    position: absolute;
-    inset: 0;
-    padding: calc(18px + var(--kit-safe-top)) calc(18px + var(--kit-safe-right))
-      calc(18px + var(--kit-safe-bottom)) calc(18px + var(--kit-safe-left));
-    pointer-events: none;
-  }
-
-  .hud-ranch > .hud-lineage {
-    position: absolute;
-    top: calc(18px + var(--kit-safe-top));
-    left: calc(18px + var(--kit-safe-left));
-    width: fit-content;
-    pointer-events: auto;
-  }
-
-  /* The full-viewport wrapper passes yard gestures through everywhere but
-     the controls. The motion wrapper stays transparent to hits too; its
-     chips and overflow panel re-enable their own, so the More toggle and
-     the SPAR chip both remain reachable in short landscape. (The teaching
-     callout keeps its intentional pass-through below: card none, button auto.) */
-  .hud-ranch > .hud-motion {
-    pointer-events: none;
-  }
-
-  /* 246px ceiling (content-box sizing — the cap bounds the content box;
-     the plate's own 28px padding and 2px border ride on top): the flow
-     lineage sits higher than the old 158px seat now, so this keeps its
-     old conservative bound and an expanded plate scrolls inside it
-     instead of climbing toward the score bug. */
-  .creature-plate {
-    max-height: calc(100dvh - 246px);
-    overflow-y: auto;
-  }
-
-  /* 146px: the corner inset plus the score bug's band (16 + 61 tall) plus
-     slack, minus the dock's own 24px padding and 2px border. At 393 tall
-     this is a no-op (the dock's content is 223 tall); at shorter windows it
-     keeps the dock's own scroll instead of covering the bug. */
-  .command-dock {
-    max-height: calc(100dvh - 146px);
-    overflow-y: auto;
-  }
-
-  /* The transient teaching callout can't keep its base seat (top 146) at
-     393 tall — it would lie across the dock's head row — and every top
-     slot is taken: the chips stack top-left, the spar chip owns the
-     top-right, and the free band under the bug is only 47 tall while the
-     card with its Got-it chip is ~62. It rides the yard instead, on a
-     viewport-proportional seat (18% ≈ 71px at 393 tall, matching the old
-     72px seat there) that scales with shorter windows instead of pinning
-     one device — plus the pointer pass-through below. */
-  .hud-callout {
-    top: calc(18% + var(--kit-safe-top));
-    left: calc(130px + var(--kit-safe-left));
-    /* No cap: the day-one hint then sits on one line (~704 wide from x
-       130, ending at the right inset) and the card bottoms out around
-       y 110, well above the dock's head row (137). A longer hint wraps
-       and may graze that row's top edge, but the card passes pointers
-       through, so nothing becomes unreachable. */
-    max-width: none;
-    /* The card rides the yard between the top readouts and the panels; a
-       hint must never swallow a click that slips beneath it, so the card
-       itself passes pointers through and only its Got-it button stays
-       live. */
-    pointer-events: none;
-  }
-
-  .hud-callout button {
-    pointer-events: auto;
-  }
-
-  /* The creature-detail card caps its content at 86dvh, but it is
-     content-box sized: its 38px of padding and border ride on top of that
-     cap and pushed the card's bottom edge past the glass at 393 tall
-     (border box 86dvh + 38). Drop the cap by exactly that chrome so the
-     whole card ends inside the viewport; its own four-row grid keeps the
-     header pinned while the active panel scrolls. */
-  .creature-detail-box {
-    max-height: calc(86dvh - 38px);
-  }
-
-  /* An open program picker becomes the same sheet the phone tier uses:
-     the care row, the train button and the CTAs step aside so the program
-     rows fit the short viewport; the fourth row's note may sit below the
-     fold of the dock's own scroll, but every row stays reachable (focus
-     and wheel both bring it in). */
-  .command-dock[data-picking="true"] .dock-row,
-  .command-dock[data-picking="true"] .dock-train > .kit-button,
-  .command-dock[data-picking="true"] .dock-graduate,
-  .command-dock[data-picking="true"] .kit-cta {
-    display: none;
-  }
-
-  .train-picker {
-    flex: 0 0 auto;
-    min-height: 0;
-    max-height: none;
-    overflow: visible;
-  }
-}
-
-/* The stable (stable & partner reserve FR-9): the modal that lists the pets
-   waiting there. A flat panel over the ranch, built from the kit — the
-   crest's hue is the element's, the rest is the kit's ink. No new colour
-   meaning, no gradient. */
-.stable-box {
-  text-align: left;
-  max-width: min(520px, 92vw);
-}
-
-.stable-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.stable-intro {
-  margin: 0 0 10px;
-  font-size: 13px;
-  opacity: 0.75;
-}
-
-.stable-list {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.stable-pet {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 2px;
-  background: rgb(255 255 255 / 3%);
-}
-
-.stable-pet-body {
-  display: grid;
-  /* The column is 0-based, so the row inside it can shrink to the space the
-     row has and never push past the swap action beside it. */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
-  min-width: 0;
-}
-
-.stable-pet-name {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.stable-pet-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 12px;
-  opacity: 0.7;
-  font-variant-numeric: tabular-nums;
-}
-
-/* The rename editor (the spec's edge case): the pet's name and the pencil
-   that renames it share one line, and the field that takes the name's place
-   wears the same kit as the ranch's own name editor — the panel background,
-   the ink, the keyline, the rounded corners and the inherited font, with the
-   accent outline on focus. The stable's own name is not set in caps, so the
-   field is not either: the name reads the same before and after the edit.
-   (The house's own editor is `.creature-name-edit` / `.creature-name-input`
-   above; this is that editor in the stable's voice.) */
-.stable-pet-name-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  /* The editor's field may be narrower than the field's own text, so the row
-     takes the space it has instead of the space it wants. */
-  min-width: 0;
-}
-
-.stable-pet-input {
-  flex: 1;
-  min-width: 0;
-  padding: 6px 10px;
-  border-radius: 6px;
-  color: var(--ink);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.stable-pet-input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-/* Save and Cancel: the same small buttons the ranch's own editor uses. */
-.stable-pet-name-row .kit-button {
-  flex: none;
-  padding: 6px 10px;
-  font-size: 12px;
-}
-
-.stable-empty {
-  margin: 0 0 10px;
-  font-size: 13px;
-  opacity: 0.75;
-}
-
-/* The refusal line (FR-10): a swap the sim turns down is coaching, not a
-   dead button, so it says why in the game's own voice. */
-.stable-note {
-  margin: 0 0 10px;
-  font-size: 12px;
-  opacity: 0.85;
-}
-
-.stable-note:empty {
-  display: none;
-}
-
-.stable-pet-action {
-  font-size: 12px;
-}
-
-/* Phone tier: the action drops under the pet so the row never squeezes the
-   pet's name out of its column. */
-@media (max-width: 479.98px) {
-  .stable-pet {
-    grid-template-columns: auto 1fr;
-  }
-
-  .stable-pet-action {
-    grid-column: 1 / -1;
-  }
-}
-
-/* While the rename editor is open the row belongs to the editor: the field
-   and its buttons take the row's width, and the swap action steps down to a
-   row of its own — the way the phone tier above already lays this row out
-   when it is narrow. (The house's own rename form takes the plate's head row
-   while editing; this is that in the stable's voice.) These two rules come
-   last because they are the most specific ones in the sheet. */
-.stable-pet:has(.stable-pet-input) {
-  grid-template-columns: auto minmax(0, 1fr);
-}
-
-.stable-pet:has(.stable-pet-input) .stable-pet-action {
-  grid-column: 1 / -1;
-}
-
 /* =========================================================================
-   Espresso Trailkeeper ranch shell (Phase 2): top bar (identity, sun-path
-   day/AP meter, slip Book/Stable/Gear rail), the unified Compass Ribbon,
-   partner folio, training picker, whisper/toast and callout.
-   Appended after the legacy broadcast blocks so it wins equal-specificity
-   rules; unmigrated legacy selectors stay until the Phase 6 cleanup.
+   Espresso Trailkeeper ranch shell: top bar (identity, sun-path day/AP
+   meter, slim Book/Stable/Gear rail), the unified Compass Ribbon, partner
+   folio, training picker, whisper/toast and callout.
    ========================================================================= */
 
 .hud-flow {
@@ -1945,9 +54,13 @@
   cursor: pointer;
 }
 
+.identity-summary:hover .identity-name {
+  color: var(--espresso-gold-bright);
+}
+
 .identity-summary:focus-visible {
   border-radius: var(--radius-pill);
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--espresso-gold);
   outline-offset: 3px;
 }
 
@@ -2018,6 +131,18 @@
   transform: none;
 }
 
+/* Shared collapse chevron: points down while expanded, right when folded. */
+.collapse-chev {
+  display: inline-flex;
+  color: var(--espresso-muted);
+  transition: transform 0.2s var(--espresso-ease);
+}
+
+.collapse-chev svg {
+  width: 13px;
+  height: 13px;
+}
+
 .lineage-detail {
   display: flex;
   flex-wrap: wrap;
@@ -2028,7 +153,7 @@
   border-radius: var(--radius-sm);
   background: var(--espresso-panel);
   box-shadow: var(--shadow-panel);
-  backdrop-filter: var(--kit-blur);
+  backdrop-filter: blur(14px) saturate(1.1);
 }
 
 .lineage-detail.is-hidden {
@@ -2037,7 +162,7 @@
 
 .lineage-meta {
   font-size: 11px;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
 }
 
 .lineage-hall {
@@ -2063,7 +188,7 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  color: var(--ink);
+  color: var(--espresso-ivory);
   text-align: left;
   transform: translateX(-50%);
   filter: drop-shadow(
@@ -2146,7 +271,7 @@
 }
 
 .day-sub .score-trophy {
-  color: var(--accent);
+  color: var(--espresso-gold);
 }
 
 .day-sub .score-trophy svg {
@@ -2165,7 +290,23 @@
 }
 
 .day-sub .score-ladder-rank {
-  color: var(--accent);
+  color: var(--espresso-gold);
+}
+
+.day-sub .score-ladder--silver .score-ladder-rank {
+  color: var(--espresso-mist);
+}
+
+.day-sub .score-ladder--gold .score-ladder-rank {
+  color: var(--espresso-gold);
+}
+
+.day-sub .score-ladder--legend .score-ladder-rank {
+  color: var(--espresso-gold-bright);
+}
+
+.day-sub .score-ladder-titles {
+  color: var(--espresso-gold-bright);
 }
 
 .ap-meter {
@@ -2244,7 +385,7 @@
   animation: settle-down 0.5s var(--espresso-ease) 0.1s both;
 }
 
-.hud-rail .kit-chip {
+.hud-rail > .kit-chip {
   display: grid;
   justify-items: center;
   gap: 2px;
@@ -2255,21 +396,21 @@
   border-radius: var(--radius-pill);
   background: transparent;
   box-shadow: none;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
   font: inherit;
   letter-spacing: normal;
   text-transform: none;
   transform: none;
 }
 
-.hud-rail .kit-chip:hover {
+.hud-rail > .kit-chip:hover {
   border-color: transparent;
   background: var(--espresso-glow);
   color: var(--espresso-gold-bright);
   transform: none;
 }
 
-.hud-rail .kit-chip .kit-chip-label {
+.hud-rail > .kit-chip .kit-chip-label {
   font-size: 7px;
   font-weight: 800;
   letter-spacing: 0.09em;
@@ -2277,12 +418,12 @@
   text-transform: uppercase;
 }
 
-.hud-rail .kit-chip svg {
+.hud-rail > .kit-chip svg {
   width: 17px;
   height: 17px;
 }
 
-.hud-rail .stable-chip .kit-chip-state {
+.hud-rail > .stable-chip .kit-chip-state {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -2300,8 +441,8 @@
 
 .hud-overflow {
   position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
+  top: calc(100% + 12px);
+  right: calc(100% + 8px);
   left: auto;
   z-index: 4;
   display: flex;
@@ -2309,7 +450,9 @@
   align-items: stretch;
   gap: 6px;
   width: min(280px, calc(100vw - 28px));
+  max-height: calc(100dvh - 240px);
   padding: 8px;
+  overflow-y: auto;
   border-radius: var(--radius-md);
   background: var(--espresso-panel-solid);
   box-shadow: var(--shadow-panel);
@@ -2395,7 +538,7 @@
 .pet-folio .folio-head:focus-visible,
 .compass-ribbon .ribbon-train:focus-visible,
 .compass-ribbon .care-btn:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--espresso-gold);
   outline-offset: 2px;
 }
 
@@ -2495,7 +638,7 @@
   border-radius: var(--radius-pill);
   background: transparent;
   box-shadow: none;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
   font: inherit;
   letter-spacing: normal;
   text-align: center;
@@ -2682,6 +825,7 @@
     color-mix(in srgb, var(--espresso-gold-bright) 56%, transparent);
   border-radius: var(--radius-pill);
   background: var(--espresso-gold-gradient);
+  background-color: var(--espresso-gold);
   box-shadow:
     0 4px 16px color-mix(in srgb, var(--espresso-gold) 28%, transparent),
     inset 0 1px 0 color-mix(in srgb, var(--espresso-ivory) 62%, transparent);
@@ -2769,7 +913,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
   font-size: 10px;
   font-weight: 500;
   letter-spacing: 0;
@@ -2917,7 +1061,7 @@
   border: 1px solid var(--espresso-line-soft);
   border-radius: 50%;
   background: var(--espresso-wash);
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
 }
 
 .pet-folio .rename-button:hover,
@@ -3178,7 +1322,7 @@
   border: 1px solid transparent;
   border-radius: 11px;
   background: transparent;
-  color: var(--ink);
+  color: var(--espresso-ivory);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -3189,11 +1333,11 @@
 
 .picker .train-entry:hover:not(:disabled) {
   background: color-mix(in srgb, var(--espresso-ivory) 5.5%, transparent);
-  color: var(--ink);
+  color: var(--espresso-ivory);
 }
 
 .picker .train-entry:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--espresso-gold);
   outline-offset: -2px;
 }
 
@@ -3408,7 +1552,7 @@ body .cup-button {
     top: calc(15px + var(--kit-safe-top));
     left: calc(15px + var(--kit-safe-left));
     gap: 4px;
-    max-width: calc(100vw - 200px);
+    max-width: calc(100vw - 216px);
   }
 
   .identity-summary {
@@ -3499,19 +1643,28 @@ body .cup-button {
     padding: 3px;
   }
 
-  .hud-rail .kit-chip {
+  .hud-rail > .kit-chip {
     width: 44px;
     min-height: 44px;
     padding: 4px 2px 3px;
   }
 
-  .hud-rail .kit-chip svg {
+  .hud-rail > .kit-chip svg {
     width: 15px;
     height: 15px;
   }
 
-  .hud-rail .kit-chip .kit-chip-label {
+  .hud-rail > .kit-chip .kit-chip-label {
     font-size: 7px;
+  }
+
+  .hud-overflow {
+    top: 0;
+    right: calc(100% + 8px);
+    left: auto;
+    width: min(170px, calc(100vw - 219px));
+    max-height: calc(100dvh - 380px);
+    overflow-y: auto;
   }
 
   body .spar-button {
@@ -3634,7 +1787,7 @@ body .cup-button {
   }
 
   .train-kicker {
-    font-size: 6.5px;
+    font-size: 7.5px;
     letter-spacing: 0.1em;
   }
 
@@ -3824,6 +1977,15 @@ body .cup-button {
     right: calc(16px + var(--kit-safe-right));
   }
 
+  .hud-overflow {
+    top: calc(100% + 12px);
+    right: calc(100% + 8px);
+    left: auto;
+    width: min(220px, calc(100vw - 32px));
+    max-height: calc(100dvh - 160px);
+    overflow-y: auto;
+  }
+
   body .spar-button {
     top: calc(64px + var(--kit-safe-top));
     right: calc(16px + var(--kit-safe-right));
@@ -3849,13 +2011,16 @@ body .cup-button {
   }
 
   .pet-folio {
-    max-height: calc(100dvh - 150px);
+    max-height: calc(100dvh - 180px);
     overflow-y: auto;
   }
 
   .picker,
   .train-picker {
-    max-height: calc(100dvh - 130px);
+    right: auto;
+    left: 0;
+    width: min(352px, calc(100vw - 32px));
+    max-height: calc(100dvh - 200px);
     overflow-y: auto;
   }
 

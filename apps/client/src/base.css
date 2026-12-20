@@ -1,4 +1,4 @@
-/* Base document styles (split from style.css, broadcast_hud_20261011 Phase B). */
+/* Base document styles (Espresso Trailkeeper, split from style.css). */
 
 html,
 body,
@@ -23,7 +23,7 @@ body,
 #app {
   position: relative;
   background: var(--espresso-surface);
-  color: var(--ink);
+  color: var(--espresso-ivory);
   font-family: var(--font-body);
 }
 
@@ -72,7 +72,7 @@ body,
   gap: 16px;
   padding: 24px;
   background: var(--espresso-deep);
-  color: var(--ink);
+  color: var(--espresso-ivory);
   font-family: var(--font-body);
   text-align: center;
 }
@@ -122,14 +122,12 @@ body,
   .kit-icon-button,
   .spar-close,
   .cup-close,
-  .dock-head,
   .spar-log-toggle,
   .spar-fast,
   .spar-pause,
   .spar-replay,
   .spar-kit-move,
   .spar-kit-reset,
-  .hud-lineage,
   .creature-head,
   .cup-slot {
     min-height: 44px;

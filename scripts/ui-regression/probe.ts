@@ -3,8 +3,9 @@
  * The page probe the UI-regression harness polls in-process.
  *
  * Keeps the smoke probe's boot/draft signals and adds the layout, touch and
- * care signals the responsive matrix asserts. It runs through the injectable
- * page adapter, in-process, with no generated snippet files.
+ * care signals the responsive matrix asserts against the Espresso shell.
+ * It runs through the injectable page adapter, in-process, with no generated
+ * snippet files.
  */
 
 import type { Probe } from "../smoke/smoke"
@@ -54,21 +55,25 @@ export async function probePage(page: PageLike): Promise<UiProbe> {
       Array.from(document.querySelectorAll<T>(selector))
     const canvas = one("#app canvas")
     const box = canvas ? canvas.getBoundingClientRect() : null
-    const hud = one(".hud-stack")
-    let hudNodes = 0
-    if (hud) {
-      for (const element of hud.querySelectorAll("*")) {
+    const shellRoots = all(
+      ".hud-identity, .hud-day-meter, .hud-rail, .compass-wrap",
+    )
+    const hud = one(".compass-ribbon") && one(".hud-rail")
+    const visibleNodes = new Set<Element>()
+    for (const root of shellRoots) {
+      for (const element of root.querySelectorAll("*")) {
         const rect = element.getBoundingClientRect()
-        if (rect.width > 0 && rect.height > 0) hudNodes += 1
+        if (rect.width > 0 && rect.height > 0) visibleNodes.add(element)
       }
     }
+    const hudNodes = visibleNodes.size
     // The graduation flow reuses `starter-overlay` for its own card row, so
     // the draft picker is the one without that extra class.
     const starterOverlay = all(".starter-overlay").some(
       (element) => !element.classList.contains("graduation-overlay"),
     )
     const doc = document.documentElement
-    const care = all<HTMLButtonElement>(".command-dock .dock-row button").map(
+    const care = all<HTMLButtonElement>(".compass-ribbon .care-btn").map(
       (button) => {
         const rect = button.getBoundingClientRect()
         const top = document.elementFromPoint(
@@ -107,7 +112,13 @@ export async function probePage(page: PageLike): Promise<UiProbe> {
         }
       },
     )
-    const pips = all(".score-bug .ap-pips .ap-pip")
+    const pips = all(".hud-day-meter .ap-pips .ap-pip")
+    const ribbon = one(".compass-ribbon")
+    const ribbonVisible = Boolean(
+      ribbon &&
+        ribbon.getBoundingClientRect().width > 0 &&
+        getComputedStyle(ribbon).display !== "none",
+    )
     return {
       title: document.title,
       bootPlate: Boolean(one("#boot-plate")),
@@ -132,18 +143,15 @@ export async function probePage(page: PageLike): Promise<UiProbe> {
         noHover: window.matchMedia("(hover: none)").matches,
       },
       creature: {
-        expanded:
-          one(".creature-plate .collapse-toggle")?.getAttribute(
-            "aria-expanded",
-          ) ?? null,
+        expanded: one(".pet-segment")?.getAttribute("aria-expanded") ?? null,
       },
       dock: {
-        expanded: one(".dock-head")?.getAttribute("aria-expanded") ?? null,
+        expanded: ribbonVisible ? "true" : null,
         care,
       },
       ap: {
         total: pips.length,
-        filled: all(".score-bug .ap-pips .ap-pip:not(.is-empty)").length,
+        filled: all(".hud-day-meter .ap-pips .ap-pip:not(.is-empty)").length,
       },
     }
   })

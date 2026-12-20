@@ -275,7 +275,7 @@
   min-width: 0;
   padding: 10px 12px;
   border: 1px solid var(--espresso-line-soft);
-  border-left: 3px solid var(--el-border-color, var(--espresso-line-soft));
+  border-left: 3px solid hsl(var(--hue, 40) 70% 55%);
   border-radius: 12px;
   background: color-mix(in srgb, var(--espresso-ivory) 3%, transparent);
   font-size: 11px;
@@ -635,13 +635,13 @@
 }
 
 .spar-pause:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--espresso-gold);
   outline-offset: 2px;
 }
 
 .spar-fast:focus-visible,
 .spar-replay:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--espresso-gold);
   outline-offset: 2px;
 }
 
@@ -735,7 +735,7 @@
 }
 
 .spar-log-count:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--espresso-gold);
   outline-offset: 2px;
 }
 
@@ -811,7 +811,7 @@
   font-weight: 400;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
 }
 
 /* Spar chip - kit-chip plate with the title/sub stack. */
@@ -830,17 +830,13 @@
 }
 
 .spar-button .kit-chip-glyph {
-  color: var(--accent);
+  color: var(--espresso-gold);
 }
 
 /* Arena mode: the ranch HUD stands down while a fight frames the bowl. */
-.app-in-arena .score-bug,
-.app-in-arena .creature-plate,
 .app-in-arena .spar-button,
 .app-in-arena .cup-button,
-.app-in-arena .command-dock,
 .app-in-arena .new-game-chip,
-.app-in-arena .hud-lineage,
 .app-in-arena .hud-identity,
 .app-in-arena .hud-day-meter,
 .app-in-arena .hud-rail,

@@ -4,8 +4,8 @@ Drives the **production client build** in real Chromium and checks responsive
 layout, console noise, failed requests and touch behaviour. Each cell is one
 scenario in one viewport, in its own browser context, so no run can inherit a
 previous cell's state. Scenarios start from empty storage, except
-`mature-ranch`, which seeds a fresh copy of a committed v26 fixture (see
-Seeding).
+`mature-ranch` and `ranch-accordion`, which seed a fresh copy of a committed
+v26 fixture (see Seeding).
 
 ## Run it
 
@@ -102,9 +102,9 @@ viewport order above.
 
 `UI_CONCURRENCY` bounds how many cells run in parallel (default `2`, ceiling
 `8`). Every cell has its own browser context; scenarios other than
-`mature-ranch` start from empty storage, and `mature-ranch` starts from a
-fresh copy of the seeded fixture. The report and `a11y.json` stay in matrix
-order regardless of completion order.
+`mature-ranch` and `ranch-accordion` start from empty storage, and those two
+start from a fresh copy of the seeded fixture. The report and `a11y.json` stay
+in matrix order regardless of completion order.
 
 ```sh
 UI_SCENARIO=modal-focus,spar-arena bun run test:ui
@@ -148,6 +148,10 @@ app boots, through the same storage the real save loader reads:
 - `starter-ranch` intentionally stays on fresh-save progression, so the
   first-run flow keeps real coverage. All mature assertions are unchanged;
   only the starting state is seeded.
+- `ranch-accordion` seeds the same validated fixture through
+  `accordionSeedPayload`, adding one pending league reward and marking the two
+  boss hints seen so the Gift, More and picker panels stay available across the
+  panel-order matrix.
 
 ## Reading a failure
 

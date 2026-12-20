@@ -17,22 +17,32 @@ const CONDITIONS: Array<{
     key: "hunger",
     label: "Hunger",
     glyph: icons.hunger,
-    color: "var(--bar-hunger)",
+    color: "var(--condition-hunger)",
   },
   {
     key: "energy",
     label: "Energy",
     glyph: icons.energy,
-    color: "var(--bar-energy)",
+    color: "var(--condition-energy)",
   },
   {
     key: "health",
     label: "Health",
     glyph: icons.health,
-    color: "var(--bar-health)",
+    color: "var(--condition-health)",
   },
-  { key: "mood", label: "Mood", glyph: icons.mood, color: "var(--bar-mood)" },
-  { key: "bond", label: "Bond", glyph: icons.bond, color: "var(--bar-bond)" },
+  {
+    key: "mood",
+    label: "Mood",
+    glyph: icons.mood,
+    color: "var(--condition-mood)",
+  },
+  {
+    key: "bond",
+    label: "Bond",
+    glyph: icons.bond,
+    color: "var(--condition-bond)",
+  },
 ]
 
 /** The partner-folio elements the daily update writes into. */

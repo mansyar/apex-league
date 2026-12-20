@@ -5,8 +5,8 @@
  * per frame. Surfaces own state and wiring; the kit only stamps out
  * structure and classes.
  *
- * Language: warm keyline plates, chamfered corners, skewed AP pips, gold
- * accent CTA. Motion lives in kit.css and collapses under reduced motion
+ * Language: warm Espresso plates, rounded gold accents, gold accent CTA.
+ * Motion lives in kit.css and collapses under reduced motion
  * (both the saved setting and `prefers-reduced-motion`, see motion.ts).
  * Rejection reasons ride on `data-reason` so every button keeps one size
  * and explains itself on hover instead of growing a reason row.
@@ -226,7 +226,7 @@ export interface BarOptions {
   glyph?: string
   value: number
   max: number
-  /** CSS color for the fill, e.g. "var(--bar-hunger)". */
+  /** CSS color for the fill, e.g. "var(--condition-hunger)". */
   color: string
 }
 

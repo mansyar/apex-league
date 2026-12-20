@@ -101,8 +101,16 @@ export function renderRival(
   rivalDetail.textContent = `Rival doctrine: ${
     DOCTRINE_LABELS[rivalDoctrine]
   } · ${TEMPERAMENT_LINES[setup.rivalSide.temperament]} · Seed ${battleSeed}`
-  ownedCard.className = `spar-card el-border-${setup.ownedSide.element}`
-  rivalCard.className = `spar-card el-border-${setup.rivalSide.element}`
+  ownedCard.className = "spar-card"
+  rivalCard.className = "spar-card"
+  ownedCard.style.setProperty(
+    "--hue",
+    String(elementHue(setup.ownedSide.element)),
+  )
+  rivalCard.style.setProperty(
+    "--hue",
+    String(elementHue(setup.rivalSide.element)),
+  )
   rivalCard.replaceChildren(
     cardHead(
       setup.rivalSide.element,
@@ -131,6 +139,7 @@ export function refreshPrep(
   // the spar's owned side resolves with — plus one form line under it. The
   // rival card stays form-neutral on purpose: rivals are generated fresh, so
   // they have no care history to read.
+  ownedCard.style.setProperty("--hue", String(elementHue(species.element)))
   ownedCard.replaceChildren(
     cardHead(
       species.element,

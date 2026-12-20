@@ -39,7 +39,7 @@ describe("colour parsing", () => {
   })
 
   test("returns null for a value it cannot resolve", () => {
-    expect(parseColor("var(--ink-dim)")).toBeNull()
+    expect(parseColor("var(--espresso-mist)")).toBeNull()
     expect(parseColor("currentColor")).toBeNull()
     expect(parseColor("#12")).toBeNull()
     expect(parseColor("rgb(1, 2)")).toBeNull()
@@ -125,6 +125,30 @@ describe("AA thresholds", () => {
     expect(AA_LARGE).toBe(3)
     expect(requiredRatio(false)).toBe(4.5)
     expect(requiredRatio(true)).toBe(3)
+  })
+
+  test("Espresso palette pairs meet AA on the base surfaces", () => {
+    const checks: Array<[string, string, string, number]> = [
+      ["ivory on surface", "#f5ecdf", "#18110c", AA_BODY],
+      ["mist on surface", "#cdc0ae", "#18110c", AA_BODY],
+      ["muted on surface", "#a59786", "#18110c", AA_BODY],
+      ["gold on surface", "#ecc488", "#18110c", AA_BODY],
+      ["gold-bright on deep", "#ffdfa6", "#0c0806", AA_BODY],
+      ["moss on surface", "#a9b58e", "#18110c", AA_BODY],
+      ["ember on surface", "#e88a64", "#18110c", AA_BODY],
+      ["deep on gold", "#0c0806", "#ecc488", AA_BODY],
+      ["soft on gold", "#2b1f15", "#ecc488", AA_BODY],
+      ["muted on soft", "#a59786", "#2b1f15", AA_BODY],
+    ]
+    for (const [name, foreground, background, minimum] of checks) {
+      const fg = parseColor(foreground)
+      const bg = parseColor(background)
+      expect(fg).not.toBeNull()
+      expect(bg).not.toBeNull()
+      if (!fg || !bg) continue
+      const ratio = contrastRatio(fg, bg)
+      expect(ratio, `${name} contrast`).toBeGreaterThanOrEqual(minimum)
+    }
   })
 
   test("applies the WCAG large-text rule at its boundaries", () => {

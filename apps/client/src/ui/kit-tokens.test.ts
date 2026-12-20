@@ -38,6 +38,22 @@ function cssFilesUnder(dir: string): string[] {
   return files
 }
 
+/** Non-test TS modules under the client source, audit-scanned for aliases. */
+function clientModulesUnder(dir: string): string[] {
+  const files: string[] = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) files.push(...clientModulesUnder(full))
+    else if (
+      (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) &&
+      !entry.name.endsWith(".test.ts")
+    ) {
+      files.push(full)
+    }
+  }
+  return files
+}
+
 function tokenValue(css: string, name: string): string | null {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
   const match = new RegExp(`${escaped}\\s*:\\s*([^;]+);`).exec(css)
@@ -67,26 +83,32 @@ describe("Espresso token layer (FR-1, NFR-6)", () => {
     }
   })
 
-  test("legacy broadcast-kit names are bridge aliases onto Espresso", () => {
-    for (const [alias, target] of [
-      ["--ink", "var(--espresso-ivory)"],
-      ["--ink-dim", "var(--espresso-mist)"],
-      ["--accent", "var(--espresso-gold)"],
-      ["--accent-ink", "var(--espresso-on-accent)"],
-      ["--gold", "var(--espresso-gold)"],
-      ["--silver", "var(--espresso-mist)"],
-      ["--legend", "var(--espresso-gold-bright)"],
-      ["--kit-panel-bg", "var(--espresso-panel)"],
-      ["--kit-panel-bg-solid", "var(--espresso-deep)"],
-      ["--kit-keyline", "var(--espresso-line-soft)"],
-      ["--kit-keyline-warm", "var(--espresso-gold)"],
-      ["--bar-hunger", "var(--espresso-gold)"],
-      ["--bar-energy", "var(--espresso-moss)"],
-      ["--bar-mood", "var(--espresso-ember)"],
-    ] as const) {
-      expect(tokenValue(tokensCss, alias)).toBe(target)
+  test("legacy broadcast-kit aliases are removed and only Espresso tokens remain", () => {
+    for (const legacy of [
+      "--ink",
+      "--ink-dim",
+      "--accent",
+      "--accent-ink",
+      "--accent-bright",
+      "--gold",
+      "--silver",
+      "--legend",
+      "--danger",
+      "--kit-danger",
+      "--kit-panel-bg",
+      "--kit-panel-bg-solid",
+      "--kit-keyline",
+      "--kit-keyline-warm",
+      "--kit-blur",
+      "--kit-settle",
+      "--bar-hunger",
+      "--bar-energy",
+      "--bar-health",
+      "--bar-mood",
+      "--bar-bond",
+    ]) {
+      expect(tokenValue(tokensCss, legacy)).toBeNull()
     }
-    // Element border bridge stays present for `.el-border-*` consumers.
     for (const element of [
       "fire",
       "water",
@@ -95,7 +117,68 @@ describe("Espresso token layer (FR-1, NFR-6)", () => {
       "earth",
       "wind",
     ]) {
-      expect(tokensCss).toContain(`--el-${element}:`)
+      expect(tokensCss).not.toContain(`--el-${element}:`)
+    }
+    // Condition fills stay single-sourced as Espresso-derived tokens.
+    const singleSource = read(join(UI_DIR, "tokens.css"))
+    for (const [name, target] of [
+      ["--condition-hunger", "var(--espresso-gold)"],
+      ["--condition-energy", "var(--espresso-moss)"],
+      ["--condition-mood", "var(--espresso-ember)"],
+    ] as const) {
+      expect(tokenValue(singleSource, name)).toBe(target)
+    }
+    expect(tokenValue(singleSource, "--condition-health")).toContain(
+      "var(--espresso-moss)",
+    )
+    expect(tokenValue(singleSource, "--condition-bond")).toContain(
+      "var(--espresso-ember)",
+    )
+  })
+
+  test("no stylesheet or client module still consumes a legacy alias", () => {
+    const sources = [
+      ...cssFilesUnder(CLIENT_SRC).filter(
+        (file) => !file.endsWith("tokens.css"),
+      ),
+      ...clientModulesUnder(CLIENT_SRC),
+    ]
+    const legacy =
+      /var\(--(?:ink|ink-dim|accent|accent-ink|accent-bright|gold|silver|legend|danger|kit-danger|kit-panel-bg|kit-panel-bg-solid|kit-keyline|kit-keyline-warm|kit-blur|kit-settle|bar-(?:hunger|energy|health|mood|bond)|el-(?:fire|water|plant|electric|earth|wind))\b/
+    expect(sources.length).toBeGreaterThan(0)
+    for (const file of sources) {
+      expect(read(file)).not.toMatch(legacy)
+    }
+    for (const legacyClass of [
+      "el-border-",
+      "is-chamfer-",
+      "is-slant",
+      "is-notch",
+      "is-shard",
+      "kit-plate.is-chamfer",
+    ]) {
+      expect(kitCss).not.toContain(legacyClass)
+    }
+    expect(kitCss).not.toContain("skewX(")
+  })
+
+  test("superseded broadcast-kit ranch and overlay selectors are gone", () => {
+    const ranchCss = read(join(CLIENT_SRC, "ranch.css"))
+    for (const dead of [
+      ".hud-stack",
+      ".hud-ranch",
+      ".creature-plate",
+      ".command-dock",
+      ".dock-head",
+      ".score-bug",
+      ".hud-lineage",
+      ".creature-detail-box",
+      ".handbook-box",
+      ".stable-box",
+      ".gift-box",
+      ".settings-box",
+    ]) {
+      expect(ranchCss).not.toContain(dead)
     }
   })
 })
@@ -182,10 +265,10 @@ describe("Shared Espresso primitives (FR-1)", () => {
 
   test("focus ring and scrollbar primitives consume Espresso tokens", () => {
     expect(kitCss).toMatch(
-      /button:focus-visible[\s\S]*?outline:\s*2px solid var\(--accent\)/,
+      /button:focus-visible[\s\S]*?outline:\s*2px solid var\(--espresso-gold\)/,
     )
     expect(kitCss).toMatch(
-      /\.kit-button-danger:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--danger\)/,
+      /\.kit-button-danger:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--espresso-ember\)/,
     )
     expect(kitCss).toMatch(
       /::-webkit-scrollbar-thumb\s*\{[^}]*var\(--espresso-gold\)/,
@@ -250,6 +333,28 @@ describe("Element-hue contract stays single-sourced (FR-8, NFR-6)", () => {
     })
     expect(crestGlyph("unknown")).toBe(crestGlyph("fire"))
     expect(elementHue("unknown")).toBe(200)
+  })
+
+  test("only ui/element.ts supplies element hues; no CSS palette duplicates them", () => {
+    const legacyElementHexes = [
+      "#ff6b4a",
+      "#4aa8ff",
+      "#66cc66",
+      "#ffd166",
+      "#b07a4a",
+      "#7adcc4",
+    ]
+    for (const file of cssFilesUnder(CLIENT_SRC)) {
+      const css = read(file).toLowerCase()
+      for (const hex of legacyElementHexes) {
+        expect(css).not.toContain(hex)
+      }
+    }
+    expect(tokensCss).not.toMatch(/--el-/)
+    // Surface cards consume the element hue through `--hue` from elementHue().
+    const setup = read(join(CLIENT_SRC, "spar", "setup.ts"))
+    expect(setup).toContain("elementHue(")
+    expect(setup).toContain('"--hue"')
   })
 
   test("crests consume the element hue custom property, not theme hexes", () => {

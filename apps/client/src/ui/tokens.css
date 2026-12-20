@@ -2,11 +2,9 @@
  * Espresso Trailkeeper token layer — the single source of truth for colour,
  * surfaces, typography, radius, spacing, shadow and motion (FR-1, NFR-6).
  *
- * Migrated surfaces consume the `--espresso-*` palette and semantic aliases.
- * The legacy broadcast-kit names further down are deliberate bridge aliases
- * for surfaces not yet migrated (phases 2-6); the legacy-to-Espresso
- * selector/class map used for Phase 6 cleanup is recorded in the phase-1
- * verification evidence. Never define theme hexes outside this file.
+ * Every player-facing surface consumes the `--espresso-*` palette and the
+ * semantic tokens below. Legacy broadcast-kit aliases were removed in Phase 6;
+ * never define theme hexes outside this file.
  */
 
 :root {
@@ -62,27 +60,20 @@
     var(--espresso-gold)
   );
 
-  /* ---- Semantic surface aliases ---- */
-  --surface: var(--espresso-surface);
-  --surface-deep: var(--espresso-deep);
-  --surface-soft: var(--espresso-soft);
-  --ink: var(--espresso-ivory);
-  --ink-dim: var(--espresso-mist);
-  --text-muted: var(--espresso-muted);
-  --gold: var(--espresso-gold);
-  --gold-bright: var(--espresso-gold-bright);
-  --moss: var(--espresso-moss);
-  --ember: var(--espresso-ember);
-  --accent: var(--espresso-gold);
-  --accent-bright: var(--espresso-gold-bright);
-  --accent-ink: var(--espresso-on-accent);
-  --line: var(--espresso-line);
-  --line-soft: var(--espresso-line-soft);
-  --panel: var(--espresso-panel);
-  --panel-solid: var(--espresso-panel-solid);
-  --scrim: var(--espresso-scrim);
-  --danger: var(--espresso-ember);
-  --kit-danger: var(--espresso-ember);
+  /* ---- Condition fill tokens (Espresso-derived, single source) ---- */
+  --condition-hunger: var(--espresso-gold);
+  --condition-energy: var(--espresso-moss);
+  --condition-health: color-mix(
+    in srgb,
+    var(--espresso-moss) 55%,
+    var(--espresso-ivory)
+  );
+  --condition-mood: var(--espresso-ember);
+  --condition-bond: color-mix(
+    in srgb,
+    var(--espresso-ember) 45%,
+    var(--espresso-mist)
+  );
 
   /* ---- Typography (bundled in fonts.css; fallbacks live here) ---- */
   --font-display: "Gloock", Georgia, "Times New Roman", serif;
@@ -109,7 +100,7 @@
     color-mix(in srgb, var(--espresso-gold-bright) 12%, transparent);
   --espresso-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  /* ---- Fluid type scale (legacy broadcast kit names) ---- */
+  /* ---- Fluid type scale (shared kit names) ---- */
   --kit-step--2: clamp(10px, 0.36vw + 9.3px, 11px); /* labels, costs */
   --kit-step--1: clamp(12px, 0.36vw + 11.3px, 13px); /* body */
   --kit-step-0: clamp(14px, 0.4vw + 13px, 15px); /* headings, CTAs */
@@ -135,40 +126,4 @@
   --z-grad: 65;
   --z-modal: 70;
   --z-failure: 80;
-
-  /* ---- Legacy broadcast-kit bridge aliases ----------------------------
-     Surfaces not yet migrated (phases 2-6) still consume these names; each
-     maps onto Espresso instead of keeping a separate broadcast hex value. */
-  --kit-panel-bg: var(--espresso-panel);
-  --kit-panel-bg-solid: var(--espresso-deep);
-  --kit-keyline: var(--espresso-line-soft);
-  --kit-keyline-warm: var(--espresso-gold);
-  --silver: var(--espresso-mist);
-  --legend: var(--espresso-gold-bright);
-  --kit-blur: blur(14px) saturate(1.1);
-  --kit-settle: var(--espresso-ease);
-
-  /* Status condition fills (legacy `--bar-*` names, mapped to Espresso). */
-  --bar-hunger: var(--espresso-gold);
-  --bar-energy: var(--espresso-moss);
-  --bar-health: color-mix(
-    in srgb,
-    var(--espresso-moss) 55%,
-    var(--espresso-ivory)
-  );
-  --bar-mood: var(--espresso-ember);
-  --bar-bond: color-mix(
-    in srgb,
-    var(--espresso-ember) 45%,
-    var(--espresso-mist)
-  );
-
-  /* Legacy element border palette (full colors consumed by `.el-border-*`).
-     Identity hues and glyphs stay single-sourced in ui/element.ts. */
-  --el-fire: #ff6b4a;
-  --el-water: #4aa8ff;
-  --el-plant: #66cc66;
-  --el-electric: #ffd166;
-  --el-earth: #b07a4a;
-  --el-wind: #7adcc4;
 }

@@ -134,7 +134,7 @@
 }
 
 .cloud-retry:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--espresso-gold);
   outline-offset: -3px;
 }
 
@@ -182,7 +182,8 @@
 
 .cloud-input:focus-visible {
   border-color: var(--espresso-gold);
-  outline: none;
+  outline: 2px solid var(--espresso-gold);
+  outline-offset: 2px;
 }
 
 .cloud-actions {
@@ -224,20 +225,7 @@
   height: 13px;
 }
 
-/* Phone: ranch.css stacks the cluster in a column and seats the lineage plate
-   at 176px, which clears three chips. A fourth chip in that column would run
-   to 208 and step the plate, the panel stack and the callout down with it. So
-   with the cloud chip present the cluster wraps into rows instead: at 199px
-   the first row is Settings alone, the second is Handbook + Stable and the
-   third is Cloud, ending at 158 — above the 176px seat and clear of the score
-   bug (which starts at 213 on a 393px screen) on every row that shares its
-   band. Every existing seat then stays exactly where it was. */
 @media (max-width: 767.98px) {
-  .hud-motion:has(.cloud-chip) {
-    flex-flow: row wrap;
-    max-width: 199px;
-  }
-
   .cloud-box {
     width: calc(100vw - 24px);
     max-height: calc(100dvh - 24px);

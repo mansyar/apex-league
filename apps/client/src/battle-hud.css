@@ -93,7 +93,7 @@
     0 14px 34px color-mix(in srgb, var(--espresso-deep) 44%, transparent),
     inset 0 1px 0
     color-mix(in srgb, var(--espresso-gold-bright) 12%, transparent);
-  backdrop-filter: var(--kit-blur);
+  backdrop-filter: blur(14px) saturate(1.1);
 }
 
 .battle-plate-right {
@@ -379,7 +379,7 @@
     0 16px 38px color-mix(in srgb, var(--espresso-deep) 48%, transparent),
     inset 0 1px 0
     color-mix(in srgb, var(--espresso-gold-bright) 12%, transparent);
-  backdrop-filter: var(--kit-blur);
+  backdrop-filter: blur(14px) saturate(1.1);
 }
 
 .battle-hud-lower-tab {

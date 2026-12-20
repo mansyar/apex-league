@@ -39,7 +39,7 @@ async function sparArm(page: PageLike): Promise<ActionOutcome> {
     if (!(await tactic.isVisible())) continue
     if (await tactic.evaluate((node) => node.classList.contains("on"))) continue
     const label = (
-      (await tactic.locator(".spar-tactic-label").innerText()) || ""
+      (await tactic.locator(".spar-tactic-label").textContent()) || ""
     ).trim()
     await tactic.evaluate((node) => node.scrollIntoView({ block: "center" }))
     const handle = (await tactic.elementHandle()) as Element | null
@@ -66,7 +66,7 @@ async function sparRule(page: PageLike): Promise<ActionOutcome> {
     const rule = rules.nth(index)
     if (!(await rule.isVisible())) continue
     if (await rule.evaluate((node) => node.classList.contains("on"))) continue
-    const label = ((await rule.innerText()) || "").trim()
+    const label = ((await rule.textContent()) || "").trim()
     if (!label || label === "No note") continue
     await rule.evaluate((node) => node.scrollIntoView({ block: "center" }))
     const handle = (await rule.elementHandle()) as Element | null

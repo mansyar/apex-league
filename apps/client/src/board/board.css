@@ -94,7 +94,7 @@
     background 0.15s ease;
 }
 
-.board-tabs > button:hover {
+.board-tabs > button:not([aria-selected="true"]):hover {
   color: var(--espresso-gold-bright);
 }
 
@@ -261,7 +261,8 @@
 }
 
 .board-ghost-row.is-stale {
-  opacity: 0.62;
+  box-shadow: inset 2px 0 0 var(--espresso-line-soft);
+  background: color-mix(in srgb, var(--espresso-surface) 32%, transparent);
 }
 
 .board-ghost-crest,
@@ -346,7 +347,7 @@
 }
 
 .board-fight:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--espresso-gold);
   outline-offset: 2px;
 }
 

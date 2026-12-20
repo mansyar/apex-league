@@ -70,7 +70,8 @@ export function createResults(shared: CupShared): {
     resultCard.classList.add("play")
     shared.showScreen("results")
     // The results screen is the only place to act: put focus on its Back.
-    shared.results.resultBack.focus()
+    // preventScroll keeps the card's title at the top on short-landscape scroll tiers.
+    shared.results.resultBack.focus({ preventScroll: true })
   }
 
   /** The bracket fully played out: finalize the placement through the sim. */

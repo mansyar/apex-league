@@ -96,14 +96,14 @@ export function buildShowcase(): HTMLElement {
     glyph: icons.health,
     value: 100,
     max: 100,
-    color: "var(--bar-health)",
+    color: "var(--condition-health)",
   })
   const barLow = bar({
     label: "Energy",
     glyph: icons.energy,
     value: 18,
     max: 100,
-    color: "var(--bar-energy)",
+    color: "var(--condition-energy)",
   })
   barLow.fill.classList.add("is-low")
   barRow.append(barHealthy.root, barLow.root)
@@ -115,7 +115,7 @@ export function buildShowcase(): HTMLElement {
     glyph: icons.mood,
     value: 80,
     max: 100,
-    color: "var(--bar-mood)",
+    color: "var(--condition-mood)",
   })
   barFlash.fill.classList.add("is-flashing")
   const delta = el("em", "condition-delta", "+2")

@@ -582,7 +582,8 @@ describe("in-process action sources", () => {
     expect(actionSource).toContain("await dismissCallout(page)")
     expect(actionSource).not.toContain("waitForTimeout")
     expect(actionSource).not.toContain("force: true")
-    expect(actionSource).toContain(".kit-cta")
+    expect(actionSource).toContain(".compass-ribbon .advance-btn")
+    expect(actionSource).toContain(".compass-ribbon .care-btn")
     expect(actionSource).toContain("aria-expanded")
     // A loaded runner flips aria-expanded at the start of the slide, so the panel
     // must be given real time to finish it before the rect is judged.
@@ -594,8 +595,9 @@ describe("in-process action sources", () => {
     expect(actionSource).toContain("advanceDays(page, 7)")
     expect(actionSource).toContain("advanceDays(page, 3)")
     expect(actionSource).toContain(".score-day-num")
-    expect(actionSource).toContain("the Actions dock could not be reached")
-    expect(actionSource).toContain('wanted.includes("continue past cup")')
+    expect(actionSource).toContain(
+      "the visible Advance Day control could not be clicked",
+    )
     expect(actionSource).toContain(".cup-button")
     expect(actionSource).toContain("text.toLowerCase().includes(wanted)")
     expect(actionSource).toContain("back to the ranch")
@@ -624,7 +626,7 @@ describe("in-process action sources", () => {
     expect(actionSource).toContain(".handbook-chip")
     expect(actionSource).toContain(".spar-button")
     expect(actionSource).toContain("mouse.click")
-    expect(actionSource).toContain(".dock-head")
+    expect(actionSource).toContain(".ribbon-train")
   })
 
   test("the probe reads gift pending from the chip class, not layout", () => {
@@ -687,21 +689,23 @@ test("the cup click scopes its CTAs and never dead-waits inside the overlay", ()
 test("the focus swap does not move focus with its own click", () => {
   const source = actionBody("focusSwap")
   expect(source).toContain(".overflow-toggle")
-  expect(source).toContain(".dock-head")
+  expect(source).toContain(".ribbon-train")
   expect(source).toContain("focusInsideBefore")
   expect(source).toContain("survivorVisible")
   expect(source).toContain("survivorFocusable")
   expect(source).toContain("MouseEvent")
-  // A real click focuses the dock head and would decide the swap itself.
+  // A real click focuses the training control and would decide the swap itself.
   expect(source).not.toContain("dock.click()")
   // Closing More the way panel-open-dock does would decide the swap itself.
   expect(source).not.toContain("Object.keys(panels)")
   expect(source).not.toContain("force: true")
 })
 
-test("the hidden-control action focuses the plate's rename button", () => {
+test("the hidden-control action focuses a More panel control", () => {
   const source = actionBody("focusHiddenControl")
-  expect(source).toContain(".creature-plate .rename-button")
+  expect(source).toContain(".hud-overflow button")
+  expect(source).toContain('click(".pet-segment")')
+  expect(source).toContain('click(".overflow-toggle")')
   expect(source).toContain("button.focus()")
   expect(source).toContain("focused")
   expect(source).not.toContain("dock.click()")

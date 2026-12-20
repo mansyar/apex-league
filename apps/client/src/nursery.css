@@ -111,6 +111,11 @@
     color-mix(in srgb, var(--espresso-gold) 22%, transparent);
 }
 
+.nursery-parent:focus-visible {
+  outline: 2px solid var(--espresso-gold);
+  outline-offset: 2px;
+}
+
 .nursery-parent .kit-crest {
   width: 42px;
   height: 42px;

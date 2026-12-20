@@ -272,6 +272,26 @@ export function loadMatureFixture(path: string = MATURE_FIXTURE_PATH): string {
   return raw
 }
 
+/** A mature fixture variant carrying one pending league egg, so the rail's
+ * More entry (and its folded gift chip) is present for the accordion scenario. */
+export function accordionSeedPayload(raw: string): string {
+  const data = parseMatureFixture(raw)
+  const next: SaveData = {
+    ...data,
+    state: {
+      ...data.state,
+      settings: {
+        ...data.state.settings,
+        seenHints: ["boss-koda", "boss-hesse"],
+      },
+      pendingRewards: [{ speciesId: "electric_hound", seed: 4242 }],
+    },
+  }
+  const nextRaw = JSON.stringify(next)
+  parseMatureFixture(nextRaw)
+  return nextRaw
+}
+
 export function seedSavePayload(raw: string): string {
   parseMatureFixture(raw)
   return raw

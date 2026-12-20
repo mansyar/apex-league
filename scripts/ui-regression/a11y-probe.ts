@@ -43,14 +43,42 @@ export async function a11yProbePage(page: PageLike): Promise<A11yProbeResult> {
     const TRANSPARENT: Rgba = { r: 0, g: 0, b: 0, a: 0 }
     const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 }
     const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 }
-    const SURFACE_NAMES = ["ranch", "command-dock", "train-picker", "kit-modal"]
+    const SURFACE_NAMES = [
+      "ranch",
+      "command-dock",
+      "compass-ribbon",
+      "pet-folio",
+      "train-picker",
+      "hud-overflow",
+      "hud-whisper",
+      "hud-callout",
+      "hud-identity",
+      "hud-day-meter",
+      "hud-rail",
+      "kit-modal",
+    ]
     const SURFACE_PREFIXES = [
       "hud-",
+      "compass-",
+      "pet-",
       "spar-",
       "stable-",
       "handbook-",
+      "detail-",
       "cup-",
       "starter-",
+      "gift-",
+      "hall-",
+      "nursery-",
+      "cloud-",
+      "board-",
+      "live-",
+      "settings-",
+      "recovery-",
+      "import-",
+      "reset-",
+      "dialog-",
+      "sheet-",
     ]
     const MAX_TEXT = 40
     const MAX_SELECTOR_DEPTH = 5

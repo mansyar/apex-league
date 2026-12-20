@@ -75,7 +75,7 @@ export async function sparProbePage(page: PageLike): Promise<SparObservation> {
       hit: hit(node),
     })
     const app = one("#app")
-    const plate = one(".creature-plate")
+    const plate = one(".compass-ribbon")
     const overlay = one(".spar-overlay")
     const panel = one(".spar-panel")
     const footer = one(".spar-start-footer")
