@@ -86,4 +86,5 @@
 - [x] **Track: Harden server auth, Live PvP concurrency, SQLite durability, backups, and graceful shutdown** - [20261218-server-live-hardening](./archive/20261218-server-live-hardening/index.md) - bug - high
 - [x] **Track: Fix training dominance, strengthen care payoff, and gate the production Live PvP stub** - [20261219-training-care-live-pvp-gate](./archive/20261219-training-care-live-pvp-gate/index.md) - bug - high
 - [x] **Track: Move runtime voxelization and meshing to a Web Worker with geometry caching** - [20261219-workerized-voxel-cache](./archive/20261219-workerized-voxel-cache/index.md) - refactor - high
-- [x] **Track: Elevate the ranch with a GLSL sky, moss ground detail, instanced grass wind, and pollen motes** — [20261220-glsl-living-ranch](./archive/20261220-glsl-living-ranch/index.md) — feature — high
+- [x] **Track: Elevate the ranch with a GLSL sky, moss ground detail, instanced grass wind, and pollen motes** - [20261220-glsl-living-ranch](./archive/20261220-glsl-living-ranch/index.md) - feature - high
+- [ ] **Track: Implement the Espresso Trailkeeper UI overhaul across all screens** — [20261220-espresso-trailkeeper-ui](./tracks/20261220-espresso-trailkeeper-ui/index.md) — feature — high

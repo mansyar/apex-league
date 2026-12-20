@@ -1,0 +1,31 @@
+{
+  "id": "20261220-espresso-trailkeeper-ui",
+  "title": "Implement the Espresso Trailkeeper UI overhaul across all screens",
+  "type": "feature",
+  "status": "new",
+  "priority": "high",
+  "depends_on": [],
+  "created_at": "2026-12-20T19:50:23+11:00",
+  "updated_at": "2026-12-20T19:50:23+11:00",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "feat/20261220-espresso-trailkeeper-ui",
+  "base_branch": "main",
+  "base_sha": "78930218b186dfe078b1121ec77a3ccf02aa5576",
+  "progress": {
+    "phases_total": 7,
+    "phases_verified": 0,
+    "tasks_total": 30,
+    "tasks_done": 0
+  },
+  "last_checkpoint": null,
+  "review_verdict": null,
+  "review_rounds": 0,
+  "doc_sync": "pending",
+  "pr_url": null,
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": null,
+  "archive_path": null
+}
