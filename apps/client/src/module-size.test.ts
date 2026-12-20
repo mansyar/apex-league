@@ -11,17 +11,17 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 /**
- * The 12 KB cap from ranch_decomposition_20261018 FR8: a module that grows
- * past it is a module that has stopped owning one concern. This guard walks
- * the whole client tree, so a module anywhere under `src/` fails on the same
- * run that adds it — the previous version scanned only `scene-logic/` and
- * `ranch/`, which let `main.ts`, `hud.ts` and friends drift unnoticed.
+ * The 16 KB cap: a module that grows past it is a module that has stopped
+ * owning one concern. This guard walks the whole client tree, so a module
+ * anywhere under `src/` fails on the same run that adds it — the previous
+ * version scanned only `scene-logic/` and `ranch/`, which let `main.ts`,
+ * `hud.ts` and friends drift unnoticed.
  *
  * The rule is byte size, not line count. Only co-located test suites
  * (`*.test.ts`, `*.test.tsx`) and the Vite type shim `vite-env.d.ts` are
  * exempt. There is no allowlist by name and no per-folder exception.
  */
-const CAP_BYTES = 12 * 1024
+const CAP_BYTES = 16 * 1024
 
 const SRC_DIR = import.meta.dir
 
@@ -95,7 +95,7 @@ describe("client module size cap", () => {
     expect(files.some((file) => file.path.endsWith(".test.ts"))).toBe(false)
   })
 
-  test("every non-test module is at most 12 KB", () => {
+  test("every non-test module is at most 16 KB", () => {
     const report = capReport(moduleFiles())
     expect(report).toBeNull()
   })

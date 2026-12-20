@@ -120,7 +120,7 @@ describe("in-process spar action sources", () => {
       "utf8",
     )
     const actionsSource = readFileSync(
-      new URL("./actions.ts", import.meta.url),
+      new URL("./callout.ts", import.meta.url),
       "utf8",
     )
     for (const name of names) {

@@ -22,226 +22,38 @@
  * Evidence is written under `.conductor/evidence/20261218-cloud-save-recovery/`.
  * Exit 0 only when every cell passes; exit 1 on any violation.
  */
-import { mkdirSync, writeFileSync } from "node:fs"
+
+import { mkdirSync } from "node:fs"
 import { resolve } from "node:path"
-import { build as viteBuild } from "../../apps/client/node_modules/vite/dist/node/index.js"
 import { isEnvironmentNoise, statusOk } from "../smoke/smoke"
 import { a11yProbePage } from "./a11y-probe"
 import { a11yViolations } from "./a11y-report"
-import { captureTransport, launchChromium, type PageLike } from "./browser"
+import { captureTransport, launchChromium } from "./browser"
+import { startFakeCloudApi } from "./cloud-error-api"
+import { writeCloudErrorReport } from "./cloud-error-report"
 import {
-  loadMatureFixture,
-  MATURE_FIXTURE_SAVED_AT,
-  seedStorageState,
-} from "./fixture"
+  assertionLog,
+  buildCloudClient,
+  type CellReport,
+  DIST_DIR,
+  EVIDENCE_DIR,
+  PASS_CONFIG,
+  revealCloudChip,
+  SAVE_KEY,
+  seedState,
+  sentenceCount,
+  VIEWPORTS,
+  waitFor,
+} from "./cloud-error-support"
+import { loadMatureFixture } from "./fixture"
 import { startBuildServer } from "./server"
-
-const EVIDENCE_DIR = resolve(
-  import.meta.dir,
-  "../../.conductor/evidence/20261218-cloud-save-recovery",
-)
-const CLIENT_DIR = resolve(import.meta.dir, "../../apps/client")
-const DIST_DIR = resolve(EVIDENCE_DIR, "cloud-error-dist")
-const REPORT_PATH = resolve(EVIDENCE_DIR, "cloud-error-report.json")
-const SAVE_KEY = "apex.save"
-const TRAINER_KEY = "apex.trainer"
-const PASS_CONFIG = {
-  id: "trn_evidence",
-  name: "Evidence",
-  passphrase: "kestrel-evidence-42",
-}
-const API_PATH = `/trainers/${PASS_CONFIG.id}/save`
-const CORS = {
-  "access-control-allow-origin": "*",
-  "access-control-allow-methods": "GET,POST,PUT,OPTIONS",
-  "access-control-allow-headers": "content-type,x-trainer-passphrase",
-  "access-control-max-age": "600",
-}
-
-interface ViewportCase {
-  readonly name: string
-  readonly width: number
-  readonly height: number
-  readonly hasTouch: boolean
-  readonly isMobile: boolean
-}
-
-const VIEWPORTS: readonly ViewportCase[] = [
-  {
-    name: "desktop",
-    width: 1440,
-    height: 900,
-    hasTouch: false,
-    isMobile: false,
-  },
-  {
-    name: "phone-portrait",
-    width: 393,
-    height: 852,
-    hasTouch: true,
-    isMobile: true,
-  },
-]
-
-interface CellReport {
-  readonly viewport: string
-  readonly size: string
-  readonly touch: boolean
-  readonly errorScreenshot: string
-  readonly syncedScreenshot: string
-  readonly assertions: number
-  readonly a11yPairs: number
-  readonly console: {
-    readonly total: number
-    readonly errors: number
-    readonly warnings: number
-    readonly appWarnings: number
-    readonly noiseWarnings: number
-  }
-  readonly requests: readonly { url: string; status: string }[]
-  readonly pulls: number
-  readonly violations: readonly string[]
-}
-
-interface AssertionLog {
-  count: number
-  readonly violations: string[]
-  check(condition: boolean, message: string): void
-}
-
-function assertionLog(): AssertionLog {
-  const violations: string[] = []
-  let count = 0
-  return {
-    get count() {
-      return count
-    },
-    get violations() {
-      return violations
-    },
-    check(condition: boolean, message: string): void {
-      count += 1
-      if (!condition) violations.push(message)
-    },
-  }
-}
-
-function sentenceCount(text: string): number {
-  return text
-    .trim()
-    .split(/(?<=[.!?])\s+/)
-    .filter((part) => part.length > 0).length
-}
-
-function jsonResponse(value: unknown): Response {
-  return new Response(JSON.stringify(value), {
-    status: 200,
-    headers: { ...CORS, "content-type": "application/json" },
-  })
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((done) => setTimeout(done, ms))
-}
-
-async function waitFor(
-  label: string,
-  timeoutMs: number,
-  attempt: () => Promise<boolean>,
-): Promise<boolean> {
-  const deadline = Date.now() + timeoutMs
-  for (;;) {
-    if (await attempt()) return true
-    if (Date.now() > deadline) {
-      void label
-      return false
-    }
-    await sleep(50)
-  }
-}
-
-async function revealCloudChip(page: PageLike): Promise<boolean> {
-  const chip = page.locator(".cloud-chip")
-  if (await chip.isVisible()) return true
-  const more = page.locator(".overflow-toggle")
-  if ((await more.count()) > 0 && (await more.isVisible())) {
-    if ((await more.getAttribute("aria-expanded")) !== "true") {
-      await more.click()
-    }
-  }
-  return await waitFor("cloud chip visible", 5_000, () => chip.isVisible())
-}
-
-function seedState(url: string, fixtureRaw: string) {
-  const seeded = seedStorageState(url, fixtureRaw)
-  const origin = seeded.origins[0]
-  if (!origin) throw new Error("fixture storage seed had no origin")
-  origin.localStorage.push({
-    name: TRAINER_KEY,
-    value: JSON.stringify(PASS_CONFIG),
-  })
-  return seeded
-}
-
-async function buildCloudClient(apiOrigin: string): Promise<void> {
-  const previous = process.env.VITE_API_ORIGIN
-  process.env.VITE_API_ORIGIN = apiOrigin
-  try {
-    await viteBuild({
-      root: CLIENT_DIR,
-      configFile: resolve(CLIENT_DIR, "vite.config.ts"),
-      logLevel: "silent",
-      build: { outDir: DIST_DIR, emptyOutDir: true },
-    })
-  } finally {
-    if (previous === undefined) delete process.env.VITE_API_ORIGIN
-    else process.env.VITE_API_ORIGIN = previous
-  }
-}
-
-if (import.meta.main) {
-  await main()
-}
 
 async function main(): Promise<void> {
   mkdirSync(EVIDENCE_DIR, { recursive: true })
   const fixtureRaw = loadMatureFixture()
 
-  let pullMode: "fail" | "hold" | "ok" = "fail"
-  let pullCount = 0
-  const heldPullReleases: Array<() => void> = []
-  const apiServer = Bun.serve({
-    hostname: "127.0.0.1",
-    port: 0,
-    async fetch(request) {
-      if (request.method === "OPTIONS") {
-        return new Response(null, { status: 204, headers: CORS })
-      }
-      const url = new URL(request.url)
-      if (request.method === "GET" && url.pathname === API_PATH) {
-        pullCount += 1
-        if (pullMode === "hold") {
-          await new Promise<void>((resolve) => {
-            heldPullReleases.push(resolve)
-          })
-        }
-        // A 200 whose body is not JSON takes the api's `rejected` failure
-        // path without Chromium logging a failed-resource console error.
-        if (pullMode !== "ok") {
-          return new Response("upstream unavailable", {
-            status: 200,
-            headers: { ...CORS, "content-type": "text/plain" },
-          })
-        }
-        return jsonResponse({
-          payload: fixtureRaw,
-          savedAt: MATURE_FIXTURE_SAVED_AT,
-        })
-      }
-      return jsonResponse({})
-    },
-  })
-  const apiOrigin = `http://127.0.0.1:${apiServer.port}`
+  const api = startFakeCloudApi(fixtureRaw)
+  const apiOrigin = api.origin
   const cells: CellReport[] = []
   let setupError: string | null = null
   let staticServer: ReturnType<typeof startBuildServer> | null = null
@@ -253,9 +65,7 @@ async function main(): Promise<void> {
     browser = await launchChromium()
 
     for (const viewport of VIEWPORTS) {
-      pullMode = "fail"
-      pullCount = 0
-      heldPullReleases.length = 0
+      api.reset()
       const log = assertionLog()
       const context = await browser.newContext({
         viewport: { width: viewport.width, height: viewport.height },
@@ -389,13 +199,13 @@ async function main(): Promise<void> {
         }
         log.check(focusedRetry, "Tab never reached the Retry control")
 
-        const pullsBeforeKeyboard = pullCount
-        pullMode = "hold"
+        const pullsBeforeKeyboard = api.pulls()
+        api.setMode("hold")
         await page.keyboard.press("Enter")
         const keyboardPullStarted = await waitFor(
           "keyboard retry pull",
           10_000,
-          async () => pullCount >= pullsBeforeKeyboard + 1,
+          async () => api.pulls() >= pullsBeforeKeyboard + 1,
         )
         log.check(keyboardPullStarted, "Enter on Retry did not trigger a pull")
         log.check(
@@ -418,8 +228,7 @@ async function main(): Promise<void> {
           focusDuringRetry,
           "keyboard focus left the cloud dialog while a retry was in flight",
         )
-        const releasePull = heldPullReleases.shift()
-        releasePull?.()
+        api.releaseHeldPull()
         await page.waitForFunction(
           () => {
             const retryEl = document.querySelector(".cloud-retry")
@@ -482,13 +291,13 @@ async function main(): Promise<void> {
           timeout: 5_000,
         })
 
-        pullMode = "ok"
-        const pullsBeforeSuccess = pullCount
+        api.setMode("ok")
+        const pullsBeforeSuccess = api.pulls()
         await page.locator(".cloud-retry").click()
         const successPulled = await waitFor(
           "successful retry pull",
           10_000,
-          async () => pullCount >= pullsBeforeSuccess + 1,
+          async () => api.pulls() >= pullsBeforeSuccess + 1,
         )
         log.check(successPulled, "the successful retry did not pull")
         await page.waitForSelector(".cloud-retry", {
@@ -565,7 +374,7 @@ async function main(): Promise<void> {
           noiseWarnings: consoleReport.noiseWarnings,
         },
         requests,
-        pulls: pullCount,
+        pulls: api.pulls(),
         violations: log.violations,
       })
     }
@@ -574,36 +383,12 @@ async function main(): Promise<void> {
   } finally {
     if (browser) await browser.close()
     if (staticServer) await staticServer.stop()
-    await apiServer.stop(true)
+    await api.stop()
   }
 
-  const violations = cells.flatMap((cell) =>
-    cell.violations.map((violation) => `${cell.viewport}: ${violation}`),
-  )
-  if (setupError) violations.push(`setup: ${setupError}`)
-  const passed = violations.length === 0 && cells.length === VIEWPORTS.length
-  const report = {
-    schema: "cloud-error-evidence/v1",
-    generatedAt: new Date().toISOString(),
-    apiOrigin,
-    status: passed ? "pass" : "fail",
-    cells,
-    violations,
-  }
-  writeFileSync(REPORT_PATH, `${JSON.stringify(report, null, 2)}\n`)
+  process.exit(writeCloudErrorReport(apiOrigin, cells, setupError))
+}
 
-  for (const cell of cells) {
-    console.log(
-      `cloud-error: ${cell.viewport}: ${cell.violations.length === 0 ? "pass" : "fail"} ` +
-        `${cell.assertions} assertions, a11y pairs ${cell.a11yPairs}, ` +
-        `pulls ${cell.pulls}`,
-    )
-    for (const violation of cell.violations) {
-      console.log(`cloud-error: ${cell.viewport}: ${violation}`)
-    }
-  }
-  if (setupError) console.log(`cloud-error: setup: ${setupError}`)
-  console.log(`cloud-error: report ${REPORT_PATH}`)
-  console.log(`cloud-error: RESULT ${passed ? "pass" : "fail"}`)
-  process.exit(passed ? 0 : 1)
+if (import.meta.main) {
+  await main()
 }
