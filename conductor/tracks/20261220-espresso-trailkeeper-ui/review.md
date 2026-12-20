@@ -5,7 +5,7 @@
 - **Branch:** `t3/espresso-trailkeeper-ui`
 - **Range:** `78930218b186dfe078b1121ec77a3ccf02aa5576..ffb96a37`
 - **Date:** 2026-12-21
-- **Verdict:** `PASS WITH FINDINGS`
+- **Verdict:** `PASS`
 
 ## Summary
 
@@ -14,11 +14,15 @@ cross-phase integration diff, 125 files / +13,971 −6,018 outside `conductor/`)
 found all 7 phases accounted for, every FR/NFR/AC covered, and the freshness-reused
 checks green (`bun run verify`, `bun run build`, `bun run test:ui:pr` 12/12,
 smoke 3/3, mature 3/3, 126-state responsive sweep, 28/28 focus audit, parity
-diff empty). No Critical, High, or Medium findings. Four Low findings remain
-(F1 out-of-scope agent-config change; F2 stale Live invite gate copy; F3 dead
-migration seams / stale broadcast docblocks; F4 battle context line hidden from
-assistive tech). All are mechanical/local and will be resolved in Phase R1
-(strict mode — no deferrals).
+diff empty). No Critical, High, or Medium findings. Four Low findings were
+raised (F1 agent-config change scope record; F2 stale Live invite gate copy;
+F3 dead migration seams / stale broadcast docblocks; F4 battle context line
+hidden from assistive tech) and all four were resolved in Phase R1
+(`77720802`, evidence `verification/phase-R1.md`).
+
+Round 2 (delta re-review of `682d0e7b..77720802` + targeted HEAD tests 103
+pass / 0 fail) confirmed F1–F4 resolved and found no new defects: **PASS** with
+zero findings.
 
 ## Verification
 
@@ -32,6 +36,8 @@ assistive tech). All are mechanical/local and will be resolved in Phase R1
 | visual (UI regression) | `bun run test:ui:pr` (reused) | pass — 12/12, 1,029 pairs | `verification/phase-7.md` @ `bbe031fd` |
 | visual (smoke/mature + sweep) | `bun run test:ui:smoke` / `test:ui:mature` / `p6-sweep.mjs` / `p6-focus-audit.mjs` (reused) | pass — 3/3, 3/3, 126 states, 28/28 | `verification/phase-6.md` @ `1becae3d` |
 | targeted re-run | `bun test apps/client/src/ui/kit-tokens.test.ts apps/client/src/hud/shell.test.ts apps/client/src/hud/panel-accordion.test.ts apps/client/src/ui/modal.test.ts` | pass — 116 pass / 0 fail | reviewer round 1 @ `ffb96a37` |
+| R1 gate (reused) | `bun run verify && bun run build && bun run test:ui:pr` | pass — 5,494 pass / 2 skip / 0 fail, biome 0 errors, determinism OK, build 480 modules, PR tier 12/12 (1,029 pairs) | `verification/phase-R1.md` @ `77720802`; `git diff --name-only 77720802..HEAD -- . ':!conductor'` empty |
+| round 2 targeted | `bun test apps/client/src/live/panel.test.ts apps/client/src/battleHud.test.ts apps/client/src/hud/panel-accordion.test.ts apps/client/src/ui/kit-tokens.test.ts` | pass — 103 pass / 0 fail | reviewer round 2 @ `7c2e5b65` |
 
 ## Requirements
 
@@ -90,6 +96,7 @@ assistive tech). All are mechanical/local and will be resolved in Phase R1
   - **Fix:** Move the agent-config change to a separate chore commit/branch outside this track, or revert it on `t3/espresso-trailkeeper-ui` and record the intent in the track notes.
   - **Requirement:** none
   - **Test gap:** none
+  - **Round 2 status:** resolved — Tower-authorized intent recorded in `verification/phase-R1.md` ("F1 — recorded intent"); Phase R1 `Touches` now names `.opencode/agents/conductor-phase.md`; file untouched in R1.
 - **F2 — Live invite gate note contradicts an enabled build**
   - **File:** `apps/client/src/live/panel.ts:143-145`
   - **What:** The Live invite dialog always renders the mockup note "Live PvP is gated behind an explicit build flag. Production ships with the invite hidden.", but this panel is only constructed when the flag is enabled (`createLiveInvite` returns null otherwise in `live/invite.ts:80`).
@@ -97,6 +104,7 @@ assistive tech). All are mechanical/local and will be resolved in Phase R1
   - **Fix:** Remove the gate note from the player-facing panel body (or replace it with a player-facing optionality statement, e.g. "Live spar is optional and not part of the cup ladder.").
   - **Requirement:** FR-6
   - **Test gap:** Add a live panel test asserting the gate note is not rendered in an enabled build.
+  - **Round 2 status:** resolved — `live/panel.ts` now renders "Live spar is optional and not part of the cup ladder." (`.live-optional-note` in `live.css`); `live/panel.test.ts` asserts absence of gate wording and presence of replacement copy.
 - **F3 — Dead migration seams and stale broadcast docblocks**
   - **File:** `apps/client/src/hud/dock-collapse.ts:1-60`
   - **What:** Phase 6 left production-dead migration seams behind: `hud/dock-collapse.ts` is imported only by its own test; `preservesAcrossTierChange` in `hud/panel-accordion.ts:41-46` is used only by tests; `wireLineage`'s `onFoldChange` callback path in `hud/plates-lineage.ts:69-99` has no caller; `plate()`'s `chamfer` option (`ui/kit.ts:52-66`) still emits `.is-chamfer-*` classes that no player CSS defines; and `ui/kit.ts:1-13,57-80,149-174` and `hud.ts:148-153` still describe the removed broadcast kit.
@@ -104,6 +112,7 @@ assistive tech). All are mechanical/local and will be resolved in Phase R1
   - **Fix:** Delete `hud/dock-collapse.ts` + its test (or mark them explicitly as a seam), drop the test-only `preservesAcrossTierChange` export and the unused `onFoldChange` parameter, remove the `chamfer` option from `plate()` (dev showcase can carry its own classes), and refresh the broadcast-era docblocks in `ui/kit.ts` and `hud.ts`.
   - **Requirement:** FR-8
   - **Test gap:** none
+  - **Round 2 status:** resolved — `dock-collapse.ts` + test deleted; `preservesAcrossTierChange` removed with behavioral tier-switch tests; `onFoldChange` removed; `plate()` `chamfer` removed (dev showcase adds classes directly; `mock.css` rules retained); `ui/kit.ts` and `hud.ts` docblocks refreshed; `kit-tokens.test.ts` green.
 - **F4 — Battle context line hidden from assistive tech**
   - **File:** `apps/client/src/battleHudParts.ts:83-87`
   - **What:** The new battle context line (cup name/round, e.g. "Silver Cup · Quarterfinal", or "Spar · Free match") is stamped with `aria-hidden="true"`, so assistive tech never receives the round/context fact.
@@ -111,6 +120,7 @@ assistive tech). All are mechanical/local and will be resolved in Phase R1
   - **Fix:** Drop `aria-hidden="true"` from the context element (or give it an appropriate accessible label / include the context in the battle HUD's status announcement) so screen readers receive the cup round and spar context.
   - **Requirement:** NFR-4
   - **Test gap:** none
+  - **Round 2 status:** resolved — `buildBattleContext()` no longer sets `aria-hidden`; `battleHud.test.ts` asserts `aria-hidden` is undefined on the context line.
 
 ## Overrides
 
@@ -150,3 +160,4 @@ assistive tech). All are mechanical/local and will be resolved in Phase R1
 | Round | Verdict | Critical | High | Medium | Low | Fixed |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | PASS WITH FINDINGS | 0 | 0 | 0 | 4 | 0 |
+| 2 | PASS | 0 | 0 | 0 | 0 | 4 |
