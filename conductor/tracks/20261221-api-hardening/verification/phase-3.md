@@ -54,6 +54,7 @@ Exact targeted command and result: `bun test apps/client/src/cloud apps/client/s
 
 ## Primary verification
 
-- Full gate run: `bun run verify && bun run build` -> exit code `0`: `bun run check` no type errors in 1,957 files across 6 projects; full tests 5,554 pass, 2 skip, 0 fail, 734,278 expect() calls across 502 files; `biome check` 25 warnings, 0 errors; determinism gate passed; `@apex/client` production build passed (484 modules, built in 504 ms).
-- Targeted suites: `bun test apps/client/src/cloud apps/client/src/board apps/client/src/spar/ghost.test.ts apps/server/src/ghost apps/server/src/http/rate-limit-routes.test.ts apps/server/src/module-size.test.ts` -> exit code `0`: 271 pass, 0 fail, 1,188 expect() calls across 28 files.
-- All AC-7, AC-8, AC-9, and AC-10 pass. Phase Result: verified.
+- State ownership guard: `phase_guard.py --track 20261221-api-hardening --phase 3` on rework head `eb6c9c1e` returned `ok: true`: working tree clean, no `conductor/**` state violations (only the phase evidence file changed under `conductor/`), no secret violations, evidence present with this heading, and `can_squash: true`. Rework 1 restored `conductor/workflow.md` to phase-base content; the primary applied the workflow documentation update under state ownership in the phase state commit, as verified by the guard.
+- Independent full gate run: `bun run verify && bun run build` -> exit code `0`: `bun run check` no type errors in 1,957 files across 6 projects; full tests 5,554 pass, 2 skip, 0 fail, 734,278 expect() calls across 502 files; `biome check` 25 warnings, 0 errors; determinism gate passed; `@apex/client` production build passed (484 modules).
+- Squashed phase checkpoint: `ce46e15d` (15 implementation/client/docs/evidence files; `conductor/workflow.md` applied by primary in the state commit).
+- All AC-7, AC-8, AC-9 (README, workflow, `.env.example`), and AC-10 pass. Phase Result: verified.

@@ -60,17 +60,21 @@
 - **Covers:** FR-4, FR-8, FR-9; NFR-2, NFR-4, NFR-6; AC-7, AC-8, AC-9, AC-10
 - **Touches:** `apps/server/src/ghost/{verify.ts,routes.ts,fixtures.ts,routes.test.ts}`, `apps/client/src/cloud/{api.ts,ghosts.ts}`, client cloud/board/spar tests, `README.md`, `conductor/workflow.md`, `.env.example`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P3.T1: Verify current-version ghosts against `@apex/sim` after auth** — covers: FR-4
-  - [ ] **P3.T1.1: Add sim verification helper** for current `SIM_VERSION` after auth, catching replay errors, returning 400 `invalid_ghost`, and leaving non-current versions shape-only.
-  - [ ] **P3.T1.2: Replace shape-only fixtures with sim-built current bundles** and add forged/tampered/exception/future-version/auth-order regression tests.
-- [ ] **P3.T2: Update client contract and tests for compact preview rows and paging** — covers: FR-8
-  - [ ] **P3.T2.1: Document/type compact `GhostBoardEntry.ghost` preview** and add paging fields to `GhostBoardPayload`; adjust fixtures/tests.
-  - [ ] **P3.T2.2: Verify loader/snapshot/preview/Fight/version-skip paths** with compact previews and paging metadata; no visual redesign.
-- [ ] **P3.T3: Update operator docs and env example** — covers: FR-9
-  - [ ] **P3.T3.1: Update README, workflow env/deploy notes, and `.env.example`** with rate-limit vars/defaults, proxy trust, 429 behavior, paging/compact ghost contract, migration 0004, and residual leaderboard self-report trust.
-  - [ ] **P3.T3.2: Check docs match implementation defaults/routes** and keep the diff scoped to this track.
+- [x] **P3.T1: Verify current-version ghosts against `@apex/sim` after auth** - covers: FR-4
+  - [x] **P3.T1.1: Add sim verification helper** for current `SIM_VERSION` after auth, catching replay errors, returning 400 `invalid_ghost`, and leaving non-current versions shape-only.
+  - [x] **P3.T1.2: Replace shape-only fixtures with sim-built current bundles** and add forged/tampered/exception/future-version/auth-order regression tests.
+- [x] **P3.T2: Update client contract and tests for compact preview rows and paging** - covers: FR-8
+  - [x] **P3.T2.1: Document/type compact `GhostBoardEntry.ghost` preview** and add paging fields to `GhostBoardPayload`; adjust fixtures/tests.
+  - [x] **P3.T2.2: Verify loader/snapshot/preview/Fight/version-skip paths** with compact previews and paging metadata; no visual redesign.
+- [x] **P3.T3: Update operator docs and env example** - covers: FR-9
+  - [x] **P3.T3.1: Update README, workflow env/deploy notes, and `.env.example`** with rate-limit vars/defaults, proxy trust, 429 behavior, paging/compact ghost contract, migration 0004, and residual leaderboard self-report trust.
+  - [x] **P3.T3.2: Check docs match implementation defaults/routes** and keep the diff scoped to this track.
+
+**Result:** verified
+**Checkpoint:** ce46e15d
+**Evidence:** conductor/tracks/20261221-api-hardening/verification/phase-3.md
 
 <!--
 The primary appends after acceptance:

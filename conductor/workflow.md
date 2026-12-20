@@ -317,8 +317,32 @@ neither a port nor a network.
   `.env.example`), `PORT` (default `3000`), `DATABASE_PATH` (default
   `/data/apex.sqlite` in the image), `ALLOWED_ORIGIN` (Coolify runtime; the one
   exact browser origin, e.g. `https://apex-league.pages.dev` — unset means no
-  CORS headers). Local development uses `VITE_API_ORIGIN=http://localhost:3457`
-  with `ALLOWED_ORIGIN=http://localhost:5173`; see `.env.example`.
+  CORS headers), `RATE_LIMIT_MAX` (requests per client per window on
+  rate-limited routes; default `60`), `RATE_LIMIT_WINDOW_MS` (fixed window in
+  milliseconds; default `60000`). Invalid rate-limit values fail boot naming
+  the variable. Rate-limit buckets key on the first valid `X-Forwarded-For`
+  address, else the socket address — this trusts Coolify's proxy to overwrite
+  the header, so keep the container behind the proxy and never expose it
+  directly. Over-limit requests answer HTTP 429 `{ error: "rate_limited" }`
+  with an integer `Retry-After` header in seconds. Local development uses
+  `VITE_API_ORIGIN=http://localhost:3457` with
+  `ALLOWED_ORIGIN=http://localhost:5173`; see `.env.example`.
+- **API list and ghost contract:** `GET /leaderboard/:category` and
+  `GET /ghosts` page with `limit` (default `100`, max `100`) and `offset`
+  (default `0`), returning `{ total, limit, offset, hasMore }` (leaderboard
+  adds `category`); invalid values are HTTP 400 `invalid_limit` or
+  `invalid_offset` with the field named, and `limit` is checked first.
+  `/ghosts` row `ghost` is the compact preview
+  `{ simVersion, seed, day, round, player: { name, element, kit } }` (no
+  `rival`, `stats`, or `events`); `GET /trainers/:id/ghost` is the full stored
+  ghost download. Migration `0004_ghost_preview.sql` adds the nullable preview
+  column and legacy null rows fall back to deriving it from the payload.
+  Current-`SIM_VERSION` ghost uploads are verified by replay through
+  `@apex/sim` after passphrase auth (tampered/unverifiable bodies return
+  `400 invalid_ghost`, field `ghost`, without overwriting); future versions
+  stay shape/size-only for forward compatibility. Leaderboard scores remain
+  self-reported by clients — the API validates shape, range, and passphrase,
+  not that a score was earned — so treat ranks as unverified.
 - **Start/stop commands:** `bun run dev` to start the client, `bun run dev:server`
   for the API alone, or `bun run dev:full` for both; `playwright-cli close` and
   stop the dev server when the pass is done.
