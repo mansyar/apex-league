@@ -96,23 +96,26 @@
 - **Covers:** FR-4, FR-6, FR-7; AC-4, AC-6, AC-7
 - **Touches:** `apps/client/src/starter.ts`, `apps/client/src/starter.css`, `apps/client/src/cup.ts`, `apps/client/src/cup/**`, `apps/client/src/cup.css`, `apps/client/src/spar.ts`, `apps/client/src/spar/**`, `apps/client/src/spar.css`, `apps/client/src/battleHud.ts`, `apps/client/src/battleUI.ts`, `apps/client/src/battle-hud.css`, `apps/client/src/live/**`, `apps/client/src/app/screens.ts`, `apps/client/src/cup-screens.ts`
 - **Verification:** `bun run test:fast && bun run build` plus desktop + phone visual evidence for Starter, Cup bracket/coaching/forfeit/results, Battle HUD, Spar setup and Live invite
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 2789fb16
+- **Evidence:** conductor/tracks/20261220-espresso-trailkeeper-ui/verification/phase-4.md
 
-- [ ] **P4.T1: Restyle the Starter draft screen in Espresso** - covers: FR-4
-  - [ ] **P4.T1.1: Convert starter cards, selection state and confirm CTA to Espresso**
-  - [ ] **P4.T1.2: Preserve starter pick behavior and tests**
-- [ ] **P4.T2: Restyle Cup bracket, coaching room, forfeit confirm and results** - covers: FR-4
-  - [ ] **P4.T2.1: Convert bracket board, progression, scouting/entry controls and coach room**
-  - [ ] **P4.T2.2: Convert forfeit dialog and results/placement/reward surfaces in Espresso**
-- [ ] **P4.T3: Restyle Battle HUD with pause/speed and playback states** - covers: FR-4
-  - [ ] **P4.T3.1: Convert fighter plates, HP/range/pips, context bar, verdict banner and control dock to Espresso**
-  - [ ] **P4.T3.2: Preserve pause/resume, speed toggle, log/replay and reduced-motion states**
-- [ ] **P4.T4: Restyle Spar setup with kit, doctrine and notes** - covers: FR-4
-  - [ ] **P4.T4.1: Convert spar sheet, kit picker, doctrine cards, note chips and start action**
-  - [ ] **P4.T4.2: Preserve loadout gates, kit guard, reset and start/resolve behavior and tests**
-- [ ] **P4.T5: Restyle Live spar invite real flow and capture evidence** - covers: FR-4, FR-7
-  - [ ] **P4.T5.1: Convert Live invite create/join/ready/status states to Espresso while keeping real transport/flag gating**
-  - [ ] **P4.T5.2: Update cup/spar/battle/starter/live tests and capture desktop + phone evidence**
+- [x] **P4.T1: Restyle the Starter draft screen in Espresso** - covers: FR-4
+  - [x] **P4.T1.1: Convert starter cards, selection state and confirm CTA to Espresso**
+  - [x] **P4.T1.2: Preserve starter pick behavior and tests**
+- [x] **P4.T2: Restyle Cup bracket, coaching room, forfeit confirm and results** - covers: FR-4
+  - [x] **P4.T2.1: Convert bracket board, progression, scouting/entry controls and coach room**
+  - [x] **P4.T2.2: Convert forfeit dialog and results/placement/reward surfaces in Espresso**
+- [x] **P4.T3: Restyle Battle HUD with pause/speed and playback states** - covers: FR-4
+  - [x] **P4.T3.1: Convert fighter plates, HP/range/pips, context bar, verdict banner and control dock to Espresso**
+  - [x] **P4.T3.2: Preserve pause/resume, speed toggle, log/replay and reduced-motion states**
+- [x] **P4.T4: Restyle Spar setup with kit, doctrine and notes** - covers: FR-4
+  - [x] **P4.T4.1: Convert spar sheet, kit picker, doctrine cards, note chips and start action**
+  - [x] **P4.T4.2: Preserve loadout gates, kit guard, reset and start/resolve behavior and tests**
+- [x] **P4.T5: Restyle Live spar invite real flow and capture evidence** - covers: FR-4, FR-7
+  - [x] **P4.T5.1: Convert Live invite create/join/ready/status states to Espresso while keeping real transport/flag gating**
+  - [x] **P4.T5.2: Update cup/spar/battle/starter/live tests and capture desktop + phone evidence**
 
 ## Phase 5: Account, Boards and Recovery Surfaces
 
