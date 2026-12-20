@@ -1,6 +1,6 @@
 # Implement the Espresso Trailkeeper UI overhaul across all screens - Implementation Plan
 
-> **Branch:** `feat/20261220-espresso-trailkeeper-ui`
+> **Branch:** `t3/espresso-trailkeeper-ui`
 > **Base:** `main` @ `78930218b186dfe078b1121ec77a3ccf02aa5576`
 >
 > Phase states are `pending`, `in_progress`, `verified`, `failed`, or `blocked`.
