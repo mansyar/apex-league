@@ -196,9 +196,12 @@
 - **Covers:** F1, F2, F3, F4
 - **Touches:** `.opencode/agents/conductor-phase.md`, `apps/client/src/live/**`, `apps/client/src/hud/**`, `apps/client/src/hud.ts`, `apps/client/src/ui/**`, `apps/client/src/mock/showcase.ts`, `apps/client/src/mock.css`, `apps/client/src/battleHudParts.ts`, `apps/client/src/battleHud.ts`, `apps/client/src/battleHud.test.ts`, `conductor/tracks/20261220-espresso-trailkeeper-ui/**`
 - **Verification:** `bun run verify && bun run build && bun run test:ui:pr`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 77720802
+- **Evidence:** conductor/tracks/20261220-espresso-trailkeeper-ui/verification/phase-R1.md
 
-- [ ] **R1.T1: Resolve F1 — record Tower-authorized agent config change in track scope** — covers: F1
-- [ ] **R1.T2: Resolve F2 — replace stale Live invite gate note with player-facing optionality copy + test** — covers: F2
-- [ ] **R1.T3: Resolve F3 — remove dead migration seams and stale broadcast docblocks** — covers: F3
-- [ ] **R1.T4: Resolve F4 — expose battle context line to assistive tech** — covers: F4
+- [x] **R1.T1: Resolve F1 — record Tower-authorized agent config change in track scope** — covers: F1
+- [x] **R1.T2: Resolve F2 — replace stale Live invite gate note with player-facing optionality copy + test** — covers: F2
+- [x] **R1.T3: Resolve F3 — remove dead migration seams and stale broadcast docblocks** — covers: F3
+- [x] **R1.T4: Resolve F4 — expose battle context line to assistive tech** — covers: F4
