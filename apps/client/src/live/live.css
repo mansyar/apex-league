@@ -333,7 +333,7 @@
   line-height: 1.45;
 }
 
-.live-modal .live-gate-note {
+.live-modal .live-optional-note {
   margin: 0;
   padding: 11px 13px;
   border: 1px solid var(--espresso-line-soft);

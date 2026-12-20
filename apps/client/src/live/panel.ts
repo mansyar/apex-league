@@ -140,12 +140,12 @@ export function createLivePanel(actions: LivePanelActions): LivePanel {
   const status = line("live-status", statusCopy("idle"))
   const result = line("live-result is-hidden")
 
-  const gateNote = line(
-    "live-gate-note",
-    "Live PvP is gated behind an explicit build flag. Production ships with the invite hidden.",
+  const optionalNote = line(
+    "live-optional-note",
+    "Live spar is optional and not part of the cup ladder.",
   )
 
-  body.append(codeRow, note, roomCard, status, result, gateNote)
+  body.append(codeRow, note, roomCard, status, result, optionalNote)
 
   const foot = document.createElement("div")
   foot.className = "sheet-foot live-foot"

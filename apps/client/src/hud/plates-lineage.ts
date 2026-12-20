@@ -66,37 +66,30 @@ export function buildLineagePlate(): LineagePlateRefs {
 /**
  * Wire the summary toggle, the detail Escape discipline, and the Hall of
  * Fame opener. State lives on the HUD view next to the other collapse
- * states; `onFoldChange` fires after every user-driven fold so an open
- * overflow panel can re-seat below the plate's new height.
+ * states.
  */
 export function wireLineage(
   lineage: LineagePlateRefs,
   view: HudViewState,
   onOpenHallOfFame: () => void,
-  onFoldChange?: () => void,
 ): void {
-  const apply = (userDriven: boolean): void => {
+  const apply = (): void => {
     lineage.summary.setAttribute("aria-expanded", String(view.lineageOpen))
     lineage.detail.classList.toggle("is-hidden", !view.lineageOpen)
-    if (userDriven) onFoldChange?.()
   }
   lineage.summary.addEventListener("click", () => {
     view.lineageOpen = !view.lineageOpen
-    apply(true)
+    apply()
   })
   lineage.detail.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       view.lineageOpen = false
-      apply(true)
+      apply()
       lineage.summary.focus()
     }
   })
   lineage.hallButton.addEventListener("click", onOpenHallOfFame)
-  // Unhiding the plate (pre-starter → partner) restarts its settle
-  // animation; the open panel re-seats when the plate lands, so the
-  // measured seat never catches the mid-flight translated rect.
-  lineage.root.addEventListener("animationend", () => onFoldChange?.())
-  apply(false)
+  apply()
 }
 
 /**

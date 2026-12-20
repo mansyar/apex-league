@@ -16,9 +16,9 @@ export function buildShowcase(): HTMLElement {
   const plateRow = el("div", "show-plates")
   const p1 = plate({ className: "show-plate" })
   p1.append(el("span", undefined, "Plate"))
-  const p2 = plate({ chamfer: "left", className: "show-plate" })
+  const p2 = plate({ className: "show-plate is-chamfer-left" })
   p2.append(el("span", undefined, "Chamfer L"))
-  const p3 = plate({ chamfer: "right", className: "show-plate" })
+  const p3 = plate({ className: "show-plate is-chamfer-right" })
   p3.append(el("span", undefined, "Chamfer R"))
   plateRow.append(p1, p2, p3)
   grid.append(

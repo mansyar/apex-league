@@ -146,10 +146,11 @@ export interface Hud {
 }
 
 /**
- * The care HUD: broadcast-style overlays over the 3D ranch - a top-center
- * score bug, a bottom-left creature lower-third with condition bars, and a
- * bottom-right command dock. Built from the shared broadcast kit
- * (ui/kit.ts): warm keyline plates, chamfered corners, skewed AP pips.
+ * The care HUD: Espresso Trailkeeper overlays over the 3D ranch — the top
+ * identity/day-AP bar with its slim rail, and the bottom Compass Ribbon
+ * holding the partner plate, care actions, tonight's training and Advance
+ * Day. Built from the shared Espresso primitives (ui/kit.ts) and tokens
+ * (ui/tokens.css).
  *
  * Three passes over one set of refs: `shell` builds and binds, `update`
  * paints the state, `hints` owns the onboarding callout. This module is the

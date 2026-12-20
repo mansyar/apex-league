@@ -446,6 +446,9 @@ describe("Espresso battle HUD chrome (Phase 4)", () => {
     const root = overlay.children[0] ?? new FakeElement()
     const context = find(root, "battle-hud-context")
     expect(context.textContent).toBeNull()
+    // The context line is game state (cup round / spar): assistive tech must
+    // receive it, so it is not hidden from the accessibility tree (F4).
+    expect(context.attributes["aria-hidden"]).toBeUndefined()
     hud.setContext("Silver Cup · Final")
     expect(context.textContent).toBe("Silver Cup · Final")
     hud.show(FIGHT)

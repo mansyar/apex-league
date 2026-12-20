@@ -1,15 +1,15 @@
 /**
- * The broadcast kit (broadcast_hud_20261011): shared DOM primitives that
- * every HUD surface is rebuilt on. Factories are plain imperative DOM —
- * no framework, no virtual tree — and run at screen-build time, never
- * per frame. Surfaces own state and wiring; the kit only stamps out
- * structure and classes.
+ * The Espresso Trailkeeper kit (20261220-espresso-trailkeeper-ui): shared DOM
+ * primitives that every player-facing HUD surface is rebuilt on. Factories
+ * are plain imperative DOM — no framework, no virtual tree — and run at
+ * screen-build time, never per frame. Surfaces own state and wiring; the kit
+ * only stamps out structure and classes.
  *
- * Language: warm Espresso plates, rounded gold accents, gold accent CTA.
- * Motion lives in kit.css and collapses under reduced motion
- * (both the saved setting and `prefers-reduced-motion`, see motion.ts).
- * Rejection reasons ride on `data-reason` so every button keeps one size
- * and explains itself on hover instead of growing a reason row.
+ * Language: warm Espresso surfaces, gold accents and Gloock/Karla typography,
+ * all drawn from ui/tokens.css. Motion lives in kit.css and collapses under
+ * reduced motion (both the saved setting and `prefers-reduced-motion`, see
+ * motion.ts). Rejection reasons ride on `data-reason` so every button keeps
+ * one size and explains itself on hover instead of growing a reason row.
  */
 
 import { crestGlyph, elementHue } from "../element"
@@ -50,25 +50,22 @@ export const replay = (node: HTMLElement, animation: string): void => {
 }
 
 export interface PlateOptions {
-  chamfer?: "left" | "right"
   className?: string
 }
 
 /**
- * A keyline panel: translucent warm fill, 1px keyline, backdrop blur.
- * Chamfers cut a corner diagonally; pass `className` for surface layout.
+ * An Espresso surface plate: translucent warm fill, soft keyline and a
+ * gentle top sheen. Pass `className` for surface layout.
  */
 export function plate(opts: PlateOptions = {}): HTMLDivElement {
   const node = el("div", "kit-plate")
   if (opts.className) node.classList.add(...opts.className.split(" "))
-  if (opts.chamfer === "left") node.classList.add("is-chamfer-left")
-  if (opts.chamfer === "right") node.classList.add("is-chamfer-right")
   return node
 }
 
 export type TabVariant = "accent" | "outline" | "stage"
 
-/** A slanted label tab: accent header, outline badge, or small stage tag. */
+/** An Espresso label tab: pill accent header, outline badge, or stage tag. */
 export function tab(
   label: string,
   variant: TabVariant = "accent",
@@ -101,18 +98,17 @@ export function chip(opts: ChipOptions): HTMLButtonElement {
 export interface ChipButtonOptions {
   /** Inline SVG glyph (icons.*). */
   glyph: string
-  /** The broadcast title, e.g. "Spar". */
+  /** The chip title, e.g. "Spar". */
   title: string
   /** The muted sub-line under the title. */
   sub: string
 }
 
 /**
- * A launcher chip with the broadcast title/sub stack (Spar, Enter Cup).
- * The caller adds its positioning class and click wiring; the title/sub
- * classes are shared battle chrome styled in battle-hud.css. The sub
- * element is returned because consumers re-write it live (the cup chip
- * reads the ladder).
+ * A launcher chip with the title/sub stack (Spar, Enter Cup). The caller adds
+ * its positioning class and click wiring; the title/sub classes are shared
+ * battle chrome styled in battle-hud.css. The sub element is returned because
+ * consumers re-write it live (the cup chip reads the ladder).
  */
 export function chipButton(opts: ChipButtonOptions): {
   button: HTMLButtonElement
@@ -147,7 +143,7 @@ export interface ButtonOptions {
 }
 
 /**
- * A chamfered action plate: glyph, name, AP badge, optional tag. The
+ * An Espresso action plate: glyph, name, AP badge, optional tag. The
  * disabled state dims the content spans (never the button itself, so the
  * tooltip stays opaque) and explains why on hover/focus.
  */
@@ -171,7 +167,7 @@ export function button(opts: ButtonOptions): HTMLButtonElement {
   return node
 }
 
-/** The gold Advance Day CTA: label left, arrow right, 12px chamfer. */
+/** The gold Advance Day CTA: label left, arrow right. */
 export function cta(label: string, onClick?: () => void): HTMLButtonElement {
   const node = el("button", "kit-cta")
   node.type = "button"

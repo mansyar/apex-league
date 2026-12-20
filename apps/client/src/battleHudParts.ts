@@ -83,6 +83,5 @@ export function plateName(f: BattleHudFighter): string {
 export function buildBattleContext(): HTMLElement {
   const context = document.createElement("div")
   context.className = "battle-hud-context"
-  context.setAttribute("aria-hidden", "true")
   return context
 }

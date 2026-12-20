@@ -183,6 +183,16 @@ function one(root: unknown, className: string): FakeElement {
   return node
 }
 
+function allText(root: unknown): string {
+  const parts: string[] = []
+  const walk = (node: FakeElement): void => {
+    if (node.textContent) parts.push(node.textContent)
+    for (const child of node.children) walk(child)
+  }
+  for (const child of fakeOf(root).children) walk(child)
+  return parts.join(" ")
+}
+
 function buttonLabel(node: FakeElement): string | null {
   if (node.classList.contains("kit-button-name")) return node.textContent
   for (const child of node.children) {
@@ -306,6 +316,18 @@ describe("Espresso live invite sheet", () => {
     panel.verdict(ko, 0, ["Ada", "Bea"])
     expect(one(panel.root, "live-result").classList.contains("is-hidden")).toBe(
       false,
+    )
+  })
+
+  test("an enabled build shows player-facing optionality copy, not the build-flag gate note (F2)", () => {
+    const panel = createLivePanel(noopActions())
+    panel.open()
+    const copy = allText(panel.root)
+    expect(copy).not.toContain("gated behind")
+    expect(copy).not.toContain("build flag")
+    expect(copy).not.toContain("invite hidden")
+    expect(one(panel.root, "live-optional-note").textContent).toBe(
+      "Live spar is optional and not part of the cup ladder.",
     )
   })
 })

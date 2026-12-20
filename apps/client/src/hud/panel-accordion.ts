@@ -34,17 +34,6 @@ export function isMobileTier(tier: PanelTier): boolean {
   return tier === "phone" || tier === "short-landscape"
 }
 
-/**
- * A change that starts or ends in a mobile tier keeps the current panels.
- * Only independent → independent may re-derive the width default.
- */
-export function preservesAcrossTierChange(
-  previous: PanelTier,
-  next: PanelTier,
-): boolean {
-  return isMobileTier(previous) || isMobileTier(next)
-}
-
 /** Highest priority first: the picker wins an initialization or conflict. */
 const PRIORITY: readonly Panel[] = ["picker", "folio", "overflow"]
 
