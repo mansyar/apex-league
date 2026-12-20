@@ -20,7 +20,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-32 | Elevate the ranch with a GLSL sky, moss ground detail, instanced grass wind, and pollen motes | feature | high | — | — | user |
 | RM-33 | Add a GLSL elemental FX layer with Fresnel cores, flowing trails, impact rings, and procedural floor decals | feature | high | — | — | user |
 | RM-34 | Add a GLSL broadcast arena pass: living crowd, floor grain, venue haze, and subtle post grade | feature | high | — | — | user |
 | RM-35 | Add GLSL evolution dissolve/reconstruct and rare-tier cosmetic shimmer overlays | feature | high | — | — | user |

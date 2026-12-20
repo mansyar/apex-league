@@ -123,8 +123,12 @@ night by night, capped at +6 above the rolled base. Small comforts: the pencil b
 them (free, anytime outside a cup), the "New game" chip beside the motion
 toggle resets the ranch behind a confirm, and one-time onboarding hints
 teach AP, training tiers, and cup eve exactly when they first matter.
-The ranch itself is golden-hour lit — gradient dusk sky,
-moss ground, drop shadows - and dressing reacts to care: feeding your creature
+The ranch itself is a living golden-hour atmosphere (`apps/client/src/atmosphere/`):
+a bold GLSL dusk sky with drifting clouds, multi-scale moss ground, wind-swept
+instanced grass around a clear central clearing, drifting pollen motes, and
+a soft grounding shadow under your creature — frozen whole for reduced
+motion and cross-faded away completely in the arena. Dressing reacts to
+care: feeding your creature
 places a voxel food pile beside it until the night resets. Dev pages are
 available at `/gallery.html` (creature lineup; `?archetype=<id>` picks a
 registered archetype, `mixed` rotates them all),

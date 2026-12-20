@@ -83,7 +83,22 @@
   stays at or under **12 KB** — `apps/client/src/module-size.test.ts`
   enforces the cap and `apps/client/src/scene-logic.test.ts` pins the barrel
   surface, so a decomposition that quietly re-bloats fails `bun test`
-  (ranch_decomposition_20261018).
+  (ranch_decomposition_20261018). Ranch atmosphere lives in
+  `apps/client/src/atmosphere/` (`palette`, `shader-utils`, `controller`,
+  `sky`, `ground`, `grass`, `pollen`): one seeded clock drives every
+  shader, reduced motion freezes it bit-identically, and all ranch layers
+  hide at the same blend threshold so the arena never shows them.
+  *(2026-12-20: GLSL living ranch landed (`20261220-glsl-living-ranch`) —
+  bold custom sky (indigo→violet/rose→ember, the `RANCH_SKY` horizon seam
+  kept single-sourced with the fog), custom multi-scale moss ground with a
+  tracking grounding blob, retuned warm ranch rig (creature vertex
+  colors/AO and silhouette readability unchanged; `NoToneMapping` kept),
+  full-density instanced grass (3,200 tufts, one draw call) framing a
+  clear central clearing, and 900 drifting pollen motes. Densities are
+  fixed constants on every viewport — no DPR/viewport branching; headless
+  SwiftShader frame times are recorded as evidence only (no CI timing
+  gate), and on real GPUs the field is two draw calls. Future perf work
+  should re-measure on hardware before thinning.)*
 - **State**: central typed game-state store; deterministic sim core separated
   from rendering so battles can run headless (future PvP/ghosts depend on this).
   *2026-10-10: battle core landed in `@apex/sim/battle` — type chart, damage,

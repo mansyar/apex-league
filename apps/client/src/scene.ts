@@ -1,4 +1,14 @@
 import type * as THREE from "three"
+import { AtmosphereController } from "./atmosphere/controller"
+import { disposeGrass, isGrassVisibleForBlend } from "./atmosphere/grass"
+import {
+  applyGrounding,
+  computeGroundingInto,
+  type GroundingPlacementScratch,
+  measureBaseFootprintRadius,
+  RANCH_BLEND_HIDE_THRESHOLD,
+} from "./atmosphere/ground"
+import { disposePollen, isPollenVisibleForBlend } from "./atmosphere/pollen"
 import { resolveMotionPref } from "./motion"
 import {
   type ArenaStyle,
@@ -30,10 +40,26 @@ export function createScene(
   hooks: SceneHooks = {},
 ): SceneHandle {
   const setup = setupRanchScene(container)
-  const { renderer, scene, camera, lights, ranchRig, sky, ground } = setup
+  const {
+    renderer,
+    scene,
+    camera,
+    lights,
+    ranchRig,
+    sky,
+    ground,
+    groundingBlob,
+    grass,
+    pollen,
+  } = setup
   // Mutable because the tick's context-loss fallback can drop the
   // composer mid-session (degrades to the plain renderer).
   const composer = { current: setup.composer }
+
+  // The shared atmosphere clock: deterministic accumulated time driving
+  // the ranch sky, grass wind, and pollen drift. Ground detail is static
+  // (a pure function of world XZ, no time uniform).
+  const atmosphere = new AtmosphereController()
 
   // Drag-to-orbit camera around the creature, so the idles can be
   // inspected from any angle — and a broadcast pit member while a fight
@@ -56,15 +82,63 @@ export function createScene(
     scene.remove(group)
   }
 
+  // Grounding blob state: the ranch blend gates visibility (same rule
+  // as the ground disc), and the footprint is measured ONCE per rig
+  // (normalized to unit holder scale), then scaled by the live holder
+  // scale each frame — evolution growth tracks with no per-frame Box3.
+  let ranchBlendValue = 1
+  let blobSource: THREE.Group | null = null
+  let blobBaseFootprint = 0
+  // Single preallocated placement scratch: updateGroundingBlob runs
+  // per frame and must allocate zero objects.
+  const groundingScratch: GroundingPlacementScratch = {
+    x: 0,
+    z: 0,
+    y: 0,
+    scale: 0,
+    radius: 0,
+    visible: false,
+  }
+
+  function updateGroundingBlob(x?: number, z?: number): void {
+    const group = motion.group
+    if (!group) {
+      groundingBlob.visible = false
+      return
+    }
+    if (group !== blobSource) {
+      blobSource = group
+      blobBaseFootprint = measureBaseFootprintRadius(group)
+    }
+    const holderScale =
+      Number.isFinite(group.scale.x) && group.scale.x > 0 ? group.scale.x : 1
+    // group.visible folds into the blend: a hidden group passes blend 0,
+    // which the threshold rule turns into visible=false — identical to
+    // AND-ing visibility after the fact.
+    computeGroundingInto(
+      groundingScratch,
+      x ?? group.position.x,
+      z ?? group.position.z,
+      blobBaseFootprint * holderScale,
+      group.visible ? ranchBlendValue : 0,
+    )
+    applyGrounding(groundingBlob, groundingScratch)
+  }
+
   // The creature's whole performing life — mood idles, the feed ceremony,
   // wandering, evolution, wind sway — lives in the ranch-motion module;
   // the scene wires it into the frame loop and the HUD-facing handle.
+  // onCreatureMoved fires per ranch frame after the pose is laid, so it
+  // is the blob's per-frame drive (exact XZ + live holder scale).
   const motion = createRanchMotion({
     scene,
     disposeGroup,
     pileX: PILE_POS.x,
     pileZ: PILE_POS.z,
-    onCreatureMoved: (away, x, z, dt) => cameraRig.track(away, x, z, dt),
+    onCreatureMoved: (away, x, z, dt) => {
+      cameraRig.track(away, x, z, dt)
+      updateGroundingBlob(x, z)
+    },
   })
 
   // A tap on the creature pets it (ranch_rituals_20261018 FR6).
@@ -90,6 +164,10 @@ export function createScene(
     motion,
     cameraRig,
     reducedMotion: () => reducedMotion,
+    atmosphere,
+    sky,
+    grass,
+    pollen,
     onGraphics: hooks.onGraphics,
   })
 
@@ -120,12 +198,18 @@ export function createScene(
     /** Cross-fade the ranch "set" (rig, sunset dome, ground, scenery). */
     setRanchBlend(k) {
       const blend = Math.min(1, Math.max(0, k))
+      ranchBlendValue = blend
       lights.ambient.intensity = ranchRig.ambient * blend
       lights.hemi.intensity = ranchRig.hemi * blend
       lights.sun.intensity = ranchRig.sun * blend
       lights.rim.intensity = ranchRig.rim * blend
-      sky.visible = blend > 0.001
-      ground.visible = blend > 0.001
+      sky.visible = blend > RANCH_BLEND_HIDE_THRESHOLD
+      ground.visible = blend > RANCH_BLEND_HIDE_THRESHOLD
+      grass.visible = isGrassVisibleForBlend(blend)
+      pollen.visible = isPollenVisibleForBlend(blend)
+      // Same hide rule as the ground (computeGrounding): no blob in arena.
+      updateGroundingBlob()
+      atmosphere.setBlend(blend)
       dressing.setBlend(blend)
     },
     setPaused(next) {
@@ -137,6 +221,13 @@ export function createScene(
       frame.dispose()
       pet.dispose()
       cameraRig.dispose()
+      // Grass instance buffers need their explicit dispose (the scene
+      // traversal below frees its geometry/material too — double-free
+      // of three.js resources is a harmless no-op event).
+      disposeGrass(grass)
+      // Points are not Meshes: the traversal below misses pollen, so
+      // free its geometry/material explicitly.
+      disposePollen(pollen)
       // Free every geometry/material on the scene to avoid GPU leaks when
       // scenes are swapped (ranch <-> arena later).
       disposeObject3D(scene)
@@ -149,6 +240,10 @@ export function createScene(
       // rig already reflects the caller's intent); the ceremony's own
       // swap calls rebuild directly, so it survives.
       motion.clearEvolution()
+      // Re-measure/place the grounding blob for the freshly mounted rig
+      // (the per-frame drive also catches it, this just avoids a stale
+      // first frame after a swap).
+      void pending.then(() => updateGroundingBlob())
       return pending
     },
     startEvolutionCeremony(archetypeId, seed, targetStage, onDone, branch) {
@@ -183,6 +278,8 @@ export function createScene(
     },
     setRanchCreatureVisible(visible) {
       if (motion.group) motion.group.visible = visible
+      // The blob grounds the creature — never float it alone in arena.
+      updateGroundingBlob()
     },
   }
 
