@@ -83,11 +83,14 @@
 - **Covers:** FR-5; NFR-1, NFR-2; AC-4, AC-5
 - **Touches:** `conductor/workflow.md`, `conductor/tech-stack.md`, `scripts/ui-regression/README.md`, `conductor/tracks/20261221-ui-harness-structure/verification/**` (docs primary-executed; phase policy denies `conductor/**` except verification evidence)
 - **Verification:** `bun run verify && bun run build && bun run test:ui`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 800fad16
+- **Evidence:** conductor/tracks/20261221-ui-harness-structure/verification/phase-4.md
 
-- [ ] **P4.T1: Sync cap rules and harness/stylesheet layout documentation** - covers: FR-5
-  - [ ] **P4.T1.1: Update `conductor/workflow.md` project rules and `conductor/tech-stack.md` client UI/testing caps to 16 KB with voxel 24 KB**
-  - [ ] **P4.T1.2: Update `scripts/ui-regression/README.md` for split harness modules and callout hardening**
-- [ ] **P4.T2: Run final full matrix and record behavior-parity evidence** - covers: FR-5
-  - [ ] **P4.T2.1: Run `bun run verify && bun run build && bun run test:ui`, record cap inventory and split file list**
-  - [ ] **P4.T2.2: Confirm no runtime gameplay/save/sim/voxel/server/dependency diff and summarize screenshot/console parity evidence**
+- [x] **P4.T1: Sync cap rules and harness/stylesheet layout documentation** - covers: FR-5
+  - [x] **P4.T1.1: Update `conductor/workflow.md` project rules and `conductor/tech-stack.md` client UI/testing caps to 16 KB with voxel 24 KB**
+  - [x] **P4.T1.2: Update `scripts/ui-regression/README.md` for split harness modules and callout hardening**
+- [x] **P4.T2: Run final full matrix and record behavior-parity evidence** - covers: FR-5
+  - [x] **P4.T2.1: Run `bun run verify && bun run build && bun run test:ui`, record cap inventory and split file list**
+  - [x] **P4.T2.2: Confirm no runtime gameplay/save/sim/voxel/server/dependency diff and summarize screenshot/console parity evidence**
