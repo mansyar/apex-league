@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test"
+import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import {
   advanceDay,
   chooseStarter,
@@ -16,7 +16,7 @@ import {
 import { bootCloud } from "./cloud/boot"
 import { createCloudSave } from "./cloud/cloud-save"
 import { writeCredentials } from "./cloud/credentials"
-import { recoveryCopy, recoveryFileName } from "./recovery"
+import { buildRecoveryModal, recoveryCopy, recoveryFileName } from "./recovery"
 import { createGameStore } from "./store"
 
 describe("recoveryCopy", () => {
@@ -40,6 +40,222 @@ describe("recoveryFileName", () => {
     expect(recoveryFileName(new Date(2026, 9, 18))).toBe(
       "apex-league-broken-save-2026-10-18.json",
     )
+  })
+})
+
+type Listener = (event: Record<string, unknown>) => void
+
+class FakeElement {
+  tagName: string
+  children: FakeElement[] = []
+  parent: FakeElement | null = null
+  className = ""
+  textContent: string | null = null
+  innerHTML = ""
+  type = ""
+  hidden = false
+  attributes: Record<string, string> = {}
+  listeners: Record<string, Listener[]> = {}
+  classList: {
+    add: (...tokens: string[]) => void
+    remove: (...tokens: string[]) => void
+    toggle: (token: string, force?: boolean) => boolean
+    contains: (token: string) => boolean
+  }
+
+  constructor(tag = "div") {
+    this.tagName = tag.toUpperCase()
+    const names = (): string[] =>
+      this.className.split(" ").filter((part) => part.length > 0)
+    this.classList = {
+      add: (...tokens: string[]): void => {
+        const seen = new Set(names())
+        for (const token of tokens) seen.add(token)
+        this.className = [...seen].join(" ")
+      },
+      remove: (...tokens: string[]): void => {
+        const gone = new Set(tokens)
+        this.className = names()
+          .filter((name) => !gone.has(name))
+          .join(" ")
+      },
+      toggle: (token: string, force?: boolean): boolean => {
+        const next = force ?? !names().includes(token)
+        if (next) this.classList.add(token)
+        else this.classList.remove(token)
+        return next
+      },
+      contains: (token: string): boolean => names().includes(token),
+    }
+  }
+
+  setAttribute(name: string, value: string): void {
+    this.attributes[name] = value
+  }
+
+  getAttribute(name: string): string | null {
+    return this.attributes[name] ?? null
+  }
+
+  removeAttribute(name: string): void {
+    delete this.attributes[name]
+  }
+
+  addEventListener(kind: string, listener: Listener): void {
+    const known = this.listeners[kind] ?? []
+    known.push(listener)
+    this.listeners[kind] = known
+  }
+
+  removeEventListener(kind: string, listener: Listener): void {
+    this.listeners[kind] = (this.listeners[kind] ?? []).filter(
+      (known) => known !== listener,
+    )
+  }
+
+  append(...nodes: FakeElement[]): void {
+    for (const node of nodes) {
+      node.parent = this
+      this.children.push(node)
+    }
+  }
+
+  get parentElement(): FakeElement | null {
+    return this.parent
+  }
+
+  querySelectorAll(): FakeElement[] {
+    return []
+  }
+
+  focus(): void {
+    const doc = globalThis.document as unknown as {
+      activeElement: FakeElement | null
+    }
+    doc.activeElement = this
+  }
+
+  fire(kind: string, event: Record<string, unknown> = {}): void {
+    for (const listener of this.listeners[kind] ?? []) {
+      listener({
+        stopPropagation: () => {},
+        preventDefault: () => {},
+        target: this,
+        ...event,
+      })
+    }
+  }
+}
+
+const realDocument = globalThis.document
+const realHTMLElement = globalThis.HTMLElement
+let body: FakeElement
+
+beforeAll(() => {
+  body = new FakeElement("body")
+  globalThis.document = {
+    activeElement: null,
+    body,
+    createElement: (tag: string) => new FakeElement(tag),
+  } as unknown as Document
+  globalThis.HTMLElement = FakeElement as unknown as typeof HTMLElement
+})
+
+afterAll(() => {
+  globalThis.document = realDocument
+  globalThis.HTMLElement = realHTMLElement
+})
+
+function nodesIn(root: FakeElement, className: string): FakeElement[] {
+  const found: FakeElement[] = []
+  const walk = (node: FakeElement): void => {
+    if (node.classList.contains(className)) found.push(node)
+    for (const child of node.children) walk(child)
+  }
+  for (const child of root.children) walk(child)
+  return found
+}
+
+function buttonByLabel(root: FakeElement, label: string): FakeElement {
+  const found = nodesIn(root, "kit-chip-label").find(
+    (node) => node.textContent === label,
+  )
+  const button = found?.parent
+  if (!button) throw new Error(`no button labelled ${label}`)
+  return button
+}
+
+function buttonByText(root: FakeElement, label: string): FakeElement {
+  const find = (node: FakeElement): FakeElement | null => {
+    if (node.tagName === "BUTTON" && node.textContent === label) return node
+    for (const child of node.children) {
+      const found = find(child)
+      if (found) return found
+    }
+    return null
+  }
+  for (const child of root.children) {
+    const found = find(child)
+    if (found) return found
+  }
+  throw new Error(`no button with text ${label}`)
+}
+
+describe("recovery dialog (Espresso)", () => {
+  test("walks offer → confirm → reset with truthful copy and download status", () => {
+    const events: string[] = []
+    const refs = buildRecoveryModal({
+      onDownload: () => {
+        events.push("download")
+        return true
+      },
+      onReset: () => events.push("reset"),
+    })
+    const root = refs.root as unknown as FakeElement
+    refs.open()
+    expect(root.classList.contains("is-hidden")).toBe(false)
+    expect(root.getAttribute("role")).toBe("dialog")
+    expect(nodesIn(root, "dialog-box")).toHaveLength(1)
+    expect(nodesIn(root, "dialog-icon")).toHaveLength(1)
+    expect(nodesIn(root, "dialog-kicker")[0]?.textContent).toBe("Save recovery")
+    expect(nodesIn(root, "dialog-title")[0]?.textContent).toBe(
+      "That save wouldn't open",
+    )
+    const primary = buttonByText(root, "Start over")
+    expect(primary.className).toContain("kit-button-danger")
+    const keep = buttonByLabel(root, "Keep trying")
+    expect(keep.hidden).toBe(true)
+    expect(keep.classList.contains("is-hidden")).toBe(true)
+
+    buttonByLabel(root, "Download broken save").fire("click")
+    const status = nodesIn(root, "dialog-status")[0] as FakeElement
+    expect(status.hidden).toBe(false)
+    expect(status.textContent).toBe("Saved — check your downloads.")
+    expect(events).toEqual(["download"])
+
+    primary.fire("click")
+    expect(nodesIn(root, "dialog-title")[0]?.textContent).toBe(
+      "Start a fresh ranch?",
+    )
+    expect(buttonByText(root, "Clear and start over")).toBeTruthy()
+    expect(keep.hidden).toBe(false)
+    expect(keep.classList.contains("is-hidden")).toBe(false)
+
+    buttonByText(root, "Clear and start over").fire("click")
+    expect(events).toEqual(["download", "reset"])
+    expect(root.classList.contains("is-hidden")).toBe(true)
+  })
+
+  test("is blocking: Escape and scrim clicks do not dismiss it", () => {
+    const refs = buildRecoveryModal({
+      onDownload: () => false,
+      onReset: () => {},
+    })
+    const root = refs.root as unknown as FakeElement
+    refs.open()
+    root.fire("keydown", { key: "Escape" })
+    root.fire("click", { target: root })
+    expect(root.classList.contains("is-hidden")).toBe(false)
   })
 })
 

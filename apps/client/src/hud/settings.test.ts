@@ -164,6 +164,23 @@ function findById(node: FakeElement, id: string): FakeElement | null {
   return null
 }
 
+function withClass(node: FakeElement, className: string): FakeElement[] {
+  const found: FakeElement[] = []
+  const walk = (current: FakeElement): void => {
+    if (
+      current.className
+        .split(" ")
+        .filter((part) => part.length > 0)
+        .includes(className)
+    ) {
+      found.push(current)
+    }
+    for (const child of current.children) walk(child)
+  }
+  for (const child of node.children) walk(child)
+  return found
+}
+
 describe("reset confirm dialog", () => {
   beforeAll(() => {
     globalThis.document = {
@@ -191,5 +208,20 @@ describe("reset confirm dialog", () => {
       ? findById(refs.resetModal as unknown as FakeElement, labelledBy)
       : null
     expect(title?.textContent).toBe("Start a fresh ranch?")
+  })
+
+  test("wears the Espresso dialog chrome and danger confirm", () => {
+    const refs = buildResetModal(() => {})
+    refs.open()
+    const root = refs.resetModal as unknown as FakeElement
+    const boxes = withClass(root, "dialog-box")
+    expect(boxes).toHaveLength(1)
+    expect(withClass(root, "dialog-icon")).toHaveLength(1)
+    expect(withClass(root, "dialog-kicker")[0]?.textContent).toBe("New game")
+    expect(
+      withClass(root, "dialog-notice")[0]?.children[1]?.textContent,
+    ).toContain("cannot be undone")
+    expect(refs.resetConfirm.className).toContain("kit-button-danger")
+    expect(refs.resetConfirm.textContent).toBe("Start over")
   })
 })

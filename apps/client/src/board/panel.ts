@@ -10,8 +10,11 @@
  */
 import type { BoardEntry, GhostBoardEntry } from "../cloud/api"
 import type { GhostBoardLoad } from "../cloud/ghosts"
+import { sheetFoot, sheetHead } from "../detail/sheet"
+import { icons } from "../ui/icons"
 import { chip } from "../ui/kit"
 import { closeModal, modalBackground, openModal } from "../ui/modal"
+import { createTabs } from "../ui/tabs"
 import {
   BOARD_CATEGORIES,
   BOARD_CHIP_LABEL,
@@ -91,44 +94,66 @@ export function buildBoardPanel(opts: {
   const box = document.createElement("div")
   box.className = "kit-plate kit-modal-box board-box"
 
-  const title = document.createElement("h2")
-  title.className = "kit-modal-title"
-  title.textContent = BOARD_TITLE
+  const head = sheetHead({
+    kicker: "League records",
+    title: BOARD_TITLE,
+    headClass: "board-head",
+  })
+  head.sub.textContent =
+    "The best trainers in the league — plus ghost rivals left behind by cup champions."
+  const closeIcon = document.createElement("button")
+  closeIcon.type = "button"
+  closeIcon.className = "kit-icon-button board-close"
+  closeIcon.setAttribute("aria-label", "Close leaderboards")
+  closeIcon.innerHTML = icons.close
+  head.head.append(closeIcon)
+
+  const body = document.createElement("div")
+  body.className = "board-body"
+  const top = document.createElement("div")
+  top.className = "boards-top"
 
   const status = document.createElement("p")
   status.className = "board-status"
   status.setAttribute("role", "status")
 
-  box.append(title, status)
-
   const sections: CategorySection[] = []
-  for (const category of BOARD_CATEGORIES) {
-    const section = document.createElement("section")
-    section.className = "board-category"
-    const head = document.createElement("h3")
-    head.className = "board-category-title"
-    head.textContent = boardCategoryLabel(category)
-    const list = document.createElement("ul")
-    list.className = "board-list"
-    const empty = document.createElement("p")
-    empty.className = "board-empty"
-    empty.textContent = BOARD_EMPTY_COPY
-    section.append(head, list, empty)
-    box.append(section)
-    sections.push({ list, empty })
-  }
+  const tabs = createTabs({
+    ariaLabel: "Board categories",
+    idPrefix: "board",
+    tabs: BOARD_CATEGORIES.map((category) => ({
+      label: boardCategoryLabel(category),
+      build: (panel) => {
+        panel.className = "board-category"
+        const list = document.createElement("ul")
+        list.className = "board-list"
+        const empty = document.createElement("p")
+        empty.className = "board-empty"
+        empty.textContent = BOARD_EMPTY_COPY
+        empty.hidden = true
+        panel.append(list, empty)
+        sections.push({ list, empty })
+      },
+    })),
+  })
+  tabs.tablist.classList.add("board-tabs")
+  top.append(tabs.tablist)
+  const panels = document.createElement("div")
+  panels.className = "board-panels"
+  panels.append(...tabs.panels)
+
+  body.append(top, status, panels)
   // The ghost board rides the same modal, last: badge, preview, and Fight
   // per champion. Without a cloud the score boards stand alone.
-  if (ghost) box.append(ghost.element)
+  if (ghost) body.append(ghost.element)
 
-  const actions = document.createElement("div")
-  actions.className = "kit-modal-actions"
+  const foot = sheetFoot({ micro: "4 boards · ghost rivals" })
   const closeButton = document.createElement("button")
   closeButton.className = "kit-button"
   closeButton.type = "button"
   closeButton.textContent = "Back to the ranch"
-  actions.append(closeButton)
-  box.append(actions)
+  foot.actions.append(closeButton)
+  box.append(head.head, body, foot.foot)
   root.append(box)
 
   const chipEl = chip({
@@ -153,6 +178,7 @@ export function buildBoardPanel(opts: {
   }
 
   function paint(result: BoardLoad): void {
+    status.dataset.state = result.kind
     if (result.kind === "unavailable") {
       for (const section of sections) {
         section.list.replaceChildren()
@@ -185,6 +211,7 @@ export function buildBoardPanel(opts: {
       section.list.replaceChildren()
       section.empty.hidden = true
     }
+    status.dataset.state = "loading"
     status.textContent = BOARD_LOADING_COPY
     generation += 1
     const seen = generation
@@ -207,6 +234,7 @@ export function buildBoardPanel(opts: {
   }
 
   closeButton.addEventListener("click", close)
+  closeIcon.addEventListener("click", close)
 
   return { root, chip: chipEl, open, close }
 }

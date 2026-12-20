@@ -33,7 +33,14 @@ class FakeElement {
   title = ""
   type = ""
   isConnected = false
-  style: { display: string } = { display: "" }
+  dataset: Record<string, string> = {}
+  style: {
+    display: string
+    setProperty: (name: string, value: string) => void
+  } = {
+    display: "",
+    setProperty: () => {},
+  }
   attributes: Record<string, string> = {}
   listeners: Record<string, Listener[]> = {}
   classList: {
@@ -164,6 +171,43 @@ async function settle(): Promise<void> {
 }
 
 describe("board panel", () => {
+  test("the four boards are a segmented tablist inside the Espresso sheet", () => {
+    const modal = buildBoardPanel({
+      load: async () => ({ kind: "live", boards: liveBoards() }),
+    })
+    const root = fakeOf(modal.root)
+    expect(nodesIn(root, "board-box")).toHaveLength(1)
+    expect(nodesIn(root, "sheet-kicker")[0]?.textContent).toBe("League records")
+    expect(nodesIn(root, "board-tabs")).toHaveLength(1)
+    const all: FakeElement[] = []
+    const walk = (node: FakeElement): void => {
+      if (node.attributes.role === "tab") all.push(node)
+      for (const child of node.children) walk(child)
+    }
+    walk(root)
+    expect(all.map((tab) => tab.textContent)).toEqual([
+      "Cup wins",
+      "Ladder points",
+      "Trainer AP",
+      "Collection",
+    ])
+    expect(all[0]?.getAttribute("aria-selected")).toBe("true")
+    expect(all[1]?.getAttribute("aria-selected")).toBe("false")
+    const panels: FakeElement[] = []
+    const walkPanels = (node: FakeElement): void => {
+      if (node.attributes.role === "tabpanel") panels.push(node)
+      for (const child of node.children) walkPanels(child)
+    }
+    walkPanels(root)
+    expect(panels).toHaveLength(4)
+    expect(panels.map((panel) => panel.hidden)).toEqual([
+      false,
+      true,
+      true,
+      true,
+    ])
+  })
+
   test("the chip names the boards and opens them", () => {
     const modal = buildBoardPanel({
       load: async () => ({ kind: "live", boards: liveBoards() }),

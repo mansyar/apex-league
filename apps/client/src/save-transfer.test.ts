@@ -6,6 +6,7 @@ import {
   createInitialState,
   createMemoryAdapter,
   type GameState,
+  getSpecies,
   loadSave,
   readRawSave,
   SAVE_KEY,
@@ -19,7 +20,13 @@ import { createCloudSave } from "./cloud/cloud-save"
 import { readCredentials, writeCredentials } from "./cloud/credentials"
 import { readPendingImport } from "./cloud/pending-import"
 import { applySaveImport } from "./cloud/save-import"
-import { importBlocked, importSummary, transferNotice } from "./save-transfer"
+import {
+  importBlocked,
+  importSummary,
+  importSummaryRows,
+  savedOnLabel,
+  transferNotice,
+} from "./save-transfer"
 
 const save = (overrides: Partial<SaveData["state"]> = {}): SaveData =>
   ({
@@ -94,6 +101,49 @@ describe("importSummary", () => {
     expect(importSummary(save({ creature: null, cupsWon: 0 }))).toBe(
       "Day 70 · no partner yet · Gen 2 · 0 cups",
     )
+  })
+})
+
+describe("import confirmation facts", () => {
+  test("reads the imported file's partner, generation, ladder and stamp", () => {
+    const species = getSpecies("water_axolotl")?.displayName ?? "water_axolotl"
+    const data = save({
+      ladder: { tier: "bronze", subTier: "III", points: 0 },
+    })
+    data.savedAt = 1750000000000
+    const iso = new Date(1750000000000).toISOString()
+    const rows = importSummaryRows(data)
+    expect(rows).toEqual([
+      {
+        label: "Imported partner",
+        value: `Tide Axolotl · ${species}`,
+      },
+      { label: "Generation", value: "Gen 2 · 2 cups" },
+      { label: "Ladder", value: "Bronze III · 0 pts" },
+      {
+        label: "Saved on",
+        value: `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`,
+      },
+    ])
+  })
+
+  test("handles a save with no partner yet and an unknown stamp", () => {
+    const rows = importSummaryRows(save({ creature: null, cupsWon: 0 }))
+    expect(rows[0]).toEqual({
+      label: "Imported partner",
+      value: "No partner yet",
+    })
+    expect(rows[1]?.value).toBe("Gen 2 · 0 cups")
+    expect(rows[3]?.value).toBe("Unknown")
+  })
+
+  test("formats a valid savedAt as a stable UTC minute", () => {
+    const iso = new Date(1750000000000).toISOString()
+    expect(savedOnLabel(1750000000000)).toBe(
+      `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`,
+    )
+    expect(savedOnLabel(Number.NaN)).toBe("Unknown")
+    expect(savedOnLabel(-1)).toBe("Unknown")
   })
 })
 

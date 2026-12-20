@@ -14,6 +14,29 @@
 
 import { focusablesIn, focusTrap } from "./focus"
 
+const glyph = (body: string): string =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`
+
+/** Inline chrome glyphs for the shared Espresso dialog shells. */
+export const modalIcons = {
+  warning: glyph(
+    '<path d="M12 3.5 2.8 19.5h18.4L12 3.5z"/><path d="M12 9.5v4.5M12 17h.01"/>',
+  ),
+  upload: glyph(
+    '<path d="M12 16V5M7.5 9.5 12 5l4.5 4.5"/><path d="M5 19h14"/>',
+  ),
+  download: glyph(
+    '<path d="M12 5v11M7.5 11.5 12 16l4.5-4.5"/><path d="M5 19h14"/>',
+  ),
+  cloud: glyph(
+    '<path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6 9.5 4.25 4.25 0 0 0 7 18z"/>',
+  ),
+  info: glyph('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/>'),
+  refresh: glyph(
+    '<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4.5v5h-5"/>',
+  ),
+} as const
+
 export interface OpenModalOptions {
   /** The focus-trap scope. Defaults to the root itself. */
   box?: HTMLElement | null

@@ -1,6 +1,6 @@
 import type { GameState } from "@apex/sim"
 import { chip } from "../ui/kit"
-import { closeModal, modalBackground, openModal } from "../ui/modal"
+import { closeModal, modalBackground, modalIcons, openModal } from "../ui/modal"
 
 /** How the preference chips read for a given settings snapshot. */
 export interface PrefChipView {
@@ -94,23 +94,38 @@ export function buildResetModal(
   onClose?: () => void,
 ): ResetModalRefs {
   const resetModal = document.createElement("div")
-  resetModal.className = "kit-modal"
+  resetModal.className = "kit-modal reset-modal"
   resetModal.classList.add("is-hidden")
   resetModal.setAttribute("role", "dialog")
   resetModal.setAttribute("aria-modal", "true")
   const resetBox = document.createElement("div")
-  resetBox.className = "kit-plate kit-modal-box"
+  resetBox.className = "kit-plate kit-modal-box dialog-box reset-box"
+  const resetIcon = document.createElement("div")
+  resetIcon.className = "dialog-icon"
+  resetIcon.setAttribute("aria-hidden", "true")
+  resetIcon.innerHTML = modalIcons.warning
+  const resetKicker = document.createElement("p")
+  resetKicker.className = "dialog-kicker"
+  resetKicker.textContent = "New game"
   const resetTitle = document.createElement("h2")
-  resetTitle.className = "kit-modal-title"
+  resetTitle.className = "kit-modal-title dialog-title"
   resetTitle.id = "reset-confirm-title"
   resetModal.setAttribute("aria-labelledby", "reset-confirm-title")
   resetTitle.textContent = "Start a fresh ranch?"
   const resetText = document.createElement("p")
-  resetText.className = "kit-modal-text"
+  resetText.className = "kit-modal-text dialog-copy"
   resetText.textContent =
     "This partner, their training, and every cup win will be gone for good."
+  const resetNoticeWrap = document.createElement("p")
+  resetNoticeWrap.className = "dialog-notice"
+  const resetNoticeIcon = document.createElement("span")
+  resetNoticeIcon.className = "dialog-notice-icon"
+  resetNoticeIcon.innerHTML = modalIcons.info
+  const resetNotice = document.createElement("span")
+  resetNotice.textContent = "This cannot be undone on this device."
+  resetNoticeWrap.append(resetNoticeIcon, resetNotice)
   const resetActions = document.createElement("div")
-  resetActions.className = "kit-modal-actions"
+  resetActions.className = "kit-modal-actions dialog-actions"
   /** Dismissal (not the destructive confirm) hands focus back to Settings. */
   const closeNow = (): void => {
     closeModal(resetModal)
@@ -126,7 +141,14 @@ export function buildResetModal(
   resetConfirm.type = "button"
   resetConfirm.textContent = "Start over"
   resetActions.append(resetCancel, resetConfirm)
-  resetBox.append(resetTitle, resetText, resetActions)
+  resetBox.append(
+    resetIcon,
+    resetKicker,
+    resetTitle,
+    resetText,
+    resetNoticeWrap,
+    resetActions,
+  )
   resetModal.append(resetBox)
   resetConfirm.addEventListener("click", () => {
     closeModal(resetModal, { returnFocus: false })

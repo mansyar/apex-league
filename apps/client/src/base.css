@@ -148,3 +148,496 @@ body,
     justify-content: center;
   }
 }
+
+/* ---- Espresso account surfaces: settings sheet and shared dialogs ------- */
+
+/* A hidden child inside any modal stays hidden even when its class sets a
+   display (e.g. a chip's inline-flex) — `[hidden]` must win in the sheet. */
+.kit-modal [hidden] {
+  display: none;
+}
+
+/* Settings sheet: header/body/footer frame over the shared kit primitives. */
+.kit-modal .settings-box {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0;
+  width: min(620px, calc(100vw - 24px));
+  max-width: 100%;
+  max-height: min(88dvh, 760px);
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  border: 1px solid var(--espresso-line);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--espresso-moss) 9%, transparent),
+      transparent 38%
+    ),
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--espresso-surface) 97%, transparent),
+      color-mix(in srgb, var(--espresso-surface) 91%, transparent)
+    );
+  box-shadow: var(--shadow-modal);
+  backdrop-filter: blur(18px);
+}
+
+.settings-close {
+  flex: none;
+}
+
+.settings-body {
+  display: grid;
+  gap: 12px;
+  min-height: 0;
+  padding: 18px 26px 24px;
+  overflow-y: auto;
+}
+
+.settings-box .settings-panel {
+  display: grid;
+  gap: 0;
+  padding: 2px 16px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--espresso-surface) 55%, transparent);
+  box-shadow: none;
+}
+
+.settings-box .settings-rows {
+  display: grid;
+  gap: 0;
+  justify-items: stretch;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--espresso-line-soft);
+}
+
+.setting-row:last-child {
+  border-bottom: 0;
+}
+
+.settings-camera-row {
+  display: none;
+}
+
+.app-in-arena .settings-camera-row {
+  display: flex;
+}
+
+.setting-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.setting-copy strong {
+  color: var(--espresso-ivory);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.setting-copy span {
+  color: var(--espresso-muted);
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+
+/* Toggle chips wear the mockup's segmented-pill weight; the chip's own
+   display is left to kit.css/spar.css so arena scoping stays intact. */
+.settings-box .kit-chip.settings-seg {
+  flex: none;
+  padding: 7px 13px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--espresso-surface) 50%, transparent);
+  color: var(--espresso-muted);
+  font-size: 9.5px;
+  letter-spacing: 0.09em;
+}
+
+.settings-box .kit-chip.settings-seg:hover {
+  border-color: var(--espresso-gold);
+  background: color-mix(in srgb, var(--espresso-gold) 10%, transparent);
+}
+
+.settings-box .kit-chip.settings-seg[aria-pressed="true"] {
+  border-color: color-mix(
+    in srgb,
+    var(--espresso-gold-bright) 56%,
+    transparent
+  );
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
+  box-shadow: inset 0 1px 0
+    color-mix(in srgb, var(--espresso-ivory) 55%, transparent);
+  color: var(--espresso-on-accent);
+}
+
+.settings-slider-row {
+  display: flex;
+  flex: 0 1 200px;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.settings-box .settings-volume-slider {
+  width: 140px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.settings-box .settings-volume-value {
+  min-width: 38px;
+  color: var(--espresso-gold-bright);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  text-align: right;
+}
+
+.settings-save {
+  display: grid;
+  gap: 10px;
+  padding: 13px 14px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--espresso-surface) 46%, transparent);
+}
+
+.settings-save-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+
+.settings-save-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-save-head strong {
+  color: var(--espresso-ivory);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.settings-save-meta {
+  color: var(--espresso-muted);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.settings-box .settings-transfer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kit-panel.settings-newgame {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 13px 14px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--espresso-surface) 55%, transparent);
+  box-shadow: none;
+}
+
+.settings-newgame .setting-copy {
+  flex: 1 1 220px;
+}
+
+.app-in-arena .settings-newgame {
+  display: none;
+}
+
+.settings-box .new-game-chip {
+  min-height: 34px;
+  border-color: color-mix(in srgb, var(--espresso-ember) 44%, transparent);
+  background: color-mix(in srgb, var(--espresso-ember) 12%, transparent);
+  color: var(--espresso-ember);
+}
+
+.settings-box .new-game-chip:hover {
+  border-color: color-mix(in srgb, var(--espresso-ember) 72%, transparent);
+  background: color-mix(in srgb, var(--espresso-ember) 20%, transparent);
+}
+
+.kit-modal .settings-notice {
+  margin: 0;
+  max-width: none;
+  color: var(--espresso-mist);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.kit-modal .settings-notice.is-warn {
+  color: var(--espresso-ember);
+}
+
+/* ---- Shared centered dialogs (recovery, import confirm, reset) --------- */
+
+.kit-modal .dialog-box {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 0;
+  width: min(520px, calc(100vw - 32px));
+  max-width: 100%;
+  max-height: min(88dvh, 720px);
+  padding: 26px 26px 24px;
+  overflow-y: auto;
+  border: 1px solid var(--espresso-line);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 20% 0%, var(--espresso-sheen), transparent 55%),
+    var(--espresso-panel-solid);
+  box-shadow: var(--shadow-modal);
+  text-align: center;
+}
+
+.dialog-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 10px;
+  border: 1px solid var(--espresso-line);
+  border-radius: 50% 50% 50% 14px;
+  background:
+    radial-gradient(
+      circle at 35% 28%,
+      color-mix(in srgb, var(--espresso-gold) 20%, transparent),
+      transparent 62%
+    ),
+    color-mix(in srgb, var(--espresso-surface) 60%, transparent);
+  color: var(--espresso-gold-bright);
+}
+
+.dialog-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.dialog-kicker {
+  margin: 0;
+  color: var(--espresso-gold);
+  font-family: var(--font-body);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.dialog-box .kit-modal-title,
+.dialog-title {
+  margin: 6px 0 8px;
+  color: var(--espresso-ivory);
+  font-family: var(--font-display);
+  font-size: clamp(25px, 4vw, 31px);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.06;
+}
+
+.dialog-copy {
+  max-width: 400px;
+  margin: 0 auto;
+  color: var(--espresso-mist);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.dialog-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  max-width: 420px;
+  margin: 12px auto 0;
+  color: var(--espresso-muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.dialog-notice-icon {
+  display: grid;
+  flex: none;
+  margin-top: 2px;
+  color: var(--espresso-gold);
+}
+
+.dialog-notice-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.dialog-status {
+  margin-top: 10px;
+  text-align: center;
+}
+
+.dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 18px 0 0;
+}
+
+.dialog-actions--stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.dialog-actions--stack .kit-chip,
+.dialog-actions--stack .kit-button {
+  justify-content: center;
+  width: 100%;
+}
+
+.dialog-box .kit-chip,
+.dialog-box .kit-button {
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  letter-spacing: 0.09em;
+}
+
+.dialog-box .kit-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.dialog-box .kit-button-danger {
+  border-color: color-mix(in srgb, var(--espresso-ember) 44%, transparent);
+  background: color-mix(in srgb, var(--espresso-ember) 12%, transparent);
+  color: var(--espresso-ember);
+}
+
+.dialog-box .kit-button-danger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--espresso-ember) 72%, transparent);
+  background: color-mix(in srgb, var(--espresso-ember) 20%, transparent);
+}
+
+.import-summary {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin-top: 14px;
+  text-align: left;
+}
+
+.summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 10px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--espresso-ivory) 3.5%, transparent);
+}
+
+.summary-row span {
+  color: var(--espresso-muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.summary-row strong {
+  color: var(--espresso-ivory);
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.dialog-current {
+  max-width: 420px;
+  margin-top: 12px;
+  color: var(--espresso-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+@media (max-width: 767.98px) {
+  .kit-modal .settings-box,
+  .kit-modal .dialog-box {
+    max-height: calc(100dvh - 24px);
+  }
+
+  .settings-body {
+    gap: 10px;
+    padding: 14px 16px 18px;
+  }
+
+  .kit-panel.settings-panel {
+    padding: 2px 12px;
+  }
+
+  .setting-row {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .settings-slider-row {
+    flex: 1 1 100%;
+  }
+
+  .settings-box .settings-volume-slider {
+    flex: 1;
+    width: auto;
+  }
+
+  .kit-modal .dialog-box {
+    padding: 22px 18px 20px;
+  }
+
+  .summary-row {
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+
+  .summary-row strong {
+    text-align: left;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .kit-modal .settings-box,
+  .kit-modal .dialog-box {
+    max-height: calc(100dvh - 24px);
+  }
+}

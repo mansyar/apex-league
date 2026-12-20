@@ -10,7 +10,13 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
-import { closeModal, isModalOpen, modalBackground, openModal } from "./modal"
+import {
+  closeModal,
+  isModalOpen,
+  modalBackground,
+  modalIcons,
+  openModal,
+} from "./modal"
 
 type Listener = (event: Record<string, unknown>) => void
 
@@ -642,6 +648,16 @@ function callArguments(source: string, start: number): string {
   }
   throw new Error(`unbalanced openModal call at ${start}`)
 }
+
+describe("dialog icon glyphs", () => {
+  test("dialog chrome icons inherit currentColor and stay hidden decoration", () => {
+    for (const glyph of Object.values(modalIcons)) {
+      expect(glyph).toContain('viewBox="0 0 24 24"')
+      expect(glyph).toContain('stroke="currentColor"')
+      expect(glyph).toContain('aria-hidden="true"')
+    }
+  })
+})
 
 describe("dialog contract source seam", () => {
   const production = sourcesIn(SOURCE_ROOT).filter(

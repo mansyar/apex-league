@@ -7,7 +7,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { cloudStatusLine, signInFailureLine } from "./copy"
+import { cloudQueueLine, cloudStatusLine, signInFailureLine } from "./copy"
 import { buildCloudPanel } from "./panel"
 import type { CloudStatus, CloudSync, SignInResult } from "./sync"
 
@@ -242,7 +242,7 @@ describe("trainer cloud dialog contract", () => {
   })
 
   test("Retry is a real button with an accessible name and touch target", () => {
-    expect(panelSource).toContain('chip({ label: "Retry"')
+    expect(panelSource).toMatch(/chip\(\{\s*label: "Retry",/)
     expect(panelSource).toContain('"aria-label", "Retry cloud sync"')
     expect(panelSource).toContain('chip({ label: "Sign in" })')
     expect(panelSource).toContain('button({ label: "Create trainer" })')
@@ -358,6 +358,38 @@ describe("trainer cloud dialog contract", () => {
     expect(
       inside(doc.activeElement, panel.root as unknown as FakeElement),
     ).toBe(true)
+  })
+
+  test("wears the Espresso sheet, kit fields and a state-driven sync card", () => {
+    const fake = fakeSync({ kind: "synced", at: 1 })
+    const panel = panelWith(fake, () => CREDS)
+    panel.open()
+    expect(one(panel.root, "cloud-box")).toBeTruthy()
+    expect(nodesIn(panel.root, "sheet-kicker")[0]?.textContent).toBe("Account")
+    expect(nodesIn(panel.root, "sheet-sub")[0]?.textContent).toContain(
+      "Pick a passphrase",
+    )
+    expect(nodesIn(panel.root, "kit-field")).toHaveLength(3)
+    expect(nodesIn(panel.root, "kit-input")).toHaveLength(3)
+    const card = one(panel.root, "cloud-sync-card")
+    expect(card.dataset.sync).toBe("synced")
+    expect(nodesIn(panel.root, "cloud-notice")).toHaveLength(1)
+    panel.paint({ kind: "error" })
+    expect(card.dataset.sync).toBe("error")
+  })
+
+  test("the pending queue reads in words inside its own notice box", () => {
+    const fake = fakeSync({ kind: "offline" })
+    const panel = buildCloudPanel({
+      sync: fake.sync,
+      credentials: () => CREDS,
+      queued: () => 2,
+    })
+    panel.paint({ kind: "offline" })
+    const queue = one(panel.root, "cloud-queue")
+    expect(queue.hidden).toBe(false)
+    expect(queue.textContent).toBe(cloudQueueLine(2))
+    panel.paint({ kind: "synced", at: 1 })
   })
 
   test("signed out, a failed sign-in keeps its copy and offers no Retry (F6)", async () => {

@@ -8,67 +8,28 @@
  * new game row only in the ranch, exactly as the floating chips did.
  */
 
-import { shellIcons } from "./hud/icons"
-import { volumePercent } from "./hud/settings"
+import { SAVE_VERSION } from "@apex/sim"
+import { sheetFoot, sheetHead } from "./detail/sheet"
+import {
+  buildHandbookEntry,
+  buildPrefCluster,
+  buildSettingsChips,
+  buildSettingsEntry,
+  buildVolumeRow,
+  type SettingsChipRefs,
+  settingRow,
+  type VolumeBus,
+} from "./settings-modal-parts"
+import { icons } from "./ui/icons"
 import { chip } from "./ui/kit"
-import { closeModal, modalBackground, openModal } from "./ui/modal"
+import { closeModal, modalBackground, modalIcons, openModal } from "./ui/modal"
 
-/** The settings chip trio plus the cluster wrapper they float in. */
-export interface SettingsChipRefs {
-  motionWrap: HTMLElement
-  motionChip: HTMLButtonElement
-  cameraChip: HTMLButtonElement
-  soundChip: HTMLButtonElement
-  resetChip: HTMLButtonElement
-}
-
-/**
- * Build the three settings chips. Handlers are optional: the design mock
- * wires its own live toggle, while the settings modal attaches listeners
- * itself (the modal owns close-then-open for the reset flow).
- */
-function buildSettingsChips(
-  opts: {
-    onToggleReducedMotion?: () => void
-    onToggleArenaCamera?: () => void
-    /** Flips the persisted audio mute toggle (save v13). */
-    onToggleMuted?: () => void
-    /** Opens the reset-confirm modal (built by buildResetModal). */
-    onNewGame?: () => void
-  } = {},
-): SettingsChipRefs {
-  const motionChip = chip({
-    label: "Motion: full",
-    variant: "dim",
-    onClick: opts.onToggleReducedMotion,
-  })
-  const motionWrap = document.createElement("div")
-  motionWrap.className = "hud-motion"
-  motionWrap.append(motionChip)
-
-  const cameraChip = chip({
-    label: "Camera: cinematic",
-    variant: "dim",
-    onClick: opts.onToggleArenaCamera,
-  })
-  cameraChip.classList.add("camera-chip")
-  motionWrap.append(cameraChip)
-  const soundChip = chip({
-    label: "Sound: on",
-    variant: "dim",
-    onClick: opts.onToggleMuted,
-  })
-  soundChip.classList.add("sound-chip")
-  motionWrap.append(soundChip)
-  const resetChip = chip({
-    label: "New game",
-    variant: "dim",
-    onClick: opts.onNewGame,
-  })
-  // Ranch-only: the arena hide-list targets this class.
-  resetChip.classList.add("new-game-chip")
-  motionWrap.append(resetChip)
-  return { motionWrap, motionChip, cameraChip, soundChip, resetChip }
+export {
+  buildHandbookEntry,
+  buildPrefCluster,
+  buildSettingsEntry,
+  type SettingsChipRefs,
+  type VolumeBus,
 }
 
 export interface SettingsModalRefs {
@@ -86,108 +47,6 @@ export interface SettingsModalRefs {
   notice: (message: string, warn?: boolean) => void
   /** Disable import while a cup session is live. */
   setImportBlocked: (blocked: boolean) => void
-}
-
-/** Which audio bus a slider edits (save v16). */
-export type VolumeBus = "music" | "sfx"
-
-/** One labeled 0-100 volume row; `input` is live, `change` is the commit. */
-function buildVolumeRow(
-  labelText: string,
-  onInput: (value: number) => void,
-  onChange: (value: number) => void,
-): { row: HTMLElement; sync: (value: number) => void } {
-  const row = document.createElement("label")
-  row.className = "settings-volume"
-  const label = document.createElement("span")
-  label.className = "settings-volume-label"
-  label.textContent = labelText
-  const slider = document.createElement("input")
-  slider.className = "settings-volume-slider"
-  slider.type = "range"
-  slider.min = "0"
-  slider.max = "100"
-  slider.step = "1"
-  slider.value = "100"
-  const value = document.createElement("output")
-  value.className = "settings-volume-value"
-  value.textContent = "100%"
-  slider.addEventListener("input", () => {
-    value.textContent = `${slider.value}%`
-    onInput(Number(slider.value) / 100)
-  })
-  slider.addEventListener("change", () => onChange(Number(slider.value) / 100))
-  row.append(label, slider, value)
-  return {
-    row,
-    sync: (level) => {
-      const percent = volumePercent(level)
-      slider.value = String(percent)
-      value.textContent = `${percent}%`
-    },
-  }
-}
-
-/**
- * The rail's Handbook entry: the Book glyph + short label, accessible name
- * "Coach's Handbook". Class hooks stay so the shell and tests share one seam.
- */
-export function buildHandbookEntry(
-  openHandbook: () => void,
-): HTMLButtonElement {
-  const entry = chip({
-    label: "Book",
-    glyph: shellIcons.book,
-    variant: "dim",
-    onClick: openHandbook,
-  })
-  entry.classList.add("handbook-chip", "rail-entry")
-  entry.title = "Coach's Handbook"
-  entry.setAttribute("aria-label", "Coach's Handbook")
-  return entry
-}
-
-/** The rail's Settings entry: the Gear glyph + short label. */
-export function buildSettingsEntry(
-  openSettings: () => void,
-): HTMLButtonElement {
-  const entry = chip({
-    label: "Gear",
-    glyph: shellIcons.gear,
-    variant: "dim",
-    onClick: openSettings,
-  })
-  entry.classList.add("settings-chip", "rail-entry")
-  entry.title = "Settings"
-  entry.setAttribute("aria-label", "Settings")
-  return entry
-}
-
-/**
- * The top-left preference cluster: the Settings entry chip and the
- * Handbook entry chip inside the shared `.hud-motion` wrapper. Kept for the
- * dev-only mock page; the live shell builds the rail entries above.
- */
-export function buildPrefCluster(
-  openSettings: () => void,
-  openHandbook: () => void,
-): HTMLElement {
-  const wrap = document.createElement("div")
-  wrap.className = "hud-motion"
-  const settingsChip = chip({
-    label: "Settings",
-    variant: "dim",
-    onClick: openSettings,
-  })
-  settingsChip.classList.add("settings-chip")
-  const handbookChip = chip({
-    label: "Handbook",
-    variant: "dim",
-    onClick: openHandbook,
-  })
-  handbookChip.classList.add("handbook-chip")
-  wrap.append(settingsChip, handbookChip)
-  return wrap
 }
 
 /**
@@ -218,52 +77,95 @@ export function buildSettingsModal(
   } = {},
 ): SettingsModalRefs {
   const { motionChip, cameraChip, soundChip, resetChip } = buildSettingsChips()
+  motionChip.classList.add("settings-seg")
+  cameraChip.classList.add("settings-seg")
+  soundChip.classList.add("settings-seg")
 
   const root = document.createElement("div")
-  root.className = "kit-modal"
+  root.className = "kit-modal settings-modal"
   root.classList.add("is-hidden")
   root.setAttribute("role", "dialog")
   root.setAttribute("aria-modal", "true")
   root.setAttribute("aria-label", "Settings")
   const box = document.createElement("div")
   box.className = "kit-plate kit-modal-box settings-box"
-  const title = document.createElement("h2")
-  title.className = "kit-modal-title"
-  title.textContent = "Settings"
 
+  const head = sheetHead({
+    kicker: "Ranch",
+    title: "Settings",
+    headClass: "settings-head",
+  })
+  head.sub.textContent =
+    "Motion, camera, sound, and save tools for this device."
+  const closeIcon = document.createElement("button")
+  closeIcon.type = "button"
+  closeIcon.className = "kit-icon-button settings-close"
+  closeIcon.setAttribute("aria-label", "Close settings")
+  closeIcon.innerHTML = icons.close
+  head.head.append(closeIcon)
+
+  const body = document.createElement("div")
+  body.className = "settings-body"
+
+  const panel = document.createElement("div")
+  panel.className = "kit-panel settings-panel"
   const rows = document.createElement("div")
   rows.className = "settings-rows"
   const music = buildVolumeRow(
     "Music volume",
+    "Gentle background score.",
     (value) => opts.onVolume?.("music", value, false),
     (value) => opts.onVolume?.("music", value, true),
   )
   const sfx = buildVolumeRow(
     "SFX volume",
+    "Impacts, chirps, and care confirmations.",
     (value) => opts.onVolume?.("sfx", value, false),
     (value) => opts.onVolume?.("sfx", value, true),
   )
-  for (const row of [
-    motionChip,
-    cameraChip,
-    soundChip,
+  rows.append(
+    settingRow(
+      "Motion",
+      "Camera drift, bursts, and creature flourishes.",
+      motionChip,
+    ),
+    settingRow(
+      "Camera",
+      "Framing during cups and sparring bouts.",
+      cameraChip,
+      "settings-camera-row",
+    ),
+    settingRow("Sound", "Ambient ranch and battle cues.", soundChip),
     music.row,
     sfx.row,
-    resetChip,
-  ])
-    rows.append(row)
+  )
+  panel.append(rows)
 
   // Save transfer (Phase 3): download is always safe; import is a two-step
   // replace and is refused while a cup session is live.
+  const saveTool = document.createElement("div")
+  saveTool.className = "settings-save"
+  const saveHead = document.createElement("div")
+  saveHead.className = "settings-save-head"
+  const saveCopy = document.createElement("div")
+  const saveTitle = document.createElement("strong")
+  saveTitle.textContent = "Save tools"
+  const saveMeta = document.createElement("span")
+  saveMeta.className = "settings-save-meta"
+  saveMeta.textContent = `Local save · schema v${SAVE_VERSION}`
+  saveCopy.append(saveTitle, saveMeta)
+  saveHead.append(saveCopy)
   const transfer = document.createElement("div")
   transfer.className = "settings-transfer"
   const download = chip({
     label: "Download save",
+    glyph: modalIcons.download,
     variant: "dim",
     onClick: () => opts.onDownloadSave?.(),
   })
   const importChip = chip({
     label: "Import save",
+    glyph: modalIcons.upload,
     variant: "dim",
     onClick: () => {
       if (importBlocked()) return
@@ -276,12 +178,33 @@ export function buildSettingsModal(
   importInput.accept = ".json,application/json"
   importInput.hidden = true
   transfer.append(download, importChip, importInput)
-  rows.insertBefore(transfer, resetChip)
+  saveTool.append(saveHead, transfer)
+
+  const newGame = document.createElement("div")
+  newGame.className = "kit-panel settings-newgame"
+  const newGameCopy = document.createElement("div")
+  newGameCopy.className = "setting-copy"
+  const newGameTitle = document.createElement("strong")
+  newGameTitle.textContent = "New game"
+  const newGameHint = document.createElement("span")
+  newGameHint.textContent = "Start a fresh ranch after a two-step confirmation."
+  newGameCopy.append(newGameTitle, newGameHint)
+  newGame.append(newGameCopy, resetChip)
 
   const notice = document.createElement("p")
   notice.className = "settings-notice"
   notice.setAttribute("role", "status")
   notice.hidden = true
+
+  body.append(panel, saveTool, newGame, notice)
+
+  const foot = sheetFoot({ micro: "Local settings" })
+  const close = document.createElement("button")
+  close.className = "kit-button"
+  close.type = "button"
+  close.textContent = "Done"
+  foot.actions.append(close)
+
   let importIsBlocked = false
   const importBlocked = (): boolean => {
     importIsBlocked = opts.isImportBlocked?.() ?? false
@@ -300,14 +223,6 @@ export function buildSettingsModal(
     notice.classList.toggle("is-warn", warn)
   }
 
-  const actions = document.createElement("div")
-  actions.className = "kit-modal-actions"
-  const close = document.createElement("button")
-  close.className = "kit-button"
-  close.type = "button"
-  close.textContent = "Done"
-  actions.append(close)
-
   motionChip.addEventListener("click", () => opts.onToggleReducedMotion?.())
   cameraChip.addEventListener("click", () => opts.onToggleArenaCamera?.())
   soundChip.addEventListener("click", () => opts.onToggleMuted?.())
@@ -322,8 +237,9 @@ export function buildSettingsModal(
     closeModal(root)
   }
   close.addEventListener("click", closeNow)
+  closeIcon.addEventListener("click", closeNow)
 
-  box.append(title, rows, notice, actions)
+  box.append(head.head, body, foot.foot)
   root.append(box)
   return {
     root,
