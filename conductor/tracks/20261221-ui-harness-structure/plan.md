@@ -58,20 +58,23 @@
 - **Covers:** FR-3; NFR-1, NFR-4, NFR-5; AC-2, AC-3, AC-4
 - **Touches:** `apps/client/src/**/*.css`, `apps/client/src/main.ts`, `apps/client/src/module-size.test.ts` (or new `apps/client/src/css-size.test.ts`), `apps/client/src/ui/kit-tokens.test.ts`
 - **Verification:** `bun run test:fast && bun run build && bun run test:ui:pr`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** d3f6979e
+- **Evidence:** conductor/tracks/20261221-ui-harness-structure/verification/phase-3.md
 
-- [ ] **P3.T1: Add client CSS 16 KB size guard with boundary/negative controls** - covers: FR-3
-  - [ ] **P3.T1.1: Walk non-test CSS under `apps/client/src`, fail over 16 KB with path/size output, keep tests/other caps intact**
-  - [ ] **P3.T1.2: Add positive/negative control tests (exact cap passes, cap + 1 B fails)**
-- [ ] **P3.T2: Split `ranch.css` and `graduation.css` by screen/region** - covers: FR-3
-  - [ ] **P3.T2.1: Split ranch shell/ribbon/folio/picker/responsive rules into cohesive modules**
-  - [ ] **P3.T2.2: Split creature/legacy/handbook/nursery/graduation surface rules into cohesive modules**
-- [ ] **P3.T3: Split `cup.css`, `ui/kit.css` and `spar.css` along surface/primitive seams** - covers: FR-3
-  - [ ] **P3.T3.1: Split cup and spar screens into focused stylesheets**
-  - [ ] **P3.T3.2: Split shared Espresso primitives while keeping `ui/tokens.css` as the only theme source**
-- [ ] **P3.T4: Wire split stylesheet imports in original cascade order and verify visual parity** - covers: FR-3
-  - [ ] **P3.T4.1: Import split files from `main.ts` (or surface entry) preserving base-before-override and `@media` order**
-  - [ ] **P3.T4.2: Run kit-tokens, contrast and PR UI tiers; capture desktop/phone visual evidence and clean console**
+- [x] **P3.T1: Add client CSS 16 KB size guard with boundary/negative controls** - covers: FR-3
+  - [x] **P3.T1.1: Walk non-test CSS under `apps/client/src`, fail over 16 KB with path/size output, keep tests/other caps intact**
+  - [x] **P3.T1.2: Add positive/negative control tests (exact cap passes, cap + 1 B fails)**
+- [x] **P3.T2: Split `ranch.css` and `graduation.css` by screen/region** - covers: FR-3
+  - [x] **P3.T2.1: Split ranch shell/ribbon/folio/picker/responsive rules into cohesive modules**
+  - [x] **P3.T2.2: Split creature/legacy/handbook/nursery/graduation surface rules into cohesive modules**
+- [x] **P3.T3: Split `cup.css`, `ui/kit.css` and `spar.css` along surface/primitive seams** - covers: FR-3
+  - [x] **P3.T3.1: Split cup and spar screens into focused stylesheets**
+  - [x] **P3.T3.2: Split shared Espresso primitives while keeping `ui/tokens.css` as the only theme source**
+- [x] **P3.T4: Wire split stylesheet imports in original cascade order and verify visual parity** - covers: FR-3
+  - [x] **P3.T4.1: Import split files from `main.ts` (or surface entry) preserving base-before-override and `@media` order**
+  - [x] **P3.T4.2: Run kit-tokens, contrast and PR UI tiers; capture desktop/phone visual evidence and clean console**
 
 ## Phase 4: Docs Sync and Integrated Parity Verification
 
