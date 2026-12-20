@@ -34,8 +34,7 @@ command above as guidance.
 ## Module layout and callout hardening
 
 The harness is split into cohesive modules under the 16 KB raw-byte cap enforced
-by `scripts/ui-regression/module-size.test.ts` (tests and `vite-env.d.ts` are
-exempt). `run.ts` remains the CLI entry (`--tier`, `UI_SCENARIO`, `UI_VIEWPORT`)
+by `scripts/ui-regression/module-size.test.ts` (test files are exempt). `run.ts` remains the CLI entry (`--tier`, `UI_SCENARIO`, `UI_VIEWPORT`)
 and re-exports its test-facing helpers; matrix/selection/violation logic lives
 in `run-matrix.ts`, `run-selection.ts`, `run-violations.ts` and per-scenario
 `run-cell-*.ts` modules. `actions.ts` keeps the public action surface while

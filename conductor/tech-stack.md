@@ -1067,8 +1067,8 @@
   retry loop with a 2 s settle wait and detects a repainted next hint instead
   of failing on an intermediate visible state, with deterministic fake
   `PageLike` coverage. Client/sim TS, non-test `scripts/ui-regression` TS and
-  client CSS guards enforce 16 KB raw bytes (voxel keeps 24 KB; tests and
-  `vite-env.d.ts` exempt), and boundary/negative controls prove each guard
+  client CSS guards enforce 16 KB raw bytes (voxel keeps 24 KB; tests are
+  exempt everywhere and the client's `vite-env.d.ts` is exempt), and boundary/negative controls prove each guard
   fires. Oversized harness modules (`run.ts`, `actions.ts`, `a11y-probe.ts`,
   `cloud-error.ts`) and stylesheets (`ranch`, `graduation`, `cup`, `ui/kit`,
   `spar`) split along cohesive seams preserving exports/CLI, cascade order and
@@ -1086,7 +1086,7 @@
   - `apps/client/src` non-test CSS - 16,384 B (`apps/client/src/css-size.test.ts`)
   - `packages/voxel/src` - 24,576 B (`packages/voxel/src/module-size.test.ts`)
   The rule is raw file bytes, not lines. Only co-located `*.test.*` suites and
-  `vite-env.d.ts` are exempt - there is no allowlist by name. A voxel module
+  the client's `vite-env.d.ts` are exempt - there is no allowlist by name. A voxel module
   is one hand-authored creature model, so it gets 24 KB; a logic, harness or
   stylesheet module gets 16 KB.
 

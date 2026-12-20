@@ -188,8 +188,8 @@ it accepts the phase.
   `packages/sim/src/module-size.test.ts`,
   `packages/voxel/src/module-size.test.ts`,
   `scripts/ui-regression/module-size.test.ts` and
-  `apps/client/src/css-size.test.ts`. Co-located `*.test.*` files and
-  `vite-env.d.ts` are exempt; a decomposition that quietly re-bloats fails
+  `apps/client/src/css-size.test.ts`. Co-located `*.test.*` files and the
+  client's `vite-env.d.ts` are exempt; a decomposition that quietly re-bloats fails
   `bun test`.
 - **Save schema:** any change to the persisted shape bumps the version, adds a
   migration, and updates `docs/save-schema.md` in the same phase.
