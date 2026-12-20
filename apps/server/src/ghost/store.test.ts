@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite"
 import { describe, expect, test } from "bun:test"
 import { migrate } from "../migrate"
-import { validGhostBundle } from "./fixtures"
+import { validGhostBundle, validGhostPreview } from "./fixtures"
 import {
   countGhostBoard,
   MAX_GHOST_ENTRIES,
@@ -21,17 +21,7 @@ function payloadFor(seed: number): string {
 }
 
 function previewFor(seed: number) {
-  return {
-    simVersion: 1,
-    seed,
-    day: 7,
-    round: 3,
-    player: {
-      name: "Ember Drake",
-      element: "fire",
-      kit: ["pyre_strike", "cinder_guard"],
-    },
-  }
+  return validGhostPreview(seed)
 }
 
 function insertTrainer(db: Database, id: string): void {

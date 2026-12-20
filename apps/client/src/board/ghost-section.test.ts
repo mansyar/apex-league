@@ -5,8 +5,8 @@
  * the board panel suite's precedent.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
-import { type BattleSide, getMove, SIM_VERSION } from "@apex/sim"
-import type { GhostBoardEntry } from "../cloud/api"
+import { getMove, SIM_VERSION } from "@apex/sim"
+import type { GhostBoardEntry, GhostPreview } from "../cloud/api"
 import {
   GHOST_EMPTY_COPY,
   GHOST_ERROR_COPY,
@@ -96,28 +96,17 @@ function nodesIn(root: unknown, className: string): FakeElement[] {
   return found
 }
 
-function champion(name = "Ember"): BattleSide {
-  return {
-    name,
-    id: "owned",
-    element: "fire",
-    stats: { hp: 80, atk: 13, def: 8, spd: 9 },
-    kit: ["spark", "flame_charge", "cinder_shot", "blaze_bolt"],
-    tactic: "balanced",
-    temperament: "rush",
-  }
-}
-
-function ghostBundle(overrides: Record<string, unknown> = {}): unknown {
+function ghostPreview(overrides: Partial<GhostPreview> = {}): GhostPreview {
   return {
     simVersion: SIM_VERSION,
     seed: 424242,
     day: 12,
     round: 3,
-    player: champion(),
-    rival: champion("Tidecaller"),
-    winner: "player",
-    events: [],
+    player: {
+      name: "Ember",
+      element: "fire",
+      kit: ["spark", "flame_charge", "cinder_shot", "blaze_bolt"],
+    },
     ...overrides,
   }
 }
@@ -125,7 +114,7 @@ function ghostBundle(overrides: Record<string, unknown> = {}): unknown {
 function entry(
   name: string,
   rank: number,
-  ghost: unknown = ghostBundle(),
+  ghost: GhostPreview = ghostPreview(),
 ): GhostBoardEntry {
   return { rank, trainerId: `trn_${name}`, name, updatedAt: 7, ghost }
 }
@@ -179,7 +168,7 @@ describe("ghost board section", () => {
     })
     section.paint({
       kind: "live",
-      entries: [entry("Cy", 3, ghostBundle({ simVersion: SIM_VERSION + 1 }))],
+      entries: [entry("Cy", 3, ghostPreview({ simVersion: SIM_VERSION + 1 }))],
     })
     const rows = nodesIn(section.element, "board-ghost-row")
     expect(rows.length).toBe(1)

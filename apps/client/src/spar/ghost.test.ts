@@ -6,7 +6,6 @@
  */
 import { describe, expect, test } from "bun:test"
 import {
-  type BattleSide,
   createCreature,
   DOCTRINE_IDS,
   makeExhibition,
@@ -24,16 +23,14 @@ import { resolveSpar } from "./resolve"
 
 const CHAMPION_KIT = ["spark", "flame_charge", "cinder_shot", "blaze_bolt"]
 
-function championSide(overrides: Record<string, unknown> = {}): BattleSide {
+function previewPlayer(
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
   return {
     name: "Ember",
-    id: "owned",
     element: "fire",
-    stats: { hp: 80, atk: 13, def: 8, spd: 9 },
     kit: [...CHAMPION_KIT],
-    tactic: "balanced",
-    temperament: "rush",
-    ...(overrides as Partial<BattleSide>),
+    ...overrides,
   }
 }
 
@@ -45,10 +42,7 @@ function ghostBundle(
     seed: 424242,
     day: 12,
     round: 3,
-    player: championSide(),
-    rival: championSide({ name: "Tidecaller", id: "rival", element: "water" }),
-    winner: "player",
-    events: [],
+    player: previewPlayer(),
     ...overrides,
   }
 }
@@ -74,19 +68,19 @@ describe("readGhostContender", () => {
     expect(readGhostContender(ghostBundle({ seed: 4.5 }))).toBeNull()
     expect(readGhostContender(ghostBundle({ player: null }))).toBeNull()
     expect(
-      readGhostContender(ghostBundle({ player: championSide({ name: "" }) })),
+      readGhostContender(ghostBundle({ player: previewPlayer({ name: "" }) })),
     ).toBeNull()
     expect(
       readGhostContender(
-        ghostBundle({ player: championSide({ element: "" }) }),
+        ghostBundle({ player: previewPlayer({ element: "" }) }),
       ),
     ).toBeNull()
     expect(
-      readGhostContender(ghostBundle({ player: championSide({ kit: [] }) })),
+      readGhostContender(ghostBundle({ player: previewPlayer({ kit: [] }) })),
     ).toBeNull()
     expect(
       readGhostContender(
-        ghostBundle({ player: championSide({ kit: ["spark", 7] }) }),
+        ghostBundle({ player: previewPlayer({ kit: ["spark", 7] }) }),
       ),
     ).toBeNull()
   })
@@ -97,7 +91,7 @@ describe("readGhostContender", () => {
     expect(contender).not.toBeNull()
     if (contender === null) return
     ;(contender.kit as string[]).push("gigavolt")
-    const champion = (bundle as { player: BattleSide }).player
+    const champion = (bundle as { player: { kit: string[] } }).player
     expect(champion.kit).toEqual(CHAMPION_KIT)
   })
 })

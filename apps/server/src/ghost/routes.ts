@@ -12,6 +12,7 @@ import {
   readGhostBoard,
   submitGhost,
 } from "./store"
+import { isSimVerifiedGhost } from "./verify"
 
 /**
  * Parses a stored ghost back into a bundle. The payload left here through
@@ -24,10 +25,13 @@ function revive(payload: string): unknown {
 
 /**
  * The ghost surface: upload one trainer's best, download one ghost, read the
- * top-100 board. The upload validates shape and size before the passphrase
- * check — a body that cannot be stored should not cost an Argon2 verification
- * — and every rejection names a field, never a value: the payload is far too
- * large to echo and carries another trainer's winning team.
+ * top-100 board. The upload validates shape, size and name before the
+ * passphrase check — a body that cannot be stored should not cost an Argon2
+ * verification. After valid auth a current-version bundle must replay
+ * identically through `@apex/sim`; non-current versions stay shape/size-only
+ * for forward compatibility. Every rejection names a field, never a value:
+ * the payload is far too large to echo and carries another trainer's winning
+ * team.
  */
 export function ghostRoutes({
   db,
@@ -73,6 +77,11 @@ export function ghostRoutes({
         if (refusal) {
           set.status = refusal.status
           return refusal.body
+        }
+
+        if (!isSimVerifiedGhost(ghost)) {
+          set.status = 400
+          return { error: "invalid_ghost", field: "ghost" }
         }
 
         return submitGhost(db, params.id, JSON.stringify(ghost), name)
