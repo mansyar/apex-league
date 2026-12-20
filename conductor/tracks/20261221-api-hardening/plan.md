@@ -14,17 +14,21 @@
 - **Covers:** FR-5, FR-6, FR-7; NFR-2, NFR-4, NFR-6; AC-1, AC-2, AC-3
 - **Touches:** `apps/server/src/http/body.ts` (new), `apps/server/src/identity/refuse.ts` (new), `apps/server/src/http/rate-limit.ts` (new), `apps/server/src/{app.ts,env.ts,main.ts}`, `apps/server/src/{identity,saves,leaderboard,ghost}/routes.ts`, server tests
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Extract shared body-parsing and passphrase-refusal helpers** — covers: FR-5
-  - [ ] **P1.T1.1: Add shared body/auth helpers** preserving route-specific 409 `field` behavior and identity claim rejection shape.
-  - [ ] **P1.T1.2: Replace duplicated helpers** in identity, saves, leaderboard, and ghost routes; keep existing error-shape tests green.
-- [ ] **P1.T2: Implement fixed-window per-IP limiter and client-key resolution** — covers: FR-6
-  - [ ] **P1.T2.1: Add injectable-clock/key-resolver limiter** with one shared bucket, bounded/pruned map, 429 `rate_limited`, and integer `Retry-After`.
-  - [ ] **P1.T2.2: Add limiter tests** for limit boundary, window reset, independent IPs, proxy header fallback, exempt routes, and no handler/DB/log side effects.
-- [ ] **P1.T3: Validate boot env and wire limiter across covered HTTP routes** — covers: FR-6, FR-7
-  - [ ] **P1.T3.1: Parse `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_MS`** with defaults, positive-integer validation, boot failures naming the variable, and wire through `main.ts`/`createApp`.
-  - [ ] **P1.T3.2: Apply limiter to all eight covered HTTP auth/write routes** before handler/Argon2/DB work; confirm public GETs, `/health`, and `/live` are exempt.
+- [x] **P1.T1: Extract shared body-parsing and passphrase-refusal helpers** - covers: FR-5
+  - [x] **P1.T1.1: Add shared body/auth helpers** preserving route-specific 409 `field` behavior and identity claim rejection shape.
+  - [x] **P1.T1.2: Replace duplicated helpers** in identity, saves, leaderboard, and ghost routes; keep existing error-shape tests green.
+- [x] **P1.T2: Implement fixed-window per-IP limiter and client-key resolution** - covers: FR-6
+  - [x] **P1.T2.1: Add injectable-clock/key-resolver limiter** with one shared bucket, bounded/pruned map, 429 `rate_limited`, and integer `Retry-After`.
+  - [x] **P1.T2.2: Add limiter tests** for limit boundary, window reset, independent IPs, proxy header fallback, exempt routes, and no handler/DB/log side effects.
+- [x] **P1.T3: Validate boot env and wire limiter across covered HTTP routes** - covers: FR-6, FR-7
+  - [x] **P1.T3.1: Parse `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_MS`** with defaults, positive-integer validation, boot failures naming the variable, and wire through `main.ts`/`createApp`.
+  - [x] **P1.T3.2: Apply limiter to all eight covered HTTP auth/write routes** before handler/Argon2/DB work; confirm public GETs, `/health`, and `/live` are exempt.
+
+**Result:** verified
+**Checkpoint:** e11fb8e9
+**Evidence:** conductor/tracks/20261221-api-hardening/verification/phase-1.md
 
 ## Phase 2: Compact Ghost Board, Pagination, and Preview Migration
 
