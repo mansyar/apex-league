@@ -1,13 +1,13 @@
 /*
- * Broadcast kit (broadcast_hud_20261011) — the shared design language.
- * Warm tokens, layered chamfered plates, weighty motion; everything
- * muted under reduced motion. Surfaces consume these primitives and add
- * only their own layout; nothing here knows about a specific screen.
+ * Espresso Trailkeeper shared UI kit — the shared primitive layer.
+ * Warm Espresso tokens (ui/tokens.css), locally bundled Gloock/Karla
+ * (ui/fonts.css), soft panels and gold accents; everything collapses under
+ * reduced motion. Surfaces consume these primitives and add only their own
+ * layout; nothing here knows about a specific screen.
  *
- * Breakpoint tiers (responsive_foundation_20261013) — mobile-first:
- * the base styles target a phone; each tier below progressively
- * restores density and full layouts. Surfaces write their own media
- * queries against these exact widths (CSS cannot interpolate custom
+ * Breakpoint tiers — mobile-first: the base styles target a phone; each tier
+ * below progressively restores density and full layouts. Surfaces write their
+ * own media queries against these exact widths (CSS cannot interpolate custom
  * properties into @media conditions):
  *   base   — phone portrait (default)
  *   ≥480px — large phone / small tablet portrait
@@ -16,88 +16,21 @@
  *   ≥1200px— desktop (the pre-responsive layout)
  */
 
-/* ---- Tokens -------------------------------------------------------- */
-
-:root {
-  --kit-panel-bg: rgb(20 16 12 / 0.72);
-  --kit-panel-bg-solid: #14100c;
-  --kit-keyline: rgb(255 236 200 / 0.22);
-  --kit-keyline-warm: rgb(255 209 102 / 0.45);
-  --ink: #f4ecdf;
-  --ink-dim: #b8ad9c;
-  --accent: #ffd166;
-  --accent-ink: #241c10;
-  --silver: #c9d4e3;
-  /* Gold & Legend ladder tiers (gold_legend_ladder_20261017). */
-  --gold: #ffbf3f;
-  --legend: #c9a0ff;
-  /* The one destructive affordance in the game (new-game confirm). */
-  --danger: #ff6b6b;
-  --kit-danger: #ff8a7a;
-
-  --bar-hunger: #e8985a;
-  --bar-energy: #6ec6ff;
-  --bar-health: #7ee08a;
-  --bar-mood: #ffd166;
-  --bar-bond: #ff9ec4;
-
-  --kit-blur: blur(8px) saturate(1.1);
-  --kit-settle: cubic-bezier(0.2, 0.9, 0.3, 1.2);
-
-  /* Fluid type scale — floors keep narrow-viewport text readable while
-     allowing gentle growth on wide screens. Surfaces adopt these as
-     they are reflowed; desktop values match the pre-responsive kit. */
-  --kit-step--2: clamp(10px, 0.36vw + 9.3px, 11px); /* labels, costs */
-  --kit-step--1: clamp(12px, 0.36vw + 11.3px, 13px); /* body */
-  --kit-step-0: clamp(14px, 0.4vw + 13px, 15px); /* headings, CTAs */
-  --kit-step-1: clamp(16px, 0.7vw + 14.3px, 18px); /* section titles */
-  --kit-step-2: clamp(19px, 1.2vw + 16.4px, 24px); /* display */
-
-  /* Safe-area insets for notched devices (0 default off-device). */
-  --kit-safe-top: env(safe-area-inset-top, 0px);
-  --kit-safe-bottom: env(safe-area-inset-bottom, 0px);
-  --kit-safe-left: env(safe-area-inset-left, 0px);
-  --kit-safe-right: env(safe-area-inset-right, 0px);
-
-  /* Layer tokens (ui_cleanliness_20261027 Phase 1): every z-index in the
-     client reads one of these. Surfaces use `z-index: var(--z-*)` and never
-     a literal, so adding an overlay cannot bury another by accident. */
-  --z-battle: 1;
-  --z-cup-inner: 2;
-  --z-bar: 10;
-  --z-tip: 20;
-  --z-sheet: 30;
-  --z-veil: 40;
-  --z-dock: 45;
-  --z-cup: 50;
-  --z-notice: 60;
-  --z-grad: 65;
-  --z-modal: 70;
-  --z-failure: 80;
-
-  /* Element identity palette (full colors; hues live in ui/element.ts).
-     Consumed by .el-border-* custom-property setters and legacy styles. */
-  --el-fire: #ff6b4a;
-  --el-water: #4aa8ff;
-  --el-plant: #66cc66;
-  --el-electric: #ffd166;
-  --el-earth: #b07a4a;
-  --el-wind: #7adcc4;
-}
+@import "./fonts.css";
+@import "./tokens.css";
 
 /* ---- Plate ---------------------------------------------------------- */
 
-/* Keyline trick: a transparent 1px border reserves the edge; the
-   border-box background layer paints the keyline, the padding-box layer
-   paints the fill. clip-path cuts both, so chamfered diagonals keep a
-   crisp keyline. Backdrop blur sits behind translucent panels. */
+/* Soft Espresso panel: translucent surface fill, warm hairline keyline and
+   a gentle top sheen. Backdrop blur sits behind the translucent fill. */
 .kit-plate {
-  border: 1px solid transparent;
-  background:
-    linear-gradient(var(--kit-panel-bg), var(--kit-panel-bg)) padding-box,
-    linear-gradient(var(--kit-keyline), var(--kit-keyline)) border-box;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-md);
+  background: var(--espresso-panel);
+  box-shadow: var(--shadow-panel);
   backdrop-filter: var(--kit-blur);
   color: var(--ink);
+  font-family: var(--font-body);
 }
 
 .kit-plate.is-chamfer-left {
@@ -110,28 +43,50 @@
 
 /* ---- Surface pair ----------------------------------------------------- */
 
-/* kit-surface owns the shared panel fill + hairline used by surface
-   stylesheets (ranch, cup, spar, battle-hud, mock): same keyline trick
-   as .kit-plate (fill in the padding box, keyline in the border box).
-   Surfaces keep their own layout, padding, clip-paths and type; they
-   add this class in the builder instead of repeating the pair. */
+/* kit-surface owns the shared panel fill and soft keyline used by surface
+   stylesheets (ranch, cup, spar, battle-hud, mock). Surfaces keep their own
+   layout, padding and type; they add this class in the builder instead of
+   repeating the pair. */
 .kit-surface {
-  border: 1px solid transparent;
-  background:
-    linear-gradient(var(--kit-panel-bg), var(--kit-panel-bg)) padding-box,
-    linear-gradient(var(--kit-keyline), var(--kit-keyline)) border-box;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-md);
+  background: var(--espresso-panel);
 }
 
-/* kit-line is the fill-less twin: just the 1px hairline for rows, cells
+/* kit-line is the fill-less twin: just the warm 1px keyline for rows, cells
    and ghost buttons that paint their own (usually transparent) ground. */
 .kit-line {
-  border: 1px solid var(--kit-keyline);
+  border: 1px solid var(--espresso-line-soft);
 }
 
 /* kit-hex is the shared hexagon clip for crest glyphs; the element hue
    and fill stay with the surface. */
 .kit-hex {
   clip-path: polygon(50% 0, 100% 26%, 100% 74%, 50% 100%, 0 74%, 0 26%);
+}
+
+/* ---- Shared panel ---------------------------------------------------- */
+
+/* Generic content panel shell for surfaces that do not bring their own. */
+.kit-panel {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-md);
+  background: var(--espresso-panel);
+  box-shadow: var(--shadow-panel);
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
+.kit-panel-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--espresso-ivory);
 }
 
 /* ---- Notice ----------------------------------------------------------- */
@@ -147,7 +102,12 @@
   z-index: var(--z-notice);
   max-width: min(560px, 90vw);
   padding: 10px 18px;
+  border: 1px solid var(--espresso-line);
+  border-radius: var(--radius-sm);
+  background: var(--espresso-panel-solid);
+  color: var(--ink);
   text-align: center;
+  font-family: var(--font-body);
   font-size: 13px;
   line-height: 1.4;
 }
@@ -155,26 +115,31 @@
 /* ---- Tab ------------------------------------------------------------ */
 
 .kit-tab {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   padding: 4px 12px;
-  background: var(--accent);
+  border-radius: var(--radius-pill);
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
   color: var(--accent-ink);
-  font-size: 11px;
+  font-family: var(--font-body);
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
   text-transform: uppercase;
-  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
 }
 
 .kit-tab.is-outline {
-  background: rgb(255 209 102 / 0.12);
+  background: var(--espresso-glow);
+  box-shadow: inset 0 0 0 1px var(--espresso-line-soft);
   color: var(--accent);
 }
 
 .kit-tab.is-stage {
   padding: 2px 9px;
   font-size: 10px;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
 }
 
 /* ---- Chip ----------------------------------------------------------- */
@@ -184,25 +149,21 @@
   align-items: center;
   gap: 7px;
   padding: 7px 14px;
-  background: var(--kit-panel-bg);
-  border: 1px solid var(--kit-keyline);
+  background: var(--espresso-wash);
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
   color: var(--ink);
   font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% calc(100% - 7px),
-    calc(100% - 7px) 100%,
-    0 100%
-  );
   cursor: pointer;
   transition:
     transform 0.15s var(--kit-settle),
-    border-color 0.15s ease;
+    border-color 0.15s ease,
+    background 0.15s ease;
 }
 
 .kit-chip svg {
@@ -212,11 +173,14 @@
 
 .kit-chip:hover {
   transform: translateY(-1px);
-  border-color: var(--kit-keyline-warm);
+  border-color: var(--espresso-gold);
+  background: var(--espresso-glow);
 }
 
 .kit-chip.is-accent {
-  background: var(--accent);
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
+  border-color: transparent;
   color: var(--accent-ink);
 }
 
@@ -235,7 +199,7 @@
   flex: none;
   clip-path: polygon(50% 0, 100% 26%, 100% 74%, 50% 100%, 0 74%, 0 26%);
   background: hsl(var(--hue) 70% 55%);
-  color: #14100c;
+  color: var(--espresso-deep);
 }
 
 .kit-crest svg {
@@ -251,12 +215,14 @@
   grid-template-areas: "glyph name cost";
   align-items: center;
   gap: 2px 8px;
-  padding: 9px 12px 10px;
-  background: rgb(255 236 200 / 0.06);
-  border: 1px solid var(--kit-keyline);
+  padding: 9px 13px 10px;
+  background: var(--espresso-wash);
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-sm);
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-family: var(--font-body);
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -269,8 +235,8 @@
 
 .kit-button:hover:not(:disabled) {
   transform: translateY(-1px);
-  border-color: var(--kit-keyline-warm);
-  background: rgb(255 236 200 / 0.1);
+  border-color: var(--espresso-gold);
+  background: var(--espresso-wash-strong);
 }
 
 .kit-button:active:not(:disabled) {
@@ -340,14 +306,15 @@
 .kit-button-tag {
   grid-area: tag;
   align-self: center;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--espresso-glow);
+  color: var(--accent);
+  font-family: var(--font-body);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--accent);
-  padding: 1px 7px;
-  background: rgb(255 209 102 / 0.14);
-  clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
 }
 
 .kit-button.is-disabled,
@@ -363,8 +330,8 @@
 }
 
 .kit-button.is-focus {
-  border-color: var(--kit-keyline-warm);
-  background: rgb(255 209 102 / 0.1);
+  border-color: var(--espresso-gold);
+  background: var(--espresso-glow);
 }
 
 /* Button shape modifiers — kept after the base rule so the neutral base
@@ -386,7 +353,7 @@
 }
 
 /* Rejection reasons live in a hover tooltip so every button keeps one
-   size; the plate language carries over. */
+   size; the Espresso panel language carries over. */
 .kit-button[data-reason]:hover::after,
 .kit-button[data-reason]:focus-visible::after {
   content: attr(data-reason);
@@ -395,22 +362,17 @@
   left: 50%;
   z-index: var(--z-tip);
   padding: 9px 13px;
-  background: #201911;
-  border: 1px solid var(--kit-keyline-warm);
-  box-shadow: 0 10px 24px rgb(0 0 0 / 0.5);
+  background: var(--espresso-soft);
+  border: 1px solid var(--espresso-line-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-panel);
   color: var(--ink);
+  font-family: var(--font-body);
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.02em;
   text-transform: none;
   white-space: nowrap;
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% calc(100% - 5px),
-    calc(100% - 5px) 100%,
-    0 100%
-  );
   pointer-events: none;
   translate: -50% 0;
 }
@@ -421,23 +383,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 13px 18px;
-  background: var(--accent);
+  padding: 13px 20px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
+  box-shadow: 0 5px 18px
+    color-mix(in srgb, var(--espresso-gold) 26%, transparent);
   color: var(--accent-ink);
   font: inherit;
-  font-size: 14px;
+  font-family: var(--font-body);
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% calc(100% - 12px),
-    calc(100% - 12px) 100%,
-    0 100%
-  );
   cursor: pointer;
-  border: 0;
   transition:
     transform 0.15s var(--kit-settle),
     filter 0.15s ease;
@@ -475,10 +435,10 @@
   display: none;
 }
 
-/* Modal shell: a full-screen scrim with one centered plate. Shared by every
-   confirm dialog (reset, Hall of Fame, cup notices) — ranch hosts the DOM,
-   but the classes are kit-level. The scrim click and Escape both back out —
-   only the explicit buttons act. */
+/* Modal shell: a full-screen scrim with one centered Espresso sheet. Shared
+   by every confirm dialog (reset, Hall of Fame, cup notices) — ranch hosts
+   the DOM, but the classes are kit-level. The scrim click and Escape both
+   back out — only the explicit buttons act. */
 .kit-modal {
   position: fixed;
   inset: 0;
@@ -486,29 +446,39 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: color-mix(in srgb, #000 55%, transparent);
+  background: var(--espresso-scrim);
+  backdrop-filter: blur(14px);
+  font-family: var(--font-body);
 }
 
 .kit-modal-box {
   display: grid;
   gap: 10px;
   max-width: min(420px, 88vw);
-  padding: 18px 20px;
+  padding: 22px 24px;
+  background:
+    radial-gradient(circle at 20% 0%, var(--espresso-sheen), transparent 55%),
+    var(--espresso-panel-solid);
+  border: 1px solid var(--espresso-line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
+  color: var(--ink);
   text-align: center;
 }
 
 .kit-modal-title {
   margin: 0;
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: var(--espresso-ivory);
 }
 
 .kit-modal-text {
   margin: 0;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--ink-dim);
 }
 
@@ -535,6 +505,179 @@
   }
 }
 
+/* ---- Field, input, slider and icon button ----------------------------- */
+
+.kit-field {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  font-family: var(--font-body);
+}
+
+.kit-field-label {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.kit-input {
+  min-height: 42px;
+  padding: 0 14px;
+  background: color-mix(in srgb, var(--espresso-surface) 52%, transparent);
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.kit-input::placeholder {
+  color: color-mix(in srgb, var(--espresso-mist) 55%, transparent);
+}
+
+.kit-input:hover {
+  border-color: var(--espresso-line);
+}
+
+.kit-input:focus {
+  border-color: var(--accent);
+  background: var(--espresso-panel);
+  outline: none;
+}
+
+.kit-slider {
+  width: 100%;
+  height: 20px;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.kit-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--espresso-gold-gradient);
+}
+
+.kit-slider::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 1px solid var(--espresso-gold-bright);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--espresso-gold-bright),
+    var(--espresso-gold) 70%
+  );
+  appearance: none;
+}
+
+.kit-slider::-moz-range-track {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--espresso-gold-gradient);
+}
+
+.kit-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--espresso-gold-bright);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--espresso-gold-bright),
+    var(--espresso-gold) 70%
+  );
+}
+
+.kit-icon-button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 50%;
+  background: var(--espresso-wash);
+  color: var(--ink-dim);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform 0.15s var(--kit-settle),
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.kit-icon-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.kit-icon-button:hover {
+  transform: translateY(-1px);
+  border-color: var(--espresso-gold);
+  background: var(--espresso-glow);
+  color: var(--espresso-gold-bright);
+}
+
+.kit-icon-button.is-active {
+  border-color: var(--espresso-gold);
+  background: var(--espresso-glow);
+  color: var(--espresso-gold-bright);
+}
+
+/* ---- Shared scrollbar -------------------------------------------------- */
+
+/* One dark Espresso scroll rail with a warm gold thumb; thin enough to stay
+   out of the way on the phone tiers. */
+:root {
+  scrollbar-color: color-mix(
+      in srgb,
+      var(--espresso-gold) 32%,
+      var(--espresso-soft)
+    )
+    transparent;
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--radius-pill);
+  background: color-mix(
+    in srgb,
+    var(--espresso-gold) 32%,
+    var(--espresso-soft)
+  );
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(
+    in srgb,
+    var(--espresso-gold) 52%,
+    var(--espresso-soft)
+  );
+  background-clip: padding-box;
+}
+
 /* Visually hidden, still spoken. The text half of a status that also carries
    a glyph, so meaning never rides on colour or shape alone. */
 .kit-sr-only {
@@ -557,7 +700,7 @@
   display: grid;
   gap: 6px;
   padding-top: 10px;
-  border-top: 1px solid var(--kit-keyline);
+  border-top: 1px solid var(--espresso-line-soft);
 }
 
 .detail-growth-title {
@@ -622,8 +765,8 @@
   gap: 2px 8px;
   padding: 6px 9px;
   border-left: 3px solid hsl(var(--hue, 40) 70% 55%);
-  border-radius: 0 4px 4px 0;
-  background: rgb(255 255 255 / 0.04);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--espresso-wash);
 }
 
 .detail-growth-path-title {
@@ -653,7 +796,7 @@
   display: grid;
   gap: 4px;
   padding-top: 10px;
-  border-top: 1px solid var(--kit-keyline);
+  border-top: 1px solid var(--espresso-line-soft);
 }
 
 .detail-path-title {
@@ -693,11 +836,11 @@
 
 /* The one destructive action in the game earns its own color. */
 .kit-button-danger {
-  color: var(--danger, #ff6b6b);
+  color: var(--danger);
 }
 
 .kit-button-danger:focus-visible {
-  outline: 2px solid var(--danger, #ff6b6b);
+  outline: 2px solid var(--danger);
   outline-offset: 2px;
 }
 
@@ -784,8 +927,8 @@ summary:focus-visible,
 
 .ap-pip.is-empty,
 .ap-pip.is-spent {
-  background: rgb(255 236 200 / 0.08);
-  box-shadow: inset 0 0 0 1px var(--kit-keyline);
+  background: var(--espresso-wash-strong);
+  box-shadow: inset 0 0 0 1px var(--espresso-line-soft);
 }
 
 .ap-pip.is-spent {
@@ -794,7 +937,7 @@ summary:focus-visible,
 
 .ap-pip.is-bonus {
   background: transparent;
-  box-shadow: inset 0 0 0 1px var(--kit-keyline-warm);
+  box-shadow: inset 0 0 0 1px var(--espresso-gold);
   clip-path: polygon(
     0 0,
     calc(100% - 6px) 0,
@@ -809,15 +952,16 @@ summary:focus-visible,
 .condition-track {
   display: inline-block;
   flex: 1;
-  height: 6px;
-  background: rgb(255 255 255 / 0.08);
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--espresso-ivory) 11%, transparent);
   overflow: hidden;
 }
 
 .condition-fill {
   display: block;
   height: 100%;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+  border-radius: var(--radius-pill);
   transition: width 0.4s var(--kit-settle);
 }
 
@@ -838,9 +982,9 @@ summary:focus-visible,
 .condition-label {
   width: 52px;
   flex: none;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
   color: var(--ink-dim);
 }
@@ -862,8 +1006,8 @@ summary:focus-visible,
   flex: none;
   min-width: 30px;
   text-align: right;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
@@ -871,7 +1015,8 @@ summary:focus-visible,
 .condition-delta {
   display: inline-block;
   margin-left: 4px;
-  padding: 0 4px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
   color: var(--accent-ink);
   font-size: 9.5px;
@@ -887,7 +1032,8 @@ summary:focus-visible,
   align-items: baseline;
   gap: 9px;
   padding: 9px 2px 1px;
-  border-top: 1px solid var(--kit-keyline);
+  border-top: 1px solid var(--espresso-line-soft);
+  font-family: var(--font-body);
   font-size: 12.5px;
   color: var(--ink-dim);
 }
@@ -897,6 +1043,7 @@ summary:focus-visible,
   width: 4px;
   height: 14px;
   flex: none;
+  border-radius: var(--radius-pill);
   background: var(--accent);
 }
 
@@ -915,9 +1062,10 @@ summary:focus-visible,
   padding: 6px 22px;
   border: 2px solid var(--accent);
   color: var(--accent);
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: 0.34em;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0.3em;
   text-transform: uppercase;
   transform: skewX(-8deg) rotate(-2deg);
 }
@@ -1075,7 +1223,7 @@ body.is-reduced *::after {
   height: 17px;
   clip-path: polygon(50% 0, 100% 26%, 100% 74%, 50% 100%, 0 74%, 0 26%);
   background: hsl(var(--hue) 70% 55%);
-  color: #14100c;
+  color: var(--espresso-deep);
 }
 
 .kit-crest.is-dual .kit-crest-secondary svg {
@@ -1094,8 +1242,15 @@ body.is-reduced *::after {
 @media (max-width: 767.98px) {
   .kit-chip,
   .kit-button,
-  .kit-cta {
+  .kit-cta,
+  .kit-icon-button,
+  .kit-input {
     min-height: 44px;
+  }
+
+  .kit-icon-button {
+    width: 44px;
+    height: 44px;
   }
 
   /* The advance-day band is the dock's widest control; a touch-shorter
@@ -1119,7 +1274,14 @@ body.is-reduced *::after {
 @media (min-width: 768px) and (max-width: 1023.98px) {
   .kit-chip,
   .kit-button,
-  .kit-cta {
+  .kit-cta,
+  .kit-icon-button,
+  .kit-input {
     min-height: 44px;
+  }
+
+  .kit-icon-button {
+    width: 44px;
+    height: 44px;
   }
 }

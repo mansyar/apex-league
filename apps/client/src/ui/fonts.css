@@ -1,0 +1,25 @@
+/*
+ * Locally bundled Trailkeeper typography (FR-1, NFR-2).
+ *
+ * Gloock carries display headings and Karla carries body copy. Both woff2
+ * files ship next to the client source and are preloaded from index.html, so
+ * the app never makes a remote font request. `font-display: swap` keeps copy
+ * readable immediately; the fallback stacks live in tokens.css as
+ * `--font-display` and `--font-body`.
+ */
+
+@font-face {
+  font-family: "Gloock";
+  src: url("../assets/fonts/gloock.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: "Karla";
+  src: url("../assets/fonts/karla.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 500 800;
+}

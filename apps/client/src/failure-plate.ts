@@ -1,12 +1,13 @@
 /**
- * The graphics-failure surface (F7): one plate, one cause, one recovery.
+ * The graphics-failure surface (F7): one Espresso plate, one cause, one
+ * recovery.
  *
- * Built from the shared broadcast kit — no new dependency — and shown both at
- * boot (WebGL unavailable) and at runtime (a lost context, a throwing resumed
- * frame). The cause is one plain-language sentence; the only affordance is
- * Reload, focused on show so the plate is operable from the keyboard the
- * moment it appears. There is no dismiss: the game behind the plate is not
- * playable.
+ * Built from the shared Espresso kit primitives — no new dependency — and
+ * shown both at boot (WebGL unavailable) and at runtime (a lost context, a
+ * throwing resumed frame). The cause is one plain-language sentence; the only
+ * affordance is Reload, focused on show so the plate is operable from the
+ * keyboard the moment it appears. There is no dismiss: the game behind the
+ * plate is not playable.
  */
 
 const PLATE_CLASS = "failure-plate"
@@ -30,6 +31,11 @@ export function showFailurePlate(container: HTMLElement, cause: string): void {
     plate = document.createElement("div")
     plate.className = PLATE_CLASS
     plate.setAttribute("role", "alert")
+    const card = document.createElement("div")
+    card.className = "failure-plate-card"
+    const eyebrow = document.createElement("p")
+    eyebrow.className = "failure-eyebrow"
+    eyebrow.textContent = "Apex League"
     const message = document.createElement("p")
     message.className = "failure-cause"
     const reload = document.createElement("button")
@@ -37,7 +43,8 @@ export function showFailurePlate(container: HTMLElement, cause: string): void {
     reload.className = "kit-chip is-accent"
     reload.textContent = "Reload"
     reload.addEventListener("click", () => window.location.reload())
-    plate.append(message, reload)
+    card.append(eyebrow, message, reload)
+    plate.append(card)
     container.append(plate)
     // Keyboard reachability: the plate's single action is where focus lands.
     reload.focus()

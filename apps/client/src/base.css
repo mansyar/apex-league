@@ -22,9 +22,9 @@ body,
 
 #app {
   position: relative;
-  background: #1a1f2e;
-  font-family: system-ui, sans-serif;
+  background: var(--espresso-surface);
   color: var(--ink);
+  font-family: var(--font-body);
 }
 
 #app canvas {
@@ -58,9 +58,9 @@ body,
 
 /* ---- Failure plate (F7) ---------------------------------------------- */
 
-/* One surface for every graphics failure: boot-time "no WebGL" and a lost
-   context both land here. One plain-language cause, one recovery, no dismiss —
-   the game behind it is not playable. */
+/* One Espresso surface for every graphics failure: boot-time "no WebGL" and a
+   lost context both land here. One plain-language cause, one recovery, no
+   dismiss — the game behind it is not playable. */
 .failure-plate {
   position: fixed;
   inset: 0;
@@ -71,16 +71,41 @@ body,
   justify-content: center;
   gap: 16px;
   padding: 24px;
-  background: rgb(20 16 12 / 0.94);
+  background: var(--espresso-deep);
   color: var(--ink);
+  font-family: var(--font-body);
   text-align: center;
+}
+
+.failure-plate-card {
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 420px;
+  padding: 26px 24px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-lg);
+  background: var(--espresso-panel);
+  box-shadow: var(--shadow-modal);
+}
+
+.failure-eyebrow {
+  margin: 0;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--espresso-gold);
 }
 
 .failure-cause {
   margin: 0;
   max-width: 34ch;
+  color: var(--espresso-ivory);
   font-size: var(--kit-step-0);
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 /* ---- Phone-tier tap targets (F8) ------------------------------------- */
@@ -94,6 +119,7 @@ body,
 @media (max-width: 479.98px) {
   .kit-chip,
   .kit-button,
+  .kit-icon-button,
   .spar-close,
   .cup-close,
   .dock-head,
