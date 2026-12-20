@@ -14,21 +14,24 @@
 - **Covers:** FR-1, FR-5, FR-8; NFR-2, NFR-3, NFR-6; AC-1, AC-12
 - **Touches:** `apps/client/src/ui/**`, `apps/client/src/base.css`, `apps/client/src/failure-plate.ts`, `apps/client/index.html`, `apps/client/src/assets/fonts/**`
 - **Verification:** `bun run test:fast && bun run build` plus desktop/phone visual evidence for boot/failure plates and primitive gallery/demo state
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** ea649ebb
+- **Evidence:** conductor/tracks/20261220-espresso-trailkeeper-ui/verification/phase-1.md
 
-- [ ] **P1.T1: Bundle Gloock + Karla woff2 assets and wire `@font-face` with fallback stacks** - covers: FR-1
-  - [ ] **P1.T1.1: Copy approved woff2 files under client assets and add font loading/preload with `font-display: swap`**
-  - [ ] **P1.T1.2: Add font-family tokens and fallback stacks; verify no remote font request**
-- [ ] **P1.T2: Ship Espresso token layer and shared UI primitives with contract tests** - covers: FR-1, FR-8
-  - [ ] **P1.T2.1: Define single-source Espresso colour/surface/typography/radius/shadow tokens and bridge mappings for unmigrated surfaces**
-  - [ ] **P1.T2.2: Implement/restyle shared panel, button, chip, tab, field, modal shell, slider, icon button, focus and scrollbar primitives**
-  - [ ] **P1.T2.3: Add tests pinning Espresso token values, no hairline frame/vignette, and unchanged element-hue contract**
-- [ ] **P1.T3: Restyle boot plate and WebGL failure plate in Espresso** - covers: FR-1, FR-5
-  - [ ] **P1.T3.1: Update `index.html` boot/no-script/favicon/theme-color and `failure-plate.ts` styling to Espresso**
-  - [ ] **P1.T3.2: Verify boot and failure states render correctly at desktop and phone widths**
-- [ ] **P1.T4: Keep legacy surface imports bridge-compatible during migration and audit token usage** - covers: FR-8
-  - [ ] **P1.T4.1: Provide compatibility aliases/classes needed by not-yet-migrated surfaces without duplicating theme hexes**
-  - [ ] **P1.T4.2: Record the legacy-to-Espresso selector/class map used for Phase 6 cleanup**
+- [x] **P1.T1: Bundle Gloock + Karla woff2 assets and wire `@font-face` with fallback stacks** - covers: FR-1
+  - [x] **P1.T1.1: Copy approved woff2 files under client assets and add font loading/preload with `font-display: swap`**
+  - [x] **P1.T1.2: Add font-family tokens and fallback stacks; verify no remote font request**
+- [x] **P1.T2: Ship Espresso token layer and shared UI primitives with contract tests** - covers: FR-1, FR-8
+  - [x] **P1.T2.1: Define single-source Espresso colour/surface/typography/radius/shadow tokens and bridge mappings for unmigrated surfaces**
+  - [x] **P1.T2.2: Implement/restyle shared panel, button, chip, tab, field, modal shell, slider, icon button, focus and scrollbar primitives**
+  - [x] **P1.T2.3: Add tests pinning Espresso token values, no hairline frame/vignette, and unchanged element-hue contract**
+- [x] **P1.T3: Restyle boot plate and WebGL failure plate in Espresso** - covers: FR-1, FR-5
+  - [x] **P1.T3.1: Update `index.html` boot/no-script/favicon/theme-color and `failure-plate.ts` styling to Espresso**
+  - [x] **P1.T3.2: Verify boot and failure states render correctly at desktop and phone widths**
+- [x] **P1.T4: Keep legacy surface imports bridge-compatible during migration and audit token usage** - covers: FR-8
+  - [x] **P1.T4.1: Provide compatibility aliases/classes needed by not-yet-migrated surfaces without duplicating theme hexes**
+  - [x] **P1.T4.2: Record the legacy-to-Espresso selector/class map used for Phase 6 cleanup**
 
 ## Phase 2: Ranch Shell and Compass Ribbon
 
