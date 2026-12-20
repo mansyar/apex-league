@@ -1,0 +1,396 @@
+/* ---- Bracket screen ---------------------------------------------------- */
+
+.cup-bracket {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.92fr 0.82fr;
+  column-gap: 22px;
+  align-items: stretch;
+  width: 100%;
+  padding: 20px 22px 22px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--espresso-gold) 7%, transparent),
+      transparent 40%
+    ),
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--espresso-surface) 88%, transparent),
+      color-mix(in srgb, var(--espresso-surface) 76%, transparent)
+    );
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(14px) saturate(1.1);
+}
+
+.cup-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cup-col-sf,
+.cup-col-f,
+.cup-col-champ {
+  padding-top: 42px;
+}
+
+.cup-col-f,
+.cup-col-champ {
+  padding-top: 84px;
+}
+
+.cup-col-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px 4px;
+  border-bottom: 1px solid var(--espresso-line-soft);
+  color: var(--espresso-gold);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateX(-16px);
+  transition:
+    opacity 0.45s ease,
+    transform 0.45s var(--espresso-ease);
+}
+
+.cup-col-head.in {
+  opacity: 1;
+  transform: none;
+}
+
+.cup-col-champ .cup-col-head {
+  opacity: 1;
+  transform: none;
+}
+
+.cup-col-label {
+  color: var(--espresso-gold);
+}
+
+.cup-col-count {
+  color: var(--espresso-muted);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+.cup-matches {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 10px;
+}
+
+.cup-match {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 13px;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--espresso-surface) 84%, transparent),
+    color-mix(in srgb, var(--espresso-surface) 72%, transparent)
+  );
+  box-shadow: 0 8px 22px
+    color-mix(in srgb, var(--espresso-deep) 20%, transparent);
+  opacity: 0;
+  transition:
+    opacity 0.5s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.cup-match.in {
+  opacity: 1;
+}
+
+.cup-match.yours {
+  border-color: color-mix(in srgb, var(--espresso-gold) 66%, transparent);
+  animation: cup-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes cup-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--espresso-gold) 14%, transparent),
+      0 12px 28px color-mix(in srgb, var(--espresso-deep) 34%, transparent);
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--espresso-gold) 32%, transparent),
+      0 12px 28px color-mix(in srgb, var(--espresso-deep) 34%, transparent);
+  }
+}
+
+.cup-ribbon {
+  position: absolute;
+  top: -9px;
+  right: 9px;
+  display: none;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
+  color: var(--espresso-on-accent);
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.cup-ribbon.show,
+.cup-match.yours .cup-ribbon {
+  display: block;
+}
+
+.cup-slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 5px 2px;
+}
+
+.cup-slot + .cup-slot {
+  border-top: 1px solid var(--espresso-line-soft);
+}
+
+.cup-s-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--espresso-mist);
+}
+
+.cup-slot.tbd .cup-s-name,
+.cup-dash {
+  color: var(--espresso-muted);
+}
+
+.cup-dash {
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  opacity: 0.7;
+}
+
+.cup-mini-crest {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  clip-path: polygon(50% 0, 100% 26%, 100% 74%, 50% 100%, 0 74%, 0 26%);
+  background: currentcolor;
+}
+
+.cup-mini-crest svg {
+  width: 13px;
+  height: 13px;
+  color: var(--espresso-deep);
+}
+
+.cup-slot.won .cup-s-name {
+  font-weight: 800;
+  color: var(--espresso-ivory);
+}
+
+.cup-slot.lost {
+  opacity: 0.45;
+}
+
+.cup-slot.lost .cup-s-name {
+  text-decoration: line-through;
+}
+
+.cup-you-tag {
+  margin-left: auto;
+  padding: 1px 7px;
+  border: 1px solid var(--espresso-line);
+  border-radius: var(--radius-pill);
+  color: var(--espresso-gold);
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Champion pedestal: dashed card, crown materializes on winning. */
+.cup-champ {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: auto 0;
+  padding: 18px;
+  border: 1px dashed color-mix(in srgb, var(--espresso-gold) 44%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--espresso-surface) 38%, transparent);
+  text-align: center;
+}
+
+.cup-col-champ .cup-champ {
+  margin: auto 0;
+}
+
+.cup-champ-cup {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 4px;
+  border: 1px solid color-mix(in srgb, var(--espresso-gold) 45%, transparent);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 30%,
+    color-mix(in srgb, var(--espresso-gold) 20%, transparent),
+    color-mix(in srgb, var(--espresso-surface) 70%, transparent) 70%
+  );
+  color: var(--espresso-gold-bright);
+  opacity: 0.6;
+  transform: scale(0.86);
+  transition:
+    opacity 0.4s ease,
+    transform 0.5s var(--espresso-ease);
+}
+
+.cup-champ-cup svg {
+  width: 22px;
+  height: 22px;
+}
+
+.cup-champ-label {
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--espresso-gold);
+}
+
+.cup-champ-name {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--espresso-ivory);
+}
+
+.cup-champ-sub {
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--espresso-muted);
+}
+
+.cup-champ.crowned .cup-champ-cup {
+  opacity: 1;
+  transform: none;
+}
+
+.cup-champ.crowned .cup-champ-name {
+  color: var(--espresso-gold-bright);
+}
+
+.cup-champ.crowned .cup-champ-sub {
+  display: none;
+}
+
+/* CTA pair during the player-match pause. */
+.cup-cta {
+  display: none;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+}
+
+.cup-cta.show {
+  display: flex;
+}
+
+.cup-cta-copy {
+  margin: 0 0 0 auto;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--espresso-mist);
+}
+
+/* Apex feed ticker (announcer strip). */
+.cup-ticker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 14px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--espresso-surface) 64%, transparent);
+}
+
+.cup-ticker-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--espresso-gold);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.cup-ticker-tag::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--espresso-gold);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--espresso-gold) 60%, transparent);
+}
+
+.cup-ticker-line {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--espresso-mist);
+}
+
+.cup-ticker-line.swap {
+  animation: cup-swap 0.35s ease;
+}
+
+@keyframes cup-swap {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

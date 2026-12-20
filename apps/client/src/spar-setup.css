@@ -1,0 +1,500 @@
+/* ---- Sheet header ------------------------------------------------------ */
+
+.spar-head {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px 14px;
+  border-bottom: 1px solid var(--espresso-line-soft);
+}
+
+.spar-head-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.spar-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.spar-kicker-label {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--espresso-gold);
+}
+
+.spar-kicker-chip {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
+  color: var(--espresso-on-accent);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.spar-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4vw, 34px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.04;
+  text-transform: none;
+  color: var(--espresso-ivory);
+}
+
+.spar-sub {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--espresso-mist);
+}
+
+.spar-panel-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 50%;
+  background: var(--espresso-wash);
+  color: var(--espresso-mist);
+  cursor: pointer;
+  transition:
+    transform 0.15s var(--espresso-ease),
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.spar-panel-close:hover {
+  transform: translateY(-1px);
+  border-color: var(--espresso-gold);
+  background: color-mix(in srgb, var(--espresso-gold) 10%, transparent);
+  color: var(--espresso-gold-bright);
+}
+
+.spar-panel-close svg {
+  width: 15px;
+  height: 15px;
+}
+
+.spar-intro {
+  flex: none;
+  padding: 10px 24px 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--espresso-gold);
+}
+
+.spar-intro:empty {
+  display: none;
+}
+
+/* ---- Two-column setup body --------------------------------------------- */
+
+.spar-body {
+  flex: none;
+  padding: 10px 20px 6px;
+}
+
+.spar-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.spar-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.spar-card-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  padding: 15px 16px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 16px;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--espresso-surface) 90%, transparent),
+    color-mix(in srgb, var(--espresso-surface) 78%, transparent)
+  );
+  box-shadow: 0 8px 22px
+    color-mix(in srgb, var(--espresso-deep) 20%, transparent);
+}
+
+.spar-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.spar-panel-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--espresso-ivory);
+}
+
+.spar-panel-note {
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: right;
+  color: var(--espresso-muted);
+}
+
+.spar-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.spar-rival {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.spar-rival-crest {
+  width: 40px;
+  height: 40px;
+}
+
+.spar-rival-crest svg {
+  width: 20px;
+  height: 20px;
+}
+
+.spar-rival-name {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.08;
+  color: var(--espresso-ivory);
+}
+
+.spar-detail {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--espresso-mist);
+}
+
+.spar-card {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--espresso-line-soft);
+  border-left: 3px solid hsl(var(--hue, 40) 70% 55%);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--espresso-ivory) 3%, transparent);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.spar-card-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.spar-card-crest {
+  width: 34px;
+  height: 34px;
+}
+
+.spar-card-crest svg {
+  width: 17px;
+  height: 17px;
+}
+
+.spar-card-title {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.spar-card-name {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--espresso-ivory);
+}
+
+.spar-card-meta {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--espresso-gold);
+}
+
+.spar-stat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.spar-stat-chip {
+  padding: 4px 9px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  background: var(--espresso-wash);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--espresso-mist);
+}
+
+/* Form line on the owned prep card: tier and consequence in one sentence,
+   taken from the sim's FORM_COPY. The rival card stays form-neutral. */
+.spar-form {
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--espresso-line-soft);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--espresso-moss);
+  font-variant-numeric: normal;
+}
+
+.spar-progress {
+  min-height: 0;
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--espresso-moss);
+}
+
+.spar-progress:empty {
+  display: none;
+}
+
+/* Loadout picker row (combat prep, FR5). */
+.spar-loadout-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.spar-loadout-label {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--espresso-muted);
+}
+
+.spar-kit {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 0;
+}
+
+.spar-kit-move {
+  display: grid;
+  gap: 1px;
+  padding: 6px 9px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--espresso-ivory) 3%, transparent);
+  color: var(--espresso-mist);
+  font: inherit;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.spar-kit-move:hover {
+  border-color: var(--espresso-gold);
+}
+
+.spar-kit-chosen {
+  border-color: var(--espresso-gold);
+  background: color-mix(in srgb, var(--espresso-gold) 12%, transparent);
+  color: var(--espresso-ivory);
+}
+
+.spar-kit-chosen .kit-move-name {
+  color: var(--espresso-ivory);
+}
+
+.spar-kit-chosen .kit-move-stat,
+.spar-kit-move .kit-move-stat {
+  color: var(--espresso-muted);
+}
+
+.spar-kit-locked {
+  border-style: dashed;
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.spar-kit-locked:hover {
+  border-color: var(--espresso-line-soft);
+}
+
+.spar-kit-reset {
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: var(--espresso-mist);
+  font: inherit;
+  font-family: var(--font-body);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.spar-kit-reset:hover {
+  color: var(--espresso-gold-bright);
+}
+
+.spar-loadout-hint {
+  width: 100%;
+  min-height: 0;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--espresso-ember);
+}
+
+.spar-loadout-hint:empty {
+  display: none;
+}
+
+/* ---- Doctrine cards + note chips --------------------------------------- */
+
+.spar-tactics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.spar-tactic {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--espresso-ivory) 3%, transparent);
+  color: var(--espresso-mist);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.spar-tactic:hover {
+  border-color: var(--espresso-line);
+}
+
+.spar-tactic.on {
+  border-color: var(--espresso-gold);
+  background: color-mix(in srgb, var(--espresso-gold) 11%, transparent);
+  color: var(--espresso-gold-bright);
+}
+
+.spar-tactic-label {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--espresso-ivory);
+}
+
+.spar-preview {
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--espresso-muted);
+}
+
+.spar-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.spar-rules > .spar-rule {
+  padding: 6px 11px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--espresso-ivory) 3%, transparent);
+  color: var(--espresso-mist);
+  font: inherit;
+  font-family: var(--font-body);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.25;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.spar-rules > .spar-rule:hover {
+  border-color: var(--espresso-line);
+  color: var(--espresso-gold-bright);
+}
+
+.spar-rules > .spar-rule.on {
+  border-color: var(--espresso-gold);
+  background: color-mix(in srgb, var(--espresso-gold) 12%, transparent);
+  color: var(--espresso-gold-bright);
+}

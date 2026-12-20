@@ -1,0 +1,279 @@
+/* ---- Crest ----------------------------------------------------------- */
+
+.kit-crest {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  clip-path: polygon(50% 0, 100% 26%, 100% 74%, 50% 100%, 0 74%, 0 26%);
+  background: hsl(var(--hue) 70% 55%);
+  color: var(--espresso-deep);
+}
+
+.kit-crest svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* ---- Button ---------------------------------------------------------- */
+
+.kit-button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "glyph name cost";
+  align-items: center;
+  gap: 2px 8px;
+  padding: 9px 13px 10px;
+  background: var(--espresso-wash);
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-sm);
+  color: var(--espresso-ivory);
+  font: inherit;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    transform 0.15s var(--espresso-ease),
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.kit-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--espresso-gold);
+  background: var(--espresso-wash-strong);
+}
+
+.kit-button:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+}
+
+.kit-button-glyph {
+  grid-area: glyph;
+  display: grid;
+  place-items: center;
+  color: var(--espresso-gold);
+}
+
+.kit-button-glyph svg {
+  width: 18px;
+  height: 18px;
+}
+
+.kit-button-name {
+  grid-area: name;
+}
+
+.kit-button-cost {
+  grid-area: cost;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--espresso-gold);
+}
+
+/* FR-1/FR-2: state, cost and the disabled reason stay as text in the button itself.
+   Spanning the named columns puts the read on its own row without changing
+   the base grid for kit buttons that have no state line. */
+.kit-button-state {
+  grid-column: 1 / -1;
+  color: var(--espresso-mist);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-transform: none;
+}
+
+.kit-button-tag {
+  grid-area: tag;
+  align-self: center;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--espresso-glow);
+  color: var(--espresso-gold);
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.kit-button.is-disabled,
+.kit-button:disabled {
+  cursor: not-allowed;
+}
+
+/* Dim the content spans, never the button itself: the hover tooltip is a
+   ::after child and must stay fully opaque. */
+.kit-button.is-disabled > span,
+.kit-button:disabled > span {
+  opacity: 0.62;
+}
+
+.kit-button.is-focus {
+  border-color: var(--espresso-gold);
+  background: var(--espresso-glow);
+}
+
+.kit-button[data-reason] {
+  position: relative;
+}
+
+/* Rejection reasons live in a hover tooltip so every button keeps one
+   size; the Espresso panel language carries over. */
+.kit-button[data-reason]:hover::after,
+.kit-button[data-reason]:focus-visible::after {
+  content: attr(data-reason);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: var(--z-tip);
+  padding: 9px 13px;
+  background: var(--espresso-soft);
+  border: 1px solid var(--espresso-line-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-panel);
+  color: var(--espresso-ivory);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50% 0;
+}
+
+/* ---- CTA ------------------------------------------------------------- */
+
+.kit-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 20px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
+  box-shadow: 0 5px 18px
+    color-mix(in srgb, var(--espresso-gold) 26%, transparent);
+  color: var(--espresso-on-accent);
+  font: inherit;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    transform 0.15s var(--espresso-ease),
+    filter 0.15s ease;
+}
+
+.kit-cta svg {
+  width: 18px;
+  height: 18px;
+}
+
+.kit-cta:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.kit-cta:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+/* Overlay visibility (ui_cleanliness_20261027 Phase 1): the modal helper
+   owns open/close by toggling `is-hidden`. Every overlay root folds here,
+   so no modal path writes `style.display`. */
+.kit-modal.is-hidden,
+.cup-overlay.is-hidden,
+.cup-giveup.is-hidden,
+.starter-overlay.is-hidden {
+  display: none;
+}
+
+/* Chip visibility (ui_cleanliness_20261027 Phase 2): class-driven chip
+   folds — stable, sign-out and cup chips toggle `is-hidden` instead of
+   writing `style.display`. One rule beats every surface `display`
+   declaration these chips wear. */
+.kit-chip.is-hidden {
+  display: none;
+}
+
+/* Modal shell: a full-screen scrim with one centered Espresso sheet. Shared
+   by every confirm dialog (reset, Hall of Fame, cup notices) — ranch hosts
+   the DOM, but the classes are kit-level. The scrim click and Escape both
+   back out — only the explicit buttons act. */
+.kit-modal {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--espresso-scrim);
+  backdrop-filter: blur(14px);
+  font-family: var(--font-body);
+}
+
+.kit-modal-box {
+  display: grid;
+  gap: 10px;
+  max-width: min(420px, 88vw);
+  padding: 22px 24px;
+  background:
+    radial-gradient(circle at 20% 0%, var(--espresso-sheen), transparent 55%),
+    var(--espresso-panel-solid);
+  border: 1px solid var(--espresso-line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
+  color: var(--espresso-ivory);
+  text-align: center;
+}
+
+.kit-modal-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: var(--espresso-ivory);
+}
+
+.kit-modal-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--espresso-mist);
+}
+
+.kit-modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* Landscape, short viewport (852x393): a tall modal card (the creature
+   detail sheet runs ~376px) overflows a 393-tall window by its own
+   margins. The scrim pads instead of the box centering past the edge, and
+   the card scrolls internally — long panels scroll, never clip. Wider
+   windows keep the unpadded centered card. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .kit-modal {
+    padding: 20px;
+  }
+
+  .kit-modal-box {
+    max-height: 100%;
+    overflow-y: auto;
+  }
+}

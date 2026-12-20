@@ -1,0 +1,341 @@
+/* ---- Battle chrome ----------------------------------------------------- */
+
+.cup-boss-intro {
+  position: absolute;
+  bottom: 86px;
+  left: 50%;
+  z-index: var(--z-sheet);
+  max-width: min(62vw, 720px);
+  padding: 11px 18px;
+  border: 1px solid var(--espresso-line-soft);
+  border-left: 3px solid var(--espresso-gold);
+  border-radius: var(--radius-md);
+  background: var(--espresso-panel-solid);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(14px) saturate(1.1);
+  color: var(--espresso-ivory);
+  font-size: 12px;
+  font-weight: 600;
+  font-style: italic;
+  line-height: 1.4;
+  transform: translateX(-50%);
+  animation: boss-intro-in 0.45s ease-out;
+}
+
+.cup-boss-intro--still {
+  animation: none;
+}
+
+@keyframes boss-intro-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+.cup-battle-chips {
+  position: absolute;
+  right: 24px;
+  bottom: 86px;
+  z-index: var(--z-sheet);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  max-width: calc(100vw - 48px);
+  padding: 4px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--espresso-surface) 82%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.cup-pause,
+.cup-speed,
+.cup-replay {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--espresso-mist);
+  font: inherit;
+  font-family: var(--font-body);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.cup-pause:hover:not(:disabled),
+.cup-speed:hover:not(:disabled),
+.cup-replay:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--espresso-gold) 10%, transparent);
+  color: var(--espresso-gold-bright);
+}
+
+.cup-pause[aria-pressed="true"] {
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
+  color: var(--espresso-on-accent);
+}
+
+.cup-pause:disabled,
+.cup-replay:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.cup-pause:focus-visible,
+.cup-speed:focus-visible,
+.cup-replay:focus-visible {
+  outline: 2px solid var(--espresso-gold);
+  outline-offset: 2px;
+}
+
+/* Visibility folds driven by is-hidden toggles (no inline display writes). */
+.cup-screen.is-hidden,
+.cup-close.is-hidden,
+.cup-battle-chips.is-hidden,
+.cup-boss-intro.is-hidden {
+  display: none;
+}
+
+/* Enter Cup chip - kit-chip plate with the title/sub stack. */
+.cup-button {
+  position: absolute;
+  top: calc(72px + var(--kit-safe-top));
+  right: 18px;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  max-width: min(240px, calc(100vw - 28px));
+  animation: settle-down 0.5s var(--espresso-ease) 0.24s both;
+}
+
+.cup-button .kit-chip-glyph {
+  color: var(--espresso-gold);
+}
+
+.cup-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.app-in-arena .cup-button {
+  display: none;
+}
+
+/* ---- Responsive tiers -------------------------------------------------- */
+
+@media (max-width: 1023.98px) {
+  .cup-head-title {
+    font-size: 30px;
+  }
+
+  .cup-bracket {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 18px;
+  }
+
+  .cup-col-sf,
+  .cup-col-f,
+  .cup-col-champ {
+    padding-top: 0;
+  }
+
+  .cup-coach-body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cup-card-kit {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .cup-screen {
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: calc(14px + var(--kit-safe-top)) 14px
+      calc(18px + var(--kit-safe-bottom));
+  }
+
+  .cup-flow {
+    gap: 12px;
+    margin: 0 auto;
+  }
+
+  .cup-head {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .cup-head-brand {
+    gap: 10px;
+  }
+
+  .cup-head-sigil {
+    width: 38px;
+    height: 38px;
+  }
+
+  .cup-head-sigil svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .cup-head-title {
+    font-size: clamp(28px, 9vw, 36px);
+  }
+
+  .cup-head-sub {
+    font-size: 11.5px;
+  }
+
+  .cup-head-actions {
+    margin-left: auto;
+  }
+
+  .cup-bracket {
+    grid-template-columns: 1fr;
+    row-gap: 14px;
+    padding: 14px;
+  }
+
+  .cup-col-sf,
+  .cup-col-f,
+  .cup-col-champ {
+    padding-top: 0;
+  }
+
+  .cup-matches {
+    flex: none;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .cup-col-champ .cup-champ {
+    margin: 0;
+  }
+
+  .cup-cta-copy {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .cup-coach-body {
+    grid-template-columns: 1fr;
+  }
+
+  .cup-card-kit {
+    grid-column: auto;
+  }
+
+  .cup-coach-actions {
+    justify-content: stretch;
+  }
+
+  .cup-coach-actions > * {
+    flex: 1 1 140px;
+  }
+
+  .cup-giveup-card {
+    padding: 22px 18px;
+  }
+
+  .cup-result-card {
+    gap: 10px;
+  }
+
+  .cup-result-title {
+    font-size: clamp(42px, 14vw, 60px);
+  }
+
+  .cup-result-sheet {
+    padding: 14px;
+  }
+
+  .cup-result-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .cup-result-actions > * {
+    width: 100%;
+  }
+
+  .cup-battle-chips {
+    right: 14px;
+    bottom: calc(14px + var(--kit-safe-bottom));
+  }
+
+  .cup-boss-intro {
+    bottom: calc(76px + var(--kit-safe-bottom));
+    max-width: calc(100vw - 28px);
+    font-size: 11px;
+  }
+
+  .cup-button {
+    right: calc(14px + var(--kit-safe-right));
+  }
+}
+
+/* Landscape-short phones (orientation-gated like the kit/ranch blocks):
+   the viewport is only ~390px tall, so screens scroll internally instead of
+   clipping the head bar and the commit footer off-screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .cup-screen {
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 12px 16px;
+  }
+
+  .cup-flow {
+    gap: 10px;
+    margin: 0 auto;
+  }
+
+  .cup-bracket {
+    flex: none;
+  }
+
+  .cup-col-sf,
+  .cup-col-f,
+  .cup-col-champ {
+    padding-top: 0;
+  }
+
+  .cup-matches {
+    flex: none;
+    justify-content: flex-start;
+  }
+
+  .cup-coach-body {
+    align-content: start;
+  }
+
+  .cup-giveup-card {
+    max-height: 100%;
+    overflow-y: auto;
+  }
+
+  .cup-result-card {
+    margin: 0 auto;
+  }
+}

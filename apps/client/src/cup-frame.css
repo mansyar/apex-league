@@ -1,0 +1,309 @@
+.cup-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-cup);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--espresso-scrim);
+  backdrop-filter: blur(6px);
+  font-family: var(--font-body);
+  color: var(--espresso-ivory);
+}
+
+.cup-overlay *,
+.cup-overlay *::before,
+.cup-overlay *::after {
+  box-sizing: border-box;
+}
+
+.cup-overlay.cup-battling {
+  background: color-mix(in srgb, var(--espresso-deep) 62%, transparent);
+  backdrop-filter: none;
+}
+
+/* Espresso backdrop: deep surface wash with a warm floor glow. No mockup
+   inset frame or edge vignette. */
+.cup-backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      58% 42% at 50% 86%,
+      color-mix(in srgb, var(--espresso-gold) 10%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      120% 90% at 50% 0%,
+      color-mix(in srgb, var(--espresso-surface) 96%, transparent) 0%,
+      color-mix(in srgb, var(--espresso-surface) 86%, transparent) 55%,
+      var(--espresso-deep) 100%
+    );
+}
+
+.cup-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      46% 16% at 50% 78%,
+      color-mix(in srgb, var(--espresso-moss) 12%, transparent),
+      transparent 75%
+    ),
+    radial-gradient(
+      70% 24% at 50% 70%,
+      color-mix(in srgb, var(--espresso-gold) 6%, transparent),
+      transparent 80%
+    );
+}
+
+.cup-overlay.cup-battling .cup-backdrop {
+  display: none;
+}
+
+.cup-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 24px 32px 30px;
+  overflow-y: auto;
+  color: var(--espresso-ivory);
+}
+
+.cup-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  margin: auto;
+}
+
+.bracket-wrap {
+  max-width: 1200px;
+}
+
+.coach-wrap {
+  max-width: 1140px;
+}
+
+/* ---- Shared buttons ---------------------------------------------------- */
+
+.cup-cta-go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
+  box-shadow: 0 5px 18px
+    color-mix(in srgb, var(--espresso-gold) 26%, transparent);
+  color: var(--espresso-on-accent);
+  font: inherit;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    transform 0.15s var(--espresso-ease),
+    filter 0.15s ease;
+}
+
+.cup-cta-go:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.cup-cta-go:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+.cup-cta-arrow {
+  display: grid;
+  place-items: center;
+}
+
+.cup-cta-arrow svg {
+  width: 16px;
+  height: 16px;
+}
+
+.cup-cta-danger {
+  border: 1px solid color-mix(in srgb, var(--espresso-ember) 56%, transparent);
+  background-color: color-mix(in srgb, var(--espresso-ember) 14%, transparent);
+  background-image: none;
+  box-shadow: none;
+  color: var(--espresso-ember);
+}
+
+.cup-cta-danger:hover {
+  background: color-mix(in srgb, var(--espresso-ember) 22%, transparent);
+  filter: none;
+}
+
+.cup-cta-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  background: var(--espresso-wash);
+  color: var(--espresso-mist);
+  font: inherit;
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    transform 0.15s var(--espresso-ease),
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.cup-screen .cup-cta-ghost:hover {
+  transform: translateY(-1px);
+  border-color: var(--espresso-gold);
+  background: color-mix(in srgb, var(--espresso-gold) 10%, transparent);
+  color: var(--espresso-ivory);
+}
+
+/* ---- Headers ----------------------------------------------------------- */
+
+.cup-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+
+.cup-head-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cup-head-sigil {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--espresso-gold);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--espresso-surface) 40%, transparent);
+  color: var(--espresso-gold-bright);
+}
+
+.cup-head-sigil::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px dashed color-mix(in srgb, var(--espresso-gold) 46%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.cup-head-sigil svg {
+  width: 22px;
+  height: 22px;
+}
+
+.cup-head-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cup-head-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cup-head-tab {
+  padding: 0;
+  background: none;
+  clip-path: none;
+  color: var(--espresso-gold);
+  font-family: var(--font-body);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.cup-head-title {
+  font-family: var(--font-display);
+  font-size: clamp(32px, 4vw, 48px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.02;
+  color: var(--espresso-ivory);
+}
+
+.cup-head-sub {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--espresso-mist);
+}
+
+.cup-head-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.cup-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  background: var(--espresso-wash);
+  color: var(--espresso-mist);
+  font: inherit;
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    transform 0.15s var(--espresso-ease),
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.cup-close svg {
+  width: 13px;
+  height: 13px;
+}
+
+.cup-close:hover {
+  transform: translateY(-1px);
+  border-color: var(--espresso-gold);
+  background: color-mix(in srgb, var(--espresso-gold) 10%, transparent);
+  color: var(--espresso-ivory);
+}

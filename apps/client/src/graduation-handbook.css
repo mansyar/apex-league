@@ -1,0 +1,393 @@
+/* ---- Coach's Handbook ---------------------------------------------------- */
+
+.handbook-tabs {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 3px;
+  width: fit-content;
+  max-width: calc(100% - 52px);
+  margin: 13px 26px 0;
+  padding: 4px;
+  overflow: visible;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--espresso-surface) 46%, transparent);
+}
+
+.handbook-tabs .kit-tab {
+  padding: 8px 15px;
+  border: 0;
+  font-size: 9.5px;
+  letter-spacing: 0.11em;
+  white-space: nowrap;
+}
+
+.handbook-tab[aria-selected="true"] {
+  box-shadow: inset 0 1px 0
+    color-mix(in srgb, var(--espresso-ivory) 62%, transparent);
+}
+
+.handbook-panel {
+  display: grid;
+  gap: 14px;
+  min-height: 0;
+  padding: 18px 26px 24px;
+  overflow-y: auto;
+}
+
+.handbook-panel[hidden] {
+  display: none;
+}
+
+.handbook-card {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--espresso-surface) 55%, transparent);
+}
+
+.handbook-side,
+.handbook-stack {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.handbook-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.handbook-note,
+.handbook-tip {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--espresso-mist);
+}
+
+.handbook-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.handbook-tip::before {
+  content: "✦";
+  flex: none;
+  margin-top: 1px;
+  font-size: 9px;
+  color: var(--espresso-gold);
+}
+
+.handbook-moves-head {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-transform: none;
+  color: var(--espresso-ivory);
+  opacity: 1;
+}
+
+/* Type chart page: chart grid + reading/population/affinity cards. */
+.handbook-chart-layout {
+  display: grid;
+  grid-template-columns: 0.98fr 1.02fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.handbook-chart {
+  display: grid;
+  grid-template-columns: minmax(72px, 1.15fr) repeat(6, minmax(0, 1fr));
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--espresso-surface) 50%, transparent);
+  text-align: center;
+}
+
+.handbook-chart-row {
+  display: contents;
+}
+
+.handbook-chart-corner,
+.handbook-chart-head,
+.handbook-chart-cell {
+  display: grid;
+  place-items: center;
+  min-height: 38px;
+  padding: 4px 2px;
+  border-right: 1px solid var(--espresso-line-soft);
+  border-bottom: 1px solid var(--espresso-line-soft);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--espresso-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.handbook-chart-row > :last-child {
+  border-right: 0;
+}
+
+.handbook-chart-row:last-child > * {
+  border-bottom: 0;
+}
+
+.handbook-chart-corner,
+.handbook-chart-head {
+  min-height: 34px;
+  background: color-mix(in srgb, var(--espresso-gold) 6%, transparent);
+}
+
+.handbook-chart .handbook-chart-head svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+
+.handbook-chart-head[role="rowheader"] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  padding: 0 2px 0 9px;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.handbook-chart-head[role="rowheader"] svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.handbook-chart-head[role="rowheader"] b {
+  font-weight: 800;
+}
+
+.handbook-chart-cell.is-strong {
+  border-color: color-mix(
+    in srgb,
+    var(--espresso-gold-bright) 56%,
+    transparent
+  );
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
+  color: var(--espresso-on-accent);
+}
+
+.handbook-chart-cell.is-weak {
+  background: color-mix(in srgb, var(--espresso-ember) 20%, transparent);
+  color: var(--espresso-ember);
+}
+
+.handbook-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--espresso-muted);
+}
+
+.handbook-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.handbook-legend-mark {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.handbook-legend-mark.is-strong {
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
+}
+
+.handbook-legend-mark.is-even {
+  border: 1px solid var(--espresso-line-soft);
+  background: var(--espresso-wash-strong);
+}
+
+.handbook-legend-mark.is-weak {
+  background: color-mix(in srgb, var(--espresso-ember) 32%, transparent);
+}
+
+/* Ladder page: one rule card per row. */
+.handbook-ladder-layout {
+  display: grid;
+  gap: 8px;
+}
+
+.handbook-rules {
+  display: grid;
+  gap: 6px;
+}
+
+.handbook-rule {
+  display: grid;
+  grid-template-columns: minmax(88px, 0.42fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  padding: 10px 12px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 11px;
+  background: var(--espresso-wash);
+}
+
+.handbook-rules .handbook-rule:first-child {
+  border-color: var(--espresso-line);
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--espresso-gold) 12%, transparent),
+      transparent 48%
+    ),
+    color-mix(in srgb, var(--espresso-surface) 58%, transparent);
+}
+
+.handbook-rule-term {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-transform: none;
+  color: var(--espresso-ivory);
+}
+
+.handbook-rule-copy {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--espresso-mist);
+}
+
+.handbook-card .handbook-rule {
+  grid-template-columns: minmax(84px, 0.4fr) minmax(0, 1fr);
+  gap: 8px;
+  padding: 0 0 6px;
+  border: 0;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--espresso-gold) 10%, transparent);
+  border-radius: 0;
+  background: transparent;
+}
+
+.handbook-card .handbook-rule:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.handbook-card .handbook-rule-term {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--espresso-ivory);
+}
+
+/* Moves page: species cards with the six-row move table. */
+.handbook-moves {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.handbook-move {
+  display: grid;
+  grid-template-columns: minmax(84px, 1.1fr) minmax(0, 1.4fr) minmax(0, 1.1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 7px 2px;
+  border-bottom: 1px solid var(--espresso-line-soft);
+  border-radius: 0;
+  background: transparent;
+  font-size: 11.5px;
+}
+
+.handbook-move:last-child {
+  border-bottom: 0;
+}
+
+.handbook-move-name {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--espresso-ivory);
+}
+
+.handbook-move-stats {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--espresso-mist);
+  opacity: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.handbook-move-gate {
+  justify-self: end;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: right;
+  color: var(--espresso-muted);
+  opacity: 1;
+}
+
+/* Raising and Paths pages: card stacks in two columns. */
+.handbook-raising-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.handbook-paths-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.handbook-paths-notes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+
+.handbook-path-card .handbook-rule {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.handbook-path-card .handbook-rule-term {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--espresso-gold-bright);
+}
+
+.handbook-path-card .handbook-rule-copy {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--espresso-mist);
+}

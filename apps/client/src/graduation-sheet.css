@@ -1,0 +1,385 @@
+/* ---- Shared sheet frame (detail/sheet.ts + graduation/modal.ts) -------- */
+
+.sheet-head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px 26px 17px;
+  border-bottom: 1px solid var(--espresso-line-soft);
+}
+
+.sheet-head-copy {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sheet-kicker {
+  margin: 0;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--espresso-gold);
+}
+
+.sheet-sub {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--espresso-mist);
+}
+
+.sheet-sub:empty {
+  display: none;
+}
+
+.sheet-head .kit-modal-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(26px, 4vw, 34px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+  color: var(--espresso-ivory);
+}
+
+.sheet-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 26px 19px;
+  border-top: 1px solid var(--espresso-line-soft);
+  background: color-mix(in srgb, var(--espresso-surface) 26%, transparent);
+}
+
+.sheet-micro {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--espresso-muted);
+}
+
+.sheet-micro:empty {
+  display: none;
+}
+
+.sheet-foot .kit-modal-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 0 auto;
+}
+
+/* Sheet buttons: the mockup's pill controls over the kit's square buttons. */
+.stable-box .kit-button,
+.gift-box .kit-button,
+.confirm-box .kit-button,
+.hall-box .kit-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  background: var(--espresso-wash);
+  color: var(--espresso-mist);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    transform 0.16s var(--espresso-ease),
+    border-color 0.16s ease,
+    background 0.16s ease,
+    filter 0.16s ease;
+}
+
+.stable-box .kit-button:hover:not(:disabled),
+.gift-box .kit-button:hover:not(:disabled),
+.confirm-box .kit-button:hover:not(:disabled),
+.hall-box .kit-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--espresso-gold);
+  background: color-mix(in srgb, var(--espresso-gold) 10%, transparent);
+}
+
+.stable-box .kit-button:active:not(:disabled),
+.gift-box .kit-button:active:not(:disabled),
+.confirm-box .kit-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.stable-box .stable-pet-action,
+.gift-box .gift-hatch {
+  border-color: color-mix(
+    in srgb,
+    var(--espresso-gold-bright) 56%,
+    transparent
+  );
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
+  box-shadow:
+    0 5px 18px color-mix(in srgb, var(--espresso-gold) 26%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--espresso-ivory) 62%, transparent);
+  color: var(--espresso-on-accent);
+}
+
+.stable-box .stable-pet-action:hover:not(:disabled),
+.gift-box .gift-hatch:hover:not(:disabled) {
+  border-color: color-mix(
+    in srgb,
+    var(--espresso-gold-bright) 56%,
+    transparent
+  );
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
+  filter: brightness(1.05);
+}
+
+/* ---- Sheet shells ------------------------------------------------------- */
+
+.stable-box,
+.creature-detail-box,
+.handbook-box,
+.gift-box,
+.hall-box,
+.confirm-box {
+  box-sizing: border-box;
+  display: grid;
+  gap: 0;
+  width: min(640px, calc(100vw - 24px));
+  max-width: 100%;
+  max-height: min(88dvh, 760px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--espresso-line);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--espresso-moss) 9%, transparent),
+      transparent 38%
+    ),
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--espresso-surface) 97%, transparent),
+      color-mix(in srgb, var(--espresso-surface) 91%, transparent)
+    );
+  box-shadow: var(--shadow-modal);
+  color: var(--espresso-ivory);
+  text-align: left;
+  backdrop-filter: blur(18px);
+}
+
+.stable-box {
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  width: min(720px, calc(100vw - 24px));
+}
+
+.creature-detail-box {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  align-self: center;
+  width: min(980px, calc(100vw - 24px));
+  margin: 0;
+}
+
+.handbook-box {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  width: min(980px, calc(100vw - 24px));
+}
+
+.gift-box {
+  grid-template-rows: auto auto auto;
+  width: min(620px, calc(100vw - 24px));
+}
+
+.hall-box {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(820px, calc(100vw - 24px));
+}
+
+.confirm-box {
+  display: grid;
+  grid-template-rows: auto auto auto;
+  width: min(520px, calc(100vw - 24px));
+  max-height: none;
+}
+
+/* ---- Stable -------------------------------------------------------------- */
+
+.stable-head {
+  margin: 0;
+}
+
+.stable-head .kit-tab {
+  flex: none;
+  align-self: center;
+  font-size: 9px;
+}
+
+.stable-intro {
+  margin: 0;
+  opacity: 1;
+}
+
+.stable-list {
+  display: grid;
+  gap: 10px;
+  min-height: 0;
+  margin: 0;
+  padding: 18px 26px 4px;
+  overflow-y: auto;
+}
+
+.stable-list:empty {
+  display: none;
+}
+
+.stable-pet {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px;
+  padding: 13px 14px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--espresso-surface) 50%, transparent);
+}
+
+.stable-pet .kit-crest {
+  width: 40px;
+  height: 40px;
+}
+
+.stable-pet .kit-crest svg {
+  width: 20px;
+  height: 20px;
+}
+
+.stable-pet-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+}
+
+.stable-pet-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stable-pet-name {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--espresso-ivory);
+}
+
+.stable-box .rename-button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 50%;
+  background: var(--espresso-wash);
+  color: var(--espresso-mist);
+}
+
+.stable-box .rename-button:hover {
+  border-color: var(--espresso-gold);
+  background: var(--espresso-glow);
+  color: var(--espresso-gold-bright);
+}
+
+.stable-box .rename-button svg {
+  width: 13px;
+  height: 13px;
+}
+
+.stable-pet-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--espresso-muted);
+  font-variant-numeric: tabular-nums;
+  opacity: 1;
+}
+
+.stable-box .stable-pet-action {
+  justify-self: end;
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 10px;
+}
+
+.stable-pet-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--espresso-ivory);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.stable-pet-name-row .kit-button {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 10px;
+}
+
+.stable-empty {
+  margin: 0;
+  padding: 18px 26px 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--espresso-mist);
+  opacity: 1;
+}
+
+.stable-empty[hidden] {
+  display: none;
+}
+
+.stable-note {
+  margin: 0 26px 14px;
+  padding: 10px 13px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--espresso-gold) 6%, transparent);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--espresso-mist);
+  opacity: 1;
+}
+
+.stable-note:empty {
+  display: none;
+}

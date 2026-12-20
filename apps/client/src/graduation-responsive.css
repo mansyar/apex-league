@@ -1,0 +1,263 @@
+/* ---- Short landscape and phone tiers ----------------------------------- */
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .stable-box,
+  .creature-detail-box,
+  .handbook-box,
+  .gift-box,
+  .hall-box,
+  .confirm-box {
+    max-height: calc(100dvh - 24px);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .sheet-head {
+    gap: 10px;
+    padding: 16px 16px 12px;
+  }
+
+  .sheet-head .kit-modal-title {
+    font-size: 24px;
+  }
+
+  .sheet-sub {
+    font-size: 12px;
+  }
+
+  .sheet-foot {
+    gap: 8px;
+    padding: 12px 16px 16px;
+  }
+
+  .sheet-foot .kit-modal-actions {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+  }
+
+  .detail-tabs,
+  .handbook-tabs {
+    max-width: calc(100% - 32px);
+    margin: 10px 16px 0;
+  }
+
+  .detail-tabs .kit-tab,
+  .handbook-tabs .kit-tab {
+    padding: 7px 12px;
+    font-size: 9px;
+  }
+
+  .detail-panel,
+  .handbook-panel {
+    padding: 14px 16px 18px;
+  }
+
+  .detail-stat-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .detail-stat-total {
+    font-size: 26px;
+  }
+
+  .detail-cols,
+  .detail-kit,
+  .detail-training,
+  .handbook-chart-layout,
+  .handbook-cards,
+  .handbook-raising-grid,
+  .handbook-paths-grid,
+  .handbook-paths-notes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .handbook-chart {
+    grid-template-columns: minmax(66px, 1.15fr) repeat(6, minmax(0, 1fr));
+  }
+
+  .handbook-chart-corner,
+  .handbook-chart-head,
+  .handbook-chart-cell {
+    min-height: 34px;
+    font-size: 10px;
+  }
+
+  .handbook-chart-head[role="rowheader"] {
+    gap: 4px;
+    padding-left: 5px;
+    font-size: 8px;
+  }
+
+  .handbook-chart-head[role="rowheader"] svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .handbook-move {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 10px;
+  }
+
+  .handbook-move-gate {
+    grid-column: 1 / -1;
+    justify-self: start;
+    text-align: left;
+  }
+
+  .stable-list {
+    padding: 14px 16px 4px;
+  }
+
+  .stable-pet {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .stable-pet-action {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    width: 100%;
+  }
+
+  .stable-pet .kit-crest {
+    width: 34px;
+    height: 34px;
+  }
+
+  .stable-pet-name {
+    font-size: 18px;
+  }
+
+  .stable-empty {
+    padding: 14px 16px 10px;
+  }
+
+  .stable-note {
+    margin: 0 16px 12px;
+  }
+
+  .creature-detail-head {
+    gap: 10px;
+  }
+
+  .creature-detail-head .kit-crest {
+    width: 44px;
+    height: 44px;
+  }
+
+  .creature-detail-head .kit-crest svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .creature-detail-name {
+    font-size: 22px;
+  }
+
+  .detail-sub {
+    font-size: 11px;
+  }
+
+  .detail-growth-path-label {
+    font-size: 21px;
+  }
+
+  .detail-program-head,
+  .detail-program-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 8px;
+  }
+
+  .detail-program-row .detail-program-chips,
+  .detail-program-head-cell:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+
+  .detail-program-head-cell:nth-child(2) {
+    display: none;
+  }
+
+  .detail-program-head-cell:last-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .gift-head {
+    gap: 12px;
+  }
+
+  .gift-head .kit-crest {
+    width: 44px;
+    height: 44px;
+  }
+
+  .gift-name {
+    font-size: 24px;
+  }
+
+  .gift-cols {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 16px;
+  }
+
+  .gift-stat-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .gift-stat {
+    padding: 7px 4px;
+  }
+
+  .gift-stat-value {
+    font-size: 18px;
+  }
+
+  .hall-body {
+    padding: 14px 16px 4px;
+  }
+
+  .hall-entry {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 10px;
+  }
+
+  .hall-entry-cups,
+  .hall-entry-side {
+    grid-column: 2;
+    justify-self: start;
+    white-space: normal;
+  }
+
+  .hall-box > .kit-modal-actions {
+    padding: 12px 16px 16px;
+  }
+
+  .confirm-box .sheet-head {
+    padding: 20px 16px 2px;
+  }
+
+  .confirm-floor {
+    margin: 12px 16px 0;
+  }
+
+  .confirm-box > .kit-modal-actions {
+    padding: 14px 16px 20px;
+  }
+
+  .starter-overlay.graduation-overlay {
+    gap: 14px;
+    padding: calc(18px + var(--kit-safe-top)) 16px
+      calc(24px + var(--kit-safe-bottom));
+  }
+
+  .graduation-overlay .starter-grid {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(420px, 100%);
+  }
+
+  .graduation-overlay > .kit-tab.is-outline,
+  .graduation-overlay .graduation-stable > .kit-tab.is-outline {
+    font-size: 18px;
+  }
+}
