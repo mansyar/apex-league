@@ -14,14 +14,17 @@
 - **Covers:** FR-1; NFR-1, NFR-2, NFR-3; AC-1
 - **Touches:** `scripts/ui-regression/actions.ts`, `scripts/ui-regression/callout.ts` (new if extracted), `scripts/ui-regression/*.test.ts`, `scripts/ui-regression/browser.ts`
 - **Verification:** `bun run test:fast && bun run build && UI_SCENARIO=starter-ranch bun run test:ui:pr`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** ce0ee407
+- **Evidence:** conductor/tracks/20261221-ui-harness-structure/verification/phase-1.md
 
-- [ ] **P1.T1: Rework callout dismissal loop and bounded wait budget** - covers: FR-1
-  - [ ] **P1.T1.1: Make `dismissCallout` tolerate a repainted next hint without failing on an intermediate visible state**
-  - [ ] **P1.T1.2: Keep already-hidden/no-button paths fast and bound retries/timeouts realistically**
-- [ ] **P1.T2: Add deterministic fake-PageLike regression tests and keep source assertions aligned** - covers: FR-1
-  - [ ] **P1.T2.1: Cover hidden, click -> repainted-next-hint -> eventual hide, and exhausted-budget paths**
-  - [ ] **P1.T2.2: Update any source/action assertions affected by the rework and run starter-ranch PR cells**
+- [x] **P1.T1: Rework callout dismissal loop and bounded wait budget** - covers: FR-1
+  - [x] **P1.T1.1: Make `dismissCallout` tolerate a repainted next hint without failing on an intermediate visible state**
+  - [x] **P1.T1.2: Keep already-hidden/no-button paths fast and bound retries/timeouts realistically**
+- [x] **P1.T2: Add deterministic fake-PageLike regression tests and keep source assertions aligned** - covers: FR-1
+  - [x] **P1.T2.1: Cover hidden, click -> repainted-next-hint -> eventual hide, and exhausted-budget paths**
+  - [x] **P1.T2.2: Update any source/action assertions affected by the rework and run starter-ranch PR cells**
 
 ## Phase 2: 16 KB TS Guards and Harness Module Splits
 
