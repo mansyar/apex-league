@@ -153,6 +153,25 @@ app boots, through the same storage the real save loader reads:
   boss hints seen so the Gift, More and picker panels stay available across the
   panel-order matrix.
 
+## Espresso DOM seams
+
+The harness drives the Espresso Trailkeeper DOM (`apps/client/src/ui/tokens.css`
++ `ui/kit.css`; track `20261220-espresso-trailkeeper-ui`). Selectors the probes
+and actions depend on:
+
+| Surface | Selectors driven by the harness |
+| --- | --- |
+| Ranch shell | `.hud-identity`, `.hud-day-meter`, `.hud-rail`, `.compass-ribbon`, `.overflow-toggle` / `.hud-overflow` |
+| Partner folio | `.pet-segment` (toggle), `.pet-folio` (panel), `.rename-button`, `.folio-close` |
+| Training picker | `.ribbon-train` (trigger), `.picker` (panel) |
+| Shared kit | `.kit-modal-box`, `.kit-tab`, `.kit-chip`, `.kit-button`, sheet header/footer classes |
+
+The `ranch-accordion` panel mapping keeps the three-panel six-order matrix:
+`creature` → folio, `overflow` → More, `dock` → training picker, and
+`dock.expanded` reports the Compass Ribbon visible. Contrast probes measure the
+Espresso tokens rendered in the built client; update this table when the shell
+selectors change.
+
 ## Reading a failure
 
 The terminal prints one line per cell:
@@ -226,7 +245,8 @@ one token used on `starter-ranch/desktop`, set it to a failing colour, run the
 smoke tier, read the failure, then revert:
 
 ```sh
-# 1. Edit one token, e.g. lower the contrast of --ink-dim on the starter ranch.
+# 1. Edit one token, e.g. lower the contrast of --espresso-mist in
+#    apps/client/src/ui/tokens.css (the starter ranch's body copy).
 # 2. Run the tier the primary owns:
 bun run test:ui:smoke
 # 3. The affected cell must fail with a message like:

@@ -39,16 +39,24 @@
   (bovine), Water = 205° (axolotl), Electric = 50°, Earth = 28°, Wind = 165°;
   crest glyphs for all 6 exist ahead of the remaining archetypes.
 - **UI**: flat panels over the 3D scene; big touchable targets; rank/ladder
-  visuals echo sports broadcast lower-thirds.
-- **UI amendment (2026-10-12, Broadcast HUD Overhaul)**: all UI surfaces are
-  built from one shared broadcast kit (`apps/client/src/ui/`) — chamfered
-  plates, slanted tabs, hex crests, skewed meters. "Flat panels" now means a
-  dark translucent scrim **plus a subtle backdrop-filter blur + saturate**
-  behind plates; gradients remain banned on panels. Motion is weighty and
-  broadcast-style (settle entrances, spend flashes, change feedback) and must
-  honor both the in-game reduced-motion setting and
-  `prefers-reduced-motion`. Element hues are single-sourced per element in
-  code; all 6 element crests exist as glyphs ahead of their archetypes.
+  visuals echo a field-guide scorebook as much as a sports league.
+- **UI amendment (2026-12-20, `20261220-espresso-trailkeeper-ui` — Espresso
+  Trailkeeper; supersedes the 2026-10-12 Broadcast HUD Overhaul amendment)**:
+  all player-facing surfaces use the Espresso visual system from one token
+  source (`apps/client/src/ui/tokens.css`) and shared primitives
+  (`apps/client/src/ui/kit.ts` + `ui/kit.css`). Palette: warm Espresso
+  surfaces (`#18110c` base, `#0c0806` deep, `#2b1f15` soft) with parchment
+  ivory/mist text, lantern-gold accents, moss and ember signals. Typography:
+  Gloock display headings and Karla body copy, bundled locally as woff2 with
+  `font-display: swap` and system fallback stacks — no remote font requests.
+  The ranch wears the Trailkeeper top bar (identity, day/AP sun-path meter,
+  Book/Stable/Gear rail) and the bottom Compass Ribbon (partner plate, care
+  actions, tonight's training, Advance Day); overlays use a shared sheet
+  frame. The mockup's inset hairline frame and edge vignette never ship, and
+  no theme hexes live outside `tokens.css`. Motion stays restrained and honours
+  both the in-game reduced-motion setting and `prefers-reduced-motion`.
+  Element hues/glyphs stay single-sourced in `apps/client/src/ui/element.ts`;
+  all 6 element crests exist as glyphs ahead of their archetypes.
 - **Creature variation (decided 2026-10-09)**: "Wild" — same-species
   individuals may look strongly different (aggressive proportion jitter
   ±20-30%, multiple signature-part style swaps, rare near-bound mutant
