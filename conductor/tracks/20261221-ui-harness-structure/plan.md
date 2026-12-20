@@ -33,20 +33,23 @@
 - **Covers:** FR-2, FR-4; NFR-2, NFR-3, NFR-5; AC-2, AC-3
 - **Touches:** `apps/client/src/module-size.test.ts`, `packages/sim/src/module-size.test.ts`, `packages/voxel/src/module-size.test.ts`, `scripts/ui-regression/**`
 - **Verification:** `bun run test:fast && bun run build && bun run test:ui:smoke`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 11b189bb
+- **Evidence:** conductor/tracks/20261221-ui-harness-structure/verification/phase-2.md
 
-- [ ] **P2.T1: Raise client/sim TS caps to 16 KB and add 16 KB non-test harness guard** - covers: FR-2, FR-4
-  - [ ] **P2.T1.1: Update client and sim module-size guards with 16 KB boundary/negative controls; keep voxel 24 KB and test exemptions**
-  - [ ] **P2.T1.2: Add a `scripts/ui-regression` guard rejecting non-test TS over 16 KB with path/size reporting and controls**
-- [ ] **P2.T2: Split `scripts/ui-regression/run.ts` along CLI/selection, cell execution and report seams** - covers: FR-4
-  - [ ] **P2.T2.1: Extract selection/tier parsing, cell driving and reporting helpers under 16 KB each**
-  - [ ] **P2.T2.2: Preserve the CLI entry (`--tier`, filters, `UI_SCENARIO`/`UI_VIEWPORT`, exit codes) and re-exported test API**
-- [ ] **P2.T3: Split `actions.ts` and `cloud-error.ts` into focused modules** - covers: FR-4
-  - [ ] **P2.T3.1: Split action helpers while preserving `RANCH_ACTION_NAMES`, `runRanchAction` and `careAction` behavior**
-  - [ ] **P2.T3.2: Split cloud-error scenario helpers while preserving scenario wiring and tests**
-- [ ] **P2.T4: Split `a11y-probe.ts`, update imports/tests and verify smoke tier** - covers: FR-4
-  - [ ] **P2.T4.1: Extract probe helpers while preserving `a11yProbePage` result shape and violation rules**
-  - [ ] **P2.T4.2: Update harness imports/unit tests, confirm no circulars, and run the smoke matrix**
+- [x] **P2.T1: Raise client/sim TS caps to 16 KB and add 16 KB non-test harness guard** - covers: FR-2, FR-4
+  - [x] **P2.T1.1: Update client and sim module-size guards with 16 KB boundary/negative controls; keep voxel 24 KB and test exemptions**
+  - [x] **P2.T1.2: Add a `scripts/ui-regression` guard rejecting non-test TS over 16 KB with path/size reporting and controls**
+- [x] **P2.T2: Split `scripts/ui-regression/run.ts` along CLI/selection, cell execution and report seams** - covers: FR-4
+  - [x] **P2.T2.1: Extract selection/tier parsing, cell driving and reporting helpers under 16 KB each**
+  - [x] **P2.T2.2: Preserve the CLI entry (`--tier`, filters, `UI_SCENARIO`/`UI_VIEWPORT`, exit codes) and re-exported test API**
+- [x] **P2.T3: Split `actions.ts` and `cloud-error.ts` into focused modules** - covers: FR-4
+  - [x] **P2.T3.1: Split action helpers while preserving `RANCH_ACTION_NAMES`, `runRanchAction` and `careAction` behavior**
+  - [x] **P2.T3.2: Split cloud-error scenario helpers while preserving scenario wiring and tests**
+- [x] **P2.T4: Split `a11y-probe.ts`, update imports/tests and verify smoke tier** - covers: FR-4
+  - [x] **P2.T4.1: Extract probe helpers while preserving `a11yProbePage` result shape and violation rules**
+  - [x] **P2.T4.2: Update harness imports/unit tests, confirm no circulars, and run the smoke matrix**
 
 ## Phase 3: 16 KB CSS Guard and Stylesheet Splits
 
