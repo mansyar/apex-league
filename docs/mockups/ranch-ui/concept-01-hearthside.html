@@ -1,0 +1,1109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ranch UI Concept 1 — Hearthside</title>
+<style>
+  @font-face {
+    font-family: "Fraunces";
+    src: url("assets/fonts/fraunces.woff2") format("woff2");
+    font-weight: 600 800;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Nunito";
+    src: url("assets/fonts/nunito.woff2") format("woff2");
+    font-weight: 600 800;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    --ink: #2f2117;
+    --ink-soft: #5c4533;
+    --paper: #fff4d9;
+    --paper-deep: #f3dfb4;
+    --paper-shadow: #d5b983;
+    --ember: #df6a3a;
+    --amber: #f3b54d;
+    --moss: #587343;
+    --moss-deep: #38502e;
+    --berry: #ad4f5d;
+    --sky: #5e9ec0;
+    --gold: #d99b2f;
+    --line: #3a291c;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: "Nunito", "Segoe UI", sans-serif;
+    color: var(--ink);
+    background: #1b1312 url("assets/ranch-clean-desktop.png") center / cover no-repeat;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  button:focus-visible {
+    outline: 3px solid #3c7fb1;
+    outline-offset: 3px;
+  }
+
+  .screen {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 0 130px rgba(22, 12, 7, 0.36);
+  }
+
+  /* ---------- Centered hanging ranch sign ---------- */
+  .top-sign {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 9px 7px 12px;
+    color: #fff1d2;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(255, 213, 146, 0.14), transparent 45%),
+      linear-gradient(120deg, #5d3b24, #402616 60%, #52311d);
+    border: 2.5px solid var(--line);
+    border-radius: 26px 23px 25px 22px;
+    box-shadow: 0 5px 0 #1e120b, 0 12px 26px rgba(20, 10, 4, 0.36);
+    transform: translateX(-50%) rotate(-0.5deg);
+  }
+  .top-sign::before, .top-sign::after {
+    content: "";
+    position: absolute;
+    top: 7px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #f6d899, #8d5d34 70%);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+  }
+  .top-sign::before { left: 7px; }
+  .top-sign::after { right: 7px; }
+
+  .brand {
+    position: static;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 3px 0 1px;
+    color: #fff1d2;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    transform: none;
+  }
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    width: 35px;
+    height: 35px;
+    flex: none;
+    color: #344726;
+    background: #f8dda8;
+    border: 2px solid var(--line);
+    border-radius: 50% 46% 50% 44%;
+    transform: rotate(4deg);
+  }
+  .brand-mark svg { width: 21px; height: 21px; }
+  .brand-copy { display: grid; gap: 1px; line-height: 1.05; }
+  .brand-kicker {
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    color: #fff2d7;
+  }
+  .brand-sub {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #dfc49b;
+  }
+
+  /* ---------- Day marigold + ladder ---------- */
+  .sun-dial {
+    position: static;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 4px 9px 4px 4px;
+    background: var(--paper);
+    border: 2.5px solid var(--line);
+    border-radius: 22px 18px 18px 22px;
+    box-shadow: 0 3px 0 rgba(45, 28, 17, 0.45);
+    transform: none;
+  }
+  .sun-medallion {
+    display: grid;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    flex: none;
+    background:
+      radial-gradient(circle at 35% 30%, #ffe49a, #f3b54d 62%, #dc8a2e);
+    border: 2.5px solid var(--line);
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 3px rgba(255, 246, 215, 0.32), 0 2px 0 rgba(92, 54, 17, 0.35);
+    line-height: 1;
+    transform: rotate(-2deg);
+  }
+  .sun-medallion b {
+    display: block;
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 25px;
+    font-weight: 800;
+    margin-top: 2px;
+  }
+  .sun-medallion span {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    margin-top: -4px;
+  }
+  .sun-meta { display: grid; gap: 4px; padding-right: 2px; }
+  .phase-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .phase-line em {
+    font-style: normal;
+    padding: 2px 6px;
+    color: #fff4dd;
+    background: var(--ember);
+    border: 1.5px solid var(--line);
+    border-radius: 7px;
+    letter-spacing: 0.08em;
+  }
+  .ap-line {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink-soft);
+  }
+  .ap-bead {
+    width: 12px;
+    height: 12px;
+    border: 1.8px solid var(--line);
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: inset 0 1px 0 #ffe9ae;
+  }
+  .ladder-line {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--ink-soft);
+  }
+  .ladder-line svg { width: 12px; height: 12px; color: var(--gold); }
+
+  /* ---------- Small sticker menu ---------- */
+  .menu {
+    position: absolute;
+    top: 108px;
+    right: 22px;
+    z-index: 5;
+    display: flex;
+    gap: 7px;
+  }
+  .menu-btn {
+    display: grid;
+    justify-items: center;
+    gap: 1px;
+    width: 50px;
+    padding: 6px 4px 5px;
+    color: var(--ink-soft);
+    background: var(--paper);
+    border: 2px solid var(--line);
+    border-radius: 13px;
+    box-shadow: 0 3px 0 rgba(45, 28, 17, 0.72);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .menu-btn:hover { transform: translateY(-2px) rotate(-1deg); }
+  .menu-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(45, 28, 17, 0.72); }
+  .menu-btn svg { width: 18px; height: 18px; }
+  .menu-btn span {
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- Paper pet card ---------- */
+  .pet-card {
+    position: absolute;
+    right: 22px;
+    top: 104px;
+    z-index: 6;
+    width: 326px;
+    padding: 15px 15px 12px;
+    background:
+      radial-gradient(circle at 90% 6%, rgba(255, 255, 255, 0.56), transparent 32%),
+      repeating-linear-gradient(0deg, rgba(111, 77, 41, 0.025) 0 1px, transparent 1px 5px),
+      var(--paper);
+    border: 2.5px solid var(--line);
+    border-radius: 25px 21px 22px 27px;
+    box-shadow: 0 6px 0 rgba(61, 38, 22, 0.72), 0 16px 28px rgba(20, 10, 4, 0.28);
+    animation: card-rise 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  }
+  .pet-card::before {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border: 1.5px dashed rgba(89, 61, 38, 0.25);
+    border-radius: 18px 15px 17px 20px;
+    pointer-events: none;
+  }
+  .pet-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 11px;
+  }
+  .crest {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 50px;
+    height: 50px;
+    flex: none;
+    color: #fff4db;
+    background: linear-gradient(145deg, #ef8b50, #c94f29);
+    border: 2.5px solid var(--line);
+    border-radius: 50% 46% 50% 44%;
+    box-shadow: inset 0 2px 0 rgba(255, 224, 183, 0.42);
+    transform: rotate(-3deg);
+  }
+  .crest svg { width: 27px; height: 27px; }
+  .crest::after {
+    content: "";
+    position: absolute;
+    right: -6px;
+    bottom: -3px;
+    width: 17px;
+    height: 17px;
+    background: #ffe3ac;
+    border: 2px solid var(--line);
+    border-radius: 50%;
+  }
+  .pet-title { min-width: 0; flex: 1; }
+  .pet-eyebrow {
+    display: block;
+    margin-bottom: 1px;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ember);
+  }
+  .pet-name {
+    margin: 0;
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 23px;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pet-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 5px;
+  }
+  .pet-tag {
+    padding: 2px 7px;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: #f0d7a2;
+    border: 1.5px solid var(--line);
+    border-radius: 999px;
+    color: var(--ink-soft);
+  }
+  .pet-tag.is-form { background: #dbe7c9; color: var(--moss-deep); }
+  .pencil-btn {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    align-self: flex-start;
+    flex: none;
+    background: #f8e7be;
+    border: 2px solid var(--line);
+    border-radius: 50%;
+    box-shadow: 0 2px 0 rgba(61, 38, 22, 0.55);
+  }
+  .pencil-btn svg { width: 14px; height: 14px; }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    margin-bottom: 11px;
+  }
+  .stat {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 1px;
+    padding: 7px 3px 6px;
+    background: #f1dca9;
+    border: 1.7px solid rgba(58, 41, 28, 0.82);
+    border-radius: 12px;
+  }
+  .stat-label {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--ink-soft);
+  }
+  .stat-value {
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1.05;
+  }
+  .stat-bonus {
+    position: absolute;
+    top: -6px;
+    right: -4px;
+    padding: 1px 4px;
+    font-size: 8.5px;
+    font-weight: 800;
+    color: #fff4dc;
+    background: var(--ember);
+    border: 1.5px solid var(--line);
+    border-radius: 6px;
+    transform: rotate(4deg);
+  }
+
+  .conditions { display: grid; gap: 6px; margin-bottom: 10px; }
+  .condition {
+    display: grid;
+    grid-template-columns: 18px 57px minmax(0, 1fr) 28px;
+    align-items: center;
+    gap: 6px;
+  }
+  .condition svg { width: 15px; height: 15px; color: var(--ink-soft); }
+  .condition-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--ink-soft);
+  }
+  .bar-track {
+    height: 10px;
+    overflow: hidden;
+    background: #e3ca96;
+    border: 1.5px solid var(--line);
+    border-radius: 999px;
+  }
+  .bar-fill {
+    height: 100%;
+    width: var(--value);
+    border-right: 1.5px solid rgba(58, 41, 28, 0.45);
+    border-radius: 999px;
+    background: var(--bar);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28);
+  }
+  .condition-val {
+    font-size: 11px;
+    font-weight: 800;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pet-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 0;
+    padding-top: 9px;
+    border-top: 1.5px dashed rgba(89, 61, 38, 0.28);
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    font-style: italic;
+    line-height: 1.35;
+    color: var(--ink-soft);
+  }
+  .pet-note svg { flex: none; width: 15px; height: 15px; margin-top: 1px; color: var(--ember); }
+
+  /* ---------- Action tray ---------- */
+  .tray {
+    position: absolute;
+    left: 22px;
+    bottom: 22px;
+    z-index: 7;
+    width: 312px;
+    padding: 14px 14px 15px;
+    background:
+      radial-gradient(circle at 10% 0%, rgba(255, 255, 255, 0.5), transparent 34%),
+      repeating-linear-gradient(0deg, rgba(111, 77, 41, 0.022) 0 1px, transparent 1px 5px),
+      var(--paper);
+    border: 2.5px solid var(--line);
+    border-radius: 25px 23px 22px 24px;
+    box-shadow: 0 6px 0 rgba(61, 38, 22, 0.72), 0 16px 28px rgba(20, 10, 4, 0.26);
+    animation: tray-rise 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) 0.06s both;
+  }
+  .tray-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .tray-title {
+    margin: 0;
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .tray-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--ink-soft);
+  }
+  .tray-meta svg { width: 13px; height: 13px; color: var(--ember); }
+
+  .care-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin-bottom: 9px;
+  }
+  .care-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px 9px 9px;
+    text-align: left;
+    background: #fff9e9;
+    border: 2.2px solid var(--line);
+    border-radius: 16px 14px 15px 17px;
+    box-shadow: 0 4px 0 rgba(61, 38, 22, 0.74);
+    transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+  }
+  .care-btn:hover { transform: translateY(-2px); background: #fff3d2; }
+  .care-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(61, 38, 22, 0.74); }
+  .care-icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    color: var(--icon-ink, #fff6e3);
+    background: var(--icon-bg, var(--amber));
+    border: 2px solid var(--line);
+    border-radius: 50% 47% 50% 46%;
+  }
+  .care-icon svg { width: 19px; height: 19px; }
+  .care-copy { display: grid; min-width: 0; line-height: 1.1; }
+  .care-name {
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .care-cost {
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .care-btn.is-feed { --icon-bg: #e7814e; --icon-ink: #fff7e5; }
+  .care-btn.is-rest { --icon-bg: #6ea8c8; --icon-ink: #fff8e7; }
+  .care-btn.is-treat { --icon-bg: #c2687b; --icon-ink: #fff7e5; }
+  .care-btn.is-play { --icon-bg: #7d9c5f; --icon-ink: #fff8e7; }
+
+  .tray-bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+    align-items: stretch;
+  }
+  .train-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px 11px;
+    text-align: left;
+    color: #f8ead0;
+    background: linear-gradient(110deg, #4a5f38, #334629);
+    border: 2.2px solid var(--line);
+    border-radius: 15px 17px 14px 16px;
+    box-shadow: 0 4px 0 rgba(38, 28, 18, 0.82);
+    transition: transform 0.14s ease, filter 0.14s ease;
+  }
+  .train-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+  .train-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(38, 28, 18, 0.82); }
+  .train-icon {
+    display: grid;
+    place-items: center;
+    width: 29px;
+    height: 29px;
+    flex: none;
+    color: var(--moss-deep);
+    background: #f5d38b;
+    border: 2px solid var(--line);
+    border-radius: 50%;
+  }
+  .train-icon svg { width: 17px; height: 17px; }
+  .train-copy { display: grid; gap: 1px; min-width: 0; flex: 1; }
+  .train-kicker {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: #b9cda8;
+  }
+  .train-value {
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .train-change {
+    flex: none;
+    padding: 3px 7px;
+    color: #3a4d2e;
+    background: #f8e4b8;
+    border: 1.5px solid var(--line);
+    border-radius: 8px;
+    font-size: 9.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .advance-btn {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    padding: 7px 13px 8px 10px;
+    text-align: left;
+    color: #fff6e4;
+    background: linear-gradient(120deg, #ee8a4e, #d85d31);
+    border: 2.2px solid var(--line);
+    border-radius: 16px 17px 15px 16px;
+    box-shadow: 0 4px 0 rgba(94, 45, 23, 0.85);
+    transition: transform 0.14s ease, filter 0.14s ease;
+  }
+  .advance-btn:hover { transform: translateY(-1px); filter: brightness(1.04); }
+  .advance-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(94, 45, 23, 0.85); }
+  .advance-sun {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    color: var(--ink);
+    background: #ffdf8f;
+    border: 2px solid var(--line);
+    border-radius: 50%;
+  }
+  .advance-sun svg { width: 19px; height: 19px; }
+  .advance-copy { display: grid; line-height: 1.08; min-width: 0; flex: 1; }
+  .advance-copy small {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: #ffe0c2;
+  }
+  .advance-copy strong {
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 17px;
+    font-weight: 800;
+  }
+  .advance-go { width: 17px; height: 17px; flex: none; }
+
+  /* Training picker appears like a little note pinned above the tray */
+  .picker {
+    position: absolute;
+    left: 0;
+    width: 312px;
+    bottom: calc(100% + 11px);
+    z-index: 10;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 9px;
+    background: var(--paper);
+    border: 2.5px solid var(--line);
+    border-radius: 20px 18px 19px 21px;
+    box-shadow: 0 5px 0 rgba(61, 38, 22, 0.72), 0 18px 32px rgba(20, 10, 4, 0.32);
+    animation: picker-pop 0.18s ease-out both;
+  }
+  .picker::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -9px;
+    width: 16px;
+    height: 16px;
+    background: var(--paper);
+    border-right: 2.5px solid var(--line);
+    border-bottom: 2.5px solid var(--line);
+    transform: translateX(-50%) rotate(45deg);
+  }
+  .program {
+    display: grid;
+    gap: 3px;
+    padding: 9px 10px;
+    text-align: left;
+    background: #fff9e9;
+    border: 2px solid rgba(58, 41, 28, 0.82);
+    border-radius: 13px;
+    box-shadow: 0 2px 0 rgba(61, 38, 22, 0.35);
+  }
+  .program:hover { background: #fff0c8; }
+  .program.is-selected { background: #f7d995; }
+  .program strong {
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 14px;
+    font-weight: 800;
+  }
+  .program span {
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--ink-soft);
+  }
+  .program small {
+    margin-top: 2px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ember);
+  }
+
+  .spark {
+    position: absolute;
+    z-index: 3;
+    pointer-events: none;
+    color: #ffe3a3;
+    opacity: 0.72;
+    filter: drop-shadow(0 0 8px rgba(255, 209, 118, 0.6));
+    animation: twinkle 4.5s ease-in-out infinite;
+  }
+  .spark.s1 { top: 24%; left: 38%; width: 13px; }
+  .spark.s2 { top: 34%; right: 28%; width: 9px; animation-delay: -1.8s; }
+
+  @keyframes card-rise {
+    from { opacity: 0; transform: translateY(22px) rotate(-1deg); }
+    to { opacity: 1; transform: translateY(0) rotate(0); }
+  }
+  @keyframes tray-rise {
+    from { opacity: 0; transform: translateY(26px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes picker-pop {
+    from { opacity: 0; transform: translateY(6px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.35; transform: scale(0.9) rotate(0deg); }
+    50% { opacity: 0.85; transform: scale(1.08) rotate(8deg); }
+  }
+
+  @media (max-width: 760px) {
+    body { background-image: url("assets/ranch-clean-phone.png"); }
+    .top-sign {
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      transform: none;
+      justify-content: space-between;
+      gap: 5px;
+      padding: 5px 7px 5px 7px;
+      border-radius: 18px 16px 17px 15px;
+    }
+    .brand { gap: 6px; padding: 0; }
+    .brand-mark { width: 29px; height: 29px; }
+    .brand-mark svg { width: 17px; height: 17px; }
+    .brand-kicker { font-size: 14px; }
+    .brand-sub { font-size: 7px; letter-spacing: 0.08em; }
+    .sun-dial { padding: 3px 6px 3px 3px; border-radius: 17px 14px 14px 17px; gap: 5px; }
+    .sun-medallion { width: 41px; height: 41px; }
+    .sun-medallion b { font-size: 16px; }
+    .sun-medallion span { font-size: 6px; }
+    .sun-meta { gap: 1px; }
+    .phase-line { font-size: 0; gap: 0; }
+    .phase-line em { font-size: 7px; padding: 1px 4px; }
+    .phase-line span { display: none; }
+    .ap-line { font-size: 8.5px; gap: 2px; }
+    .ap-line span:last-child { display: none; }
+    .ap-bead { width: 8px; height: 8px; }
+    .ladder-line { display: none; }
+    .menu { top: 78px; right: 12px; gap: 4px; }
+    .menu-btn { width: 38px; padding: 5px 3px 4px; border-radius: 11px; }
+    .menu-btn svg { width: 15px; height: 15px; }
+    .menu-btn span { font-size: 7px; }
+
+    .pet-card {
+      top: 122px;
+      left: 12px;
+      right: 12px;
+      bottom: auto;
+      width: auto;
+      padding: 10px 11px 9px;
+      border-radius: 19px 17px 18px 20px;
+    }
+    .pet-head { gap: 8px; margin-bottom: 8px; }
+    .crest { width: 40px; height: 40px; }
+    .crest svg { width: 21px; height: 21px; }
+    .crest::after { width: 13px; height: 13px; right: -5px; bottom: -2px; }
+    .pet-eyebrow { font-size: 8px; }
+    .pet-name { font-size: 19px; }
+    .pet-tag { font-size: 8px; padding: 1px 5px; }
+    .pencil-btn { width: 27px; height: 27px; }
+    .stat-grid { gap: 4px; margin-bottom: 8px; }
+    .stat { padding: 5px 2px 4px; border-radius: 10px; }
+    .stat-label { font-size: 8px; }
+    .stat-value { font-size: 17px; }
+    .stat-bonus { font-size: 7.5px; padding: 0 3px; }
+    .conditions { gap: 4px; margin-bottom: 7px; }
+    .condition { grid-template-columns: 15px 48px minmax(0, 1fr) 24px; gap: 5px; }
+    .condition svg { width: 12px; height: 12px; }
+    .condition-label { font-size: 10px; }
+    .condition-val { font-size: 10px; }
+    .bar-track { height: 8px; }
+    .pet-note { padding-top: 6px; font-size: 11px; }
+
+    .tray {
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      width: auto;
+      padding: 10px 10px 11px;
+      border-radius: 19px 18px 17px 19px;
+    }
+    .tray-head { margin-bottom: 7px; }
+    .tray-title { font-size: 15px; }
+    .tray-meta { font-size: 9.5px; }
+    .care-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 7px; }
+    .care-btn { padding: 6px 7px; border-radius: 13px; gap: 6px; }
+    .care-icon { width: 29px; height: 29px; }
+    .care-icon svg { width: 16px; height: 16px; }
+    .care-name { font-size: 13px; }
+    .care-cost { font-size: 8px; }
+    .tray-bottom { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+    .train-btn { padding: 6px 7px; gap: 5px; border-radius: 12px; }
+    .train-icon { display: none; }
+    .train-kicker { font-size: 7.5px; }
+    .train-value { font-size: 12px; }
+    .train-change { display: none; }
+    .advance-btn { padding: 5px 7px; gap: 5px; border-radius: 12px; }
+    .advance-sun { width: 25px; height: 25px; }
+    .advance-sun svg { width: 15px; height: 15px; }
+    .advance-copy small { display: none; }
+    .advance-copy strong { font-size: 14px; }
+    .advance-go { display: none; }
+    .picker { left: 0; right: 0; width: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); bottom: calc(100% + 9px); padding: 7px; }
+    .program { padding: 7px; }
+    .program strong { font-size: 12px; }
+    .program span { font-size: 9px; }
+    .spark.s1 { top: 28%; left: 12%; }
+    .spark.s2 { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="screen">
+  <svg class="spark s1" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>
+  <svg class="spark s2" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>
+
+  <div class="top-sign">
+    <header class="brand" aria-label="Ranch identity">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20c0-7 4-12 11-14 0 7-3 12-9 14"/><path d="M5 20c2-4 5-6 9-8"/></svg>
+      </span>
+      <span class="brand-copy">
+        <span class="brand-kicker">Emberline Ranch</span>
+        <span class="brand-sub">Family VI · Gen 6 · Hall of Fame ★</span>
+      </span>
+    </header>
+
+    <section class="sun-dial" aria-label="Day 56, cup day, 3 AP, Silver II 18 points">
+      <div class="sun-medallion">
+        <b>56</b>
+        <span>Day</span>
+      </div>
+      <div class="sun-meta">
+        <div class="phase-line"><em>Cup day</em> <span>Golden hour</span></div>
+        <div class="ap-line" aria-label="3 action points remaining">
+          <span>AP</span>
+          <i class="ap-bead"></i><i class="ap-bead"></i><i class="ap-bead"></i>
+          <span>3 left</span>
+        </div>
+        <div class="ladder-line">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.8 6.2 6.7.7-5 4.5 1.4 6.6L12 16.8 6.1 20l1.4-6.6-5-4.5 6.7-.7z"/></svg>
+          Silver II · 18 pts · 6 cups
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="menu" aria-label="Ranch menu">
+    <button class="menu-btn" type="button" title="Handbook">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v16H6.5A2.5 2.5 0 004 21.5z"/><path d="M4 19V5.5"/><path d="M8 7h8M8 11h6"/></svg>
+      <span>Book</span>
+    </button>
+    <button class="menu-btn" type="button" title="Stable">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>
+      <span>Stable</span>
+    </button>
+    <button class="menu-btn" type="button" title="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6v.2h-4V21a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 00.3-1.9A1.7 1.7 0 003 14H2.8v-4H3a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 001.9.3A1.7 1.7 0 0010 3V2.8h4V3a1.7 1.7 0 001 1.6 1.7 1.7 0 001.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 00-.3 1.9 1.7 1.7 0 001.6 1h.2v4H21a1.7 1.7 0 00-1.6 1z"/></svg>
+      <span>Gear</span>
+    </button>
+  </nav>
+
+  <aside class="pet-card" aria-label="Fixture Ember, your partner">
+    <div class="pet-head">
+      <div class="crest" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.2 2.2c.4 3-1.5 4.5-3.2 6.1C8 10.3 6.5 12.1 6.5 15a5.6 5.6 0 0011.2.3c.2-3.4-2.6-5.2-2.4-8.6-1.5.7-2.2 2.1-2.4 3.7-.9-1.9-1.1-4.8.3-8.2z"/><path d="M10.7 16.8c.2-1.7 1.3-2.7 2.7-3.5.2 1.7-.8 2.7-2.7 3.5z" fill="#ffe4b1"/></svg>
+      </div>
+      <div class="pet-title">
+        <span class="pet-eyebrow">Your partner</span>
+        <h1 class="pet-name">Fixture Ember</h1>
+        <div class="pet-tags">
+          <span class="pet-tag">Juvenile</span>
+          <span class="pet-tag is-form">Steady form</span>
+        </div>
+      </div>
+      <button class="pencil-btn" type="button" title="Rename partner" aria-label="Rename partner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.3-1 9.8-9.8-3.3-3.3L5 15.7z"/><path d="M13.5 7.2l3.3 3.3"/></svg>
+      </button>
+    </div>
+
+    <div class="stat-grid" aria-label="Stats">
+      <div class="stat"><span class="stat-label">HP</span><span class="stat-value">38</span><span class="stat-bonus">+6</span></div>
+      <div class="stat"><span class="stat-label">ATK</span><span class="stat-value">18</span><span class="stat-bonus">+2</span></div>
+      <div class="stat"><span class="stat-label">DEF</span><span class="stat-value">14</span><span class="stat-bonus">+2</span></div>
+      <div class="stat"><span class="stat-label">SPD</span><span class="stat-value">17</span><span class="stat-bonus">+2</span></div>
+    </div>
+
+    <div class="conditions" aria-label="Conditions">
+      <div class="condition">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16a7 7 0 01-14 0z"/><path d="M7 19h10"/></svg>
+        <span class="condition-label">Hunger</span>
+        <div class="bar-track"><div class="bar-fill" style="--value:80%; --bar:#df8651"></div></div>
+        <span class="condition-val">80</span>
+      </div>
+      <div class="condition">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14A7 7 0 119.5 4.6 5.5 5.5 0 0019 14z"/></svg>
+        <span class="condition-label">Energy</span>
+        <div class="bar-track"><div class="bar-fill" style="--value:80%; --bar:#6fa7c4"></div></div>
+        <span class="condition-val">80</span>
+      </div>
+      <div class="condition">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.3-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.7-7 10-7 10z"/></svg>
+        <span class="condition-label">Health</span>
+        <div class="bar-track"><div class="bar-fill" style="--value:100%; --bar:#7da364"></div></div>
+        <span class="condition-val">100</span>
+      </div>
+      <div class="condition">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2c.9 1.4 2.1 2.1 3.5 2.1s2.6-.7 3.5-2.1"/><path d="M9 9.5h.01M15 9.5h.01"/></svg>
+        <span class="condition-label">Mood</span>
+        <div class="bar-track"><div class="bar-fill" style="--value:70%; --bar:#e6b449"></div></div>
+        <span class="condition-val">70</span>
+      </div>
+      <div class="condition">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 12.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM15.5 12.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z"/><path d="M5 20c.4-3 2.4-5 5-5 1.2 0 2 .4 2 1.4 0-1 .8-1.4 2-1.4 2.6 0 4.6 2 5 5"/></svg>
+        <span class="condition-label">Bond</span>
+        <div class="bar-track"><div class="bar-fill" style="--value:35%; --bar:#bf7188"></div></div>
+        <span class="condition-val">35</span>
+      </div>
+    </div>
+
+    <p class="pet-note" id="pet-note" aria-live="polite">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.6 6.4L21 11l-6.4 2.6L12 20l-2.6-6.4L3 11l6.4-2.6z"/></svg>
+      <span>A full night's rest will sharpen SPD.</span>
+    </p>
+  </aside>
+
+  <section class="tray" aria-label="Ranch actions">
+    <div class="tray-head">
+      <h2 class="tray-title">What's next for Ember?</h2>
+      <span class="tray-meta">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.6 6.4L21 11l-6.4 2.6L12 20l-2.6-6.4L3 11l6.4-2.6z"/></svg>
+        3 AP left today
+      </span>
+    </div>
+
+    <div class="care-row">
+      <button class="care-btn is-feed" type="button" data-care="feed">
+        <span class="care-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16a7 7 0 01-14 0z"/><path d="M7 19h10"/><path d="M12 5v3M9 6l1.5 2M15 6l-1.5 2"/></svg></span>
+        <span class="care-copy"><span class="care-name">Feed</span><span class="care-cost">1 AP · warm meal</span></span>
+      </button>
+      <button class="care-btn is-rest" type="button" data-care="rest">
+        <span class="care-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14A7 7 0 119.5 4.6 5.5 5.5 0 0019 14z"/><path d="M16 5h.01M20 8h.01"/></svg></span>
+        <span class="care-copy"><span class="care-name">Rest</span><span class="care-cost">1 AP · cozy nap</span></span>
+      </button>
+      <button class="care-btn is-treat" type="button" data-care="treat">
+        <span class="care-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-7-10a4 4 0 017-2.5A4 4 0 0119 11c0 5.6-7 10-7 10z"/><path d="M9 12h6M12 9v6"/></svg></span>
+        <span class="care-copy"><span class="care-name">Treat</span><span class="care-cost">1 AP · berry biscuit</span></span>
+      </button>
+      <button class="care-btn is-play" type="button" data-care="play">
+        <span class="care-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 2.6 3 13.4 0 16M12 4c-3 2.6-3 13.4 0 16"/></svg></span>
+        <span class="care-copy"><span class="care-name">Play</span><span class="care-cost">1 AP · yard game</span></span>
+      </button>
+    </div>
+
+    <div class="tray-bottom">
+      <button class="train-btn" type="button" id="train-toggle" aria-expanded="false" aria-controls="picker">
+        <span class="train-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h11v6H4zM15 10h3l2 3v2h-5z"/><circle cx="8" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></span>
+        <span class="train-copy">
+          <span class="train-kicker">Tonight's training · breakthrough tonight</span>
+          <span class="train-value" id="train-value">Sprint Work</span>
+        </span>
+        <span class="train-change">Change</span>
+      </button>
+
+      <button class="advance-btn" type="button" id="advance-day">
+        <span class="advance-sun" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg></span>
+        <span class="advance-copy">
+          <small>When you're ready</small>
+          <strong>Advance Day</strong>
+        </span>
+        <svg class="advance-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+
+    <div class="picker" id="picker" role="radiogroup" aria-label="Training program" hidden>
+      <button class="program" type="button" role="radio" aria-checked="false" data-program="Power Lifting">
+        <strong>Power Lifting</strong>
+        <span>ATK +1/night · DEF on breakthrough nights</span>
+        <small>Heavy sets</small>
+      </button>
+      <button class="program" type="button" role="radio" aria-checked="false" data-program="Endurance Circuit">
+        <strong>Endurance Circuit</strong>
+        <span>HP +1/night · DEF on breakthrough nights</span>
+        <small>Long circuits</small>
+      </button>
+      <button class="program is-selected" type="button" role="radio" aria-checked="true" data-program="Sprint Work">
+        <strong>Sprint Work</strong>
+        <span>SPD +1/night · ATK on breakthrough nights</span>
+        <small>Selected · tonight</small>
+      </button>
+      <button class="program" type="button" role="radio" aria-checked="false" data-program="Ring Craft">
+        <strong>Ring Craft</strong>
+        <span>DEF +1/night · HP trickle · mood &amp; bond</span>
+        <small>Sparring</small>
+      </button>
+    </div>
+  </section>
+</div>
+
+<script>
+  const note = document.querySelector("#pet-note span");
+  const careReplies = {
+    feed: "Ember gobbles a warm berry mash. Tail wagging, bowl empty.",
+    rest: "Ember curls up in the tall grass. A soft, golden nap.",
+    treat: "A berry biscuit disappears in one happy crunch.",
+    play: "Ember tumbles after the ball through the clearing.",
+  };
+  document.querySelectorAll("[data-care]").forEach((button) => {
+    button.addEventListener("click", () => {
+      note.textContent = careReplies[button.dataset.care];
+    });
+  });
+
+  const trainToggle = document.querySelector("#train-toggle");
+  const picker = document.querySelector("#picker");
+  const trainValue = document.querySelector("#train-value");
+  const closePicker = () => {
+    picker.hidden = true;
+    trainToggle.setAttribute("aria-expanded", "false");
+  };
+  trainToggle.addEventListener("click", () => {
+    const open = picker.hidden;
+    picker.hidden = !open;
+    trainToggle.setAttribute("aria-expanded", String(open));
+    if (open) picker.querySelector("[aria-checked='true']")?.focus();
+  });
+  document.querySelectorAll(".program").forEach((program) => {
+    program.addEventListener("click", () => {
+      document.querySelectorAll(".program").forEach((row) => {
+        row.classList.toggle("is-selected", row === program);
+        row.setAttribute("aria-checked", String(row === program));
+      });
+      trainValue.textContent = program.dataset.program;
+      note.textContent = program.dataset.program + " is on the schedule for tonight.";
+      closePicker();
+      trainToggle.focus();
+    });
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !picker.hidden) {
+      closePicker();
+      trainToggle.focus();
+    }
+  });
+  document.querySelector("#advance-day").addEventListener("click", () => {
+    note.textContent = "The sun dips lower. Day 57 will begin at sunrise.";
+  });
+</script>
+</body>
+</html>
