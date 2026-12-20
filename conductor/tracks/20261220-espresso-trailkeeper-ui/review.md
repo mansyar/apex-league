@@ -132,6 +132,8 @@ zero findings.
   the brief (`ea649ebb`, `20b41823`, `e41295ee`, `2789fb16`, `2de130e1`,
   `1becae3d`, `bbe031fd`) and an evidence file (`phase-1.md`…`phase-7.md`).
   No unchecked tasks (30/30 top-level tasks `[x]`; 91/91 checkboxes).
+- Phase R1 (Review Fixes, checkpoint `77720802`, evidence `phase-R1.md`) is
+  complete: R1.T1–R1.T4 `[x]`, 4/4 findings resolved, gate re-run green.
 - Deviations match phase reports (P3 root tests; P4 `battleHudParts.ts` + root
   tests; P5 `settings-modal-parts.ts`, `save-transfer.ts`, root tests; P6
   `hud/plates-creature.ts`, `mock/showcase.ts`, `spar/setup.ts`,
@@ -153,7 +155,15 @@ zero findings.
 
 ## Doc sync
 
-`pending` — to be updated after the review-fix phase.
+`none` — documentation was synchronized in `bbe031fd` (Phase 7:
+`product-guidelines.md` Espresso amendment, `tech-stack.md` Client UI layer,
+`README.md` look-and-feel, `scripts/ui-regression/README.md` Espresso DOM
+seams). The Phase R1 fixes (`77720802`: Live invite optionality copy, dead
+migration-seam removal, battle context a11y) did not change documented
+contracts, so no further doc updates were needed after review. Verified
+`77720802` with the full gate (`bun run verify && bun run build && bun run
+test:ui:pr`, exit 0 — see `verification/phase-R1.md` and updated
+`verification/integrated.md`).
 
 ## History
 
