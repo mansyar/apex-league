@@ -286,3 +286,26 @@ describe("live invite panel reset", () => {
     expect(chip.focused).toBe(true)
   })
 })
+
+describe("Espresso live invite sheet", () => {
+  test("the sheet head, room code and status states stay wired", () => {
+    const panel = createLivePanel(noopActions())
+    panel.open()
+    expect(one(panel.root, "sheet-head")).toBeDefined()
+    expect(one(panel.root, "sheet-kicker").textContent).toBe(
+      "Live spar · optional",
+    )
+    expect(fakeOf(panel.root).dataset.status).toBe("idle")
+    panel.status("error")
+    expect(fakeOf(panel.root).dataset.status).toBe("error")
+    panel.room("K7M2QX")
+    expect(one(panel.root, "live-room").classList.contains("is-hidden")).toBe(
+      false,
+    )
+    expect(one(panel.root, "live-room-code").textContent).toBe("K7M2QX")
+    panel.verdict(ko, 0, ["Ada", "Bea"])
+    expect(one(panel.root, "live-result").classList.contains("is-hidden")).toBe(
+      false,
+    )
+  })
+})

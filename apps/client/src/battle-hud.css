@@ -1,27 +1,68 @@
-/* Battle HUD surface (split from style.css, Phase B): broadcast placard, layered HP bars, chevrons, verdict stamp. */
+/* Battle HUD surface (Espresso Trailkeeper, Phase 4): fighter plates, HP
+   bars, VS rangefinder, context line, announcer lower-third, verdict stamp
+   and big-hit veil. Tokens come from ui/tokens.css; no palette hexes here. */
 
-/* Battle HUD (Phase D, broadcast rework) — one top-center placard whose
-   skewed plates drain toward the VS chip, a rangefinder with chevrons,
-   the announcer lower-third, and the verdict stamp. Read-only broadcast
-   furniture: pointer-events stay off so the arena keeps its clicks. */
+/* Read-only broadcast furniture: pointer-events stay off so the arena keeps
+   its clicks. */
 .battle-hud {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 18px 24px;
+  padding: 44px 24px 20px;
   pointer-events: none;
+  font-family: var(--font-body);
+  color: var(--espresso-ivory);
 }
 
-/* The placard: two skewed plates meeting the center chip, one silhouette. */
-.battle-hud-top {
+/* ---- Context line ------------------------------------------------------ */
+
+.battle-hud-context {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  z-index: var(--z-battle);
   display: flex;
-  justify-content: center;
-  align-items: stretch;
-  width: min(86%, 980px);
+  align-items: center;
+  gap: 8px;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--espresso-gold);
+  transform: translateX(-50%);
+}
+
+.battle-hud-context:empty {
+  display: none;
+}
+
+.battle-hud-context::before,
+.battle-hud-context::after {
+  content: "";
+  width: 26px;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--espresso-line));
+}
+
+.battle-hud-context::after {
+  background: linear-gradient(to left, transparent, var(--espresso-line));
+}
+
+/* ---- Fighter plates ---------------------------------------------------- */
+
+.battle-hud-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 1180px);
   margin: 0 auto;
-  filter: drop-shadow(0 10px 24px rgb(0 0 0 / 0.45));
+  filter: drop-shadow(
+    0 10px 24px color-mix(in srgb, var(--espresso-deep) 45%, transparent)
+  );
   transition: transform 0.18s ease;
 }
 
@@ -30,24 +71,45 @@
 }
 
 .battle-plate {
-  flex: 1 1 0;
-  display: grid;
-  grid-template-columns: auto 1fr;
+  display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 16px 12px;
-  min-height: 64px;
-}
-
-.battle-plate-left {
-  clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
-  border-right: none;
+  gap: 11px;
+  min-width: 0;
+  padding: 10px 14px 11px 11px;
+  border: 1px solid var(--espresso-line);
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle at 0% 50%,
+      color-mix(in srgb, var(--espresso-gold) 10%, transparent),
+      transparent 42%
+    ),
+    linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--espresso-surface) 94%, transparent),
+      color-mix(in srgb, var(--espresso-surface) 84%, transparent)
+    );
+  box-shadow:
+    0 14px 34px color-mix(in srgb, var(--espresso-deep) 44%, transparent),
+    inset 0 1px 0
+    color-mix(in srgb, var(--espresso-gold-bright) 12%, transparent);
+  backdrop-filter: var(--kit-blur);
 }
 
 .battle-plate-right {
-  clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%);
-  border-left: none;
-  grid-template-columns: 1fr auto;
+  flex-direction: row;
+  text-align: right;
+  background:
+    radial-gradient(
+      circle at 100% 50%,
+      color-mix(in srgb, var(--espresso-moss) 11%, transparent),
+      transparent 42%
+    ),
+    linear-gradient(
+      210deg,
+      color-mix(in srgb, var(--espresso-surface) 94%, transparent),
+      color-mix(in srgb, var(--espresso-surface) 84%, transparent)
+    );
 }
 
 /* Hit reaction: the victim's plate is shoved away from the blow. */
@@ -72,12 +134,13 @@
 }
 
 .battle-crest {
+  display: grid;
+  flex: none;
+  place-items: center;
   width: 40px;
   height: 40px;
-  display: grid;
-  place-items: center;
   background: hsl(var(--hue) 70% 55%);
-  color: #14100c;
+  color: var(--espresso-deep);
 }
 
 .battle-crest svg {
@@ -87,6 +150,7 @@
 
 .battle-plate-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
@@ -104,15 +168,13 @@
 }
 
 .battle-hud-name {
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
-  color: var(--ink);
-  /* FR-5: show the whole name (including doctrine/rule suffixes) at every
-     viewport. Wrap on spaces, break overlong words, and let the flex item
-     shrink inside its plate — never ellipsize or clip the text. */
   min-width: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.08;
+  color: var(--espresso-ivory);
   overflow-wrap: anywhere;
 }
 
@@ -120,10 +182,26 @@
   text-align: right;
 }
 
+.battle-hp-readout {
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+  gap: 2px;
+  white-space: nowrap;
+}
+
 .battle-hp-num {
-  font-size: 14px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--espresso-ivory);
+  font-variant-numeric: tabular-nums;
+}
+
+.battle-hp-max {
+  font-size: 9px;
   font-weight: 700;
-  color: var(--ink-dim);
+  letter-spacing: 0.04em;
+  color: var(--espresso-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -134,54 +212,61 @@
 @keyframes battle-hp-pop {
   0% {
     transform: scale(1.3);
-    color: var(--accent);
+    color: var(--espresso-gold-bright);
   }
 }
 
-/* Layered HP bar: pale lag chunk behind the main fill, both draining
-   toward the center. The skew matches the plate diagonals. */
+/* Layered HP bar: pale lag chunk behind the main fill. */
 .battle-hp-bar {
   position: relative;
-  height: 12px;
-  background: rgb(0 0 0 / 0.55);
-  border: 1px solid rgb(255 236 200 / 0.22);
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--espresso-ivory) 10%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--espresso-ivory) 5%, transparent);
   overflow: hidden;
-}
-
-.battle-plate-left .battle-hp-bar {
-  transform: skewX(-14deg);
-}
-
-.battle-plate-right .battle-hp-bar {
-  transform: skewX(14deg);
 }
 
 .battle-hp-lag,
 .battle-hp-fill {
   position: absolute;
-  inset: 1px auto 1px 1px;
-  width: 100%;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: var(--radius-pill);
 }
 
 /* The main fill snaps down instantly… */
 .battle-hp-fill {
-  background: hsl(var(--hue) 72% 56%);
+  background: linear-gradient(
+    90deg,
+    hsl(var(--hue) 64% 48%),
+    hsl(var(--hue) 68% 62%)
+  );
+  box-shadow: 0 0 12px color-mix(in srgb, var(--espresso-gold) 20%, transparent);
   transition: width 0.15s ease-out;
 }
 
 .battle-hp-fill.battle-hud-low {
-  background: #e2554a;
+  background: var(--espresso-ember);
 }
 
 /* …the lag chunk follows a beat later and drains slowly (set from JS with
    a suspended transition on the reset, restored here for the drain). */
 .battle-hp-lag {
-  background: rgb(255 244 224 / 0.55);
+  background: color-mix(in srgb, var(--espresso-ivory) 30%, transparent);
   transition: width 0.9s ease 0.4s;
 }
 
 .battle-hp-lag.battle-hud-low {
-  background: rgb(226 85 74 / 0.5);
+  background: color-mix(in srgb, var(--espresso-ember) 50%, transparent);
+}
+
+/* Foe bars drain from the mirrored edge. */
+.battle-plate-right .battle-hp-lag,
+.battle-plate-right .battle-hp-fill {
+  right: 0;
+  left: auto;
 }
 
 /* Danger state: the whole plate pulses once the fighter is nearly out. */
@@ -194,101 +279,155 @@
   100% {
     box-shadow: none;
   }
+
   50% {
-    box-shadow: 0 0 18px rgb(255 90 78 / 0.55);
+    box-shadow: 0 0 18px
+      color-mix(in srgb, var(--espresso-ember) 55%, transparent);
   }
 }
 
-/* Center chip: VS over the rangefinder chevrons, same lean as the plates. */
+/* ---- Center VS + rangefinder ------------------------------------------ */
+
 .battle-hud-center {
-  width: 110px;
-  display: grid;
-  place-items: center;
-  gap: 5px;
-  padding: 8px 6px 10px;
-  margin: 0 -1px;
+  position: relative;
   z-index: var(--z-battle);
-  clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  width: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .battle-hud-vs {
-  font-size: 15px;
-  font-weight: 900;
-  letter-spacing: 0.2em;
-  color: var(--accent);
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 1px solid var(--espresso-gold);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 30%,
+    color-mix(in srgb, var(--espresso-gold) 22%, transparent),
+    color-mix(in srgb, var(--espresso-surface) 78%, transparent) 70%
+  );
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--espresso-gold) 8%, transparent),
+    0 10px 28px color-mix(in srgb, var(--espresso-deep) 40%, transparent);
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--espresso-gold-bright);
 }
 
 .battle-hud-range {
   display: grid;
   justify-items: center;
-  gap: 2px;
-  font-size: 10px;
+  gap: 3px;
+  font-size: 7.5px;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--ink-dim);
+  color: var(--espresso-mist);
 }
 
 .battle-hud-chevrons {
   display: flex;
-  gap: 3px;
+  align-items: center;
+  gap: 4px;
 }
 
 .battle-hud-chevron {
-  color: rgb(255 236 200 / 0.25);
-  font-size: 9px;
+  width: 5px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--espresso-ivory) 24%, transparent);
+  color: transparent;
+  font-size: 0;
   line-height: 1;
 }
 
 .battle-hud-chevron-lit {
-  color: var(--accent);
+  background: var(--espresso-gold-bright);
+  box-shadow: 0 0 7px
+    color-mix(in srgb, var(--espresso-gold-bright) 65%, transparent);
 }
 
-/* Lower-third: gold feed tab + the announcer line. */
+/* ---- Announcer lower-third -------------------------------------------- */
+
 .battle-hud-lower {
-  align-self: flex-start;
+  align-self: center;
   display: flex;
-  align-items: stretch;
-  max-width: 60%;
+  align-items: center;
+  gap: 12px;
+  width: min(780px, 100%);
+  max-width: 100%;
+  padding: 9px 16px 9px 10px;
+  border: 1px solid var(--espresso-line);
+  border-radius: 16px;
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--espresso-surface) 95%, transparent),
+    color-mix(in srgb, var(--espresso-surface) 88%, transparent)
+  );
+  box-shadow:
+    0 16px 38px color-mix(in srgb, var(--espresso-deep) 48%, transparent),
+    inset 0 1px 0
+    color-mix(in srgb, var(--espresso-gold-bright) 12%, transparent);
+  backdrop-filter: var(--kit-blur);
 }
 
 .battle-hud-lower-tab {
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  padding: 8px 12px;
   display: grid;
+  flex: none;
   place-items: center;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  padding: 6px 10px;
+  border-radius: 9px;
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
+  color: var(--espresso-on-accent);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
 }
 
 .battle-hud-line {
-  display: inline-block;
-  padding: 8px 18px 8px 14px;
-  border-left: none;
-  color: var(--ink);
-  font-style: italic;
-  font-size: 14px;
+  display: block;
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--espresso-ivory);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 560px;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
 }
 
 .battle-hud-line-in {
-  animation: battle-hud-line-in 0.4s ease-out;
+  animation: battle-hud-line-in 0.24s ease-out;
 }
 
 @keyframes battle-hud-line-in {
   from {
-    opacity: 0;
-    transform: translateY(6px);
+    opacity: 0.35;
+    transform: translateY(4px);
   }
 }
+
+/* ---- Verdict stamp ----------------------------------------------------- */
 
 .battle-stamp {
   position: absolute;
@@ -297,9 +436,13 @@
   place-items: center;
   align-content: center;
   gap: 0;
-  background: radial-gradient(circle, rgb(8 6 4 / 0.55), rgb(8 6 4 / 0.8));
-  text-align: center;
   padding-bottom: 8vh;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--espresso-deep) 55%, transparent),
+    color-mix(in srgb, var(--espresso-deep) 82%, transparent)
+  );
+  text-align: center;
 }
 
 .battle-stamp.battle-stamp-show {
@@ -318,34 +461,36 @@
 }
 
 .battle-stamp-title {
-  font-size: 44px;
-  font-weight: 900;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  color: var(--accent);
-  text-shadow: 0 2px 24px rgb(255 209 102 / 0.35);
+  font-family: var(--font-display);
+  font-size: clamp(56px, 9vw, 96px);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  color: var(--espresso-gold-bright);
+  text-shadow: 0 10px 40px
+    color-mix(in srgb, var(--espresso-gold) 24%, transparent);
 }
 
 .battle-stamp-rule {
-  height: 3px;
-  background: var(--accent);
-  margin: 12px auto;
   width: 260px;
+  height: 1px;
+  margin: 14px auto;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--espresso-gold),
+    transparent
+  );
 }
 
 .battle-stamp-sub {
-  font-size: 15px;
-  font-style: italic;
-  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--espresso-mist);
 }
 
-/* Reduced motion: the kit's global kill (ui/kit.css) already stops every
-   animation and transition; nothing battle-specific needs a rescue here,
-   since no entrance in this file relies on a forwards fill that must end
-   visible. */
-
-/* Big-hit vignette (FR7): screen-edge darkening that pulses on heavy
-   blows. Fast flash in, slow ease back out. */
+/* Big-hit veil (FR7): screen-edge darkening that pulses on heavy blows.
+   Fast flash in, slow ease back out. */
 .hit-vignette {
   position: fixed;
   inset: 0;
@@ -355,32 +500,57 @@
   background: radial-gradient(
     ellipse at center,
     transparent 52%,
-    rgba(8, 6, 12, 0.62) 100%
+    color-mix(in srgb, var(--espresso-deep) 62%, transparent) 100%
   );
   transition: opacity 300ms ease-in;
 }
 
-/* Phone tier (responsive_foundation_20261013): the broadcast composition
-   assumes a wide screen. On phones the placard plates slim down, the
-   center rangefinder folds away (the VS badge stays), the announcer
-   lower-third gets the full width, and the extra bottom padding keeps
-   the line clear of the corner battle-log chips. The top padding parks
-   the placard below the ranch chip cluster (Settings/Stable, ~100px tall
-   including the safe area), which otherwise paints over the left plate. */
+/* ---- Phone tier -------------------------------------------------------- */
+
 @media (max-width: 767.98px) {
   .battle-hud {
-    padding: calc(104px + var(--kit-safe-top)) 14px
+    padding: calc(112px + var(--kit-safe-top)) 12px
       calc(96px + var(--kit-safe-bottom));
   }
 
+  .battle-hud-context {
+    top: calc(86px + var(--kit-safe-top));
+    max-width: calc(100vw - 24px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .battle-hud-top {
-    width: min(100%, 980px);
+    gap: 6px;
   }
 
   .battle-plate {
-    gap: 8px;
-    padding: 8px 10px 10px;
-    min-height: 52px;
+    gap: 7px;
+    padding: 8px 9px 9px 8px;
+    border-radius: 14px;
+  }
+
+  .battle-plate-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .battle-plate-right .battle-plate-head {
+    flex-direction: row;
+  }
+
+  .battle-plate-body {
+    gap: 4px;
+  }
+
+  .battle-hp-readout {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .battle-plate-right .battle-hp-readout {
+    justify-content: flex-end;
   }
 
   .battle-crest {
@@ -394,20 +564,25 @@
   }
 
   .battle-hud-name {
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .battle-hp-num {
-    font-size: 11px;
+    font-size: 10px;
+  }
+
+  .battle-hp-max {
+    font-size: 8px;
   }
 
   .battle-hp-bar {
-    height: 9px;
+    height: 7px;
   }
 
-  .battle-hud-center {
-    width: 56px;
-    padding: 6px 4px 8px;
+  .battle-hud-vs {
+    width: 38px;
+    height: 38px;
+    font-size: 15px;
   }
 
   .battle-hud-range {
@@ -415,16 +590,23 @@
   }
 
   .battle-hud-lower {
-    max-width: 100%;
+    gap: 8px;
+    padding: 7px 10px 7px 7px;
+    border-radius: 14px;
+  }
+
+  .battle-hud-lower-tab {
+    padding: 5px 7px;
+    font-size: 7.5px;
+    letter-spacing: 0.12em;
   }
 
   .battle-hud-line {
-    max-width: 100%;
+    font-size: 11px;
   }
 
   .battle-stamp-title {
-    font-size: 30px;
-    letter-spacing: 0.2em;
+    font-size: clamp(40px, 13vw, 56px);
   }
 
   .battle-stamp-rule {
@@ -432,18 +614,19 @@
   }
 
   .battle-stamp-sub {
-    font-size: 13px;
+    font-size: 12.5px;
   }
 }
 
-/* Landscape-short phones: height is the constraint, not width, so keep the
-   desktop placard sizes (the wide frame reads well at 852px) but dodge the
-   ranch chip cluster and the verdict stamp drops its bottom bias so it
-   stays clear of the corner log box. */
+/* Landscape-short phones: height is the constraint, not width. */
 @media (orientation: landscape) and (max-height: 500px) {
   .battle-hud {
-    padding: calc(104px + var(--kit-safe-top)) 14px
-      calc(84px + var(--kit-safe-bottom));
+    padding: calc(56px + var(--kit-safe-top)) 14px
+      calc(64px + var(--kit-safe-bottom));
+  }
+
+  .battle-hud-context {
+    top: 10px;
   }
 
   .battle-stamp {
@@ -451,10 +634,7 @@
   }
 
   .battle-stamp-title {
-    font-size: 24px;
-    letter-spacing: 0.16em;
-    /* Keep the verdict inside the left ~60%: the battle-log box (opened
-       from the corner chips) sits over the right side at this height. */
+    font-size: 34px;
     max-width: 60%;
     margin: 0 auto;
   }

@@ -19,11 +19,20 @@ import {
   buildKitPicker,
   toggleKitChoice,
 } from "../battleUI"
+import { elementHue } from "../element"
 import { formRead } from "../hud/copy-care"
-import { DOCTRINE_LABELS } from "../spar/copy"
+import { DOCTRINE_LABELS, DOCTRINE_PREVIEWS } from "../spar/copy"
 import { CHOICE_VERB_THIRD, MOVE_NOUN } from "../spar/loadout-vm"
+import { crest } from "../ui/kit"
 import type { CupShared } from "./shared"
 import { coachTabLabel, initialPicks } from "./view-models"
+
+const STAT_KEYS = [
+  ["HP", "hp"],
+  ["ATK", "atk"],
+  ["DEF", "def"],
+  ["SPD", "spd"],
+] as const
 
 /** Create the coaching room over the shared cup context. */
 export function createCoachRoom(shared: CupShared): {
@@ -35,23 +44,54 @@ export function createCoachRoom(shared: CupShared): {
   const { coachTab, fighterCard, rivalCard, kitCard } = shared.coach
   let opener: HTMLElement | null = null
 
-  const statRow = (label: string, value: number, max = 60): HTMLElement => {
-    const row = document.createElement("div")
-    row.className = "cup-stat"
+  const statRow = (label: string, value: number): HTMLElement => {
+    const cell = document.createElement("div")
+    cell.className = "cup-stat"
     const name = document.createElement("span")
     name.className = "cup-stat-name"
     name.textContent = label
-    const bar = document.createElement("span")
-    bar.className = "cup-stat-bar"
-    const fill = document.createElement("span")
-    fill.className = "cup-stat-fill"
-    fill.style.width = `${Math.min(100, Math.round((value / max) * 100))}%`
-    bar.append(fill)
-    const num = document.createElement("span")
+    const num = document.createElement("strong")
     num.className = "cup-stat-num"
     num.textContent = String(value)
-    row.append(name, bar, num)
-    return row
+    cell.append(name, num)
+    return cell
+  }
+
+  /** Card head: element crest, gold kicker and the Gloock name. */
+  const cardHead = (
+    element: string,
+    kicker: string,
+    name: string,
+  ): HTMLElement => {
+    const head = document.createElement("div")
+    head.className = "cup-card-head"
+    const badge = crest(element)
+    badge.classList.add("cup-card-crest")
+    const title = document.createElement("div")
+    title.className = "cup-card-title"
+    const eyebrow = document.createElement("span")
+    eyebrow.className = "cup-card-kicker"
+    eyebrow.textContent = kicker
+    const strong = document.createElement("strong")
+    strong.className = "cup-fighter-name"
+    strong.textContent = name
+    title.append(eyebrow, strong)
+    head.append(badge, title)
+    return head
+  }
+
+  const speciesLine = (text: string): HTMLElement => {
+    const line = document.createElement("div")
+    line.className = "cup-fighter-species"
+    line.textContent = text
+    return line
+  }
+
+  const sectionTitle = (text: string): HTMLElement => {
+    const title = document.createElement("div")
+    title.className = "cup-card-title tactic"
+    title.textContent = text
+    return title
   }
 
   /**
@@ -99,74 +139,68 @@ export function createCoachRoom(shared: CupShared): {
 
     // Your fighter card.
     fighterCard.replaceChildren()
-    const fHead = document.createElement("div")
-    fHead.className = "cup-card-title"
-    fHead.textContent = "Your fighter"
-    const fName = document.createElement("div")
-    fName.className = "cup-fighter-name"
-    fName.textContent = creature.name
-    const fSpecies = document.createElement("div")
-    fSpecies.className = "cup-fighter-species"
-    fSpecies.textContent = `${cs.displayName} · ${cs.element}`
-    fighterCard.append(fHead, fName, fSpecies)
+    fighterCard.append(
+      cardHead(cs.element, "Your fighter", creature.name),
+      speciesLine(`${cs.displayName} · ${cs.element}`),
+    )
     // The numbers the fight will actually use: `battleStats` is the same seam
     // the owned side of a spar and the cup entry snapshot resolve with, so the
     // readout above the form line cannot disagree with the arena.
     const fight = battleStats(creature)
-    for (const [label, key] of [
-      ["HP", "hp"],
-      ["ATK", "atk"],
-      ["DEF", "def"],
-      ["SPD", "spd"],
-    ] as const) {
-      fighterCard.append(statRow(label, fight[key]))
+    const fStats = document.createElement("div")
+    fStats.className = "cup-stats"
+    for (const [label, key] of STAT_KEYS) {
+      fStats.append(statRow(label, fight[key]))
     }
-    fighterCard.append(formRow(creature))
+    fighterCard.append(fStats, formRow(creature))
 
     // Rival scouting card (tactic withheld — that is the scouting tension).
     rivalCard.replaceChildren()
-    const rHead = document.createElement("div")
-    rHead.className = "cup-card-title"
-    rHead.textContent = "Scouting report"
-    const rName = document.createElement("div")
-    rName.className = "cup-fighter-name rival"
-    rName.textContent = opponent.name
-    const rSpecies = document.createElement("div")
-    rSpecies.className = "cup-fighter-species"
-    rSpecies.textContent = `${rs.displayName} · ${rs.element}`
-    rivalCard.append(rHead, rName, rSpecies)
-    for (const [label, key] of [
-      ["HP", "hp"],
-      ["ATK", "atk"],
-      ["DEF", "def"],
-      ["SPD", "spd"],
-    ] as const) {
-      rivalCard.append(statRow(label, opponent.stats[key]))
+    rivalCard.append(
+      cardHead(rs.element, "Scouting report", opponent.name),
+      speciesLine(`${rs.displayName} · ${rs.element}`),
+    )
+    const rStats = document.createElement("div")
+    rStats.className = "cup-stats"
+    for (const [label, key] of STAT_KEYS) {
+      rStats.append(statRow(label, opponent.stats[key]))
     }
     const rKit = document.createElement("div")
     rKit.className = "cup-kit-list"
     for (const id of rs.kit) {
-      const move = document.createElement("div")
-      move.className = "cup-kit-move kit-line"
-      move.textContent = getMove(id)?.displayName ?? id
-      rKit.append(move)
+      const move = getMove(id)
+      const row = document.createElement("div")
+      row.className = "cup-kit-move kit-line"
+      const dot = document.createElement("span")
+      dot.className = "cup-move-dot"
+      dot.style.background = `hsl(${elementHue(move?.element ?? rs.element)} 70% 60%)`
+      const name = document.createElement("span")
+      name.className = "cup-move-name"
+      name.textContent = move?.displayName ?? id
+      const meta = document.createElement("small")
+      meta.className = "cup-move-meta"
+      meta.textContent = move ? `PWR ${move.power}` : ""
+      row.append(dot, name, meta)
+      rKit.append(row)
     }
     const rTactic = document.createElement("div")
     rTactic.className = "cup-tactic-unknown"
     rTactic.textContent = `${CHOICE_VERB_THIRD} four of these six — tactic unknown, watch the first exchanges.`
-    rivalCard.append(rKit, rTactic)
+    rivalCard.append(rStats, rKit, rTactic)
 
     // Your moves card: picker + tactic call.
     kitCard.replaceChildren()
-    const kHead = document.createElement("div")
-    kHead.className = "cup-card-title"
-    kHead.textContent = `Your ${MOVE_NOUN}`
+    const kHead = cardHead(cs.element, "Equipped", `Your ${MOVE_NOUN}`)
+    const kitCount = document.createElement("span")
+    kitCount.className = "cup-kit-count"
+    kHead.append(kitCount)
     kitCard.append(kHead)
     const kitRows: HTMLElement[] = []
     const renderKit = (): void => {
       const picks = mem.picks
       if (!picks) return
       const chosen = picks.loadout
+      kitCount.textContent = `${chosen.length} of ${cs.kit.length} equipped`
       for (const row of kitRows) row.remove()
       kitRows.length = 0
       const picker = buildKitPicker({
@@ -188,13 +222,15 @@ export function createCoachRoom(shared: CupShared): {
       kitCard.append(picker.fragment)
     }
     renderKit()
-    const tacticHead = document.createElement("div")
-    tacticHead.className = "cup-card-title tactic"
-    tacticHead.textContent = "Doctrine"
-    kitCard.append(tacticHead)
+    kitCard.append(sectionTitle("Doctrine"))
     const { row: tacticRow } = buildDoctrineRow({
       rowClass: "cup-tactic-row",
-      describe: (d) => ({ label: DOCTRINE_LABELS[d] }),
+      describe: (d) => ({
+        label: DOCTRINE_LABELS[d],
+        preview: DOCTRINE_PREVIEWS[d],
+        labelClass: "cup-tactic-label",
+        previewClass: "cup-tactic-preview",
+      }),
       classes: { base: "cup-tactic kit-line", on: "on" },
       initialOn: "press",
       onPick: (d) => {
@@ -202,15 +238,12 @@ export function createCoachRoom(shared: CupShared): {
       },
     })
     kitCard.append(tacticRow)
-    const noteHead = document.createElement("div")
-    noteHead.className = "cup-card-title tactic"
-    noteHead.textContent = "Note"
-    kitCard.append(noteHead)
+    kitCard.append(sectionTitle("Coach's note"))
     const { row: noteRow } = buildChoiceRow<"none" | RuleId>({
       rowClass: "cup-rule-row",
       values: ["none", ...RULE_IDS],
       describe: (r) => ({ label: r === "none" ? "No note" : RULE_LABELS[r] }),
-      classes: { base: "cup-tactic kit-line", on: "on" },
+      classes: { base: "cup-tactic cup-note-chip kit-line", on: "on" },
       initialOn: "none",
       onPick: (r) => {
         if (mem.picks) mem.picks.rule = r === "none" ? null : r
@@ -221,7 +254,8 @@ export function createCoachRoom(shared: CupShared): {
     shared.showScreen("coach")
     // The coaching room is a screen change, not a modal: hand focus to its
     // back control so keyboard players can act without tabbing the HUD.
-    shared.coach.coachBack.focus()
+    // preventScroll keeps the sheet at its header on phone scroll tiers.
+    shared.coach.coachBack.focus({ preventScroll: true })
   }
 
   const closeCoach = (): void => {

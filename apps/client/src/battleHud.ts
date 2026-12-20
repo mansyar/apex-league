@@ -1,90 +1,42 @@
 /**
- * Battle HUD (Phase D, broadcast rework): the broadcast chrome over a
- * full-bleed fight — placard and VS chip, rangefinder, lower-third, verdict
- * stamp. Read-only furniture driven by the same `PlaybackStep` stream the
- * staging consumes, so the HUD cannot contradict the resolver.
+ * Battle HUD (Espresso Trailkeeper): fighter plates over the fight — crest,
+ * name/doctrine/rule, HP readout and bars, the VS rangefinder, context line,
+ * announcer lower-third and verdict stamp. Read-only furniture driven by the
+ * same `PlaybackStep` stream the staging consumes, so the HUD cannot
+ * contradict the resolver. Pure model/helpers live in battleHudParts.ts and
+ * stay re-exported here.
  */
+import type { PlaybackStep } from "@apex/sim"
 import {
-  DOCTRINE_LABELS,
-  type DoctrineId,
-  type PlaybackStep,
-  RULE_LABELS,
-  type RuleId,
-} from "@apex/sim"
+  type BattleHudFighter,
+  buildBattleContext,
+  chevronsFor,
+  hitReaction,
+  hpFraction,
+  LOW_HP_FRACTION,
+  plateName,
+  RANGE_LABELS,
+  type RangeState,
+  rangeAfterStep,
+} from "./battleHudParts"
 import { crestGlyph, elementHue } from "./element"
 import { buildStampView } from "./verdict/stamp"
 
-/** The rangefinder's two states: bodies touching, or holding at range. */
-export type RangeState = "close" | "hold"
-
-/**
- * Range after a step: only an approach closes the distance; every other kind
- * keeps the state, so the transition is monotonic hold→close.
- */
-export function rangeAfterStep(
-  kind: PlaybackStep["kind"],
-  prev: RangeState,
-): RangeState {
-  return kind === "approach" ? "close" : prev
-}
-
-/** HP bar fill 0..1; floored at 0 (overkill) and safe against a max of 0. */
-export function hpFraction(hp: number, max: number): number {
-  if (max <= 0) return 0
-  return Math.min(1, Math.max(0, hp / max))
-}
-
-/** Damage at or above this mark kicks the whole placard, not just the plate. */
-const KICK_DAMAGE = 15
-
-/**
- * Hit reaction for one step's damage: the victim's plate always jolts on a
- * landed hit, and heavy hits kick the entire placard for extra weight.
- */
-export function hitReaction(damage: number | undefined): {
-  jolt: boolean
-  kick: boolean
-} {
-  if (damage === undefined || damage <= 0) return { jolt: false, kick: false }
-  return { jolt: true, kick: damage >= KICK_DAMAGE }
-}
-
-/** How many rangefinder chevrons light up per state (broadcast field position). */
-export function chevronsFor(range: RangeState): number {
-  return range === "close" ? 3 : 1
-}
-
-const RANGE_LABELS: Record<RangeState, string> = {
-  hold: "At range",
-  close: "In close",
-}
-
-/** Below this fill fraction the bar reads danger. */
-const LOW_HP_FRACTION = 0.25
-
-export interface BattleHudFighter {
-  /** Display name for the bar label. */
-  name: string
-  /** Stable hpAfter key (BattleSide.id); names collide in mirror matches. */
-  key: string
-  element: string
-  maxHp: number
-  /** The plan this side fights under (FR-16); named on its plate. */
-  doctrine?: DoctrineId
-  /** The note laid over that plan (FR-13, FR-16); named after it. */
-  rule?: RuleId
-}
-
-/** The plate label: name, then doctrine, then rule when known (FR-16). */
-export function plateName(f: BattleHudFighter): string {
-  const plan = f.doctrine ? ` · ${DOCTRINE_LABELS[f.doctrine]}` : ""
-  const note = f.rule ? ` · ${RULE_LABELS[f.rule]}` : ""
-  return `${f.name}${plan}${note}`
-}
+export {
+  type BattleHudFighter,
+  chevronsFor,
+  hitReaction,
+  hpFraction,
+  plateName,
+  type RangeState,
+  rangeAfterStep,
+} from "./battleHudParts"
 
 export interface BattleHud {
   /** Frame the fight: crests, names, full HP bars, hold range. */
   show(fight: { owned: BattleHudFighter; rival: BattleHudFighter }): void
+  /** Show the context line above the plates (empty hides it). */
+  setContext(text: string): void
   /** Sync bars, jolts, rangefinder, and lower-third to one playback step. */
   update(step: PlaybackStep): void
   /** Land the verdict as a broadcast stamp over the arena. */
@@ -105,12 +57,14 @@ const replayClass = (el: HTMLElement, cls: string): void => {
   el.classList.add(cls)
 }
 
-/** Build the broadcast HUD (placard, lower third, verdict stamp) and
- *  prepend it to the spar overlay; it derives everything from the
- *  PlaybackStep stream the spar panel already renders. */
+/** Build the HUD (context line, plates, lower third, verdict stamp) and
+ *  prepend it to the host overlay; derives everything from the PlaybackStep
+ *  stream the surface already renders. */
 export function createBattleHud(overlay: HTMLElement): BattleHud {
   const root = document.createElement("div")
   root.className = "battle-hud"
+
+  const context = buildBattleContext()
 
   // --- placard ---------------------------------------------------------
   const top = document.createElement("div")
@@ -143,7 +97,7 @@ export function createBattleHud(overlay: HTMLElement): BattleHud {
   lower.className = "battle-hud-lower"
   const lowerTab = document.createElement("span")
   lowerTab.className = "battle-hud-lower-tab"
-  lowerTab.textContent = "APEX FEED"
+  lowerTab.textContent = "Apex feed"
   const line = document.createElement("span")
   line.className = "battle-hud-line kit-surface"
   // Fight narration lives here while the log is collapsed, so keep it
@@ -168,7 +122,7 @@ export function createBattleHud(overlay: HTMLElement): BattleHud {
     { announce: true },
   )
 
-  root.append(top, lower, stamp)
+  root.append(context, top, lower, stamp)
   // Prepend so the panel (a later positioned sibling) paints above the
   // HUD where their boxes ever meet.
   overlay.prepend(root)
@@ -211,10 +165,16 @@ export function createBattleHud(overlay: HTMLElement): BattleHud {
     const name = document.createElement("span")
     name.className = "battle-hud-name"
     name.textContent = plateName(f)
+    const readout = document.createElement("span")
+    readout.className = "battle-hp-readout"
     const num = document.createElement("span")
     num.className = "battle-hp-num"
     num.textContent = String(f.maxHp)
-    nameRow.append(name, num)
+    const max = document.createElement("span")
+    max.className = "battle-hp-max"
+    max.textContent = ` / ${f.maxHp} HP`
+    readout.append(num, max)
+    nameRow.append(name, readout)
 
     const bar = document.createElement("div")
     bar.className = "battle-hp-bar"
@@ -298,6 +258,9 @@ export function createBattleHud(overlay: HTMLElement): BattleHud {
   }
 
   return {
+    setContext(text) {
+      context.textContent = text
+    },
     show(fight) {
       top.replaceChildren()
       const ownedSide = buildSide(fight.owned, false)

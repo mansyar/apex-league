@@ -17,6 +17,7 @@ export function createResults(shared: CupShared): {
   const { mem, handlers } = shared
   const {
     resultCard,
+    resultKicker,
     resultStamp,
     resultTitle,
     resultSub,
@@ -38,6 +39,7 @@ export function createResults(shared: CupShared): {
     )
     // The title follows the session's status, not the placement: a drawn
     // final (double-KO) crowns the player while placement rounds survive.
+    resultKicker.textContent = view.cupName
     resultTitle.textContent = view.title
     resultStamp.classList.toggle("lost", !view.won)
     resultSub.textContent = view.sub

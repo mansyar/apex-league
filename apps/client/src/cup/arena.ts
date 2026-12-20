@@ -20,6 +20,7 @@ import { createBattleSession, cupStampTitle } from "../battle-session"
 import { castFighter } from "../battleUI"
 import type { FightCasting } from "../staging"
 import { visualSeedOf } from "../staging-seed"
+import { TIER_NAME } from "../tier-name"
 import { closeModal } from "../ui/modal"
 import type { CupShared } from "./shared"
 
@@ -121,6 +122,10 @@ export function createArena(shared: CupShared): {
     }
     // Into the arena: screens out, broadcast chrome in.
     mem.inBattle = true
+    const matchLabel = shared.matchOf(mem.pendingId)?.label
+    const cupName =
+      mem.session.bracket.banner ?? `${TIER_NAME[mem.state.ladder.tier]} Cup`
+    battleHud.setContext(matchLabel ? `${cupName} · ${matchLabel}` : cupName)
     mem.pendingId = null
     shared.showScreen(null)
     closeModal(shared.giveup.root, { returnFocus: false })
