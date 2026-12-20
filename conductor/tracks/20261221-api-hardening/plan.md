@@ -83,17 +83,21 @@ The primary appends after acceptance:
 **Evidence:** conductor/tracks/<track-id>/verification/phase-1.md
 -->
 
-<!--
-Review fixes are appended by `conductor-review` as:
-
 ## Phase R1: Review Fixes
 
-- **Goal:** Resolve review findings ...
-- **Depends on:** Phase 2
-- **Covers:** review findings
-- **Touches:** ...
-- **Verification:** ...
+- **Goal:** Resolve review findings F1, F2, F3, and F4.
+- **Depends on:** Phase 3
+- **Covers:** F1, F2, F3, F4
+- **Touches:** `apps/server/src/app.ts`, `apps/server/src/http/rate-limit.ts`, `apps/server/src/http/rate-limit.test.ts`, `apps/server/src/http/rate-limit-routes.test.ts`, `apps/server/src/identity/routes.ts`, `apps/server/src/saves/routes.ts`, `apps/server/src/leaderboard/routes.ts`, `apps/server/src/ghost/routes.ts`, `apps/server/src/ghost/preview.ts`, `apps/client/src/cloud/api.ts`, `apps/client/src/cloud/api.test.ts`
+- **Verification:** `bun run verify && bun run build`
 - **Status:** pending
 
-- [ ] **R1.T1: Resolve <finding ID>** — covers: <finding ID>
--->
+- [ ] **R1.T1: Move rate limiting into a pre-parse onRequest guard covering all eight routes** — covers: F1
+  - [ ] **R1.T1.1: Add Elysia onRequest guard plugin** that matches the eight covered method + trailing-slash-normalized path routes before body parsing, returns 429 `rate_limited` with integer `Retry-After` and preserved CORS headers, and leaves public GETs, `/health`, `/live`, and preflight `OPTIONS` exempt.
+  - [ ] **R1.T1.2: Mount the guard immediately after `cors`**, remove duplicate per-handler enforcement and limiter wiring from the four route modules, and add malformed/semantically-invalid JSON and CORS-header regression tests.
+- [ ] **R1.T2: Refresh expired limiter buckets in Map insertion order** — covers: F2
+  - [ ] **R1.T2.1: Delete a renewed bucket key before re-insertion** and add the `maxEntries: 2` eviction regression test.
+- [ ] **R1.T3: Add leaderboard paging metadata to client BoardPayload and fixtures** — covers: F3
+  - [ ] **R1.T3.1: Add `total`, `limit`, `offset`, and `hasMore` fields to `BoardPayload`** and include paging metadata in the `readBoard` wire fixture.
+- [ ] **R1.T4: Remove unused previewJson export** — covers: F4
+  - [ ] **R1.T4.1: Remove `previewJson` from `ghost/preview.ts`**; keep all preview parsing tests green.
