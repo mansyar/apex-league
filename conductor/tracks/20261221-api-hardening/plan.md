@@ -37,17 +37,21 @@
 - **Covers:** FR-1, FR-2, FR-3; NFR-1, NFR-3, NFR-5; AC-4, AC-5, AC-6
 - **Touches:** `apps/server/migrations/0004_ghost_preview.sql` (new), `apps/server/src/schema.ts`, `apps/server/src/http/pagination.ts` (new), `apps/server/src/ghost/*`, `apps/server/src/leaderboard/*`, `apps/server/src/{migrate,app}.test.ts`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P2.T1: Add ghost preview migration and store persistence/fallback** — covers: FR-3
-  - [ ] **P2.T1.1: Create migration 0004 nullable `preview` column** plus Drizzle schema and migration/health/schema test updates.
-  - [ ] **P2.T1.2: Persist preview on upload, list pages without loading payloads for previewed rows, fallback-parse legacy null rows**, leaving save schema/payload untouched.
-- [ ] **P2.T2: Add shared pagination contract and leaderboard paging** — covers: FR-2
-  - [ ] **P2.T2.1: Add shared limit/offset parser** (default 100/max 100/offset 0, 400 invalid codes) and store count/offset queries keeping global competition ranks.
-  - [ ] **P2.T2.2: Return `{ category, entries, total, limit, offset, hasMore }`** from `/leaderboard/:category` with boundary, tie, invalid, and page-beyond-total tests.
-- [ ] **P2.T3: Return compact paginated ghost board and preserve single download** — covers: FR-1, FR-2
-  - [ ] **P2.T3.1: Map `/ghosts` rows to compact previews** with paging metadata and global ranks; keep `/trainers/:id/ghost` full bundle unchanged.
-  - [ ] **P2.T3.2: Update ghost route/store tests** for omission of stats/rival/events, paging slices/totals/validation, and default first-100 behavior.
+- [x] **P2.T1: Add ghost preview migration and store persistence/fallback** — covers: FR-3
+  - [x] **P2.T1.1: Create migration 0004 nullable `preview` column** plus Drizzle schema and migration/health/schema test updates.
+  - [x] **P2.T1.2: Persist preview on upload, list pages without loading payloads for previewed rows, fallback-parse legacy null rows**, leaving save schema/payload untouched.
+- [x] **P2.T2: Add shared pagination contract and leaderboard paging** — covers: FR-2
+  - [x] **P2.T2.1: Add shared limit/offset parser** (default 100/max 100/offset 0, 400 invalid codes) and store count/offset queries keeping global competition ranks.
+  - [x] **P2.T2.2: Return `{ category, entries, total, limit, offset, hasMore }`** from `/leaderboard/:category` with boundary, tie, invalid, and page-beyond-total tests.
+- [x] **P2.T3: Return compact paginated ghost board and preserve single download** — covers: FR-1, FR-2
+  - [x] **P2.T3.1: Map `/ghosts` rows to compact previews** with paging metadata and global ranks; keep `/trainers/:id/ghost` full bundle unchanged.
+  - [x] **P2.T3.2: Update ghost route/store tests** for omission of stats/rival/events, paging slices/totals/validation, and default first-100 behavior.
+
+**Result:** verified
+**Checkpoint:** 247d256b
+**Evidence:** conductor/tracks/20261221-api-hardening/verification/phase-2.md
 
 ## Phase 3: Sim-Checked Ghost Trust, Client Contract, and Documentation
 
