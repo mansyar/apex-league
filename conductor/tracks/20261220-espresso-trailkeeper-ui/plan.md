@@ -124,20 +124,23 @@
 - **Covers:** FR-5, FR-6, FR-7; AC-5, AC-6, AC-7
 - **Touches:** `apps/client/src/settings-modal.ts`, `apps/client/src/hud/settings.ts`, `apps/client/src/cloud/**`, `apps/client/src/board/**`, `apps/client/src/recovery.ts`, `apps/client/src/ui/modal.ts`, `apps/client/src/base.css`
 - **Verification:** `bun run test:fast && bun run build` plus desktop + phone visual evidence for Settings, Cloud synced/error/queue, Boards + ghosts, Recovery offer/confirm, Import confirm and Reset confirm
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 2de130e1
+- **Evidence:** conductor/tracks/20261220-espresso-trailkeeper-ui/verification/phase-5.md
 
-- [ ] **P5.T1: Restyle Settings modal in Espresso** - covers: FR-5
-  - [ ] **P5.T1.1: Convert motion/camera/sound segments, volume sliders, save tools and new-game section**
-  - [ ] **P5.T1.2: Preserve reduced-motion, arena camera, mute, volume commit, export/import and reset wiring**
-- [ ] **P5.T2: Restyle Trainer cloud states and save import confirmation** - covers: FR-5
-  - [ ] **P5.T2.1: Convert synced/error cards, pending queue, fields/actions and notice copy to Espresso**
-  - [ ] **P5.T2.2: Convert save import confirm dialog with truthful imported/current summaries and blocking rules**
-- [ ] **P5.T3: Restyle Leaderboards and ghost section** - covers: FR-5
-  - [ ] **P5.T3.1: Convert board tabs, rows, status messages and loading/error/empty states**
-  - [ ] **P5.T3.2: Convert ghost section and spar ghost row while preserving fetch/snapshot behavior**
-- [ ] **P5.T4: Restyle Recovery offer/confirm and Reset confirm, then update tests/evidence** - covers: FR-5, FR-7
-  - [ ] **P5.T4.1: Convert corrupt-save recovery dialogs and reset confirm to Espresso with download/reset behavior intact**
-  - [ ] **P5.T4.2: Update settings/cloud/board/recovery/modal tests and capture desktop + phone evidence**
+- [x] **P5.T1: Restyle Settings modal in Espresso** - covers: FR-5
+  - [x] **P5.T1.1: Convert motion/camera/sound segments, volume sliders, save tools and new-game section**
+  - [x] **P5.T1.2: Preserve reduced-motion, arena camera, mute, volume commit, export/import and reset wiring**
+- [x] **P5.T2: Restyle Trainer cloud states and save import confirmation** - covers: FR-5
+  - [x] **P5.T2.1: Convert synced/error cards, pending queue, fields/actions and notice copy to Espresso**
+  - [x] **P5.T2.2: Convert save import confirm dialog with truthful imported/current summaries and blocking rules**
+- [x] **P5.T3: Restyle Leaderboards and ghost section** - covers: FR-5
+  - [x] **P5.T3.1: Convert board tabs, rows, status messages and loading/error/empty states**
+  - [x] **P5.T3.2: Convert ghost section and spar ghost row while preserving fetch/snapshot behavior**
+- [x] **P5.T4: Restyle Recovery offer/confirm and Reset confirm, then update tests/evidence** - covers: FR-5, FR-7
+  - [x] **P5.T4.1: Convert corrupt-save recovery dialogs and reset confirm to Espresso with download/reset behavior intact**
+  - [x] **P5.T4.2: Update settings/cloud/board/recovery/modal tests and capture desktop + phone evidence**
 
 ## Phase 6: Responsive, Accessibility, Legacy CSS Cleanup and UI Regression Migration
 
