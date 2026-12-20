@@ -39,9 +39,9 @@ and re-exports its test-facing helpers; matrix/selection/violation logic lives
 in `run-matrix.ts`, `run-selection.ts`, `run-violations.ts` and per-scenario
 `run-cell-*.ts` modules. `actions.ts` keeps the public action surface while
 action families live in `action-*.ts`; `callout.ts` owns callout dismissal,
-`action-outcome.ts` owns shared outcome types, `cloud-error-*.ts` own crash
-classification and reporting, and `a11y-probe*.ts` own the injected contrast
-probe plus its helper/style modules.
+`action-outcome.ts` owns shared outcome types, `cloud-error-*.ts` own the local
+fake cloud API, scenario support/seeding helpers, and evidence reporting, and
+`a11y-probe*.ts` own the injected contrast probe plus its helper/style modules.
 
 `dismissCallout` in `callout.ts` follows a bounded retry budget (up to five
 dismissals with a 2 s settle wait) and treats a changed callout text as a
