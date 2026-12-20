@@ -471,6 +471,19 @@ describe("the detail modal's Path section (FR-6, FR-10)", () => {
 })
 
 describe("the detail modal's pages", () => {
+  test("the Espresso header names the partner, species, stage and form", () => {
+    const detail = buildCreatureDetail()
+    detail.open(stateWith("juvenile", { day: 12 }))
+    const root = fakeOf(detail.root)
+    const head = nodesIn(root).find((node) =>
+      node.className.includes("creature-detail-head"),
+    )
+    if (!head) throw new Error("no detail head")
+    expect(textOf(head)).toContain("Partner details · Ember Drake")
+    expect(textOf(head)).toContain("Ember Drake · Juvenile · Steady form")
+    expect(byClass(root, "sheet-foot").children.length).toBeGreaterThan(0)
+  })
+
   test("opens on Stats with one selected tab and every page painted", () => {
     const detail = buildCreatureDetail()
     detail.open(stateWith("baby", { day: 6, mood: 35 }))

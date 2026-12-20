@@ -194,6 +194,18 @@ describe("the handbook's tabs", () => {
     }
   })
 
+  test("renders the Espresso sheet header and footer", () => {
+    const { root, panels } = pageOf(buildHandbook().root)
+
+    const kicker = byClass(root, "sheet-kicker")
+    expect(kicker).toHaveLength(1)
+    expect(at(kicker, 0).textContent).toBe("Field guide")
+    const sub = byClass(root, "sheet-sub")
+    expect(at(sub, 0).textContent).toContain("Matchups, ladder rules, moves")
+    expect(byClass(root, "sheet-foot")).toHaveLength(1)
+    expect(byClass(at(panels, 0), "handbook-card").length).toBeGreaterThan(0)
+  })
+
   test("open on the type chart, with one page visible", () => {
     const { tabs, panels } = pageOf(buildHandbook().root)
 

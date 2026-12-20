@@ -5,14 +5,22 @@
  *
  * The preview seed is chosen here and handed to the sim unchanged, so the
  * stats the player sees are the stats that hatch. Re-pairing rolls a new seed.
+ * Espresso layout: a centered header, a two-column grid (parents + species on
+ * the left, status + hatch preview + actions on the right) that stacks on
+ * phones. The cards and preview builders live in `nursery-parts.ts`.
  */
 
-import { breedingPool, type GameState, type RetiredRecord } from "@apex/sim"
-import { elementHue } from "../element"
-import { ELEMENT_LABELS } from "../handbook/common"
-import { chip, crest, cta, tab } from "../ui/kit"
+import { breedingPool, type GameState } from "@apex/sim"
+import { chip, cta, tab } from "../ui/kit"
 import { closeModal, modalBackground, openModal } from "../ui/modal"
 import { HALL_OF_FAME } from "./copy"
+import {
+  buildParentCard,
+  buildPreviewContent,
+  buildSpeciesButtons,
+  span,
+  speciesHint,
+} from "./nursery-parts"
 import {
   chooseSpecies,
   createNurseryState,
@@ -39,25 +47,21 @@ export interface NurserySurface {
   say: (message: string) => void
 }
 
-const span = (className: string, text: string): HTMLSpanElement => {
-  const node = document.createElement("span")
-  node.className = className
-  node.textContent = text
-  return node
-}
-
 /** The hatch seed, rolled once per pair/species change (as today). */
 const nextSeed = (): number => Date.now() % 2 ** 31
 
-/** "Ember Drake · Gen 2 · 3 cups" */
-function parentMeta(record: RetiredRecord): string {
-  const cups = `${record.cupsWon} cup${record.cupsWon === 1 ? "" : "s"}`
-  return `Gen ${record.generation} · ${cups}`
-}
-
-/** "HP 88 · ATK 12 · DEF 10 · SPD 9" — the record's archived stats. */
-function parentStats(record: RetiredRecord): string {
-  return `HP ${record.stats.hp} · ATK ${record.stats.atk} · DEF ${record.stats.def} · SPD ${record.stats.spd}`
+/** A titled section head: the Gloock title plus its right-aligned read. */
+function sectionHead(
+  title: string,
+  read: string,
+): { head: HTMLElement; read: HTMLSpanElement } {
+  const head = document.createElement("div")
+  head.className = "nursery-section-head"
+  const heading = document.createElement("h3")
+  heading.textContent = title
+  const readOut = span("nursery-section-count", read)
+  head.append(heading, readOut)
+  return { head, read: readOut }
 }
 
 /**
@@ -74,20 +78,35 @@ export function createNursery(handlers: NurseryHandlers): NurserySurface {
   root.setAttribute("aria-label", "Nursery")
 
   const head = document.createElement("div")
-  head.className = "starter-head"
+  head.className = "starter-head nursery-head"
   const heading = span("starter-heading", "Pair the line")
   const summary = span("lineage-meta", "")
   head.append(tab("Nursery", "accent"), heading, summary)
 
+  const grid = document.createElement("div")
+  grid.className = "nursery-grid"
+  const left = document.createElement("div")
+  left.className = "nursery-col"
+  const right = document.createElement("div")
+  right.className = "nursery-col"
+
+  const parentsSection = document.createElement("div")
+  parentsSection.className = "nursery-pick"
+  const parentsHead = sectionHead(`${HALL_OF_FAME} parents`, "0 chosen")
   const parentGrid = document.createElement("div")
   parentGrid.className = "nursery-parents"
+  parentsSection.append(parentsHead.head, parentGrid)
+
+  const speciesSection = document.createElement("div")
+  speciesSection.className = "nursery-pick"
+  const speciesHead = sectionHead("Species", "Choose the egg's species")
+  const speciesRow = document.createElement("div")
+  speciesRow.className = "nursery-species"
+  speciesSection.append(speciesHead.head, speciesRow)
 
   const status = document.createElement("p")
   status.className = "nursery-status"
   status.setAttribute("role", "status")
-
-  const speciesRow = document.createElement("div")
-  speciesRow.className = "nursery-species"
 
   const previewPanel = document.createElement("div")
   previewPanel.className = "nursery-preview"
@@ -102,7 +121,10 @@ export function createNursery(handlers: NurseryHandlers): NurserySurface {
   const hatchButton = cta("Hatch the egg")
   actions.append(keep, hatchButton)
 
-  root.append(head, parentGrid, status, speciesRow, previewPanel, actions)
+  left.append(parentsSection, speciesSection)
+  right.append(status, previewPanel, actions)
+  grid.append(left, right)
+  root.append(head, grid)
 
   let current: GameState | null = null
   let vm: NurseryState = createNurseryState([])
@@ -148,44 +170,15 @@ export function createNursery(handlers: NurseryHandlers): NurserySurface {
 
     // -- Parents -------------------------------------------------------------
     parentGrid.replaceChildren(
-      ...vm.parents.map((parent, index) => {
-        const { record } = parent
-        const card = document.createElement("button")
-        card.type = "button"
-        card.className = "nursery-parent kit-plate"
-        card.dataset.generation = String(record.generation)
-        card.setAttribute("aria-pressed", String(parent.selected))
-        if (parent.selected) card.classList.add("is-selected")
-        const nameRow = document.createElement("span")
-        nameRow.className = "nursery-parent-head"
-        nameRow.append(span("nursery-parent-name", record.name))
-        // The retiree is the last pool record (breedingPool appends it).
-        if (index === vm.parents.length - 1) {
-          nameRow.append(tab("Retiring", "stage"))
-        }
-        const traits = document.createElement("span")
-        traits.className = "nursery-traits"
-        for (const label of parent.traitLabels) {
-          traits.append(span("kit-tab is-outline nursery-trait", label))
-        }
-        card.append(
-          crest(record.element),
-          nameRow,
-          span(
-            "nursery-parent-meta",
-            `${parent.speciesName} · ${parentMeta(record)}`,
-          ),
-          span("nursery-parent-stats", parentStats(record)),
-          traits,
-        )
-        card.addEventListener("click", () => {
-          vm = toggleParent(vm, record.generation)
+      ...vm.parents.map((parent, index) =>
+        buildParentCard(parent, index === vm.parents.length - 1, () => {
+          vm = toggleParent(vm, parent.record.generation)
           seed = nextSeed()
-          render({ kind: "parent", value: String(record.generation) })
-        })
-        return card
-      }),
+          render({ kind: "parent", value: String(parent.record.generation) })
+        }),
+      ),
     )
+    parentsHead.read.textContent = `${vm.selected.length} chosen`
 
     // -- Pair status ---------------------------------------------------------
     status.classList.remove("is-warn")
@@ -203,109 +196,22 @@ export function createNursery(handlers: NurseryHandlers): NurserySurface {
     }
 
     // -- Species -------------------------------------------------------------
-    if (vm.speciesOptions.length === 0) {
-      speciesRow.replaceChildren(
-        span(
-          "nursery-hint",
-          "Species choices appear once two parents are paired.",
-        ),
-      )
-    } else {
-      speciesRow.replaceChildren(
-        ...vm.speciesOptions.map((option) => {
-          const button = document.createElement("button")
-          button.type = "button"
-          button.className = "kit-tab is-outline nursery-species-option"
-          button.dataset.species = option.id
-          button.setAttribute(
-            "aria-pressed",
-            String(vm.speciesId === option.id),
-          )
-          if (vm.speciesId === option.id) button.classList.add("is-selected")
-          button.textContent = option.name
-          button.addEventListener("click", () => {
-            vm = chooseSpecies(vm, option.id)
+    speciesRow.replaceChildren(
+      ...(vm.speciesOptions.length === 0
+        ? [speciesHint()]
+        : buildSpeciesButtons(vm.speciesOptions, vm.speciesId, (speciesId) => {
+            vm = chooseSpecies(vm, speciesId)
             seed = nextSeed()
-            render({ kind: "species", value: option.id })
-          })
-          return button
-        }),
-      )
-    }
+            render({ kind: "species", value: speciesId })
+          })),
+    )
 
     // -- Preview -------------------------------------------------------------
     const preview =
       vm.selected.length === 2 && vm.speciesId
         ? hatchPreview(vm.selected, vm.speciesId, seed, prestige)
         : null
-    if (!preview) {
-      previewPanel.replaceChildren(
-        span(
-          "nursery-preview-empty",
-          "The egg's guaranteed floor and seeded hatch appear here.",
-        ),
-      )
-    } else {
-      const title = document.createElement("div")
-      title.className = "nursery-preview-head"
-      title.append(
-        span(
-          "nursery-preview-title",
-          `${preview.parentNames[0]} × ${preview.parentNames[1]}`,
-        ),
-        span(
-          "lineage-meta",
-          `${preview.speciesName} · Prestige ${preview.prestige}`,
-        ),
-      )
-
-      const rows = document.createElement("div")
-      rows.className = "nursery-stat-list"
-      for (const row of preview.rows) {
-        const line = document.createElement("div")
-        line.className = "nursery-stat"
-        line.append(
-          span("nursery-stat-label", row.label),
-          span("nursery-stat-floor", `floor ${row.floor}`),
-          span("nursery-stat-value", `hatch ${row.value}`),
-          span(
-            "nursery-stat-best",
-            `best ${row.bestParent.name} ${row.bestParent.value}`,
-          ),
-        )
-        rows.append(line)
-      }
-
-      const traits = document.createElement("div")
-      traits.className = "nursery-preview-traits"
-      if (preview.traits.length === 0) {
-        traits.append(span("nursery-hint", "No lineage trait carried."))
-      } else {
-        for (const trait of preview.traits) {
-          const badge = span("kit-tab is-outline nursery-trait", trait.label)
-          badge.title = trait.description
-          traits.append(badge)
-        }
-      }
-      // FR-6: the preview names the rolled secondary — the exact hatch roll.
-      if (preview.affinity) {
-        const label = ELEMENT_LABELS[preview.affinity] ?? preview.affinity
-        const badge = span(
-          "kit-tab is-outline nursery-trait",
-          `${label} affinity`,
-        )
-        badge.style.color = `hsl(${elementHue(preview.affinity)} 70% 62%)`
-        badge.title =
-          "A hit strong into the primary lands even when this type resists it."
-        traits.append(badge)
-      }
-
-      const note = document.createElement("p")
-      note.className = "nursery-note"
-      note.textContent = preview.mutationNote
-
-      previewPanel.replaceChildren(title, rows, traits, note)
-    }
+    previewPanel.replaceChildren(...buildPreviewContent(preview))
 
     // -- Hatch ---------------------------------------------------------------
     const ready = hatchEnabled(vm)

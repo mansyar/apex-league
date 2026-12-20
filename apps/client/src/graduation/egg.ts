@@ -134,9 +134,13 @@ export function buildEgg(onPick: (choice: EggChoice) => void): EggView {
     const name = document.createElement("span")
     name.className = "starter-name"
     name.textContent = species.displayName
+    const flavor = document.createElement("span")
+    flavor.className = "starter-flavor"
+    // The catalog's own line, so the handbook and the hatch card agree.
+    flavor.textContent = species.flavor
     const floorLine = document.createElement("span")
     floorLine.className = "graduation-floor"
-    card.append(name, floorLine)
+    card.append(name, flavor, floorLine)
     if (species.available) {
       card.addEventListener("click", () =>
         onPick({ kind: "species", speciesId: species.id }),

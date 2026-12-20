@@ -1,5 +1,6 @@
 /**
  * Ladder page: current truth, four tiers with the Legend plateau as capstone.
+ * Espresso layout: one rule card per row inside the ladder list.
  */
 
 import { ruleRow } from "./common"
@@ -26,5 +27,11 @@ const LADDER_RULES: ReadonlyArray<readonly [string, string]> = [
 ]
 
 export function buildLadderRules(panel: HTMLElement): void {
-  for (const [term, copy] of LADDER_RULES) panel.append(ruleRow(term, copy))
+  const layout = document.createElement("div")
+  layout.className = "handbook-ladder-layout"
+  const rules = document.createElement("div")
+  rules.className = "handbook-rules"
+  for (const [term, copy] of LADDER_RULES) rules.append(ruleRow(term, copy))
+  layout.append(rules)
+  panel.append(layout)
 }

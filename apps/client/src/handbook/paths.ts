@@ -4,12 +4,13 @@
  * and the legacy exception. Every label and every move name comes from the
  * sim's own branch catalog, so the page never drifts from the math the ranch
  * uses. Direction-only by design: no gate days, no thresholds, nothing the
- * player is meant to discover in play.
+ * player is meant to discover in play. Espresso layout: the two lean cards,
+ * then the early-read / signature / old-lines notes.
  */
 
 import { BRANCHES, type BranchDef, getMove } from "@apex/sim"
 import { statLabel } from "../hud/copy-care"
-import { ruleRow, subhead, tip } from "./common"
+import { card, ruleRow, tip } from "./common"
 
 /** The catalog's offense lean (atk + spd) and defense lean (hp + def). */
 const OFFENSE = BRANCHES.find((branch) => branch.favors.includes("atk"))
@@ -31,50 +32,63 @@ export function buildPaths(panel: HTMLElement): void {
   panel.append(
     tip("Every partner leans one of two ways, and training decides which."),
   )
-  panel.append(
-    ruleRow(
+  const leans = document.createElement("div")
+  leans.className = "handbook-paths-grid"
+  const leanCards: Array<[string, string]> = [
+    [
       leanLabel(OFFENSE),
       "Strike first and keep the pace; the fight ends before it settles.",
-    ),
-  )
-  panel.append(
-    ruleRow(
+    ],
+    [
       leanLabel(DEFENSE),
       "Plant your feet and stand firm; the other side tires first.",
-    ),
-  )
-  panel.append(
+    ],
+  ]
+  for (const [term, copy] of leanCards) {
+    const leanCard = document.createElement("div")
+    leanCard.className = "handbook-card handbook-path-card"
+    leanCard.append(ruleRow(term, copy))
+    leans.append(leanCard)
+  }
+  panel.append(leans)
+
+  const notes = document.createElement("div")
+  notes.className = "handbook-paths-notes"
+
+  const early = card("The early read")
+  early.append(
     tip(
       "Training marks decide the lean; when they are level, the stats your partner rolled at birth pick it.",
     ),
-  )
-
-  panel.append(subhead("The early read"))
-  panel.append(
     tip(
       "The Growth panel shows the lean as a direction only — the form itself arrives on its own morning.",
     ),
   )
+  notes.append(early)
 
-  panel.append(subhead("Signature moves"))
-  panel.append(
+  const signatures = card("Signature moves")
+  signatures.append(
     tip(
       "Each form teaches one signature move, and the default four never include it.",
     ),
   )
   for (const branch of BRANCHES) {
-    panel.append(
+    signatures.append(
       ruleRow(
         branch.label,
         `${signatureLabel(branch)} — the special this form teaches.`,
       ),
     )
   }
+  notes.append(signatures)
 
-  panel.append(subhead("Old lines"))
-  panel.append(
+  const oldLines = card("Old lines")
+  oldLines.append(
     tip(
       "A partner carried from an older save keeps its old numbers and gains no signature move.",
     ),
   )
+  notes.append(oldLines)
+
+  panel.append(notes)
 }

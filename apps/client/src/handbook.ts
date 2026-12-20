@@ -1,14 +1,17 @@
 /**
  * Coach's Handbook (coach_knowledge_20261016): one ranch-only modal with
  * five tabs — the type chart, the ladder rules, the move pool, raising, and
- * the champion paths. Every page is derived from the sim (type factors,
- * starter kits, tier gates, the training catalog, the form model, and the
- * branch catalog), so the handbook can never drift from the math the game
- * actually uses. Guidance stays direction-only — evolution is discovered in
- * play, not spoiled on a page (product guideline). Page builders live under
- * `handbook/`; this file owns tab order and shell.
+ * the champion paths, rebuilt as the Espresso sheet (kicker/title/sub
+ * header, pill tab strip, page cards, footer close). Every page is derived
+ * from the sim (type factors, starter kits, tier gates, the training catalog,
+ * the form model, and the branch catalog), so the handbook can never drift
+ * from the math the game actually uses. Guidance stays direction-only —
+ * evolution is discovered in play, not spoiled on a page (product
+ * guideline). Page builders live under `handbook/`; this file owns tab order
+ * and shell.
  */
 
+import { sheetFoot, sheetHead } from "./detail/sheet"
 import { buildTypeChart } from "./handbook/chart"
 import { buildLadderRules } from "./handbook/ladder"
 import { buildMoves } from "./handbook/moves"
@@ -45,9 +48,14 @@ export function buildHandbook(): HandbookRefs {
   root.setAttribute("aria-label", "Coach's Handbook")
   const box = document.createElement("div")
   box.className = "kit-plate kit-modal-box handbook-box"
-  const title = document.createElement("h2")
-  title.className = "kit-modal-title"
-  title.textContent = "Coach's Handbook"
+
+  const header = sheetHead({
+    kicker: "Field guide",
+    title: "Coach's Handbook",
+    headClass: "handbook-head",
+  })
+  header.sub.textContent =
+    "Matchups, ladder rules, moves, and raising notes — everything the league expects you to know."
 
   const { tablist, panels, select } = createTabs({
     ariaLabel: "Handbook sections",
@@ -61,13 +69,12 @@ export function buildHandbook(): HandbookRefs {
   }
   for (const panel of panels) panel.classList.add("handbook-panel")
 
-  const actions = document.createElement("div")
-  actions.className = "kit-modal-actions"
+  const foot = sheetFoot({ micro: "Field guide · 5 pages" })
   const close = document.createElement("button")
   close.className = "kit-button"
   close.type = "button"
   close.textContent = "Back to the ranch"
-  actions.append(close)
+  foot.actions.append(close)
 
   // Open/close, focus trap, scrim-click, Escape, and return-focus are the
   // shared modal helper's (ui/modal).
@@ -76,7 +83,7 @@ export function buildHandbook(): HandbookRefs {
   }
   close.addEventListener("click", closeNow)
 
-  box.append(title, tablist, ...panels, actions)
+  box.append(header.head, tablist, ...panels, foot.foot)
   root.append(box)
   return {
     root,

@@ -1,6 +1,8 @@
 /**
  * The 6×6 matchup page: attacker rows, defender columns, every cell read from
  * the sim's `typeFactor`, so the chart cannot drift from the battle math.
+ * Espresso layout: the chart on the left, the reading/population/affinity
+ * cards beside it.
  */
 
 import {
@@ -11,7 +13,7 @@ import {
 } from "@apex/sim"
 import { crestGlyph, elementHue } from "../element"
 import { TIER_NAME } from "../tier-name"
-import { appendGlyph, ELEMENT_LABELS, subhead, tip } from "./common"
+import { appendGlyph, card, ELEMENT_LABELS, tip } from "./common"
 
 /** Chart order: the guideline's fixed type hues, in broadcast order. */
 const CHART_ELEMENTS: Element[] = [
@@ -78,7 +80,38 @@ function chartHead(tag: "rowheader" | "columnheader"): HTMLElement {
   return head
 }
 
+/** One swatch + word in the chart's reading legend. */
+function legendItem(swatch: string, label: string): HTMLElement {
+  const item = document.createElement("span")
+  const mark = document.createElement("i")
+  mark.className = `handbook-legend-mark ${swatch}`
+  const text = document.createElement("span")
+  text.textContent = label
+  item.append(mark, text)
+  return item
+}
+
+/** The "Reading the chart" card: the attacker→defender legend. */
+function readingCard(): HTMLElement {
+  const node = card("Reading the chart")
+  const copy = document.createElement("p")
+  copy.className = "handbook-note"
+  copy.textContent =
+    "The chart reads the attacker on the left and the defender across the top. Strong hits land at 3/2; resisted hits land at 2/3."
+  const legend = document.createElement("div")
+  legend.className = "handbook-legend"
+  legend.append(
+    legendItem("is-strong", "3/2 strong"),
+    legendItem("is-even", "· even"),
+    legendItem("is-weak", "2/3 resisted"),
+  )
+  node.append(copy, legend)
+  return node
+}
+
 export function buildTypeChart(panel: HTMLElement): void {
+  const layout = document.createElement("div")
+  layout.className = "handbook-chart-layout"
   const grid = document.createElement("div")
   grid.className = "handbook-chart"
   grid.setAttribute("role", "table")
@@ -95,6 +128,7 @@ export function buildTypeChart(panel: HTMLElement): void {
   for (const def of CHART_ELEMENTS) {
     const head = chartHead("columnheader")
     head.title = ELEMENT_LABELS[def] ?? def
+    head.setAttribute("aria-label", ELEMENT_LABELS[def] ?? def)
     appendGlyph(head, crestGlyph(def))
     head.style.color = `hsl(${elementHue(def)} 70% 62%)`
     headRow.append(head)
@@ -107,6 +141,9 @@ export function buildTypeChart(panel: HTMLElement): void {
     const rowHead = chartHead("rowheader")
     rowHead.title = ELEMENT_LABELS[atk] ?? atk
     appendGlyph(rowHead, crestGlyph(atk))
+    const label = document.createElement("b")
+    label.textContent = ELEMENT_LABELS[atk] ?? atk
+    rowHead.append(label)
     rowHead.style.color = `hsl(${elementHue(atk)} 70% 62%)`
     row.append(rowHead)
     const attack = ELEMENT_LABELS[atk] ?? atk
@@ -137,24 +174,32 @@ export function buildTypeChart(panel: HTMLElement): void {
     }
     grid.append(row)
   }
-  panel.append(grid)
+  layout.append(grid)
+
+  const side = document.createElement("div")
+  side.className = "handbook-side"
+  side.append(readingCard())
+  const population = card("Population note")
   const note = document.createElement("p")
   note.className = "handbook-note"
   note.textContent = populationNote()
-  panel.append(note)
+  population.append(note)
+  side.append(population)
 
   // FR-6: the chart reads the primary type only — the secondary affinity's
   // cancel rule is spelled out here so this page stays the single place the
   // matchup math is explained.
-  panel.append(subhead("Secondary affinities"))
-  panel.append(
+  const affinity = card("Secondary affinities")
+  affinity.append(
     tip(
       "Some partners hatch with a secondary type alongside their own — the chart above reads the primary only.",
     ),
-  )
-  panel.append(
     tip(
       "When an attack is strong into the primary but the secondary resists it, the two cancel and the hit lands even.",
     ),
   )
+  side.append(affinity)
+
+  layout.append(side)
+  panel.append(layout)
 }

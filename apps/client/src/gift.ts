@@ -20,8 +20,10 @@ import {
   leagueRewardPending,
   leagueRewardPreview,
 } from "@apex/sim"
+import { sheetFoot, sheetHead } from "./detail/sheet"
+import { ELEMENT_LABELS } from "./handbook/common"
 import { paintCrest } from "./hud/plates-creature"
-import { chip, crest, tab } from "./ui/kit"
+import { chip, crest } from "./ui/kit"
 import { closeModal, modalBackground, openModal } from "./ui/modal"
 
 const STAT_ROWS: ReadonlyArray<{
@@ -112,34 +114,39 @@ export function buildGiftModal(onHatch: () => void): GiftModal {
   const box = document.createElement("div")
   box.className = "kit-plate kit-modal-box gift-box"
 
-  const head = document.createElement("div")
-  head.className = "gift-head"
+  const header = sheetHead({
+    kicker: "Gift",
+    title: "",
+    headClass: "gift-head",
+    titleClass: "gift-name",
+    subClass: "gift-flavor sheet-sub",
+  })
   // The crest is repainted on every open: the queue can hold any tier's
   // egg, so the element follows the pending reward, not a fixed species.
   const crestEl = crest("electric")
   paintCrest(crestEl, "electric", null)
-  const name = document.createElement("span")
-  name.className = "gift-name"
-  const giftTab = tab("Gift", "accent")
-  head.append(crestEl, name, giftTab)
+  header.head.prepend(crestEl)
 
-  const flavor = document.createElement("p")
-  flavor.className = "gift-flavor"
+  const body = document.createElement("div")
+  body.className = "gift-cols"
 
   const stats = document.createElement("div")
   stats.className = "gift-stats"
-
   const statsCaption = document.createElement("p")
   statsCaption.className = "gift-stats-caption"
   statsCaption.textContent = GIFT_STATS_CAPTION
+  const statGrid = document.createElement("div")
+  statGrid.className = "gift-stat-grid"
+  stats.append(statsCaption, statGrid)
 
   const note = document.createElement("p")
   note.className = "gift-note"
 
-  const actions = document.createElement("div")
-  actions.className = "kit-modal-actions"
+  body.append(stats, note)
+
+  const foot = sheetFoot({ micro: "New partner · stable" })
   const hatch = document.createElement("button")
-  hatch.className = "kit-button"
+  hatch.className = "kit-button gift-hatch"
   hatch.type = "button"
   hatch.textContent = "Hatch the egg"
   const later = chip({
@@ -147,9 +154,9 @@ export function buildGiftModal(onHatch: () => void): GiftModal {
     variant: "dim",
     onClick: () => closeNow(),
   })
-  actions.append(hatch, later)
+  foot.actions.append(later, hatch)
 
-  box.append(head, flavor, statsCaption, stats, note, actions)
+  box.append(header.head, body, foot.foot)
   root.append(box)
 
   // Open/close, focus trap, scrim-click, Escape, and return-focus are the
@@ -170,9 +177,10 @@ export function buildGiftModal(onHatch: () => void): GiftModal {
       const preview = leagueRewardPreview(state)
       if (!preview) return
       paintCrest(crestEl, preview.element, null)
-      name.textContent = preview.displayName
-      flavor.textContent = preview.flavor
-      stats.replaceChildren(
+      header.kicker.textContent = `Gift · ${ELEMENT_LABELS[preview.element] ?? preview.element}`
+      header.title.textContent = preview.displayName
+      header.sub.textContent = preview.flavor
+      statGrid.replaceChildren(
         ...STAT_ROWS.map(({ key, label }) =>
           statRow(label, preview.stats[key]),
         ),

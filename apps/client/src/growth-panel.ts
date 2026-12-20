@@ -54,7 +54,7 @@ function growthRowNode(row: GrowthRow): HTMLElement {
   glyph.textContent = parts.glyph
   glyph.setAttribute("aria-hidden", "true")
   const status = document.createElement("span")
-  status.className = "detail-growth-status kit-sr-only"
+  status.className = "detail-growth-status"
   status.textContent = parts.status
   const detail = document.createElement("span")
   detail.className = "detail-growth-detail"
