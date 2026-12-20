@@ -40,23 +40,26 @@
 - **Covers:** FR-2, FR-6, FR-7; NFR-4, NFR-5; AC-2, AC-6, AC-7
 - **Touches:** `apps/client/src/hud/**`, `apps/client/src/hud.ts`, `apps/client/src/ranch.css`, `apps/client/src/app/hud-screen.ts`, `apps/client/src/main.ts`, `apps/client/src/settings-modal.ts`
 - **Verification:** `bun run test:fast && bun run build` plus desktop + phone ranch visual evidence (folio, picker, care, advance day, rail entry points) and console check
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 20b41823
+- **Evidence:** conductor/tracks/20261220-espresso-trailkeeper-ui/verification/phase-2.md
 
-- [ ] **P2.T1: Rebuild the ranch top bar (identity, day/AP sun-path, slim Book/Stable/Gear rail)** - covers: FR-2
-  - [ ] **P2.T1.1: Restructure identity/lineage, day/AP and rail DOM in `hud/**` and style in `ranch.css`**
-  - [ ] **P2.T1.2: Wire Book/Stable/Gear (plus existing cloud/live/gift entries) to the real open handlers**
-- [ ] **P2.T2: Implement the unified bottom Compass Ribbon** - covers: FR-2
-  - [ ] **P2.T2.1: Build partner plate, care actions, tonight's training summary and Advance Day layout**
-  - [ ] **P2.T2.2: Preserve AP/day/care/training readouts, disabled reasons, advance summary and graduation entry**
-- [ ] **P2.T3: Implement partner folio popover and training picker interactions** - covers: FR-2, FR-6
-  - [ ] **P2.T3.1: Add folio toggle/close with rename, stats/condition readouts and focus return**
-  - [ ] **P2.T3.2: Add training picker program selection, clear behavior, whisper confirmation and keyboard handling**
-- [ ] **P2.T4: Preserve hints, whispers, toasts, panel accordion and Escape/focus behaviour** - covers: FR-2, FR-7
-  - [ ] **P2.T4.1: Adapt phone/landscape mutual-exclusion, dock collapse, overflow and focus rescue to the new shell**
-  - [ ] **P2.T4.2: Restyle hints, callouts, whisper/toast and save-failure notices in Espresso**
-- [ ] **P2.T5: Update HUD unit tests and capture ranch evidence** - covers: FR-2, FR-7
-  - [ ] **P2.T5.1: Update shell/dock/plates/accordion tests for the Espresso DOM and keep behavior coverage**
-  - [ ] **P2.T5.2: Capture desktop + phone ranch screenshots and confirm clean console**
+- [x] **P2.T1: Rebuild the ranch top bar (identity, day/AP sun-path, slim Book/Stable/Gear rail)** - covers: FR-2
+  - [x] **P2.T1.1: Restructure identity/lineage, day/AP and rail DOM in `hud/**` and style in `ranch.css`**
+  - [x] **P2.T1.2: Wire Book/Stable/Gear (plus existing cloud/live/gift entries) to the real open handlers**
+- [x] **P2.T2: Implement the unified bottom Compass Ribbon** - covers: FR-2
+  - [x] **P2.T2.1: Build partner plate, care actions, tonight's training summary and Advance Day layout**
+  - [x] **P2.T2.2: Preserve AP/day/care/training readouts, disabled reasons, advance summary and graduation entry**
+- [x] **P2.T3: Implement partner folio popover and training picker interactions** - covers: FR-2, FR-6
+  - [x] **P2.T3.1: Add folio toggle/close with rename, stats/condition readouts and focus return**
+  - [x] **P2.T3.2: Add training picker program selection, clear behavior, whisper confirmation and keyboard handling**
+- [x] **P2.T4: Preserve hints, whispers, toasts, panel accordion and Escape/focus behaviour** - covers: FR-2, FR-7
+  - [x] **P2.T4.1: Adapt phone/landscape mutual-exclusion, dock collapse, overflow and focus rescue to the new shell**
+  - [x] **P2.T4.2: Restyle hints, callouts, whisper/toast and save-failure notices in Espresso**
+- [x] **P2.T5: Update HUD unit tests and capture ranch evidence** - covers: FR-2, FR-7
+  - [x] **P2.T5.1: Update shell/dock/plates/accordion tests for the Espresso DOM and keep behavior coverage**
+  - [x] **P2.T5.2: Capture desktop + phone ranch screenshots and confirm clean console**
 
 ## Phase 3: Creature, Legacy and Handbook Overlays
 
