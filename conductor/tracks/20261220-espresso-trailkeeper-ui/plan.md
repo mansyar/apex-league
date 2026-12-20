@@ -149,20 +149,23 @@
 - **Covers:** FR-7, FR-8, FR-9; NFR-3, NFR-4, NFR-5, NFR-6, NFR-7; AC-7, AC-8, AC-9, AC-10
 - **Touches:** `apps/client/src/**/*.css`, `apps/client/src/ui/**`, `apps/client/src/base.css`, `scripts/ui-regression/**`, `apps/client/src/**/*.test.ts`
 - **Verification:** `bun run verify && bun run build && bun run test:ui:pr`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 1becae3d
+- **Evidence:** conductor/tracks/20261220-espresso-trailkeeper-ui/verification/phase-6.md
 
-- [ ] **P6.T1: Responsive sweep at 1280x800, 393x852 and 852x393 across every screen family** - covers: FR-7
-  - [ ] **P6.T1.1: Fix overflow, clipping, occlusion, readable type and short-landscape issues found across surfaces**
-  - [ ] **P6.T1.2: Confirm modals/popovers/ribbon do not cover interactive controls or the 3D action area on phone**
-- [ ] **P6.T2: Accessibility, contrast, focus and reduced-motion pass** - covers: FR-7
-  - [ ] **P6.T2.1: Audit focus-visible, keyboard/Escape return, labels/ARIA and reduced-motion on all restyled surfaces**
-  - [ ] **P6.T2.2: Update contrast/a11y probes thresholds/selectors for Espresso and record pass evidence**
-- [ ] **P6.T3: Remove superseded broadcast-kit CSS and dead selectors** - covers: FR-8
-  - [ ] **P6.T3.1: Delete legacy chamfer/slanted-tab/hex/skew/old-palette rules superseded by Espresso and verify no selector collisions**
-  - [ ] **P6.T3.2: Add/retain audit tests for single token source and element-hue single source**
-- [ ] **P6.T4: Migrate UI regression harness to Espresso DOM and pass PR tier** - covers: FR-9
-  - [ ] **P6.T4.1: Update probes, actions, scenario selectors and screenshots in `scripts/ui-regression/**`**
-  - [ ] **P6.T4.2: Run `bun run test:ui:pr` and `bun run test:ui:smoke`; capture evidence and fix any failures**
+- [x] **P6.T1: Responsive sweep at 1280x800, 393x852 and 852x393 across every screen family** - covers: FR-7
+  - [x] **P6.T1.1: Fix overflow, clipping, occlusion, readable type and short-landscape issues found across surfaces**
+  - [x] **P6.T1.2: Confirm modals/popovers/ribbon do not cover interactive controls or the 3D action area on phone**
+- [x] **P6.T2: Accessibility, contrast, focus and reduced-motion pass** - covers: FR-7
+  - [x] **P6.T2.1: Audit focus-visible, keyboard/Escape return, labels/ARIA and reduced-motion on all restyled surfaces**
+  - [x] **P6.T2.2: Update contrast/a11y probes thresholds/selectors for Espresso and record pass evidence**
+- [x] **P6.T3: Remove superseded broadcast-kit CSS and dead selectors** - covers: FR-8
+  - [x] **P6.T3.1: Delete legacy chamfer/slanted-tab/hex/skew/old-palette rules superseded by Espresso and verify no selector collisions**
+  - [x] **P6.T3.2: Add/retain audit tests for single token source and element-hue single source**
+- [x] **P6.T4: Migrate UI regression harness to Espresso DOM and pass PR tier** - covers: FR-9
+  - [x] **P6.T4.1: Update probes, actions, scenario selectors and screenshots in `scripts/ui-regression/**`**
+  - [x] **P6.T4.2: Run `bun run test:ui:pr` and `bun run test:ui:smoke`; capture evidence and fix any failures**
 
 ## Phase 7: Integrated Evidence and Documentation Sync
 
