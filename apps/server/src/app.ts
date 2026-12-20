@@ -2,6 +2,7 @@ import type { Database } from "bun:sqlite"
 import { Elysia } from "elysia"
 import { cors } from "./cors"
 import { ghostRoutes } from "./ghost/routes"
+import { type ClientKeyResolver, createRateLimiter } from "./http/rate-limit"
 import { identityRoutes } from "./identity/routes"
 import { leaderboardRoutes } from "./leaderboard/routes"
 import { liveRoutes } from "./live/route"
@@ -16,6 +17,13 @@ export type AppOptions = {
   /** Cap on simultaneously open Live rooms, from `LIVE_MAX_ROOMS`. Unset uses
    * the registry default in `live/room.ts`. */
   maxRooms?: number
+  /** Per-client request cap from `RATE_LIMIT_MAX`. Unset uses the limiter default. */
+  rateLimitMax?: number
+  /** Window length in milliseconds from `RATE_LIMIT_WINDOW_MS`. */
+  rateLimitWindowMs?: number
+  /** Injectable clock and client-key resolver for the rate limiter. */
+  rateLimitNow?: () => number
+  rateLimitClientKey?: ClientKeyResolver
 }
 
 /**
@@ -27,13 +35,27 @@ export type AppOptions = {
  * container orchestrator hits, and its only job is to say that the process is
  * up and which migration the database is on.
  */
-export function createApp({ db, allowedOrigin, maxRooms }: AppOptions) {
+export function createApp({
+  db,
+  allowedOrigin,
+  maxRooms,
+  rateLimitMax,
+  rateLimitWindowMs,
+  rateLimitNow,
+  rateLimitClientKey,
+}: AppOptions) {
+  const limiter = createRateLimiter({
+    max: rateLimitMax,
+    windowMs: rateLimitWindowMs,
+    now: rateLimitNow,
+    clientKey: rateLimitClientKey,
+  })
   return new Elysia()
     .use(cors({ allowedOrigin }))
-    .use(identityRoutes({ db }))
-    .use(saveRoutes({ db }))
-    .use(leaderboardRoutes({ db }))
-    .use(ghostRoutes({ db }))
+    .use(identityRoutes({ db, limiter }))
+    .use(saveRoutes({ db, limiter }))
+    .use(leaderboardRoutes({ db, limiter }))
+    .use(ghostRoutes({ db, limiter }))
     .use(liveRoutes({ db, allowedOrigin, maxRooms }))
     .get("/health", () => ({
       status: "ok",

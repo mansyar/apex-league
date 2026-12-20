@@ -2,8 +2,12 @@ import { describe, expect, test } from "bun:test"
 import {
   DEFAULT_DATABASE_PATH,
   DEFAULT_LIVE_MAX_ROOMS,
+  DEFAULT_RATE_LIMIT_MAX,
+  DEFAULT_RATE_LIMIT_WINDOW_MS,
   databasePath,
   liveMaxRooms,
+  rateLimitMax,
+  rateLimitWindowMs,
 } from "./env"
 
 describe("boot environment", () => {
@@ -47,6 +51,47 @@ describe("LIVE_MAX_ROOMS", () => {
     for (const value of ["0", "-1", "1.5", "many", "1e2", "0x10"]) {
       expect(() => liveMaxRooms({ LIVE_MAX_ROOMS: value })).toThrow(
         /LIVE_MAX_ROOMS/,
+      )
+    }
+  })
+})
+
+describe("RATE_LIMIT_MAX and RATE_LIMIT_WINDOW_MS", () => {
+  test("default to 60 requests per 60,000 ms when unset or blank", () => {
+    expect(DEFAULT_RATE_LIMIT_MAX).toBe(60)
+    expect(DEFAULT_RATE_LIMIT_WINDOW_MS).toBe(60_000)
+    for (const env of [
+      {},
+      { RATE_LIMIT_MAX: "", RATE_LIMIT_WINDOW_MS: "" },
+      { RATE_LIMIT_MAX: "   ", RATE_LIMIT_WINDOW_MS: "  \n" },
+    ]) {
+      expect(rateLimitMax(env)).toBe(60)
+      expect(rateLimitWindowMs(env)).toBe(60_000)
+    }
+  })
+
+  test("accept positive integers, trimmed", () => {
+    expect(rateLimitMax({ RATE_LIMIT_MAX: "12" })).toBe(12)
+    expect(rateLimitMax({ RATE_LIMIT_MAX: " 250\n" })).toBe(250)
+    expect(rateLimitWindowMs({ RATE_LIMIT_WINDOW_MS: "1500" })).toBe(1500)
+    expect(rateLimitWindowMs({ RATE_LIMIT_WINDOW_MS: " 90000 " })).toBe(90_000)
+  })
+
+  test("fail boot naming the invalid variable", () => {
+    for (const value of [
+      "0",
+      "-1",
+      "1.5",
+      "many",
+      "1e2",
+      "0x10",
+      "99999999999999999999",
+    ]) {
+      expect(() => rateLimitMax({ RATE_LIMIT_MAX: value })).toThrow(
+        /RATE_LIMIT_MAX/,
+      )
+      expect(() => rateLimitWindowMs({ RATE_LIMIT_WINDOW_MS: value })).toThrow(
+        /RATE_LIMIT_WINDOW_MS/,
       )
     }
   })

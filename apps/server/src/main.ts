@@ -1,7 +1,12 @@
 import { createApp } from "./app"
 import { configuredOrigin } from "./cors"
 import { openDatabase } from "./db"
-import { databasePath, liveMaxRooms } from "./env"
+import {
+  databasePath,
+  liveMaxRooms,
+  rateLimitMax,
+  rateLimitWindowMs,
+} from "./env"
 import { createShutdownController } from "./lifecycle"
 
 /**
@@ -11,11 +16,15 @@ import { createShutdownController } from "./lifecycle"
  */
 const path = databasePath(process.env)
 const maxRooms = liveMaxRooms(process.env)
+const limiterMax = rateLimitMax(process.env)
+const limiterWindowMs = rateLimitWindowMs(process.env)
 const db = openDatabase(path)
 const app = createApp({
   db,
   allowedOrigin: process.env.ALLOWED_ORIGIN,
   maxRooms,
+  rateLimitMax: limiterMax,
+  rateLimitWindowMs: limiterWindowMs,
 })
 const port = Number(process.env.PORT ?? 3000)
 

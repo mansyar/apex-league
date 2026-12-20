@@ -1,0 +1,126 @@
+import { isIP } from "node:net"
+import { DEFAULT_RATE_LIMIT_MAX, DEFAULT_RATE_LIMIT_WINDOW_MS } from "../env"
+
+/** Minimal server shape needed to read the socket remote address. */
+export type ServerLike =
+  | { requestIP(request: Request): { address: string } | null }
+  | null
+  | undefined
+
+export type ClientKeyResolver = (request: Request, server: ServerLike) => string
+
+export type RateLimitDecision =
+  | { allowed: true }
+  | { allowed: false; retryAfterSeconds: number }
+
+export type RateLimiter = {
+  /** Records one request for the caller's key and says whether it may run. */
+  consume(request: Request, server: ServerLike): RateLimitDecision
+}
+
+export type RateLimiterOptions = {
+  max?: number
+  windowMs?: number
+  now?: () => number
+  clientKey?: ClientKeyResolver
+  /** Cap on tracked keys; expired buckets are pruned when the map is full. */
+  maxEntries?: number
+}
+
+const DEFAULT_MAX_ENTRIES = 10_000
+
+type Bucket = { count: number; resetAt: number }
+
+/**
+ * The first valid `X-Forwarded-For` address, else the socket's remote address.
+ * A malformed header is ignored rather than trusted or rejected, so a proxy
+ * that appends garbage cannot collapse every client into one bucket. The
+ * fallback key is a constant shared bucket: no address is ever logged.
+ */
+export function resolveClientKey(request: Request, server: ServerLike): string {
+  const forwarded = request.headers.get("x-forwarded-for")
+  if (forwarded) {
+    for (const hop of forwarded.split(",")) {
+      const candidate = hop.trim()
+      if (candidate && isIP(candidate) !== 0) return candidate
+    }
+  }
+  const remote = server?.requestIP(request)?.address
+  return remote && remote.length > 0 ? remote : "unknown"
+}
+
+/**
+ * An in-memory fixed-window limiter. All covered routes share one instance so
+ * a caller cannot reset its window by switching endpoints, and the clock and
+ * key resolver are injectable so tests never rely on wall time or a socket.
+ */
+export function createRateLimiter({
+  max = DEFAULT_RATE_LIMIT_MAX,
+  windowMs = DEFAULT_RATE_LIMIT_WINDOW_MS,
+  now = Date.now,
+  clientKey = resolveClientKey,
+  maxEntries = DEFAULT_MAX_ENTRIES,
+}: RateLimiterOptions = {}): RateLimiter {
+  const buckets = new Map<string, Bucket>()
+
+  function prune(nowMs: number) {
+    for (const [key, bucket] of buckets) {
+      if (nowMs >= bucket.resetAt) buckets.delete(key)
+    }
+  }
+
+  return {
+    consume(request, server) {
+      const nowMs = now()
+      const key = clientKey(request, server)
+      let bucket = buckets.get(key)
+      if (!bucket || nowMs >= bucket.resetAt) {
+        if (!bucket && buckets.size >= maxEntries) {
+          prune(nowMs)
+          if (buckets.size >= maxEntries) {
+            // Map iterates in insertion order, so the first key is oldest.
+            const oldest = buckets.keys().next().value
+            if (oldest !== undefined) buckets.delete(oldest)
+          }
+        }
+        bucket = { count: 0, resetAt: nowMs + windowMs }
+        buckets.set(key, bucket)
+      }
+      if (bucket.count >= max) {
+        return {
+          allowed: false,
+          retryAfterSeconds: Math.max(
+            1,
+            Math.ceil((bucket.resetAt - nowMs) / 1000),
+          ),
+        }
+      }
+      bucket.count += 1
+      return { allowed: true }
+    },
+  }
+}
+
+export type RateLimitSet = {
+  status?: number | string
+  headers: Record<string, string | number>
+}
+
+export type RateLimitRefusal = { error: "rate_limited" }
+
+/**
+ * Runs the limiter before any handler or database work and returns the 429
+ * refusal, or `undefined` when the request may proceed.
+ */
+export function enforceRateLimit(
+  limiter: RateLimiter,
+  request: Request,
+  server: ServerLike,
+  set: RateLimitSet,
+): RateLimitRefusal | undefined {
+  const decision = limiter.consume(request, server)
+  if (decision.allowed) return undefined
+  set.status = 429
+  set.headers["retry-after"] = String(decision.retryAfterSeconds)
+  return { error: "rate_limited" }
+}
