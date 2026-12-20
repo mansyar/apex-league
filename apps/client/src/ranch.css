@@ -511,6 +511,41 @@
   animation: settle-up 0.22s ease-out both;
 }
 
+/* Base picker sheet: kept before overlays.css so the phone tier override in
+   this file still wins while the overlays (folio details, picker details,
+   whisper/callout) load after the compass pointer-events layer. */
+.picker,
+.train-picker {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  z-index: 12;
+  display: grid;
+  gap: 3px;
+  width: 352px;
+  padding: 12px;
+  border: 1px solid var(--espresso-line);
+  border-radius: 20px 20px 6px 20px;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--espresso-gold) 13%, transparent),
+      transparent 42%
+    ),
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--espresso-surface) 97%, transparent),
+      color-mix(in srgb, var(--espresso-surface) 93%, transparent)
+    );
+  box-shadow:
+    0 22px 48px color-mix(in srgb, var(--espresso-deep) 55%, transparent),
+    inset 0 1px 0
+    color-mix(in srgb, var(--espresso-gold-bright) 10%, transparent);
+  backdrop-filter: blur(18px) saturate(1.1);
+  user-select: none;
+  animation: settle-up 0.2s ease-out both;
+}
+
 /* ---- Launchers sit below the rail --------------------------------------- */
 
 body .spar-button {

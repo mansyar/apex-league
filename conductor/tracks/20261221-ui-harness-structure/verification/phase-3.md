@@ -141,3 +141,9 @@ All paths under `apps/client/src/`.
 - **Retry 1 of 2:** single-cell retry `UI_SCENARIO=modal-focus UI_VIEWPORT=desktop bun run test:ui:pr` passed (1/1), then full `bun run test:ui:pr` replay passed 12/12 cells (0 failures, 1031 a11y pairs, 0 console errors, 0 failed requests).
 - **Guard:** `phase_guard.py --phase 3` reported `ok: true`, clean tree, no state/secret violations, `can_squash: true`; `css-size.test.ts` is within the plan's explicit allowed touch.
 - **Review:** Verified stylesheet imports/cascade order in `main.ts`, ordered `@import` entries for `kit.css`/`graduation.css`/`cup.css`/`spar-setup.css`, untouched single token source `ui/tokens.css`, preserved raw-source assertions via aggregation, and 16 KB raw-byte guard boundary/negative controls.
+
+### Phase 3 correction after full-matrix verification
+
+- **Finding:** The full 15-cell `bun run test:ui` run in Phase 4 exposed a ranch split cascade regression: `ranch-overlays.css` (`.hud-whisper { pointer-events: none }`) loaded before `ranch.css` (`.compass-wrap > * { pointer-events: auto }`), flipping the original order and making the invisible whisper toast intercept pointer events.
+- **Fix:** Reordered `main.ts` to load `ranch-topbar.css` -> `ranch.css` -> `ranch-overlays.css` -> `ranch-responsive.css`, and moved the base `.picker, .train-picker` rule into `ranch.css` before the phone tier override so the split keeps compass/folio/picker/whisper/launcher/responsive cascade semantics while preserving raw-source assertions in `hud/shell.test.ts` and `gift.test.ts`.
+- **Re-verification:** targeted tests (`hud/shell.test.ts`, `gift.test.ts`, `spar/panel.test.ts`, `ui/kit-tokens.test.ts`, `css-size.test.ts`) 89 pass / 0 fail; build succeeded (484 modules, 175.42 kB CSS); isolated mature cells `mature-ranch/desktop` (1/1, 60 a11y pairs) and `mature-ranch/phone-portrait` (1/1, 60 a11y pairs) passed. Full matrix re-run recorded in `phase-4.md` and `integrated.md`.
