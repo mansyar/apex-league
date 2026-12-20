@@ -1,0 +1,87 @@
+# Harden ghost and leaderboard APIs: pagination, shared validation, rate limits, and sim-checked trust — Implementation Plan
+
+> **Branch:** `fix/20261221-api-hardening`
+> **Base:** `main` @ `9cd59c711445bc61d868c5ac5c308aeed9f2a805`
+>
+> Phase states are `pending`, `in_progress`, `verified`, `failed`, or `blocked`.
+> Only the primary agent writes this file. Phase subagents report results and the
+> primary records them.
+
+## Phase 1: Shared Request Helpers and Per-IP Rate Limiting
+
+- **Goal:** Shared body/auth helpers replace per-route duplicates with unchanged error shapes, a fixed-window per-IP limiter applies to every HTTP auth/write route, and boot env parses/validates its limits.
+- **Depends on:** none
+- **Covers:** FR-5, FR-6, FR-7; NFR-2, NFR-4, NFR-6; AC-1, AC-2, AC-3
+- **Touches:** `apps/server/src/http/body.ts` (new), `apps/server/src/identity/refuse.ts` (new), `apps/server/src/http/rate-limit.ts` (new), `apps/server/src/{app.ts,env.ts,main.ts}`, `apps/server/src/{identity,saves,leaderboard,ghost}/routes.ts`, server tests
+- **Verification:** `bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **P1.T1: Extract shared body-parsing and passphrase-refusal helpers** — covers: FR-5
+  - [ ] **P1.T1.1: Add shared body/auth helpers** preserving route-specific 409 `field` behavior and identity claim rejection shape.
+  - [ ] **P1.T1.2: Replace duplicated helpers** in identity, saves, leaderboard, and ghost routes; keep existing error-shape tests green.
+- [ ] **P1.T2: Implement fixed-window per-IP limiter and client-key resolution** — covers: FR-6
+  - [ ] **P1.T2.1: Add injectable-clock/key-resolver limiter** with one shared bucket, bounded/pruned map, 429 `rate_limited`, and integer `Retry-After`.
+  - [ ] **P1.T2.2: Add limiter tests** for limit boundary, window reset, independent IPs, proxy header fallback, exempt routes, and no handler/DB/log side effects.
+- [ ] **P1.T3: Validate boot env and wire limiter across covered HTTP routes** — covers: FR-6, FR-7
+  - [ ] **P1.T3.1: Parse `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_MS`** with defaults, positive-integer validation, boot failures naming the variable, and wire through `main.ts`/`createApp`.
+  - [ ] **P1.T3.2: Apply limiter to all eight covered HTTP auth/write routes** before handler/Argon2/DB work; confirm public GETs, `/health`, and `/live` are exempt.
+
+## Phase 2: Compact Ghost Board, Pagination, and Preview Migration
+
+- **Goal:** Migration 0004 persists previews, both list endpoints implement validated limit/offset with global ranks and paging metadata, and `/ghosts` returns compact preview rows.
+- **Depends on:** Phase 1
+- **Covers:** FR-1, FR-2, FR-3; NFR-1, NFR-3, NFR-5; AC-4, AC-5, AC-6
+- **Touches:** `apps/server/migrations/0004_ghost_preview.sql` (new), `apps/server/src/schema.ts`, `apps/server/src/http/pagination.ts` (new), `apps/server/src/ghost/*`, `apps/server/src/leaderboard/*`, `apps/server/src/{migrate,app}.test.ts`
+- **Verification:** `bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **P2.T1: Add ghost preview migration and store persistence/fallback** — covers: FR-3
+  - [ ] **P2.T1.1: Create migration 0004 nullable `preview` column** plus Drizzle schema and migration/health/schema test updates.
+  - [ ] **P2.T1.2: Persist preview on upload, list pages without loading payloads for previewed rows, fallback-parse legacy null rows**, leaving save schema/payload untouched.
+- [ ] **P2.T2: Add shared pagination contract and leaderboard paging** — covers: FR-2
+  - [ ] **P2.T2.1: Add shared limit/offset parser** (default 100/max 100/offset 0, 400 invalid codes) and store count/offset queries keeping global competition ranks.
+  - [ ] **P2.T2.2: Return `{ category, entries, total, limit, offset, hasMore }`** from `/leaderboard/:category` with boundary, tie, invalid, and page-beyond-total tests.
+- [ ] **P2.T3: Return compact paginated ghost board and preserve single download** — covers: FR-1, FR-2
+  - [ ] **P2.T3.1: Map `/ghosts` rows to compact previews** with paging metadata and global ranks; keep `/trainers/:id/ghost` full bundle unchanged.
+  - [ ] **P2.T3.2: Update ghost route/store tests** for omission of stats/rival/events, paging slices/totals/validation, and default first-100 behavior.
+
+## Phase 3: Sim-Checked Ghost Trust, Client Contract, and Documentation
+
+- **Goal:** Current-version ghost uploads are verified after auth, client contract/tests accept compact previews and paging metadata, and operator docs/env example match implementation.
+- **Depends on:** Phase 2
+- **Covers:** FR-4, FR-8, FR-9; NFR-2, NFR-4, NFR-6; AC-7, AC-8, AC-9, AC-10
+- **Touches:** `apps/server/src/ghost/{verify.ts,routes.ts,fixtures.ts,routes.test.ts}`, `apps/client/src/cloud/{api.ts,ghosts.ts}`, client cloud/board/spar tests, `README.md`, `conductor/workflow.md`, `.env.example`
+- **Verification:** `bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **P3.T1: Verify current-version ghosts against `@apex/sim` after auth** — covers: FR-4
+  - [ ] **P3.T1.1: Add sim verification helper** for current `SIM_VERSION` after auth, catching replay errors, returning 400 `invalid_ghost`, and leaving non-current versions shape-only.
+  - [ ] **P3.T1.2: Replace shape-only fixtures with sim-built current bundles** and add forged/tampered/exception/future-version/auth-order regression tests.
+- [ ] **P3.T2: Update client contract and tests for compact preview rows and paging** — covers: FR-8
+  - [ ] **P3.T2.1: Document/type compact `GhostBoardEntry.ghost` preview** and add paging fields to `GhostBoardPayload`; adjust fixtures/tests.
+  - [ ] **P3.T2.2: Verify loader/snapshot/preview/Fight/version-skip paths** with compact previews and paging metadata; no visual redesign.
+- [ ] **P3.T3: Update operator docs and env example** — covers: FR-9
+  - [ ] **P3.T3.1: Update README, workflow env/deploy notes, and `.env.example`** with rate-limit vars/defaults, proxy trust, 429 behavior, paging/compact ghost contract, migration 0004, and residual leaderboard self-report trust.
+  - [ ] **P3.T3.2: Check docs match implementation defaults/routes** and keep the diff scoped to this track.
+
+<!--
+The primary appends after acceptance:
+**Result:** verified
+**Checkpoint:** <short-sha>
+**Evidence:** conductor/tracks/<track-id>/verification/phase-1.md
+-->
+
+<!--
+Review fixes are appended by `conductor-review` as:
+
+## Phase R1: Review Fixes
+
+- **Goal:** Resolve review findings ...
+- **Depends on:** Phase 2
+- **Covers:** review findings
+- **Touches:** ...
+- **Verification:** ...
+- **Status:** pending
+
+- [ ] **R1.T1: Resolve <finding ID>** — covers: <finding ID>
+-->
