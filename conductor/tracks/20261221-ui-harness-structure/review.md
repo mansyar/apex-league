@@ -96,7 +96,7 @@ Compliant. All four phases in `plan.md` are verified with Result, Checkpoint, an
 
 ## Doc sync
 
-`pending` — post-review documentation sync follows the F1 README correction.
+`updated` — post-review sync: F1's README module-layout correction landed in `8e574eff` (`verification/phase-R1.md`), and `review.md`/`metadata.json` record the resolved verdict and doc sync. No other documentation changes were needed; integrated verification at `ca28b35c` remains valid because only Markdown changed after it.
 
 ## History
 
