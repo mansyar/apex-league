@@ -2,11 +2,11 @@
   "id": "20261221-ui-harness-structure",
   "title": "Harden the UI regression callout wait and split oversized CSS and harness modules",
   "type": "chore",
-  "status": "in_progress",
+  "status": "complete",
   "priority": "medium",
   "depends_on": [],
   "created_at": "2026-12-21T01:53:24+11:00",
-  "updated_at": "2026-12-20T18:10:00Z",
+  "updated_at": "2026-12-20T18:20:00Z",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "chore/20261221-ui-harness-structure",
@@ -22,10 +22,10 @@
   "review_verdict": "PASS",
   "review_rounds": 1,
   "doc_sync": "updated",
-  "pr_url": null,
+  "pr_url": "https://github.com/mansyar/apex-league/pull/118",
   "reverted_at": null,
   "revert_commit": null,
   "revert_pr_url": null,
-  "archived_at": null,
-  "archive_path": null
+  "archived_at": "2026-12-20T18:20:00Z",
+  "archive_path": "conductor/archive/20261221-ui-harness-structure"
 }
