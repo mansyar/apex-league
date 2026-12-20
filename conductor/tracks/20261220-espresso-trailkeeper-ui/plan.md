@@ -174,14 +174,17 @@
 - **Covers:** FR-9, FR-10; AC-10, AC-11, AC-12
 - **Touches:** `conductor/product-guidelines.md`, `conductor/tech-stack.md`, `README.md`, `scripts/ui-regression/README.md`, `conductor/tracks/20261220-espresso-trailkeeper-ui/verification/**` (docs primary-executed; phase policy denies `conductor/**` except verification evidence)
 - **Verification:** `bun run verify && bun run build && bun run test:ui:pr`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** bbe031fd
+- **Evidence:** conductor/tracks/20261220-espresso-trailkeeper-ui/verification/phase-7.md
 
-- [ ] **P7.T1: Sync docs for Espresso visual system and bundled fonts** - covers: FR-10
-  - [ ] **P7.T1.1: Update product-guidelines visual language amendment (Espresso replaces broadcast-kit)**
-  - [ ] **P7.T1.2: Update tech-stack client UI section, root README and UI regression README**
-- [ ] **P7.T2: Capture final screenshot and console evidence for every screen** - covers: FR-9, FR-10
-  - [ ] **P7.T2.1: Capture desktop + phone portrait + landscape stills for all screen families and key states**
-  - [ ] **P7.T2.2: Record console-clean results and no-overflow checks in phase evidence**
-- [ ] **P7.T3: Run final gate and record parity/no-diff evidence** - covers: FR-8, FR-9, FR-10
-  - [ ] **P7.T3.1: Run `bun run verify && bun run build && bun run test:ui:pr`, confirm module caps and one Espresso system remain**
-  - [ ] **P7.T3.2: Confirm `packages/sim`, save schema, server and scene/atmosphere files unchanged and summarize evidence**
+- [x] **P7.T1: Sync docs for Espresso visual system and bundled fonts** - covers: FR-10
+  - [x] **P7.T1.1: Update product-guidelines visual language amendment (Espresso replaces broadcast-kit)**
+  - [x] **P7.T1.2: Update tech-stack client UI section, root README and UI regression README**
+- [x] **P7.T2: Capture final screenshot and console evidence for every screen** - covers: FR-9, FR-10
+  - [x] **P7.T2.1: Capture desktop + phone portrait + landscape stills for all screen families and key states**
+  - [x] **P7.T2.2: Record console-clean results and no-overflow checks in phase evidence**
+- [x] **P7.T3: Run final gate and record parity/no-diff evidence** - covers: FR-8, FR-9, FR-10
+  - [x] **P7.T3.1: Run `bun run verify && bun run build && bun run test:ui:pr`, confirm module caps and one Espresso system remain**
+  - [x] **P7.T3.2: Confirm `packages/sim`, save schema, server and scene/atmosphere files unchanged and summarize evidence**
