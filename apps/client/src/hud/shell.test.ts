@@ -1,9 +1,8 @@
 /**
- * Dock hierarchy contract (FR-5): grouping and emphasis may clarify the
- * primary/secondary split, but the action order is frozen. The dock and shell
- * are DOM builders with no unit-scale fake in this repo, so these tests pin
- * the contract at the source seam: append order, divider CSS, and the live
- * status role on the summary that sits beside the CTA.
+ * Espresso shell contract (FR-2, FR-7): the Trailkeeper top bar and Compass
+ * Ribbon keep the frozen interaction order and emphasis, one accordion owns
+ * the three popovers, one sync writes their classes and ARIA, and focus is
+ * rescued to a visible control when a panel closes.
  */
 import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
@@ -18,53 +17,106 @@ const overflowSource = readFileSync(
   "utf8",
 )
 
-describe("dock hierarchy — grouping with frozen order (FR-5)", () => {
-  test("care and training are divided without moving any action", () => {
-    expect(dock).toContain(
-      "root.append(dockHead, dockRow, dockTrain, dockGraduate, picker, advance)",
+describe("Compass Ribbon hierarchy — grouping with frozen order (FR-2)", () => {
+  test("partner, care, training, graduate and Advance stay in order", () => {
+    expect(dock).toMatch(
+      /root\.append\(\s*partnerSegment,\s*ribbonRule,\s*dockRow,\s*dockTrain,\s*dockGraduate,\s*advance,\s*picker,\s*dockHeadMeta,/s,
     )
-    expect(style).toMatch(/\.command-dock \.dock-train\s*\{[^}]*border-top/)
-    expect(style).toMatch(/\.advance-summary\s*\{[^}]*border-top/)
+    expect(style).toMatch(
+      /\.compass-ribbon \.care-btn \{[^}]*background: transparent/,
+    )
+    expect(style).toMatch(
+      /\.compass-ribbon \.ribbon-train \{[^}]*background: transparent/,
+    )
   })
 
   test("the Advance CTA stays the only solid-accent primary", () => {
     expect(style).toMatch(
-      /\.command-dock \.kit-cta\s*\{[^}]*background:\s*var\(--accent\)/,
+      /\.compass-ribbon \.advance-btn \{[^}]*background: var\(--espresso-gold-gradient\)/,
     )
     expect(style).toMatch(
-      /\.dock-row \.kit-button[\s\S]*?background:\s*rgb\(255 236 200 \/ 0\.04\)/,
+      /\.compass-ribbon \.care-btn \.kit-button-state \{[^}]*color:/,
+    )
+    expect(style).not.toMatch(
+      /\.compass-ribbon \.care-btn \{[^}]*background: var\(--espresso-gold/,
     )
   })
 
-  test("the summary sits beside the CTA with a live status role", () => {
+  test("the summary sits beside the ribbon with a live status role", () => {
     expect(shell).toContain("cluster.append(advanceSummary)")
     expect(shell).toContain('className = "advance-summary"')
     expect(shell).toContain('setAttribute("role", "status")')
+    expect(style).toMatch(
+      /\.compass-ribbon \.advance-summary \{[^}]*position: absolute/,
+    )
+  })
+})
+
+describe("Espresso shell structure (FR-2, FR-7)", () => {
+  test("renders the identity, day/AP meter, rail and Compass Ribbon", () => {
+    expect(shell).toContain("buildLineagePlate()")
+    expect(shell).toContain("buildScoreBug()")
+    expect(shell).toContain("buildCommandDock({")
+    expect(shell).toContain("buildHandbookEntry")
+    expect(shell).toContain("buildSettingsEntry")
+    expect(shell).toContain("handbookChip, stableChip, settingsChip")
+    expect(shell).toContain("overflow.toggle")
+    expect(shell).toContain('className = "compass-wrap"')
+    expect(style).toContain(".hud-identity")
+    expect(style).toContain(".hud-day-meter")
+    expect(style).toContain(".hud-rail")
+    expect(style).toContain(".compass-ribbon")
+    expect(style).toContain(".pet-folio")
+    expect(style).toContain(".picker")
+    expect(style).toContain(".hud-whisper")
+  })
+
+  test("phone and short-landscape stack the ribbon and float its popovers", () => {
+    expect(style).toMatch(
+      /\.compass-ribbon \{[^}]*display: grid;[\s\S]*?grid-template-areas:\s*"partner partner"\s*"care care"\s*"train advance"\s*"summary summary"/,
+    )
+    expect(style).toMatch(
+      /@media \(max-width: 767\.98px\) \{[\s\S]*?\.pet-folio \{[^}]*position: absolute/,
+    )
+    expect(style).toMatch(
+      /@media \(max-width: 767\.98px\) \{[\s\S]*?\.picker,?\s*\.train-picker \{[^}]*position: absolute/,
+    )
+    expect(style).toMatch(/\.pet-folio \{[^}]*bottom: calc\(100% \+ 12px\)/)
+  })
+
+  test("launchers sit below the rail rather than colliding with it", () => {
+    expect(style).toMatch(/body \.spar-button \{[^}]*top: 86px/)
+    expect(style).toMatch(/body \.cup-button \{[^}]*top: 148px/)
   })
 })
 
 /**
- * Mobile hit-layer contract (NFR-2 / AC-5). These are source-seam assertions:
- * layout and click receipt are proven by the real browser matrix, while these
- * pin the two CSS declarations that make those hits possible.
+ * Mobile hit-layer contract. These are source-seam assertions: layout and
+ * click receipt are proven by the real browser matrix, while these pin the
+ * declarations that make those hits possible.
  */
-describe("mobile HUD hit layer (NFR-2, AC-5)", () => {
-  test("the phone stack is assigned to the bottom grid row", () => {
-    expect(style).toMatch(/\.hud-stack \{[^}]*grid-area: stack/)
+describe("mobile HUD hit layer (FR-7)", () => {
+  test("the compass wrapper passes pointers through to the scene", () => {
+    expect(style).toMatch(/\.compass-wrap \{[^}]*pointer-events: none/)
+    expect(style).toMatch(/\.compass-wrap > \* \{[^}]*pointer-events: auto/)
   })
 
-  test("the base command dock owns its own pointer events", () => {
-    expect(style).toMatch(/\.command-dock \{[^}]*pointer-events: auto/)
+  test("the ribbon owns its own pointer events", () => {
+    expect(style).toMatch(
+      /\.compass-ribbon \{[\s\S]*?backdrop-filter: blur\(16px\) saturate\(1\.1\)/,
+    )
+    expect(style).toMatch(/\.compass-wrap > \* \{[^}]*pointer-events: auto/)
+    expect(dock).toContain('root.className = "compass-ribbon ribbon"')
   })
 })
 
 /**
- * Phase 2 integration contract. The shell is a DOM builder with no fake in
+ * Shell integration contract. The shell is a DOM builder with no fake in
  * this repo, so these tests pin the wiring at the source seam: one accordion
- * controller owns all three panels, one sync writes their classes/ARIA, and
- * every handler routes a transition through that controller (FR-1..FR-5).
+ * controller owns all three popovers, one sync writes their classes/ARIA, and
+ * every handler routes a transition through that controller.
  */
-describe("HUD accordion shell integration (FR-1..FR-5)", () => {
+describe("HUD accordion shell integration (FR-2, FR-7)", () => {
   test("one accordion is created from the view before any DOM sync", () => {
     expect(shell).toContain(
       "const accordion = createPanelAccordion(view, currentTier())",
@@ -75,39 +127,41 @@ describe("HUD accordion shell integration (FR-1..FR-5)", () => {
     )
   })
 
-  test("a single sync writes all three classes and ARIA surfaces", () => {
+  test("a single sync writes all three panels' classes and ARIA", () => {
     expect(shell).toMatch(
-      /function syncDom\(focusPanel: boolean\): void \{[\s\S]*?lowerThird\.classList\.toggle\([\s\S]*?collapseButton\.setAttribute\([\s\S]*?cluster\.classList\.toggle\([\s\S]*?dockHead\.setAttribute\([\s\S]*?overflowController\.apply\(focusPanel\)/,
+      /function syncDom\(focusPanel: boolean\): void \{[\s\S]*?folio\.classList\.toggle\([\s\S]*?partnerSegment\.setAttribute\([\s\S]*?dock\.picker\.style\.display[\s\S]*?trainButton\.setAttribute\([\s\S]*?overflowController\.apply\(focusPanel\)/,
     )
-    expect(shell.match(/\.classList\.toggle\("is-collapsed"/g)?.length).toBe(2)
     expect(shell.match(/setAttribute\("aria-expanded"/g)?.length).toBe(2)
+    expect(shell.match(/\.classList\.toggle\("is-hidden"/g)?.length).toBe(1)
   })
 
-  test("creature, More and Actions route through the controller", () => {
+  test("folio, picker and More route through the controller", () => {
     for (const call of [
-      'accordion.open("creature")',
-      'accordion.close("creature")',
+      'accordion.open("folio")',
+      'accordion.close("folio")',
       'accordion.open("overflow")',
       'accordion.close("overflow")',
-      'accordion.open("dock")',
-      'accordion.close("dock")',
+      'accordion.open("picker")',
+      'accordion.close("picker")',
     ]) {
       expect(shell).toContain(call)
     }
-    expect(shell).not.toContain("view.creatureOpen = !view.creatureOpen")
+    expect(shell).not.toContain("view.folioOpen = !view.folioOpen")
     expect(shell).not.toContain("view.overflowOpen = !view.overflowOpen")
-    expect(shell).not.toContain("view.dockOpen = ")
-    expect(overflowSource).not.toContain("view.overflowOpen =")
+    expect(shell).not.toContain("view.pickerOpen = !view.pickerOpen")
+    expect(shell).not.toContain("view.folioOpen = ")
+    expect(shell).not.toContain("view.pickerOpen = ")
   })
 
-  test("closing Actions clears the picker through the controller", () => {
-    expect(shell).not.toContain("if (!view.dockOpen) view.pickerOpen = false")
-    expect(shell).toContain('accordion.close("dock")')
+  test("folio and picker close what the mockup folds", () => {
+    expect(shell).toContain("// Partner plate toggles the folio")
+    expect(shell).toContain('accordion.close("picker")')
+    expect(shell).toContain('accordion.close("folio")')
+    expect(shell).toContain("trainingWhisper(next)")
+    expect(shell).toContain("advanceWhisper(current.day)")
   })
 
   test("More focus contracts and hidden-focus recovery are preserved", () => {
-    // More asks for chip focus via transition's focusPanel flag, which the
-    // one syncDom passes to the overflow controller.
     expect(shell).toContain(
       'transition(() => accordion.open("overflow"), true)',
     )
@@ -120,8 +174,6 @@ describe("HUD accordion shell integration (FR-1..FR-5)", () => {
   })
 
   test("visible panel controls keep focus when their own panel closes (F1)", () => {
-    // A collapse head stays visible at desktop widths; moving focus off it
-    // would strand keyboard users on a control they did not activate.
     expect(rescue).toContain(
       "active === surface.control && isVisible(surface.control)",
     )
@@ -130,10 +182,6 @@ describe("HUD accordion shell integration (FR-1..FR-5)", () => {
   })
 
   test("hidden panel controls are not exempt from focus recovery (F2)", () => {
-    // The F1 identity exemption is valid only while the control still has
-    // layout and is not CSS-hidden after reconciliation. A collapse control
-    // inside a display:none creature plate must stay stranded so the survivor
-    // fallback moves focus out of the hidden subtree (FR-3/AC-3).
     expect(rescue).toContain("getClientRects().length")
     expect(rescue).toContain(
       'getComputedStyle(control).visibility !== "hidden"',
@@ -141,8 +189,16 @@ describe("HUD accordion shell integration (FR-1..FR-5)", () => {
     expect(rescue).toContain(
       "!(active === surface.control && isVisible(surface.control))",
     )
-    // A slow device can drop focus to <body> before the close handler runs.
     expect(rescue).toContain("if (panelJustClosed) survivor?.control.focus()")
+  })
+
+  test("folio close, Escape and rename return focus to the trigger", () => {
+    expect(shell).toContain("closeButton.addEventListener")
+    expect(shell).toContain('event.key !== "Escape"')
+    expect(shell).toContain("dock.partnerSegment.focus()")
+    expect(shell).toContain("renameCancel.addEventListener")
+    expect(shell).toContain("nameInput.addEventListener")
+    expect(shell).toContain("closeRename(true)")
   })
 
   test("viewport sync watches width tiers and short landscape", () => {
@@ -157,26 +213,9 @@ describe("HUD accordion shell integration (FR-1..FR-5)", () => {
     expect(shell).toContain(
       'phoneQuery.addEventListener("change", onViewportChange)',
     )
-    expect(shell).toContain("dockCollapse.onViewportChange(window.innerWidth)")
     expect(shell).toContain("accordion.setTier(nextTier)")
-    expect(shell).not.toContain("=== wasOpen) return")
-  })
-
-  test("tier changes preserve panels/session unless both tiers are independent", () => {
     expect(shell).toContain("let previousTier = currentTier()")
-    expect(shell).toContain("preservesAcrossTierChange(previousTier, nextTier)")
-    expect(shell).toMatch(
-      /if \(preservesAcrossTierChange\(previousTier, nextTier\)\) \{[\s\S]*?dockCollapse\.set\(view\.dockOpen\)[\s\S]*?\} else \{[\s\S]*?dockCollapse\.dockOpen\(\)/,
-    )
     expect(shell).toContain("previousTier = nextTier")
-    const viewportStart = shell.indexOf("function onViewportChange")
-    expect(shell.indexOf("accordion.setTier(nextTier)")).toBeLessThan(
-      shell.indexOf("syncDom(false)", viewportStart),
-    )
-  })
-
-  test("controller-driven dock changes update the session", () => {
-    expect(shell).toContain("dockCollapse.set(view.dockOpen)")
   })
 
   test("desktop stays independent — the controller is not forced", () => {
@@ -185,7 +224,7 @@ describe("HUD accordion shell integration (FR-1..FR-5)", () => {
   })
 })
 
-describe("overflow apply/close seam (FR-3/FR-4)", () => {
+describe("overflow apply/close seam (FR-2)", () => {
   test("overflow exposes apply and routes toggle/Escape through callbacks", () => {
     expect(overflowSource).toContain("export interface OverflowController")
     expect(overflowSource).toContain("apply(focusPanel: boolean): void")
@@ -195,6 +234,13 @@ describe("overflow apply/close seam (FR-3/FR-4)", () => {
     expect(overflowSource).toContain(
       'overflow.panel.querySelector("button")?.focus()',
     )
-    expect(overflowSource).not.toContain("view.overflowOpen =")
+  })
+
+  test("More hides itself when no folded chip is waiting", () => {
+    expect(overflowSource).toContain(
+      'overflow.toggle.classList.toggle("is-hidden", !hasItems)',
+    )
+    expect(overflowSource).toContain("seats.extraChips.length > 0")
+    expect(overflowSource).toContain('giftChip.classList.contains("is-hidden")')
   })
 })

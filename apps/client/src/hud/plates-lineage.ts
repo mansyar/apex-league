@@ -1,46 +1,56 @@
 import { type GameState, lineagePrestige } from "@apex/sim"
 import { HALL_OF_FAME } from "../graduation/copy"
 import { icons } from "../ui/icons"
-import { chip, tab } from "../ui/kit"
-import { familyName } from "./copy"
-import { lineageMeta } from "./ladder-read"
+import { chip } from "../ui/kit"
+import { familyName, romanNumeral } from "./copy"
+import { shellIcons } from "./icons"
+import { ladderRead, lineageMeta } from "./ladder-read"
 import type { HudViewState } from "./types"
 
-/** The lineage-plate elements the daily update writes into. */
+/** The identity/lineage elements the daily update writes into. */
 export interface LineagePlateRefs {
   root: HTMLElement
-  /** The always-visible summary row: toggles the detail, never navigates. */
+  /** The always-visible summary row: the family name, lineage and standing. */
   summary: HTMLButtonElement
   familyEl: HTMLElement
-  /** The collapsible detail: counters plus the Hall of Fame opener. */
+  subEl: HTMLElement
+  /** The collapsible detail: bloodline counters plus the Hall opener. */
   detail: HTMLElement
   metaEl: HTMLElement
   hallButton: HTMLButtonElement
 }
 
 /**
- * Top-left lineage plate (legacy track): the family name with its
- * generation numeral stays visible, and the bloodline counters plus the
- * Hall of Fame opener fold behind the summary. One surface, two controls —
- * a nested button would be invalid, so the root is a section and the
- * summary and the Hall button are siblings.
+ * Top-left Trailkeeper identity: the sun sigil, the family name and the
+ * lineage/league sub-line stay visible, while the bloodline counters and the
+ * Hall of Fame opener fold behind the summary. One surface, two controls — a
+ * nested button would be invalid, so the root is a header and the summary and
+ * the Hall button are siblings.
  */
 export function buildLineagePlate(): LineagePlateRefs {
-  const root = document.createElement("section")
-  root.className = "kit-plate hud-lineage"
+  const root = document.createElement("header")
+  root.className = "hud-identity identity"
   root.setAttribute("aria-label", "Lineage")
   const summary = document.createElement("button")
   summary.type = "button"
-  summary.className = "lineage-summary"
+  summary.className = "identity-summary lineage-summary"
   summary.setAttribute("aria-expanded", "false")
   summary.setAttribute("aria-controls", "lineage-detail")
-  const tagEl = tab("Lineage", "outline")
+  const sigil = document.createElement("span")
+  sigil.className = "sigil"
+  sigil.setAttribute("aria-hidden", "true")
+  sigil.innerHTML = shellIcons.sun
+  const copy = document.createElement("span")
+  copy.className = "identity-copy"
   const familyEl = document.createElement("span")
-  familyEl.className = "lineage-family"
+  familyEl.className = "identity-name lineage-family"
+  const subEl = document.createElement("span")
+  subEl.className = "identity-sub lineage-sub"
+  copy.append(familyEl, subEl)
   const chev = document.createElement("span")
   chev.className = "collapse-chev"
   chev.innerHTML = icons.chevron
-  summary.append(tagEl, familyEl, chev)
+  summary.append(sigil, copy, chev)
   const detail = document.createElement("div")
   detail.className = "lineage-detail is-hidden"
   detail.id = "lineage-detail"
@@ -50,7 +60,7 @@ export function buildLineagePlate(): LineagePlateRefs {
   hallButton.classList.add("lineage-hall")
   detail.append(metaEl, hallButton)
   root.append(summary, detail)
-  return { root, summary, familyEl, detail, metaEl, hallButton }
+  return { root, summary, familyEl, subEl, detail, metaEl, hallButton }
 }
 
 /**
@@ -90,9 +100,10 @@ export function wireLineage(
 }
 
 /**
- * Paint the family name plus the bloodline counters, and fold the detail to
- * the view's collapse state — so a re-render never pops the detail the
- * player just shut. Legacy (v10): the plate mirrors the bloodline.
+ * Paint the family name, the lineage/league sub-line and the bloodline
+ * counters, and fold the detail to the view's collapse state — so a re-render
+ * never pops the detail the player just shut. Legacy (v10): the plate mirrors
+ * the bloodline.
  */
 export function paintLineage(
   lineage: LineagePlateRefs,
@@ -105,6 +116,8 @@ export function paintLineage(
     creature.name,
     state.lineage.generation,
   )
+  const standing = ladderRead(state.ladder, state.legendTitles)
+  lineage.subEl.textContent = `Lineage ${romanNumeral(state.lineage.generation + 1)} · ${standing.rank} · ${standing.points}`
   lineage.metaEl.textContent = lineageMeta(
     state.lineage.generation,
     lineagePrestige(state),

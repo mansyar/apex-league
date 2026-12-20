@@ -1,22 +1,16 @@
 import { buildCreatureDetail } from "../creature-detail"
 import { buildGiftChip, buildGiftModal } from "../gift"
 import { buildHandbook } from "../handbook"
-import { buildPrefCluster, buildSettingsModal } from "../settings-modal"
+import {
+  buildHandbookEntry,
+  buildSettingsEntry,
+  buildSettingsModal,
+} from "../settings-modal"
 import { buildStableChip, buildStableModal } from "../stable"
 import { buildCommandDock } from "./dock"
-import { createDockCollapseSession } from "./dock-collapse"
 import { rescueFocus } from "./focus-rescue"
-import {
-  assembleOverflow,
-  buildOverflow,
-  type OverflowController,
-  seatOverflowBelow,
-} from "./overflow"
-import {
-  createPanelAccordion,
-  type PanelTier,
-  preservesAcrossTierChange,
-} from "./panel-accordion"
+import { assembleOverflow, buildOverflow } from "./overflow"
+import { createPanelAccordion, type PanelTier } from "./panel-accordion"
 import {
   buildCreaturePlate,
   buildLineagePlate,
@@ -25,47 +19,43 @@ import {
 } from "./plates"
 import { buildResetModal } from "./settings"
 import type { HudShell, HudShellHandlers, HudViewState } from "./types"
+import { advanceWhisper, buildWhisper, trainingWhisper } from "./whisper"
 
-/** Builds and wires every plate, modal and dock in createHud's order. */
+/** Builds and wires the Trailkeeper shell in createHud's order. */
 export function createHudShell(
   root: HTMLElement,
   handlers: HudShellHandlers,
 ): HudShell {
-  // Viewport defaults are inputs; the controller reconciles them before paint.
   const phoneQuery = window.matchMedia("(max-width: 767.98px)")
   const shortLandscapeQuery = window.matchMedia(
     "(orientation: landscape) and (max-height: 500px)",
   )
-  const startsCollapsed = phoneQuery.matches
-  const plateStartsFolded = startsCollapsed || shortLandscapeQuery.matches
+  const tabletQuery = window.matchMedia("(max-width: 1023.98px)")
   const currentTier = (): PanelTier =>
     shortLandscapeQuery.matches
       ? "short-landscape"
       : phoneQuery.matches
         ? "phone"
         : "independent"
-  const dockCollapse = createDockCollapseSession(window.innerWidth)
   const view: HudViewState = {
     current: null,
+    folioOpen: false,
     pickerOpen: false,
-    creatureOpen: !plateStartsFolded,
-    dockOpen: dockCollapse.dockOpen(),
+    overflowOpen: false,
     renaming: false,
-    // More and lineage fold on phones, open where there is room.
-    overflowOpen: !startsCollapsed,
-    lineageOpen: !startsCollapsed,
+    lineageOpen: false,
   }
-  // One owner for creature, dock and overflow on every tier (FR-1).
+  // One owner for folio, picker and More on every tier (FR-1).
   const accordion = createPanelAccordion(view, currentTier())
   let previousTier = currentTier()
 
-  // Shared builders; update() owns their values.
   const scoreBug = buildScoreBug()
   const creaturePlate = buildCreaturePlate()
+  const whisper = buildWhisper()
   const {
-    root: lowerThird,
-    creatureHead,
-    collapseButton,
+    root: folio,
+    detailButton,
+    closeButton,
     headRow,
     nameInput,
     renameButton,
@@ -75,33 +65,42 @@ export function createHudShell(
     statusTicker,
   } = creaturePlate
 
-  // Care/pick go to handlers; train-toggle and collapse stay local.
   const dock = buildCommandDock({
     onCare: (action) => handlers.onCare(action),
     onTrain: (program) => {
       // Toggling the picked program again clears it.
       const assigned = view.current?.creature?.trainingProgram ?? null
-      view.pickerOpen = false
-      handlers.onTrain(assigned === program ? null : program)
+      const next = assigned === program ? null : program
+      transition(() => {
+        accordion.close("picker")
+        handlers.onTrain(next)
+      })
+      const now = view.current?.creature?.trainingProgram ?? null
+      if (now === next) whisper.say(trainingWhisper(next))
     },
-    // Escape leaves the picker without folding the dock.
+    // Escape leaves the picker without moving the ribbon.
     onClosePicker: () => {
       if (!view.pickerOpen) return
-      view.pickerOpen = false
-      if (view.current) shell.render(view.current)
-      trainButton.focus()
+      transition(() => accordion.close("picker"))
+      dock.trainButton.focus()
     },
-    onAdvanceDay: () => handlers.onAdvanceDay(),
+    onAdvanceDay: () => {
+      handlers.onAdvanceDay()
+      const current = view.current
+      if (current?.creature) whisper.say(advanceWhisper(current.day))
+    },
     onGraduate: () => handlers.onGraduate(),
   })
-  const { root: cluster, dockHead, trainButton } = dock
-  // The eve-of-advance summary sits after the frozen dock CTA.
+  const { root: cluster } = dock
   const advanceSummary = document.createElement("p")
   advanceSummary.className = "advance-summary"
   advanceSummary.setAttribute("role", "status")
   cluster.append(advanceSummary)
 
-  // The HUD cluster keeps only the settings entry chip.
+  // Top bar: identity, day/AP sun-path and the slim Book/Stable/Gear rail.
+  const lineage = buildLineagePlate()
+  wireLineage(lineage, view, () => handlers.onOpenHallOfFame())
+
   const { resetModal, open: openReset } = buildResetModal(
     () => handlers.onReset(),
     () => document.querySelector<HTMLElement>(".settings-chip")?.focus(),
@@ -118,13 +117,9 @@ export function createHudShell(
       openReset()
     },
   })
-  // Handbook: one persistent ranch chip.
   const handbook = buildHandbook()
-  const motionWrap = buildPrefCluster(
-    () => settings.open(),
-    () => handbook.open(),
-  )
-  // Partner details read fresh on every open.
+  const handbookChip = buildHandbookEntry(() => handbook.open())
+  const settingsChip = buildSettingsEntry(() => settings.open())
   const creatureDetail = buildCreatureDetail()
 
   // The one-time Silver reward chip shows only while an egg waits.
@@ -139,8 +134,8 @@ export function createHudShell(
   const stable = buildStableModal({
     onBringToRanch: (creatureId) => handlers.onBringToRanch(creatureId),
     onRename: (creatureId, name) => handlers.onRenameStable(creatureId, name),
-    // Keyboard returns to the changed partner plate.
-    onSwapped: () => creatureHead.focus(),
+    // Keyboard returns to the visible partner plate in the ribbon.
+    onSwapped: () => dock.partnerSegment.focus(),
   })
   const stableChip = buildStableChip(() => {
     const current = view.current
@@ -148,21 +143,19 @@ export function createHudShell(
     stable.open(current)
   })
 
-  // Lineage is built before overflow so the open panel seats below it.
-  const lineage = buildLineagePlate()
-
-  // Secondary chips fold behind More; Settings stays primary.
+  const rail = document.createElement("nav")
+  rail.className = "hud-rail rail"
+  rail.setAttribute("aria-label", "Ranch menu")
   const overflow = buildOverflow()
-  const overflowController: OverflowController = assembleOverflow(
+  rail.append(handbookChip, stableChip, settingsChip, overflow.toggle)
+
+  const overflowController = assembleOverflow(
     overflow,
     view,
     {
-      handbookChip: motionWrap.querySelector(".handbook-chip"),
       giftChip,
-      stableChip,
       extraChips: handlers.extraChips ?? [],
-      mount: motionWrap,
-      anchor: lineage.root,
+      mount: rail,
     },
     {
       onToggle: () => {
@@ -171,33 +164,23 @@ export function createHudShell(
       },
       // More Escape returns focus to its toggle.
       onEscape: () => {
-        const dockWasOpen = view.dockOpen
-        accordion.close("overflow")
-        alignDockSession(dockWasOpen)
-        syncDom(false)
+        transition(() => accordion.close("overflow"))
         overflow.toggle.focus()
       },
     },
   )
-  const reseatOverflow = (): void => {
-    if (view.overflowOpen) {
-      seatOverflowBelow(overflow, motionWrap, lineage.root)
-    }
-  }
-  wireLineage(lineage, view, () => handlers.onOpenHallOfFame(), reseatOverflow)
 
-  // A stack wrapper lets the phone tier lay both plates as a column.
-  const hudStack = document.createElement("div")
-  hudStack.className = "hud-stack"
-  hudStack.append(lowerThird, cluster)
-  // Ranch flow column.
-  const ranch = document.createElement("div")
-  ranch.className = "hud-ranch"
-  ranch.append(motionWrap, lineage.root, hudStack)
-  // createHud appends the callout last.
+  // The Compass Ribbon lives centered at the bottom; its folio, whisper and
+  // hint callout float above it from the same wrapper.
+  const compassWrap = document.createElement("div")
+  compassWrap.className = "compass-wrap"
+  compassWrap.append(cluster, folio, whisper.root)
+  const ranch = compassWrap
   root.append(
+    lineage.root,
     scoreBug.root,
-    ranch,
+    rail,
+    compassWrap,
     resetModal,
     creatureDetail.root,
     gift.root,
@@ -208,24 +191,28 @@ export function createHudShell(
 
   // The one DOM/ARIA pass for all three panels (FR-1).
   function syncDom(focusPanel: boolean): void {
-    lowerThird.classList.toggle("is-collapsed", !view.creatureOpen)
-    collapseButton.setAttribute("aria-expanded", String(view.creatureOpen))
-    cluster.classList.toggle("is-collapsed", !view.dockOpen)
-    dockHead.setAttribute("aria-expanded", String(view.dockOpen))
+    folio.classList.toggle("is-hidden", !view.folioOpen)
+    dock.partnerSegment.setAttribute("aria-expanded", String(view.folioOpen))
+    dock.picker.style.display = view.pickerOpen ? "" : "none"
+    dock.trainButton.setAttribute("aria-expanded", String(view.pickerOpen))
+    dock.root.dataset.picking = view.pickerOpen ? "true" : "false"
     overflowController.apply(focusPanel)
-  }
-
-  // Controller-driven dock changes must adopt the session (FR-8).
-  function alignDockSession(dockWasOpen: boolean): void {
-    if (view.dockOpen !== dockWasOpen) dockCollapse.set(view.dockOpen)
   }
 
   // Closed panel hid the caret? Focus a survivor, else its own toggle (FR-3).
   function keepFocusVisible(panelJustClosed = false): void {
     rescueFocus(
       [
-        { node: cluster, open: view.dockOpen, control: dockHead },
-        { node: lowerThird, open: view.creatureOpen, control: collapseButton },
+        {
+          node: folio,
+          open: view.folioOpen,
+          control: dock.partnerSegment,
+        },
+        {
+          node: dock.picker,
+          open: view.pickerOpen,
+          control: dock.trainButton,
+        },
         {
           node: overflow.panel,
           open: view.overflowOpen,
@@ -236,22 +223,19 @@ export function createHudShell(
     )
   }
 
-  /** Controller → session → DOM → focus → paint. */
+  /** Controller → DOM → focus → paint. */
   function transition(change: () => void, focusPanel = false): void {
-    const dockWasOpen = view.dockOpen
-    const openBefore = [view.dockOpen, view.creatureOpen, view.overflowOpen]
+    const openBefore = [view.folioOpen, view.overflowOpen, view.pickerOpen]
     change()
-    const openAfter = [view.dockOpen, view.creatureOpen, view.overflowOpen]
+    const openAfter = [view.folioOpen, view.overflowOpen, view.pickerOpen]
     const closedOne = openBefore.some(
       (wasOpen, index) => wasOpen && !openAfter[index],
     )
-    alignDockSession(dockWasOpen)
     syncDom(focusPanel)
     keepFocusVisible(closedOne)
     if (view.current) shell.render(view.current)
   }
 
-  // Initial paint uses the reconciled state.
   syncDom(false)
 
   const shell: HudShell = {
@@ -266,30 +250,59 @@ export function createHudShell(
       giftChip,
       stable,
       stableChip,
-      motionWrap,
+      rail,
       lineage,
       ranch,
       overflow,
+      whisper,
     },
     render: () => {},
-    closeRename: () => closeRename(),
+    closeRename: () => closeRename(false),
   }
 
-  // Picker focus enters the sheet at narrow widths.
-  trainButton.addEventListener("click", () => {
-    view.pickerOpen = !view.pickerOpen
-    if (view.current) shell.render(view.current)
-    if (view.pickerOpen) dock.pickerRows[0]?.button.focus()
+  // Partner plate toggles the folio; opening it folds the picker away.
+  dock.partnerSegment.addEventListener("click", () => {
+    if (view.folioOpen) {
+      closeRename(false)
+      transition(() => accordion.close("folio"))
+    } else {
+      transition(() => {
+        accordion.close("picker")
+        accordion.open("folio")
+      })
+    }
   })
 
-  // Head tap opens partner details with fresh values.
-  creatureHead.addEventListener("click", () => {
+  // Training summary toggles its picker after the folio folds away.
+  dock.trainButton.addEventListener("click", () => {
+    if (view.pickerOpen) {
+      transition(() => accordion.close("picker"))
+      return
+    }
+    transition(() => {
+      accordion.close("folio")
+      accordion.open("picker")
+    }, true)
+    const target =
+      dock.pickerRows.find((row) => row.button.tabIndex === 0) ??
+      dock.pickerRows[0]
+    target?.button.focus()
+  })
+
+  // Folio head opens partner details with fresh values.
+  detailButton.addEventListener("click", () => {
     if (view.current?.creature) creatureDetail.open(view.current)
   })
-
-  collapseButton.addEventListener("click", () => {
-    if (view.creatureOpen) transition(() => accordion.close("creature"))
-    else transition(() => accordion.open("creature"))
+  closeButton.addEventListener("click", () => {
+    closeRename(false)
+    transition(() => accordion.close("folio"))
+    dock.partnerSegment.focus()
+  })
+  folio.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || event.target === nameInput) return
+    event.preventDefault()
+    transition(() => accordion.close("folio"))
+    dock.partnerSegment.focus()
   })
 
   // Inline rename: Enter confirms, Escape cancels.
@@ -303,45 +316,35 @@ export function createHudShell(
     nameInput.focus()
     nameInput.select()
   }
-  const closeRename = () => {
+  function closeRename(focusBack: boolean) {
     view.renaming = false
     editRow.style.display = "none"
     headRow.style.display = ""
+    if (!focusBack || !view.folioOpen) return
+    const target =
+      renameButton.style.display === "none" ? detailButton : renameButton
+    target.focus()
   }
   const confirmRename = () => {
     if (!view.current) return
-    if (handlers.onRename(nameInput.value)) closeRename()
+    if (handlers.onRename(nameInput.value)) closeRename(true)
     else statusTicker.say("Renaming waits until the cup is done.")
   }
   renameButton.addEventListener("click", openRename)
-  renameCancel.addEventListener("click", closeRename)
+  renameCancel.addEventListener("click", () => closeRename(true))
   renameConfirm.addEventListener("click", confirmRename)
   nameInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") confirmRename()
-    if (event.key === "Escape") closeRename()
+    if (event.key === "Escape") {
+      event.preventDefault()
+      closeRename(true)
+    }
   })
 
-  dockHead.addEventListener("click", () => {
-    // Explicit head click is the session override.
-    const open = dockCollapse.toggle()
-    if (open) transition(() => accordion.open("dock"))
-    else transition(() => accordion.close("dock"))
-  })
-
-  // Mobile changes hold panels/session; only two independent tiers re-derive.
+  // Mobile changes hold panels; only two independent tiers re-derive.
   function onViewportChange(): void {
     const nextTier = currentTier()
-    dockCollapse.onViewportChange(window.innerWidth)
     accordion.setTier(nextTier)
-    if (preservesAcrossTierChange(previousTier, nextTier)) {
-      dockCollapse.set(view.dockOpen)
-    } else {
-      const sessionOpen = dockCollapse.dockOpen()
-      if (sessionOpen !== view.dockOpen) {
-        if (sessionOpen) accordion.open("dock")
-        else accordion.close("dock")
-      }
-    }
     const tierChanged = previousTier !== nextTier
     previousTier = nextTier
     syncDom(false)
@@ -350,7 +353,6 @@ export function createHudShell(
     keepFocusVisible(tierChanged)
     if (view.current) shell.render(view.current)
   }
-  const tabletQuery = window.matchMedia("(max-width: 1023.98px)")
   phoneQuery.addEventListener("change", onViewportChange)
   shortLandscapeQuery.addEventListener("change", onViewportChange)
   tabletQuery.addEventListener("change", onViewportChange)

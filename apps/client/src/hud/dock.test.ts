@@ -310,8 +310,9 @@ describe("the rendered train control's accessible name", () => {
 
   test("assigned: the rendered name contains the visible label", () => {
     const { name, visible } = painted(assigned("power"))
-    expect(visible).toBe("Training: Power Lifting")
+    expect(visible).toBe("Power Lifting")
     expect(name).toContain(visible)
+    expect(name).toContain("Training: Power Lifting")
     expect(name).toContain(TRAIN_CONTROL_ACTION)
   })
 })

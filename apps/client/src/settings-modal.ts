@@ -8,6 +8,7 @@
  * new game row only in the ranch, exactly as the floating chips did.
  */
 
+import { shellIcons } from "./hud/icons"
 import { volumePercent } from "./hud/settings"
 import { chip } from "./ui/kit"
 import { closeModal, modalBackground, openModal } from "./ui/modal"
@@ -128,10 +129,44 @@ function buildVolumeRow(
 }
 
 /**
+ * The rail's Handbook entry: the Book glyph + short label, accessible name
+ * "Coach's Handbook". Class hooks stay so the shell and tests share one seam.
+ */
+export function buildHandbookEntry(
+  openHandbook: () => void,
+): HTMLButtonElement {
+  const entry = chip({
+    label: "Book",
+    glyph: shellIcons.book,
+    variant: "dim",
+    onClick: openHandbook,
+  })
+  entry.classList.add("handbook-chip", "rail-entry")
+  entry.title = "Coach's Handbook"
+  entry.setAttribute("aria-label", "Coach's Handbook")
+  return entry
+}
+
+/** The rail's Settings entry: the Gear glyph + short label. */
+export function buildSettingsEntry(
+  openSettings: () => void,
+): HTMLButtonElement {
+  const entry = chip({
+    label: "Gear",
+    glyph: shellIcons.gear,
+    variant: "dim",
+    onClick: openSettings,
+  })
+  entry.classList.add("settings-chip", "rail-entry")
+  entry.title = "Settings"
+  entry.setAttribute("aria-label", "Settings")
+  return entry
+}
+
+/**
  * The top-left preference cluster: the Settings entry chip and the
- * Handbook entry chip inside the shared `.hud-motion` wrapper. Both the
- * live HUD and the design mock assemble it identically — one builder so
- * the parity stays structural (coach_knowledge_20261016 review).
+ * Handbook entry chip inside the shared `.hud-motion` wrapper. Kept for the
+ * dev-only mock page; the live shell builds the rail entries above.
  */
 export function buildPrefCluster(
   openSettings: () => void,

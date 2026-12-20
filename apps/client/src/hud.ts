@@ -176,33 +176,47 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
     syncGiftChip(shell.refs.giftChip, state)
     // The Stable chip (FR-9): shown only while the stable holds a pet.
     syncStableChip(shell.refs.stableChip, state)
+    // The rail's More entry appears only when something is folded behind it.
+    shell.refs.overflow.refresh()
   }
   // The shell's own interactions re-render through this pass.
   shell.render = paint
   return {
     update: paint,
     announceEvolution(creature) {
-      shell.refs.creaturePlate.statusTicker.say(evolveCallout(creature))
+      const line = evolveCallout(creature)
+      shell.refs.creaturePlate.statusTicker.say(line)
+      shell.refs.whisper.say(line)
     },
     announceGraduation(retireeName, successorName, generation) {
       const drifted = latest?.creature?.affinity
         ? driftCallout(latest.creature, latest.lineage, latest.day)
         : ""
-      shell.refs.creaturePlate.statusTicker.say(
-        graduationTickerLine(retireeName, successorName, generation, drifted),
+      const line = graduationTickerLine(
+        retireeName,
+        successorName,
+        generation,
+        drifted,
       )
+      shell.refs.creaturePlate.statusTicker.say(line)
+      shell.refs.whisper.say(line)
     },
     announceSaveFailure() {
-      shell.refs.creaturePlate.statusTicker.say(saveFailureNotice())
+      const line = saveFailureNotice()
+      shell.refs.creaturePlate.statusTicker.say(line)
+      shell.refs.whisper.say(line)
     },
     announceHatch(creature) {
-      shell.refs.creaturePlate.statusTicker.say(hatchCallout(creature))
+      const line = hatchCallout(creature)
+      shell.refs.creaturePlate.statusTicker.say(line)
+      shell.refs.whisper.say(line)
     },
     noticeSettings(message, warn) {
       shell.refs.settings.notice(message, warn)
     },
     announceMorningAfter(line) {
       shell.refs.creaturePlate.statusTicker.say(line)
+      shell.refs.whisper.say(line)
     },
   }
 }
