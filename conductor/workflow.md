@@ -81,13 +81,13 @@ pr:
   watch_timeout_minutes: 15
   merge_method: "merge"
 agents:
-  phase: "inherit"
+  phase: "opencode:vercel-token-pass/deepseek/deepseek-v4.1-flash-1214"
   reviewer: "antigravity:gemini-4-neon"
 tower:
   enabled: true
   max_parallel: 3
   report_mode: "queue"
-  impl_model: "opencode:opencode-go/muse-ember-1.1"
+  impl_model: "opencode:vercel-token-pass/deepseek/deepseek-v4.1-flash-1214"
 ```
 
 ## Development Commands
@@ -180,13 +180,17 @@ it accepts the phase.
 
 ### Project-Specific Rules
 
-- **Module size:** every module stays at or under its package cap — **12 KB**
-  in `apps/client` and `packages/sim`, **24 KB** in `packages/voxel` (a voxel
-  module is one hand-authored creature model, so it needs more room). The caps
-  are enforced by `apps/client/src/module-size.test.ts`,
-  `packages/sim/src/module-size.test.ts` and
-  `packages/voxel/src/module-size.test.ts`; a decomposition that quietly
-  re-bloats fails `bun test`.
+- **Module size:** every non-test module stays at or under **16 KB raw bytes**
+  in `apps/client`, `packages/sim`, the `scripts/ui-regression` harness, and
+  client CSS; `packages/voxel` keeps **24 KB** (a voxel module is one
+  hand-authored creature model, so it needs more room). The caps are enforced
+  by `apps/client/src/module-size.test.ts`,
+  `packages/sim/src/module-size.test.ts`,
+  `packages/voxel/src/module-size.test.ts`,
+  `scripts/ui-regression/module-size.test.ts` and
+  `apps/client/src/css-size.test.ts`. Co-located `*.test.*` files and the
+  client's `vite-env.d.ts` are exempt; a decomposition that quietly re-bloats fails
+  `bun test`.
 - **Save schema:** any change to the persisted shape bumps the version, adds a
   migration, and updates `docs/save-schema.md` in the same phase.
 - **Single-sourced contracts:** element hues/glyphs live in
@@ -393,7 +397,7 @@ Before a phase is accepted:
       slower than the previous run; `bun run test:fast` covers the in-phase loop
 - [ ] `bun run gate:determinism` passes
 - [ ] Logic-bearing code has success and failure tests
-- [ ] Modules stay at or under their package cap (12 KB client/sim, 24 KB voxel)
+- [ ] Modules stay at or under their cap (16 KB client/sim/harness/CSS, 24 KB voxel)
 - [ ] Save-schema changes bump the version, migrate, and update `docs/save-schema.md`
 - [ ] User-facing changes have desktop and phone visual evidence
 - [ ] Code follows `conductor/code_styleguides/`

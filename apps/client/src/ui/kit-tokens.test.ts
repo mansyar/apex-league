@@ -8,7 +8,19 @@ const CLIENT_SRC = join(UI_DIR, "..")
 const read = (path: string): string => readFileSync(path, "utf8")
 
 const tokensCss = read(join(UI_DIR, "tokens.css"))
-const kitCss = read(join(UI_DIR, "kit.css"))
+// kit.css imports its primitive splits and keeps the chip-state rules
+// inline; aggregate them in cascade order so every primitive assertion reads
+// the same effective source the browser loads (without re-including tokens
+// or fonts, which the palette and remote-request tests audit separately).
+const kitCss = [
+  "kit.css",
+  "kit-foundation.css",
+  "kit-controls.css",
+  "kit-fields.css",
+  "kit-meters.css",
+]
+  .map((file) => read(join(UI_DIR, file)))
+  .join("\n")
 const fontsCss = read(join(UI_DIR, "fonts.css"))
 const baseCss = read(join(CLIENT_SRC, "base.css"))
 const failurePlateTs = read(join(CLIENT_SRC, "failure-plate.ts"))
@@ -163,7 +175,14 @@ describe("Espresso token layer (FR-1, NFR-6)", () => {
   })
 
   test("superseded broadcast-kit ranch and overlay selectors are gone", () => {
-    const ranchCss = read(join(CLIENT_SRC, "ranch.css"))
+    const ranchCss = [
+      "ranch-topbar.css",
+      "ranch-overlays.css",
+      "ranch.css",
+      "ranch-responsive.css",
+    ]
+      .map((file) => read(join(CLIENT_SRC, file)))
+      .join("\n")
     for (const dead of [
       ".hud-stack",
       ".hud-ranch",

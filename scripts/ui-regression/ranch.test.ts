@@ -518,10 +518,18 @@ describe("batched opening orders", () => {
   })
 })
 
-const actionSource = readFileSync(
-  new URL("./actions.ts", import.meta.url),
-  "utf8",
-)
+const actionSource = [
+  "./actions.ts",
+  "./action-outcome.ts",
+  "./callout.ts",
+  "./action-panels.ts",
+  "./action-daily.ts",
+  "./action-accordion.ts",
+  "./action-cup.ts",
+  "./action-misc.ts",
+]
+  .map((file) => readFileSync(new URL(file, import.meta.url), "utf8"))
+  .join("\n")
 
 function actionBody(name: string): string {
   const start = actionSource.indexOf(`async function ${name}(`)

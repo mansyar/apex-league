@@ -31,6 +31,26 @@ and serves `apps/client/dist` from an in-process loopback server. Chromium must
 match that Playwright version; a missing browser fails setup with the install
 command above as guidance.
 
+## Module layout and callout hardening
+
+The harness is split into cohesive modules under the 16 KB raw-byte cap enforced
+by `scripts/ui-regression/module-size.test.ts` (test files are exempt). `run.ts` remains the CLI entry (`--tier`, `UI_SCENARIO`, `UI_VIEWPORT`)
+and re-exports its test-facing helpers; matrix/selection/violation logic lives
+in `run-matrix.ts`, `run-selection.ts`, `run-violations.ts` and per-scenario
+`run-cell-*.ts` modules. `actions.ts` keeps the public action surface while
+action families live in `action-*.ts`; `callout.ts` owns callout dismissal,
+`action-outcome.ts` owns shared outcome types, `cloud-error-*.ts` own the local
+fake cloud API, scenario support/seeding helpers, and evidence reporting, and
+`a11y-probe*.ts` own the injected contrast probe plus its helper/style modules.
+
+`dismissCallout` in `callout.ts` follows a bounded retry budget (up to five
+dismissals with a 2 s settle wait) and treats a changed callout text as a
+repainted next hint rather than failing on an intermediate visible state.
+Already-hidden or button-less callouts return immediately. Deterministic
+fake-`PageLike` tests in `callout.test.ts` cover hidden/absent paths, click →
+repainted hint → eventual hide, and exhausted-budget behavior without sleeps,
+timers or network.
+
 ## Matrix
 
 Five scenarios × three viewports = 15 cells.
@@ -156,8 +176,11 @@ app boots, through the same storage the real save loader reads:
 ## Espresso DOM seams
 
 The harness drives the Espresso Trailkeeper DOM (`apps/client/src/ui/tokens.css`
-+ `ui/kit.css`; track `20261220-espresso-trailkeeper-ui`). Selectors the probes
-and actions depend on:
+as the single token source plus the ordered `ui/kit*.css` primitive modules;
+track `20261220-espresso-trailkeeper-ui`). Client stylesheets are split along
+screen/primitive seams and guarded at 16 KB raw bytes by
+`apps/client/src/css-size.test.ts`, with import/cascade order pinned in
+`main.ts`. Selectors the probes and actions depend on:
 
 | Surface | Selectors driven by the harness |
 | --- | --- |

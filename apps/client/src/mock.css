@@ -15,6 +15,13 @@
  * it is ever co-loaded with the app stylesheets.
  */
 
+/* The ranch shell is split across these modules; mock.ts imports the base
+   entry, so the mock page pulls the remaining ranch layers in the same
+   order the app does. */
+@import "./ranch-topbar.css";
+@import "./ranch-overlays.css";
+@import "./ranch-responsive.css";
+
 body.mock {
   max-width: 1040px;
   margin: 0 auto;

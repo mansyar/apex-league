@@ -1,0 +1,524 @@
+/* ---- Gift ---------------------------------------------------------------- */
+
+.gift-head {
+  align-items: center;
+  gap: 15px;
+  margin: 0;
+}
+
+.gift-head .kit-crest {
+  width: 58px;
+  height: 58px;
+  flex: none;
+}
+
+.gift-head .kit-crest svg {
+  width: 28px;
+  height: 28px;
+}
+
+.gift-head-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.gift-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(26px, 4vw, 34px);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.03;
+  color: var(--espresso-ivory);
+}
+
+.gift-flavor {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--espresso-mist);
+  opacity: 1;
+}
+
+.gift-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+  padding: 18px 26px;
+  overflow-y: auto;
+}
+
+.gift-stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 13px 14px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--espresso-surface) 46%, transparent);
+}
+
+.gift-stats-caption {
+  margin: 0;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--espresso-gold);
+}
+
+.gift-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.gift-stat {
+  display: grid;
+  gap: 2px;
+  padding: 8px 6px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 10px;
+  background: var(--espresso-wash);
+  text-align: center;
+}
+
+.gift-stat-label {
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--espresso-muted);
+  opacity: 1;
+}
+
+.gift-stat-value {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--espresso-ivory);
+  font-variant-numeric: tabular-nums;
+}
+
+.gift-note {
+  margin: 0;
+  padding: 13px 14px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--espresso-gold) 5%, transparent);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--espresso-mist);
+  opacity: 1;
+}
+
+/* ---- Hall of Fame -------------------------------------------------------- */
+
+.hall-body {
+  display: grid;
+  gap: 16px;
+  min-height: 0;
+  padding: 18px 26px 6px;
+  overflow-y: auto;
+}
+
+.hall-section {
+  display: grid;
+  gap: 8px;
+}
+
+.hall-section-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+}
+
+.hall-section-title h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--espresso-ivory);
+}
+
+.hall-section-count {
+  margin-left: auto;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--espresso-muted);
+}
+
+.hall-list {
+  display: grid;
+  gap: 7px;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  list-style: none;
+  text-align: left;
+}
+
+.hall-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--espresso-surface) 46%, transparent);
+}
+
+.hall-entry .kit-crest {
+  width: 34px;
+  height: 34px;
+}
+
+.hall-entry .kit-crest svg {
+  width: 17px;
+  height: 17px;
+}
+
+.hall-entry-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hall-entry-label {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--espresso-ivory);
+}
+
+.hall-entry-meta {
+  margin-left: 0;
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: left;
+  color: var(--espresso-muted);
+}
+
+.hall-entry-cups,
+.hall-entry-side {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--espresso-gold-bright);
+}
+
+.hall-entry.is-empty {
+  display: block;
+  padding: 12px;
+  border-style: dashed;
+  background: transparent;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--espresso-mist);
+}
+
+.hall-box > .kit-modal-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 26px 20px;
+  border-top: 1px solid var(--espresso-line-soft);
+  background: color-mix(in srgb, var(--espresso-surface) 26%, transparent);
+}
+
+/* ---- Retire confirm dialog ---------------------------------------------- */
+
+.confirm-box .sheet-head {
+  flex-direction: column;
+  align-items: center;
+  padding: 26px 26px 4px;
+  border-bottom: 0;
+  text-align: center;
+}
+
+.confirm-box .sheet-head-copy {
+  justify-items: center;
+  gap: 8px;
+}
+
+.confirm-box .kit-modal-title {
+  font-size: clamp(25px, 4vw, 31px);
+}
+
+.confirm-box .kit-modal-text {
+  max-width: 420px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--espresso-mist);
+}
+
+.confirm-floor {
+  margin: 14px 26px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--espresso-gold) 6%, transparent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--espresso-moss);
+  font-variant-numeric: tabular-nums;
+}
+
+.confirm-floor[hidden] {
+  display: none;
+}
+
+.confirm-box > .kit-modal-actions {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 18px 26px 24px;
+}
+
+.confirm-box .kit-button-danger {
+  border-color: color-mix(in srgb, var(--espresso-ember) 44%, transparent);
+  background: color-mix(in srgb, var(--espresso-ember) 12%, transparent);
+  color: var(--espresso-ember);
+}
+
+.confirm-box .kit-button-danger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--espresso-ember) 72%, transparent);
+  background: color-mix(in srgb, var(--espresso-ember) 20%, transparent);
+}
+
+/* ---- Legacy egg screen (overrides starter.css, which loads later) ------ */
+
+.graduation-overlay {
+  z-index: var(--z-grad);
+}
+
+.starter-overlay.graduation-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 16px;
+  padding: 28px 32px 32px;
+  overflow-y: auto;
+  background:
+    radial-gradient(
+      ellipse at 50% 34%,
+      color-mix(in srgb, var(--espresso-surface) 40%, transparent),
+      transparent 56%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--espresso-surface) 72%, transparent),
+      color-mix(in srgb, var(--espresso-surface) 88%, transparent)
+    ),
+    var(--espresso-deep);
+  animation: settle-up 0.5s var(--espresso-ease) both;
+}
+
+.starter-overlay.graduation-overlay,
+.starter-overlay.graduation-overlay * {
+  box-sizing: border-box;
+}
+
+.starter-overlay.graduation-overlay.is-hidden {
+  display: none;
+}
+
+.starter-overlay.graduation-overlay::after {
+  display: none;
+}
+
+.graduation-overlay .starter-head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  text-align: center;
+  animation: settle-down 0.55s var(--espresso-ease) 0.1s both;
+}
+
+.graduation-overlay .starter-heading {
+  font-family: var(--font-display);
+  font-size: clamp(30px, 4.4vw, 44px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+  text-transform: none;
+  color: var(--espresso-ivory);
+}
+
+.graduation-overlay .lineage-meta {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--espresso-gold-bright);
+}
+
+.graduation-floor {
+  grid-column: 1 / -1;
+  padding-top: 8px;
+  border-top: 1px solid var(--espresso-line-soft);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  text-align: left;
+  color: var(--espresso-moss);
+  font-variant-numeric: tabular-nums;
+}
+
+.graduation-perks {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.graduation-overlay .graduation-perk {
+  padding: 6px 11px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--espresso-surface) 50%, transparent);
+  box-shadow: none;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--espresso-mist);
+}
+
+.graduation-overlay .graduation-stable {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.graduation-overlay .graduation-stable[hidden] {
+  display: none;
+}
+
+.graduation-overlay > .kit-tab.is-outline,
+.graduation-overlay .graduation-stable > .kit-tab.is-outline {
+  display: inline-flex;
+  align-self: center;
+  width: fit-content;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--espresso-ivory);
+}
+
+.graduation-overlay .starter-grid {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  align-items: stretch;
+  width: min(920px, 100%);
+  animation: settle-up 0.55s var(--espresso-ease) 0.2s both;
+}
+
+.graduation-overlay .starter-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 8px 12px;
+  width: auto;
+  min-height: 0;
+  padding: 16px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--espresso-surface) 58%, transparent);
+  color: var(--espresso-ivory);
+  text-align: left;
+  clip-path: none;
+  cursor: pointer;
+  transition:
+    transform 0.16s var(--espresso-ease),
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+
+.graduation-overlay .starter-card:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--espresso-gold);
+  background: color-mix(in srgb, var(--espresso-gold) 8%, transparent);
+}
+
+.graduation-overlay .starter-card:disabled,
+.graduation-overlay .starter-card.locked {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.graduation-overlay .starter-card .kit-crest {
+  width: 40px;
+  height: 40px;
+}
+
+.graduation-overlay .starter-card .kit-crest svg {
+  width: 20px;
+  height: 20px;
+}
+
+.graduation-overlay .starter-name {
+  align-self: center;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.1;
+  text-align: left;
+  text-transform: none;
+  color: var(--espresso-ivory);
+}
+
+.graduation-overlay .starter-flavor {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: left;
+  color: var(--espresso-mist);
+}
+
+.graduation-overlay .starter-card > .kit-tab {
+  grid-column: 1 / -1;
+  justify-self: start;
+  font-size: 8.5px;
+}

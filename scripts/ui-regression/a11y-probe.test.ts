@@ -7,7 +7,13 @@
 import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 
-const probe = readFileSync(new URL("./a11y-probe.ts", import.meta.url), "utf8")
+const probe = [
+  "./a11y-probe.ts",
+  "./a11y-probe-helpers.ts",
+  "./a11y-probe-styles.ts",
+]
+  .map((file) => readFileSync(new URL(file, import.meta.url), "utf8"))
+  .join("\n")
 
 describe("rendered probe contract", () => {
   test("handles a style rule before recursing into cssRules", () => {

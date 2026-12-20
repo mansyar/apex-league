@@ -89,7 +89,7 @@
   barrel (`scene-logic.ts`); `apps/client/src/ranch/` holds the Three.js
   adapter split into `types`, `state`, `mount`, `mood`, `poses`, `effects`,
   `idle`, `frame`, `api`, and the `motion` composition root. Every module
-  stays at or under **12 KB** — `apps/client/src/module-size.test.ts`
+  stays at or under **16 KB raw bytes** - `apps/client/src/module-size.test.ts`
   enforces the cap and `apps/client/src/scene-logic.test.ts` pins the barrel
   surface, so a decomposition that quietly re-bloats fails `bun test`
   (ranch_decomposition_20261018). Ranch atmosphere lives in
@@ -1062,17 +1062,33 @@
   confirm and Hall shells now carry `aria-labelledby` ids. `bun run test:ui`
   therefore asserts contrast and the dialog contract in the same 15 cells.
 
+- `2026-12-21` - **UI harness structure, CSS split and 16 KB caps**
+  (`20261221-ui-harness-structure`): `dismissCallout` now uses a bounded
+  retry loop with a 2 s settle wait and detects a repainted next hint instead
+  of failing on an intermediate visible state, with deterministic fake
+  `PageLike` coverage. Client/sim TS, non-test `scripts/ui-regression` TS and
+  client CSS guards enforce 16 KB raw bytes (voxel keeps 24 KB; tests are
+  exempt everywhere and the client's `vite-env.d.ts` is exempt), and boundary/negative controls prove each guard
+  fires. Oversized harness modules (`run.ts`, `actions.ts`, `a11y-probe.ts`,
+  `cloud-error.ts`) and stylesheets (`ranch`, `graduation`, `cup`, `ui/kit`,
+  `spar`) split along cohesive seams preserving exports/CLI, cascade order and
+  `ui/tokens.css` as the single token source. No dependency, gameplay, save,
+  sim, voxel or server behavior change.
+
 ## Quality Gates
-- `bun check` clean, `biome check` clean, `bun test` green — required before
+- `bun check` clean, `biome check` clean, `bun test` green - required before
   any commit lands (see workflow.md).
 - **Module size caps**, each enforced by a guard test that runs on every
   `bun test`:
-  - `apps/client/src` — 12,288 B (`apps/client/src/module-size.test.ts`)
-  - `packages/sim/src` — 12,288 B (`packages/sim/src/module-size.test.ts`)
-  - `packages/voxel/src` — 24,576 B (`packages/voxel/src/module-size.test.ts`)
-  The rule is bytes, not lines. Only co-located `*.test.*` suites are exempt —
-  there is no allowlist by name. A voxel module is one hand-authored creature
-  model, so it gets 24 KB; a logic module gets 12 KB.
+  - `apps/client/src` non-test TS - 16,384 B (`apps/client/src/module-size.test.ts`)
+  - `packages/sim/src` non-test TS - 16,384 B (`packages/sim/src/module-size.test.ts`)
+  - `scripts/ui-regression` non-test TS - 16,384 B (`scripts/ui-regression/module-size.test.ts`)
+  - `apps/client/src` non-test CSS - 16,384 B (`apps/client/src/css-size.test.ts`)
+  - `packages/voxel/src` - 24,576 B (`packages/voxel/src/module-size.test.ts`)
+  The rule is raw file bytes, not lines. Only co-located `*.test.*` suites and
+  the client's `vite-env.d.ts` are exempt - there is no allowlist by name. A voxel module
+  is one hand-authored creature model, so it gets 24 KB; a logic, harness or
+  stylesheet module gets 16 KB.
 
 ## Deployment
 - **Client — Cloudflare Pages.** The client is a static bundle

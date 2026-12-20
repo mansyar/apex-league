@@ -1,0 +1,482 @@
+/* ---- Tablet band (768-1023.98) ------------------------------------------ */
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .hud-identity {
+    top: 20px;
+    left: 20px;
+  }
+
+  .hud-day-meter {
+    top: 18px;
+  }
+
+  .hud-rail {
+    top: 16px;
+    right: 18px;
+  }
+
+  body .spar-button {
+    top: 80px;
+    right: 18px;
+  }
+
+  body .cup-button {
+    top: 146px;
+    right: 18px;
+  }
+
+  .compass-wrap {
+    bottom: 22px;
+    width: min(880px, calc(100vw - 36px));
+  }
+}
+
+/* ---- Phone tier (<=767.98) ---------------------------------------------- */
+
+@media (max-width: 767.98px) {
+  .hud-identity {
+    top: calc(15px + var(--kit-safe-top));
+    left: calc(15px + var(--kit-safe-left));
+    gap: 4px;
+    max-width: calc(100vw - 216px);
+  }
+
+  .identity-summary {
+    gap: 7px;
+  }
+
+  .identity-summary .collapse-chev {
+    display: none;
+  }
+
+  .sigil {
+    width: 33px;
+    height: 33px;
+  }
+
+  .sigil svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .identity-name {
+    font-size: 20px;
+  }
+
+  .identity-sub {
+    font-size: 7.5px;
+    letter-spacing: 0.12em;
+  }
+
+  .hud-day-meter {
+    top: calc(14px + var(--kit-safe-top));
+    right: calc(15px + var(--kit-safe-right));
+    left: auto;
+    display: grid;
+    grid-template-columns: none;
+    justify-items: end;
+    gap: 2px;
+    padding: 0;
+    border: 0;
+    text-align: right;
+    transform: none;
+    animation: settle-down 0.5s var(--espresso-ease) both;
+  }
+
+  .day-top {
+    grid-row: auto;
+    gap: 4px;
+  }
+
+  .day-label {
+    font-size: 8px;
+  }
+
+  .day-number {
+    font-size: 30px;
+  }
+
+  .day-sub {
+    grid-column: auto;
+    grid-row: auto;
+    justify-content: flex-end;
+    gap: 4px;
+    font-size: 7.5px;
+  }
+
+  .day-sub .phase-tab {
+    font-size: 7.5px;
+  }
+
+  .ap-meter {
+    grid-column: auto;
+    grid-row: auto;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-top: 0;
+    font-size: 8px;
+  }
+
+  .hud-day-meter .ap-pip {
+    width: 5px;
+    height: 8px;
+  }
+
+  .hud-rail {
+    top: calc(84px + var(--kit-safe-top));
+    right: calc(14px + var(--kit-safe-right));
+    gap: 2px;
+    padding: 3px;
+  }
+
+  .hud-rail > .kit-chip {
+    width: 44px;
+    min-height: 44px;
+    padding: 4px 2px 3px;
+  }
+
+  .hud-rail > .kit-chip svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .hud-rail > .kit-chip .kit-chip-label {
+    font-size: 7px;
+  }
+
+  .hud-overflow {
+    top: 0;
+    right: calc(100% + 8px);
+    left: auto;
+    width: min(170px, calc(100vw - 219px));
+    max-height: calc(100dvh - 380px);
+    overflow-y: auto;
+  }
+
+  body .spar-button {
+    top: calc(140px + var(--kit-safe-top));
+    right: calc(14px + var(--kit-safe-right));
+  }
+
+  body .cup-button {
+    top: calc(202px + var(--kit-safe-top));
+    right: calc(14px + var(--kit-safe-right));
+  }
+
+  .compass-wrap {
+    right: 12px;
+    bottom: calc(14px + var(--kit-safe-bottom));
+    left: 12px;
+    width: auto;
+    transform: none;
+  }
+
+  .compass-ribbon .pet-segment {
+    grid-area: partner;
+    justify-self: start;
+    gap: 6px;
+    padding: 3px 5px 3px 3px;
+  }
+
+  .compass-ribbon .pet-flame.kit-crest {
+    width: 31px;
+    height: 31px;
+  }
+
+  .compass-ribbon .pet-flame.kit-crest svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .compass-ribbon .pet-kicker {
+    font-size: 7px;
+    letter-spacing: 0.1em;
+  }
+
+  .compass-ribbon .pet-name {
+    font-size: 16px;
+  }
+
+  .pet-chevron,
+  .pet-chevron svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .ribbon-rule {
+    display: none;
+  }
+
+  .care-group {
+    grid-area: care;
+    justify-content: space-between;
+    gap: 2px;
+    padding-top: 4px;
+    border-top: 1px solid var(--espresso-line-soft);
+  }
+
+  .compass-ribbon .care-btn {
+    flex: 1;
+    width: auto;
+    padding: 2px;
+  }
+
+  .compass-ribbon .care-btn .kit-button-glyph {
+    width: 28px;
+    height: 28px;
+  }
+
+  .compass-ribbon .care-btn .kit-button-glyph svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .compass-ribbon .care-btn .kit-button-name {
+    font-size: 8px;
+    letter-spacing: 0.08em;
+  }
+
+  .compass-ribbon .care-btn .kit-button-state {
+    max-width: none;
+    font-size: 8.5px;
+    line-height: 1.2;
+  }
+
+  .compass-ribbon .ribbon-train {
+    grid-area: train;
+    gap: 5px;
+    padding: 3px 4px 3px 3px;
+  }
+
+  .compass-ribbon .ribbon-train .train-mark {
+    width: 27px;
+    height: 27px;
+  }
+
+  .compass-ribbon .ribbon-train .train-mark svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .train-kicker {
+    font-size: 7.5px;
+    letter-spacing: 0.1em;
+  }
+
+  .compass-ribbon .ribbon-train .kit-button-name {
+    font-size: 13.5px;
+  }
+
+  .compass-ribbon .ribbon-train .kit-button-state {
+    font-size: 7.5px;
+    max-width: 140px;
+  }
+
+  .compass-ribbon .advance-btn {
+    grid-area: advance;
+    gap: 5px;
+    padding: 4px 10px 4px 4px;
+  }
+
+  .advance-icon {
+    width: 27px;
+    height: 27px;
+  }
+
+  .advance-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .advance-copy strong {
+    font-size: 13px;
+  }
+
+  .compass-ribbon .dock-graduate {
+    grid-column: 1 / -1;
+  }
+
+  .compass-ribbon .advance-summary {
+    position: static;
+    grid-area: summary;
+    margin-top: 1px;
+    font-size: 9px;
+  }
+
+  .pet-folio .pet-head {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .pet-folio .pet-name {
+    font-size: 21px;
+  }
+
+  .pet-folio .pet-kicker {
+    font-size: 7px;
+  }
+
+  .pet-folio .pet-sub {
+    margin-top: 1px;
+    font-size: 8px;
+  }
+
+  .pet-folio .pet-sub .kit-tab {
+    font-size: 8px;
+  }
+
+  .pet-folio .rename-button,
+  .pet-folio .folio-close {
+    width: 36px;
+    height: 36px;
+  }
+
+  .pet-folio .stat-row {
+    margin-bottom: 9px;
+  }
+
+  .pet-folio .stat-cell {
+    padding: 6px 5px;
+  }
+
+  .pet-folio .stat-total {
+    font-size: 19px;
+  }
+
+  .pet-folio .stat-label {
+    font-size: 7px;
+  }
+
+  .pet-folio .stat-chip {
+    top: 7px;
+    right: 2px;
+    font-size: 8px;
+  }
+
+  .pet-folio .condition-list {
+    gap: 4px;
+    margin-bottom: 7px;
+  }
+
+  .pet-folio .condition-row {
+    grid-template-columns: 42px minmax(0, 1fr) 32px;
+    gap: 6px;
+  }
+
+  .pet-folio .condition-label {
+    font-size: 8px;
+  }
+
+  .pet-folio .condition-value {
+    font-size: 9px;
+  }
+
+  .pet-folio .kit-ticker {
+    padding-top: 6px;
+    font-size: 10.5px;
+  }
+
+  .hud-whisper {
+    bottom: calc(100% + 72px);
+    font-size: 11px;
+  }
+
+  .hud-callout {
+    position: absolute;
+    top: auto;
+    right: 0;
+    bottom: calc(100% + 12px);
+    left: 0;
+    z-index: 7;
+    max-width: none;
+    gap: 8px;
+    padding: 9px 11px 9px 13px;
+  }
+
+  .hud-callout-text {
+    font-size: 11px;
+  }
+}
+/* ---- Short landscape (852x393 and similar) ------------------------------ */
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .hud-identity {
+    top: calc(12px + var(--kit-safe-top));
+    left: calc(16px + var(--kit-safe-left));
+  }
+
+  .identity-summary .collapse-chev {
+    display: none;
+  }
+
+  .identity-name {
+    font-size: 22px;
+  }
+
+  .hud-day-meter {
+    top: calc(10px + var(--kit-safe-top));
+  }
+
+  .hud-rail {
+    top: calc(10px + var(--kit-safe-top));
+    right: calc(16px + var(--kit-safe-right));
+  }
+
+  .hud-overflow {
+    top: calc(100% + 12px);
+    right: calc(100% + 8px);
+    left: auto;
+    width: min(220px, calc(100vw - 32px));
+    max-height: calc(100dvh - 160px);
+    overflow-y: auto;
+  }
+
+  body .spar-button {
+    top: calc(64px + var(--kit-safe-top));
+    right: calc(16px + var(--kit-safe-right));
+  }
+
+  body .cup-button {
+    top: calc(132px + var(--kit-safe-top));
+    right: calc(16px + var(--kit-safe-right));
+  }
+
+  .compass-wrap {
+    bottom: calc(22px + var(--kit-safe-bottom));
+    width: min(820px, calc(100vw - 32px));
+  }
+
+  .compass-ribbon {
+    padding: 4px 6px;
+  }
+
+  .compass-ribbon .care-btn .kit-button-state,
+  .compass-ribbon .ribbon-train .kit-button-state {
+    display: none;
+  }
+
+  .pet-folio {
+    max-height: calc(100dvh - 180px);
+    overflow-y: auto;
+  }
+
+  .picker,
+  .train-picker {
+    right: auto;
+    left: 0;
+    width: min(352px, calc(100vw - 32px));
+    max-height: calc(100dvh - 200px);
+    overflow-y: auto;
+  }
+
+  .hud-callout {
+    top: auto;
+    bottom: calc(100% + 10px);
+    left: 0;
+    max-width: min(320px, 60%);
+  }
+
+  .hud-whisper {
+    bottom: calc(100% + 72px);
+  }
+}

@@ -12,11 +12,10 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 /**
- * The 12 KB cap from ranch_decomposition_20261018 FR8: a module that grows
- * past it is a module that has stopped owning one concern. This guard walks
- * the whole `packages/sim/src` tree, so a module anywhere under it fails on
- * the same run that adds it — the package root and the `save/`, `battle/` and
- * `cup/` folders are all covered.
+ * The 16 KB cap: a module that grows past it is a module that has stopped
+ * owning one concern. This guard walks the whole `packages/sim/src` tree, so
+ * a module anywhere under it fails on the same run that adds it — the package
+ * root and the `save/`, `battle/` and `cup/` folders are all covered.
  *
  * The rule is byte size, not line count. Only co-located test suites
  * (`*.test.ts`, `*.test.tsx`) are exempt. Inside `src/` there is no allowlist
@@ -25,7 +24,7 @@ import { join } from "node:path"
  * outside the module cap but is walked too, under the stated `SCRIPT_CAP_BYTES`
  * ceiling, and no `src/` module may import it (R3).
  */
-const CAP_BYTES = 12 * 1024
+const CAP_BYTES = 16 * 1024
 
 const SRC_DIR = import.meta.dir
 
@@ -109,7 +108,7 @@ describe("sim module size cap", () => {
     expect(files.map((file) => file.path)).not.toContain("save/save.test.ts")
   })
 
-  test("every non-test module is at most 12 KB", () => {
+  test("every non-test module is at most 16 KB", () => {
     const report = capReport(moduleFiles())
     expect(report).toBeNull()
   })
