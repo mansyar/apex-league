@@ -614,6 +614,21 @@
   `conductor/archive/20261124-telemetry-fixture-restratification/spec.md`
   §Frozen bound derivation and `verification/integrated.md` §3. Module caps
   and allowlists are unchanged.*
+- *2026-12-21 — API hardening (track `20261221-api-hardening`): shared
+  body-parsing and passphrase-refusal helpers serve identity, saves,
+  leaderboard, and ghost routes; an in-memory fixed-window per-IP limiter
+  (`RATE_LIMIT_MAX` default 60, `RATE_LIMIT_WINDOW_MS` default 60000) guards
+  the eight HTTP auth/write routes and answers 429 `rate_limited` with integer
+  `Retry-After`; `GET /ghosts` and `GET /leaderboard/:category` accept
+  `limit`/`offset` (default/max 100, default offset 0) and return paging
+  metadata with global ranks; `/ghosts` rows are compact previews while
+  `GET /trainers/:id/ghost` stays the full bundle; migration
+  `0004_ghost_preview.sql` adds a nullable preview column with payload
+  fallback for legacy rows; current-`SIM_VERSION` ghost uploads replay-verify
+  through `@apex/sim` `verifyGhostBundle` after auth (400 `invalid_ghost`
+  without storage), with future versions shape-only. No new dependency or
+  save-schema change; env/API contract documented in `README.md`,
+  `conductor/workflow.md`, and `.env.example`.*
 
 ## Asset Pipeline
 - **Creatures and ranch props**: species and scenery defined as versioned JSON
