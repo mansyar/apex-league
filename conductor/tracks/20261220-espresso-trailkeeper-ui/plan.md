@@ -68,23 +68,26 @@
 - **Covers:** FR-3, FR-6, FR-7; AC-3, AC-6, AC-7
 - **Touches:** `apps/client/src/stable.ts`, `apps/client/src/creature-detail.ts`, `apps/client/src/growth-panel.ts`, `apps/client/src/detail/**`, `apps/client/src/handbook.ts`, `apps/client/src/handbook/**`, `apps/client/src/gift.ts`, `apps/client/src/graduation/**`, `apps/client/src/graduation.css`, `apps/client/src/nursery.css`
 - **Verification:** `bun run test:fast && bun run build` plus desktop + phone visual evidence for Stable, Partner details tabs, Handbook tabs, Gift, Hall, Retire confirm, Legacy and Nursery
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** e41295ee
+- **Evidence:** conductor/tracks/20261220-espresso-trailkeeper-ui/verification/phase-3.md
 
-- [ ] **P3.T1: Restyle Stable and Gift overlays in Espresso** - covers: FR-3
-  - [ ] **P3.T1.1: Convert Stable rows/actions (bring to ranch, rename, empty state) to Espresso layout and styles**
-  - [ ] **P3.T1.2: Convert Gift modal to Espresso and preserve hatch flow**
-- [ ] **P3.T2: Restyle Partner details tabs (Stats, Moves, Growth, Training)** - covers: FR-3
-  - [ ] **P3.T2.1: Rebuild detail sheet header, tabs and Stats/Moves panels in Espresso**
-  - [ ] **P3.T2.2: Rebuild Growth gates/path preview and Training panels including picker/feedback states**
-- [ ] **P3.T3: Restyle Coach's Handbook tabs (Chart, Ladder, Moves, Raising, Paths)** - covers: FR-3
-  - [ ] **P3.T3.1: Convert handbook shell and tab navigation to Espresso**
-  - [ ] **P3.T3.2: Convert type chart, ladder rules, move lists, raising guidance and path previews while preserving truthful copy**
-- [ ] **P3.T4: Restyle Hall of Fame, Retire confirm and Legacy flow** - covers: FR-3
-  - [ ] **P3.T4.1: Convert Hall (champions, scalps, empty states, pair action) and Retire confirm dialog**
-  - [ ] **P3.T4.2: Convert Legacy choice flow (stable choice, new hatch, perks, continue to Nursery)**
-- [ ] **P3.T5: Restyle Nursery pairing/preview and update tests/evidence** - covers: FR-3, FR-7
-  - [ ] **P3.T5.1: Convert Nursery parent cards, species chips, hatch preview and actions to Espresso**
-  - [ ] **P3.T5.2: Update detail/handbook/graduation/stable tests for Espresso DOM and capture desktop + phone evidence**
+- [x] **P3.T1: Restyle Stable and Gift overlays in Espresso** - covers: FR-3
+  - [x] **P3.T1.1: Convert Stable rows/actions (bring to ranch, rename, empty state) to Espresso layout and styles**
+  - [x] **P3.T1.2: Convert Gift modal to Espresso and preserve hatch flow**
+- [x] **P3.T2: Restyle Partner details tabs (Stats, Moves, Growth, Training)** - covers: FR-3
+  - [x] **P3.T2.1: Rebuild detail sheet header, tabs and Stats/Moves panels in Espresso**
+  - [x] **P3.T2.2: Rebuild Growth gates/path preview and Training panels including picker/feedback states**
+- [x] **P3.T3: Restyle Coach's Handbook tabs (Chart, Ladder, Moves, Raising, Paths)** - covers: FR-3
+  - [x] **P3.T3.1: Convert handbook shell and tab navigation to Espresso**
+  - [x] **P3.T3.2: Convert type chart, ladder rules, move lists, raising guidance and path previews while preserving truthful copy**
+- [x] **P3.T4: Restyle Hall of Fame, Retire confirm and Legacy flow** - covers: FR-3
+  - [x] **P3.T4.1: Convert Hall (champions, scalps, empty states, pair action) and Retire confirm dialog**
+  - [x] **P3.T4.2: Convert Legacy choice flow (stable choice, new hatch, perks, continue to Nursery)**
+- [x] **P3.T5: Restyle Nursery pairing/preview and update tests/evidence** - covers: FR-3, FR-7
+  - [x] **P3.T5.1: Convert Nursery parent cards, species chips, hatch preview and actions to Espresso**
+  - [x] **P3.T5.2: Update detail/handbook/graduation/stable tests for Espresso DOM and capture desktop + phone evidence**
 
 ## Phase 4: Onboarding, Cup Day, Spar and Battle
 
