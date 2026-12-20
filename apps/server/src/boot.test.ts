@@ -165,7 +165,7 @@ describe("boot", () => {
 
         const reopened = openDatabase(dbPath)
         try {
-          expect(schemaVersion(reopened)).toBe("0003_ghost.sql")
+          expect(schemaVersion(reopened)).toBe("0004_ghost_preview.sql")
         } finally {
           reopened.close()
         }

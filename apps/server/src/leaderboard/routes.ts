@@ -1,11 +1,12 @@
 import type { Database } from "bun:sqlite"
 import { Elysia } from "elysia"
 import { field } from "../http/body"
+import { isPageError, pageMeta, parsePageWindow } from "../http/pagination"
 import { enforceRateLimit, type RateLimiter } from "../http/rate-limit"
 import { normalizeName } from "../identity/name"
 import { refusePassphrase } from "../identity/refuse"
 import { isLeaderboardCategory, isPlausibleScore } from "./categories"
-import { readBoard, submitScore } from "./store"
+import { countBoard, readBoard, submitScore } from "./store"
 
 /**
  * The leaderboard HTTP surface. Submits are writes on one trainer's rows, so
@@ -60,14 +61,27 @@ export function leaderboardRoutes({
         return submitScore(db, params.id, category, value, name)
       },
     )
-    .get("/leaderboard/:category", ({ params, set }) => {
+    .get("/leaderboard/:category", ({ params, query, set }) => {
       if (!isLeaderboardCategory(params.category)) {
         set.status = 400
         return { error: "invalid_category", field: "category" }
       }
+      const window = parsePageWindow(query)
+      if (isPageError(window)) {
+        set.status = 400
+        return window
+      }
+      const total = countBoard(db, params.category)
+      const entries = readBoard(
+        db,
+        params.category,
+        window.limit,
+        window.offset,
+      )
       return {
         category: params.category,
-        entries: readBoard(db, params.category),
+        ...pageMeta(window, entries.length, total),
+        entries,
       }
     })
 }

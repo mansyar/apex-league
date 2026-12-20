@@ -1,6 +1,11 @@
 import { Database } from "bun:sqlite"
 import { describe, expect, test } from "bun:test"
-import { appliedMigrations, migrate, schemaVersion } from "./migrate"
+import {
+  appliedMigrations,
+  migrate,
+  migrations,
+  schemaVersion,
+} from "./migrate"
 
 function freshDatabase(): Database {
   return new Database(":memory:")
@@ -22,6 +27,7 @@ describe("migrations", () => {
         "0001_init.sql",
         "0002_leaderboard.sql",
         "0003_ghost.sql",
+        "0004_ghost_preview.sql",
       ])
       expect(tables(db)).toEqual([
         "_migrations",
@@ -31,7 +37,7 @@ describe("migrations", () => {
         "saves",
         "trainers",
       ])
-      expect(schemaVersion(db)).toBe("0003_ghost.sql")
+      expect(schemaVersion(db)).toBe("0004_ghost_preview.sql")
     } finally {
       db.close()
     }
@@ -59,6 +65,7 @@ describe("migrations", () => {
         "0001_init.sql",
         "0002_leaderboard.sql",
         "0003_ghost.sql",
+        "0004_ghost_preview.sql",
       ])
     } finally {
       db.close()
@@ -77,7 +84,53 @@ describe("migrations", () => {
         { name: "0001_init.sql" },
         { name: "0002_leaderboard.sql" },
         { name: "0003_ghost.sql" },
+        { name: "0004_ghost_preview.sql" },
       ])
+    } finally {
+      db.close()
+    }
+  })
+
+  test("upgrades a populated 0003 database to 0004 and is repeatable", () => {
+    const db = freshDatabase()
+    try {
+      db.exec(
+        "CREATE TABLE _migrations (name TEXT PRIMARY KEY NOT NULL, applied_at INTEGER NOT NULL)",
+      )
+      for (const migration of migrations().slice(0, 3)) {
+        db.exec(migration.sql)
+        db.run("INSERT INTO _migrations (name, applied_at) VALUES (?, ?)", [
+          migration.name,
+          1,
+        ])
+      }
+      db.run(
+        "INSERT INTO trainers (id, name, passphrase_hash, passphrase_salt, created_at) VALUES (?, ?, ?, ?, ?)",
+        ["trn_1", "Ada", "hash", "salt", 1],
+      )
+      db.run(
+        "INSERT INTO ghost_bests (trainer_id, payload, name, updated_at) VALUES (?, ?, ?, ?)",
+        ["trn_1", '{"simVersion":1}', "Ada", 1700],
+      )
+      expect(schemaVersion(db)).toBe("0003_ghost.sql")
+
+      expect(migrate(db)).toEqual(["0004_ghost_preview.sql"])
+      expect(migrate(db)).toEqual([])
+      expect(schemaVersion(db)).toBe("0004_ghost_preview.sql")
+
+      const columns = db.query("PRAGMA table_info(ghost_bests)").all() as {
+        name: string
+        notnull: number
+      }[]
+      const preview = columns.find((column) => column.name === "preview")
+      expect(preview?.notnull).toBe(0)
+      expect(
+        db
+          .query(
+            "SELECT payload, preview FROM ghost_bests WHERE trainer_id = ?",
+          )
+          .get("trn_1"),
+      ).toEqual({ payload: '{"simVersion":1}', preview: null })
     } finally {
       db.close()
     }

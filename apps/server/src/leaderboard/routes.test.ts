@@ -2,7 +2,9 @@ import type { Database } from "bun:sqlite"
 import { describe, expect, test } from "bun:test"
 import { createApp } from "../app"
 import { openDatabase } from "../db"
+import { createTrainer } from "../identity/trainer"
 import { MAX_CUP_WINS } from "./categories"
+import { submitScore } from "./store"
 
 /**
  * The leaderboard routes run in-process against the Elysia app, exactly like
@@ -72,6 +74,10 @@ describe("leaderboard routes", () => {
       expect(board.status).toBe(200)
       expect(await board.json()).toEqual({
         category: "cups",
+        total: 1,
+        limit: 100,
+        offset: 0,
+        hasMore: false,
         entries: [
           {
             rank: 1,
@@ -344,6 +350,121 @@ describe("leaderboard routes", () => {
     } finally {
       console.log = original
       db.close()
+    }
+  })
+
+  test("pages with metadata and keeps global ranks across page boundaries", async () => {
+    const { db, app } = setup()
+    try {
+      const early = createTrainer(db).id
+      const late = createTrainer(db).id
+      const mid = createTrainer(db).id
+      const low = createTrainer(db).id
+      submitScore(db, early, "cups", 5, "Early", 1000)
+      submitScore(db, late, "cups", 5, "Late", 2000)
+      submitScore(db, mid, "cups", 3, "Mid", 1500)
+      submitScore(db, low, "cups", 1, "Low", 500)
+
+      const full = (await (
+        await request(app, "GET", "/leaderboard/cups")
+      ).json()) as {
+        category: string
+        total: number
+        limit: number
+        offset: number
+        hasMore: boolean
+        entries: { name: string; rank: number }[]
+      }
+      expect(full.total).toBe(4)
+      expect(full.limit).toBe(100)
+      expect(full.offset).toBe(0)
+      expect(full.hasMore).toBe(false)
+      expect(full.entries.map((entry) => [entry.name, entry.rank])).toEqual([
+        ["Early", 1],
+        ["Late", 1],
+        ["Mid", 3],
+        ["Low", 4],
+      ])
+
+      const first = (await (
+        await request(app, "GET", "/leaderboard/cups?limit=1&offset=0")
+      ).json()) as typeof full
+      expect(first).toMatchObject({
+        category: "cups",
+        total: 4,
+        limit: 1,
+        offset: 0,
+        hasMore: true,
+      })
+      expect(first.entries.map((entry) => [entry.name, entry.rank])).toEqual([
+        ["Early", 1],
+      ])
+
+      const tied = (await (
+        await request(app, "GET", "/leaderboard/cups?limit=1&offset=1")
+      ).json()) as typeof full
+      expect(tied.hasMore).toBe(true)
+      expect(tied.entries.map((entry) => [entry.name, entry.rank])).toEqual([
+        ["Late", 1],
+      ])
+
+      const tail = (await (
+        await request(app, "GET", "/leaderboard/cups?limit=2&offset=2")
+      ).json()) as typeof full
+      expect(tail.hasMore).toBe(false)
+      expect(tail.entries.map((entry) => [entry.name, entry.rank])).toEqual([
+        ["Mid", 3],
+        ["Low", 4],
+      ])
+
+      const beyond = (await (
+        await request(app, "GET", "/leaderboard/cups?limit=10&offset=10")
+      ).json()) as typeof full
+      expect(beyond).toMatchObject({
+        total: 4,
+        limit: 10,
+        offset: 10,
+        hasMore: false,
+        entries: [],
+      })
+
+      const max = await request(app, "GET", "/leaderboard/cups?limit=100")
+      expect(max.status).toBe(200)
+    } finally {
+      db.close()
+    }
+  })
+
+  test("invalid pagination returns 400 without touching the database", async () => {
+    const { db, app } = setup()
+    db.close()
+    const cases: { query: string; error: string; field: string }[] = [
+      { query: "limit=0", error: "invalid_limit", field: "limit" },
+      { query: "limit=101", error: "invalid_limit", field: "limit" },
+      { query: "limit=abc", error: "invalid_limit", field: "limit" },
+      { query: "limit=", error: "invalid_limit", field: "limit" },
+      { query: "limit=1.5", error: "invalid_limit", field: "limit" },
+      { query: "offset=-1", error: "invalid_offset", field: "offset" },
+      { query: "offset=1.5", error: "invalid_offset", field: "offset" },
+      { query: "offset=abc", error: "invalid_offset", field: "offset" },
+      { query: "offset=", error: "invalid_offset", field: "offset" },
+      {
+        query: "offset=999999999999999999999",
+        error: "invalid_offset",
+        field: "offset",
+      },
+    ]
+    for (const item of cases) {
+      const response = await request(
+        app,
+        "GET",
+        `/leaderboard/cups?${item.query}`,
+      )
+      expect(response.status).toBe(400)
+      expect(await response.json()).toEqual({
+        error: item.error,
+        field: item.field,
+      })
     }
   })
 })

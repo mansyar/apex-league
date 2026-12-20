@@ -1,11 +1,17 @@
 import type { Database } from "bun:sqlite"
 import { Elysia } from "elysia"
 import { field } from "../http/body"
+import { isPageError, pageMeta, parsePageWindow } from "../http/pagination"
 import { enforceRateLimit, type RateLimiter } from "../http/rate-limit"
 import { normalizeName } from "../identity/name"
 import { refusePassphrase } from "../identity/refuse"
 import { isPlausibleGhost, isWithinGhostLimit, MAX_GHOST_BYTES } from "./caps"
-import { readGhost, readGhostBoard, submitGhost } from "./store"
+import {
+  countGhostBoard,
+  readGhost,
+  readGhostBoard,
+  submitGhost,
+} from "./store"
 
 /**
  * Parses a stored ghost back into a bundle. The payload left here through
@@ -85,13 +91,23 @@ export function ghostRoutes({
         ghost: revive(stored.payload),
       }
     })
-    .get("/ghosts", () => ({
-      entries: readGhostBoard(db).map((row) => ({
-        rank: row.rank,
-        trainerId: row.trainerId,
-        name: row.name,
-        updatedAt: row.updatedAt,
-        ghost: revive(row.payload),
-      })),
-    }))
+    .get("/ghosts", ({ query, set }) => {
+      const window = parsePageWindow(query)
+      if (isPageError(window)) {
+        set.status = 400
+        return window
+      }
+      const total = countGhostBoard(db)
+      const rows = readGhostBoard(db, window.limit, window.offset)
+      return {
+        ...pageMeta(window, rows.length, total),
+        entries: rows.map((row) => ({
+          rank: row.rank,
+          trainerId: row.trainerId,
+          name: row.name,
+          updatedAt: row.updatedAt,
+          ghost: row.ghost,
+        })),
+      }
+    })
 }

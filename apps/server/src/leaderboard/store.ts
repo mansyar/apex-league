@@ -1,5 +1,5 @@
 import type { Database } from "bun:sqlite"
-import { and, asc, desc, eq } from "drizzle-orm"
+import { and, asc, count, desc, eq, gt } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/bun-sqlite"
 import { leaderboardScores } from "../schema"
 import type { LeaderboardCategory } from "./categories"
@@ -92,10 +92,24 @@ export function submitScore(
   }
 }
 
+/** How many scores are stored in this category, for the board's paging metadata. */
+export function countBoard(
+  db: Database,
+  category: LeaderboardCategory,
+): number {
+  const row = drizzle(db)
+    .select({ total: count() })
+    .from(leaderboardScores)
+    .where(eq(leaderboardScores.category, category))
+    .get()
+  return row?.total ?? 0
+}
+
 export function readBoard(
   db: Database,
   category: LeaderboardCategory,
   limit: number = MAX_BOARD_ENTRIES,
+  offset: number = 0,
 ): BoardEntry[] {
   const orm = drizzle(db)
   const rows = orm
@@ -112,16 +126,33 @@ export function readBoard(
       asc(leaderboardScores.trainerId),
     )
     .limit(limit)
+    .offset(offset)
     .all()
+  if (rows.length === 0) return []
 
-  // Standard competition ranking: tied values share a rank, and the next rank
-  // counts the entries above it. The row order inside a tie is already
-  // deterministic from the query — earliest achievement, then trainer id.
-  let rank = 0
+  // Standard competition ranking is 1 + the number of strictly higher scores.
+  // That count gives the first row its global rank (including a tie with rows
+  // before the page); any later value change at full-board index `offset+i`
+  // starts a new rank at `offset+i+1`.
+  const first = rows[0]
+  let rank = offset + 1
+  if (first !== undefined) {
+    const ahead = orm
+      .select({ total: count() })
+      .from(leaderboardScores)
+      .where(
+        and(
+          eq(leaderboardScores.category, category),
+          gt(leaderboardScores.value, first.value),
+        ),
+      )
+      .get()
+    rank = (ahead?.total ?? 0) + 1
+  }
   let lastValue: number | undefined
   return rows.map((row, index) => {
     if (row.value !== lastValue) {
-      rank = index + 1
+      rank = index === 0 ? rank : offset + index + 1
       lastValue = row.value
     }
     return { rank, ...row }
