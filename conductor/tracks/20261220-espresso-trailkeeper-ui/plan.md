@@ -188,3 +188,17 @@
 - [x] **P7.T3: Run final gate and record parity/no-diff evidence** - covers: FR-8, FR-9, FR-10
   - [x] **P7.T3.1: Run `bun run verify && bun run build && bun run test:ui:pr`, confirm module caps and one Espresso system remain**
   - [x] **P7.T3.2: Confirm `packages/sim`, save schema, server and scene/atmosphere files unchanged and summarize evidence**
+
+## Phase R1: Review Fixes
+
+- **Goal:** Resolve review findings F1, F2, F3, F4.
+- **Depends on:** Phase 7
+- **Covers:** F1, F2, F3, F4
+- **Touches:** `.opencode/agents/conductor-phase.md`, `apps/client/src/live/**`, `apps/client/src/hud/**`, `apps/client/src/hud.ts`, `apps/client/src/ui/**`, `apps/client/src/mock/showcase.ts`, `apps/client/src/mock.css`, `apps/client/src/battleHudParts.ts`, `apps/client/src/battleHud.ts`, `apps/client/src/battleHud.test.ts`, `conductor/tracks/20261220-espresso-trailkeeper-ui/**`
+- **Verification:** `bun run verify && bun run build && bun run test:ui:pr`
+- **Status:** pending
+
+- [ ] **R1.T1: Resolve F1 — record Tower-authorized agent config change in track scope** — covers: F1
+- [ ] **R1.T2: Resolve F2 — replace stale Live invite gate note with player-facing optionality copy + test** — covers: F2
+- [ ] **R1.T3: Resolve F3 — remove dead migration seams and stale broadcast docblocks** — covers: F3
+- [ ] **R1.T4: Resolve F4 — expose battle context line to assistive tech** — covers: F4
