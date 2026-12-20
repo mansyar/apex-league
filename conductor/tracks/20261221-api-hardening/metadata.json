@@ -2,13 +2,13 @@
   "id": "20261221-api-hardening",
   "title": "Harden ghost and leaderboard APIs: pagination, shared validation, rate limits, and sim-checked trust",
   "type": "bug",
-  "status": "new",
+  "status": "in_progress",
   "priority": "medium",
   "depends_on": [
     "20261218-server-live-hardening"
   ],
   "created_at": "2026-12-21T09:23:35+11:00",
-  "updated_at": "2026-12-21T09:23:35+11:00",
+  "updated_at": "2026-12-21T09:25:55+11:00",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "fix/20261221-api-hardening",

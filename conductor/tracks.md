@@ -89,4 +89,4 @@
 - [x] **Track: Elevate the ranch with a GLSL sky, moss ground detail, instanced grass wind, and pollen motes** - [20261220-glsl-living-ranch](./archive/20261220-glsl-living-ranch/index.md) - feature - high
 - [x] **Track: Implement the Espresso Trailkeeper UI overhaul across all screens** - [20261220-espresso-trailkeeper-ui](./archive/20261220-espresso-trailkeeper-ui/index.md) - feature - high *(archived 2026-12-21)*
 - [x] **Track: Harden the UI regression callout wait and split oversized CSS and harness modules** - [20261221-ui-harness-structure](./archive/20261221-ui-harness-structure/index.md) - chore - medium *(archived 2026-12-21)*
-- [ ] **Track: Harden ghost and leaderboard APIs: pagination, shared validation, rate limits, and sim-checked trust** — [20261221-api-hardening](./tracks/20261221-api-hardening/index.md) — bug — medium
+- [~] **Track: Harden ghost and leaderboard APIs: pagination, shared validation, rate limits, and sim-checked trust** — [20261221-api-hardening](./tracks/20261221-api-hardening/index.md) — bug — medium
