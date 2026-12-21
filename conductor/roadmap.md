@@ -20,7 +20,7 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-33 | Add a GLSL elemental FX layer with Fresnel cores, flowing trails, impact rings, and procedural floor decals | feature | high | — | — | user |
+| RM-33 | Add a GLSL elemental FX layer with Fresnel cores, flowing trails, impact rings, and procedural floor decals | feature | high | — | 20261221-glsl-elemental-fx | user |
 | RM-34 | Add a GLSL broadcast arena pass: living crowd, floor grain, venue haze, and subtle post grade | feature | high | — | — | user |
 | RM-35 | Add GLSL evolution dissolve/reconstruct and rare-tier cosmetic shimmer overlays | feature | high | — | — | user |
 | RM-31 | Rework the 12 KB module-size cap and split oversized CSS and harness modules | chore | medium | RM-28 | — | user |
