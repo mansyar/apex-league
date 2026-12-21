@@ -105,3 +105,16 @@ The primary appends after acceptance:
 **Result:** verified
 **Checkpoint:** 6a12375d
 **Evidence:** conductor/tracks/20261221-api-hardening/verification/phase-R1.md
+
+## Phase R2: Review Fixes
+
+- **Goal:** Resolve review finding F5 (`HEAD` fallback bypass on save pull endpoints).
+- **Depends on:** Phase R1
+- **Covers:** F5
+- **Touches:** `apps/server/src/http/rate-limit.ts`, `apps/server/src/http/rate-limit.test.ts`, `apps/server/src/http/rate-limit-routes.test.ts`
+- **Verification:** `bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **R2.T1: Rate-limit HEAD requests to save pull endpoints** - covers: F5
+  - [ ] **R2.T1.1: Match both `GET` and `HEAD`** in `isRateLimitedRoute` for `/trainers/:id/save` and `/trainers/:id/save/displaced` (including trailing slash) so Elysia's `HEAD`→`GET` fallback shares the limiter bucket before auth/Argon2 work.
+  - [ ] **R2.T1.2: Add matcher and route-level regression tests** proving `HEAD` requests to both endpoints consume the shared bucket and return `429` with integer `Retry-After` once over limit without executing handler/Argon2 work; keep existing tests green.
