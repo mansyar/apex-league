@@ -129,6 +129,35 @@
   captures seeded spar FX beats, six-element + fallback coverage, and
   desktop/phone reduced-motion cells with frame-time reports under gitignored
   `.conductor/evidence/`.)*
+  *(2026-12-21: GLSL broadcast arena landed
+  (`20261221-glsl-arena-pass`) - `apps/client/src/arena.ts` keeps the public
+  `buildArena(scene): ArenaHandle` seam (`group.name="arena"`,
+  `setBlend(k)`, `update(time, reducedMotion)`, `pulse(strength)`,
+  `pulseEnergy()`, idempotent `dispose()`) over nine focused modules in
+  `apps/client/src/arena/`: `params` (single-source palette, rig, seating
+  bands, budgets), `pulse`, `floor`, `paint`, `bowl`, `shell`, `crowd`, `haze`
+  and `grade`. Static bowl/shell geometry is merged by material into lathe
+  pieces; repeated truss/light-bank/scoreboard fixtures and the 320-capsule
+  four-band crowd are InstancedMeshes; six flat paint layers sit below the
+  existing decal base. The arena floor is a procedural Lambert material
+  (`arena-floor-lambert-v1`), haze is three texture-free shader layers
+  (alpha-blended haze shell plus additive light cones and motes), crowd sway/bob and glow are driven by
+  shader/material uniforms from one bounded pulse state, and the grade is an
+  arena-only `ShaderPass` (`arena-grade-v1`) adding subtle teal/amber
+  split-tone, contrast/saturation lift, soft vignette and fine grain. Shared
+  atmosphere time feeds `arena.update`; reduced motion freezes ambient time,
+  zeroes pulses/flaring while keeping static haze/grade visible, hidden-tab
+  resume steps with `dt=0` (no snap), and swaps stay instant. Fallback is
+  fail-closed: `attachArenaGrade` returns `null` on a null/failing composer and
+  `renderSceneFrame` drops a failing arena composer/grade to the plain
+  renderer. The facade owns geometry/material/Points/shadow disposal exactly
+  once and clears/detaches the group; no dependencies, textures, assets, timers
+  or listeners were added. Structural budgets are pinned in tests: 25
+  renderables (cap 48), 6 instanced draws (cap 6), crowd capacity 320 (cap
+  512), every non-test module under 16 KB. `scripts/ui-regression/arena-evidence.ts`
+  captures fixed 1280x800 desktop, 393x852 phone and both reduced-motion cells
+  at idle/impact into gitignored `.conductor/evidence/` with
+  `arena-evidence/v1` JSON.)*
 - **State**: central typed game-state store; deterministic sim core separated
   from rendering so battles can run headless (future PvP/ghosts depend on this).
   *2026-10-10: battle core landed in `@apex/sim/battle` — type chart, damage,

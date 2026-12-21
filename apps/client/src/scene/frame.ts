@@ -1,12 +1,13 @@
 import type * as THREE from "three"
 import type { EffectComposer } from "three/addons/postprocessing/EffectComposer.js"
+import type { ArenaGrade } from "../arena/grade"
 import type { AtmosphereController } from "../atmosphere/controller"
 import { setGrassTime } from "../atmosphere/grass"
 import { setPollenTime } from "../atmosphere/pollen"
 import { setSkyTime } from "../atmosphere/sky"
 import type { OrbitCameraRig } from "../orbit-camera"
 import type { RanchMotion } from "../ranch/motion"
-import type { SceneHooks } from "./types"
+import type { ArenaFrameSink, SceneHooks } from "./types"
 
 /**
  * The ranch frame loop, moved verbatim out of `scene.ts`: the clamped frame
@@ -20,6 +21,8 @@ export interface SceneFrameHost {
   camera: THREE.PerspectiveCamera
   /** Mutable: the tick's context-loss fallback can drop the composer. */
   composer: { current: EffectComposer | null }
+  /** Mutable arena grade pass; disposed/dropped with the composer. */
+  grade?: { current: ArenaGrade | null }
   motion: RanchMotion
   cameraRig: OrbitCameraRig
   /** Live effective motion flag (re-derived on every pref flip). */
@@ -32,6 +35,8 @@ export interface SceneFrameHost {
   grass?: THREE.InstancedMesh
   /** Ranch pollen cloud driven by the atmosphere clock. */
   pollen?: THREE.Points
+  /** Optional getter for the arena sink attached after boot. */
+  arena?: () => ArenaFrameSink | null
   onGraphics?: SceneHooks["onGraphics"]
 }
 
@@ -42,6 +47,34 @@ export interface SceneFrame {
   dispose(): void
 }
 
+/**
+ * Render one frame through the arena composer/grade when active, falling
+ * back to the plain renderer when the composer is absent or throws. Runtime
+ * composer failure also disposes/drops the grade so no stale pass remains.
+ */
+export function renderSceneFrame(
+  mode: "ranch" | "arena",
+  renderer: THREE.WebGLRenderer,
+  scene: THREE.Scene,
+  camera: THREE.PerspectiveCamera,
+  composer: { current: EffectComposer | null },
+  grade?: { current: ArenaGrade | null },
+): void {
+  if (mode === "arena" && composer.current) {
+    try {
+      composer.current.render()
+      return
+    } catch {
+      composer.current = null
+      if (grade) {
+        grade.current?.dispose()
+        grade.current = null
+      }
+    }
+  }
+  renderer.render(scene, camera)
+}
+
 export function createSceneFrame(host: SceneFrameHost): SceneFrame {
   const {
     container,
@@ -49,6 +82,7 @@ export function createSceneFrame(host: SceneFrameHost): SceneFrame {
     scene,
     camera,
     composer,
+    grade,
     motion,
     cameraRig,
     reducedMotion,
@@ -56,6 +90,7 @@ export function createSceneFrame(host: SceneFrameHost): SceneFrame {
     sky,
     grass,
     pollen,
+    arena,
     onGraphics,
   } = host
 
@@ -85,10 +120,17 @@ export function createSceneFrame(host: SceneFrameHost): SceneFrame {
     // the sky is hidden there, and accumulating keeps the return to the
     // ranch jump-free.
     if (atmosphere) {
-      const atmosphereTime = atmosphere.update(dt, reducedMotion())
+      const reduced = reducedMotion()
+      const atmosphereTime = atmosphere.update(dt, reduced)
       if (sky) setSkyTime(sky, atmosphereTime)
       if (grass) setGrassTime(grass, atmosphereTime)
       if (pollen) setPollenTime(pollen, atmosphereTime)
+      const arenaSink = arena?.()
+      if (arenaSink) arenaSink.update(atmosphereTime, reduced)
+      if (grade?.current) {
+        const energy = arenaSink?.pulseEnergy ? arenaSink.pulseEnergy() : 0
+        grade.current.update(atmosphereTime, reduced, energy)
+      }
     }
     // The creature's performing life (mood idles, feed ceremony, wander,
     // evolution) plus the wind sway — all in the ranch-motion module. The
@@ -109,14 +151,14 @@ export function createSceneFrame(host: SceneFrameHost): SceneFrame {
     // runtime composer failure (context loss) degrades to the plain
     // renderer instead of killing the frame loop.
     try {
-      if (cameraRig.mode() === "arena" && composer.current) {
-        try {
-          composer.current.render()
-        } catch {
-          composer.current = null
-          renderer.render(scene, camera)
-        }
-      } else renderer.render(scene, camera)
+      renderSceneFrame(
+        cameraRig.mode(),
+        renderer,
+        scene,
+        camera,
+        composer,
+        grade,
+      )
     } catch {
       // A resumed context can still be unusable: report it and stop spinning
       // rather than erroring every frame (F7).
@@ -172,6 +214,10 @@ export function createSceneFrame(host: SceneFrameHost): SceneFrame {
     dispose() {
       cancelAnimationFrame(raf)
       paused = true
+      if (grade) {
+        grade.current?.dispose()
+        grade.current = null
+      }
       composer.current?.dispose()
       window.removeEventListener("resize", onResize)
     },

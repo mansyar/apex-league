@@ -19,7 +19,7 @@ import { createRanchMotion } from "./ranch/motion"
 import { createRanchDressing, PILE_POS } from "./scene/dressing"
 import { createSceneFrame } from "./scene/frame"
 import { createPetGesture } from "./scene/pet"
-import type { SceneHandle, SceneHooks } from "./scene/types"
+import type { ArenaFrameSink, SceneHandle, SceneHooks } from "./scene/types"
 import { setupRanchScene } from "./scene-setup"
 import { disposeObject3D } from "./scene-utils"
 
@@ -55,6 +55,8 @@ export function createScene(
   // Mutable because the tick's context-loss fallback can drop the
   // composer mid-session (degrades to the plain renderer).
   const composer = { current: setup.composer }
+  // Arena-only grade pass; disposed/dropped together with the composer.
+  const grade = { current: setup.grade }
 
   // The shared atmosphere clock: deterministic accumulated time driving
   // the ranch sky, grass wind, and pollen drift. Ground detail is static
@@ -154,6 +156,9 @@ export function createScene(
   // The seeded scenery ring and the food-pile landmark.
   const dressing = createRanchDressing({ scene, motion, disposeGroup })
 
+  // Attached by main.ts once the arena is built; driven from the frame tick.
+  let arenaSink: ArenaFrameSink | null = null
+
   // The clamped frame clock, hidden-tab pause and resize wiring.
   const frame = createSceneFrame({
     container,
@@ -161,6 +166,7 @@ export function createScene(
     scene,
     camera,
     composer,
+    grade,
     motion,
     cameraRig,
     reducedMotion: () => reducedMotion,
@@ -168,11 +174,15 @@ export function createScene(
     sky,
     grass,
     pollen,
+    arena: () => arenaSink,
     onGraphics: hooks.onGraphics,
   })
 
   const handle: SceneHandle = {
     sceneRoot: scene,
+    attachArena(arena) {
+      arenaSink = arena
+    },
     setCameraMode: (mode) => cameraRig.setMode(mode),
     shake: (strength) => cameraRig.shake(strength),
     /** Choose the arena camera style (FR6). */
@@ -211,11 +221,14 @@ export function createScene(
       updateGroundingBlob()
       atmosphere.setBlend(blend)
       dressing.setBlend(blend)
+      // Grade activates/fades inversely with ranch blend (arena-only).
+      grade.current?.setBlend(1 - blend)
     },
     setPaused(next) {
       frame.setPaused(next)
     },
     dispose() {
+      arenaSink = null
       motion.dispose()
       dressing.dispose()
       frame.dispose()

@@ -87,6 +87,7 @@ try {
 }
 document.getElementById("boot-plate")?.remove()
 const arena = buildArena(scene.sceneRoot)
+scene.attachArena?.(arena)
 const staging = createStaging(arena.group)
 const swap = createSwap(scene, arena)
 
@@ -169,6 +170,7 @@ const arenaEntry = createArena({
   staging,
   swap,
   store,
+  arena,
   getBeds: () => audio.beds,
 })
 

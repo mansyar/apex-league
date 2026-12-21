@@ -2,6 +2,7 @@ import * as THREE from "three"
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js"
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js"
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
+import { type ArenaGrade, attachArenaGrade } from "./arena/grade"
 import { createRanchGrass } from "./atmosphere/grass"
 import { createGroundingBlob, createRanchGround } from "./atmosphere/ground"
 import { createRanchPollen } from "./atmosphere/pollen"
@@ -48,6 +49,8 @@ export interface RanchSetup {
   camera: THREE.PerspectiveCamera
   /** Bloom post pass, or null when the environment couldn't support it. */
   composer: EffectComposer | null
+  /** Arena-only split-tone grade after bloom, or null when unavailable. */
+  grade: ArenaGrade | null
   lights: RanchLights
   /** Ranch rig intensities captured at setup for the blend writes. */
   ranchRig: { ambient: number; hemi: number; sun: number; rim: number }
@@ -128,6 +131,9 @@ export function setupRanchScene(container: HTMLElement): RanchSetup {
   } catch {
     composer = null
   }
+  // Arena grade rides after bloom with its own safe fallback: a failed
+  // grade build leaves the bloom composer (or plain renderer) untouched.
+  const grade = composer ? attachArenaGrade(composer) : null
 
   // Lighting rig (reskinned): warmer/stronger ember key from the sun
   // side, ember rim from the far side to silhouette the creature. A
@@ -203,6 +209,7 @@ export function setupRanchScene(container: HTMLElement): RanchSetup {
     scene,
     camera,
     composer,
+    grade,
     lights,
     ranchRig,
     sky,

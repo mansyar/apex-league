@@ -7,6 +7,12 @@ import type { CameraIntent } from "../orbit-camera"
 export interface SceneHandle {
   /** Raw three.js scene root, for environment modules (e.g. the arena). */
   readonly sceneRoot: THREE.Scene
+  /**
+   * Attach the arena's per-frame update sink, driven by the existing shared
+   * atmosphere clock (no new RAF/timers). Optional so test/lightweight
+   * handles stay valid without an arena.
+   */
+  attachArena?(arena: ArenaFrameSink | null): void
   /** Fixed broadcast framing for battle playback (and back to free orbit). */
   setCameraMode(mode: "ranch" | "arena"): void
   /** Cross-fade the ranch set (lighting rig + sunset dome), 1 → 0. */
@@ -130,6 +136,13 @@ export interface SceneHandle {
    * retire reads it (FR-3) — a day 0 default could never retire.
    */
   setRanchDay(day: number): void
+}
+
+/** Per-frame sink the arena exposes for shared-clock animation updates. */
+export interface ArenaFrameSink {
+  update(time: number, reducedMotion?: boolean): void
+  /** Optional bounded pulse energy for the grade; stubs may omit it. */
+  pulseEnergy?(): number
 }
 
 /**

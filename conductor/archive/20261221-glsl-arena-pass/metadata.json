@@ -1,0 +1,31 @@
+{
+  "id": "20261221-glsl-arena-pass",
+  "title": "Rebuild the broadcast arena as a full procedural stadium scene with a GLSL court floor, living crowd, venue haze, and cinematic grade",
+  "type": "feature",
+  "status": "complete",
+  "priority": "high",
+  "depends_on": [],
+  "created_at": "2026-12-21T14:56:40+11:00",
+  "updated_at": "2026-12-21T05:50:00Z",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "feat/20261221-glsl-arena-pass",
+  "base_branch": "main",
+  "base_sha": "3781a00a46195dde5e6a36f49d0fd328d55ab45e",
+  "progress": {
+    "phases_total": 4,
+    "phases_verified": 4,
+    "tasks_total": 45,
+    "tasks_done": 45
+  },
+  "last_checkpoint": "0b617fda",
+  "review_verdict": "PASS",
+  "review_rounds": 1,
+  "doc_sync": "updated",
+  "pr_url": "https://github.com/mansyar/apex-league/pull/121",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-21T05:50:00Z",
+  "archive_path": "conductor/archive/20261221-glsl-arena-pass"
+}
