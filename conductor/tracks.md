@@ -91,3 +91,4 @@
 - [x] **Track: Harden the UI regression callout wait and split oversized CSS and harness modules** - [20261221-ui-harness-structure](./archive/20261221-ui-harness-structure/index.md) - chore - medium *(archived 2026-12-21)*
 - [x] **Track: Harden ghost and leaderboard APIs: pagination, shared validation, rate limits, and sim-checked trust** - [20261221-api-hardening](./archive/20261221-api-hardening/index.md) - bug - medium
 - [x] **Track: Add a GLSL elemental FX layer with Fresnel cores, flowing trails, impact rings, and procedural floor decals** - [20261221-glsl-elemental-fx](./archive/20261221-glsl-elemental-fx/index.md) - feature - high *(archived 2026-12-21)*
+- [ ] **Track: Rebuild the broadcast arena as a full procedural stadium scene with a GLSL court floor, living crowd, venue haze, and cinematic grade** - [20261221-glsl-arena-pass](./tracks/20261221-glsl-arena-pass/index.md) - feature - high

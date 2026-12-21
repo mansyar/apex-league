@@ -1,0 +1,31 @@
+{
+  "id": "20261221-glsl-arena-pass",
+  "title": "Rebuild the broadcast arena as a full procedural stadium scene with a GLSL court floor, living crowd, venue haze, and cinematic grade",
+  "type": "feature",
+  "status": "new",
+  "priority": "high",
+  "depends_on": [],
+  "created_at": "2026-12-21T14:56:40+11:00",
+  "updated_at": "2026-12-21T14:56:40+11:00",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "feat/20261221-glsl-arena-pass",
+  "base_branch": "main",
+  "base_sha": "3781a00a46195dde5e6a36f49d0fd328d55ab45e",
+  "progress": {
+    "phases_total": 4,
+    "phases_verified": 0,
+    "tasks_total": 45,
+    "tasks_done": 0
+  },
+  "last_checkpoint": null,
+  "review_verdict": null,
+  "review_rounds": 0,
+  "doc_sync": "pending",
+  "pr_url": null,
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": null,
+  "archive_path": null
+}
