@@ -57,17 +57,20 @@
 - **Covers:** FR-3, FR-4, FR-5, FR-6, FR-7, FR-9
 - **Touches:** `apps/client/src/fx/bursts.ts`, `apps/client/src/fx/charge.ts`, `apps/client/src/fx/decal.ts`, `apps/client/src/fx/glsl/**`, `apps/client/src/staging-fx.ts`, burst, charge, decal, staging, and reduced-motion tests, and mock battle-effect doubles
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 4d3ee0e8
+- **Evidence:** conductor/tracks/20261221-glsl-elemental-fx/verification/phase-3.md
 
-- [ ] **P3.T1: Shader impact rings in the burst layer** — covers: FR-3
-  - [ ] Add procedural GLSL ring presentation honoring authored `ring`, grounded, tint, and life styles and `BURST_MAX`, with reduced-motion suppression intact.
-  - [ ] Add tests for ring material mode, style and life behavior, cap eviction, reduced suppression, and disposal.
-- [ ] **P3.T2: Fresnel charge orb shader** — covers: FR-5
-  - [ ] Replace the charge orb basic material with a cached Fresnel shader or aura preserving set, clear, and caster-follow behavior and reduced-motion skip.
-  - [ ] Add charge tests covering caster follow, scale updates, freeze under pause and hit-stop, reduced skip, and disposal.
-- [ ] **P3.T3: Procedural GLSL floor decals** — covers: FR-4, FR-6
-  - [ ] Replace flat decal materials with procedural six-element and fallback shader patterns and deterministic per-spawn seed variation, with no textures and no added assets.
-  - [ ] Preserve `DECAL_MAX=6`, `DECAL_LIFE_MS=1800`, stacking, pop and fade, reduced skip, and disposal; add lifecycle, freeze, and cleanup tests.
+- [x] **P3.T1: Shader impact rings in the burst layer** — covers: FR-3
+  - [x] Add procedural GLSL ring presentation honoring authored `ring`, grounded, tint, and life styles and `BURST_MAX`, with reduced-motion suppression intact.
+  - [x] Add tests for ring material mode, style and life behavior, cap eviction, reduced suppression, and disposal.
+- [x] **P3.T2: Fresnel charge orb shader** — covers: FR-5
+  - [x] Replace the charge orb basic material with a cached Fresnel shader or aura preserving set, clear, and caster-follow behavior and reduced-motion skip.
+  - [x] Add charge tests covering caster follow, scale updates, freeze under pause and hit-stop, reduced skip, and disposal.
+- [x] **P3.T3: Procedural GLSL floor decals** — covers: FR-4, FR-6
+  - [x] Replace flat decal materials with procedural six-element and fallback shader patterns and deterministic per-spawn seed variation, with no textures and no added assets.
+  - [x] Preserve `DECAL_MAX=6`, `DECAL_LIFE_MS=1800`, stacking, pop and fade, reduced skip, and disposal; add lifecycle, freeze, and cleanup tests.
 
 ## Phase 4: Integration audit, visual and frame-time evidence, and docs sync
 
