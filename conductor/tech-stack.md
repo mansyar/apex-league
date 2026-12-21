@@ -140,8 +140,8 @@
   pieces; repeated truss/light-bank/scoreboard fixtures and the 320-capsule
   four-band crowd are InstancedMeshes; six flat paint layers sit below the
   existing decal base. The arena floor is a procedural Lambert material
-  (`arena-floor-lambert-v1`), haze is three texture-free additive shader
-  layers (shell, light cones, motes), crowd sway/bob and glow are driven by
+  (`arena-floor-lambert-v1`), haze is three texture-free shader layers
+  (alpha-blended haze shell plus additive light cones and motes), crowd sway/bob and glow are driven by
   shader/material uniforms from one bounded pulse state, and the grade is an
   arena-only `ShaderPass` (`arena-grade-v1`) adding subtle teal/amber
   split-tone, contrast/saturation lift, soft vignette and fine grain. Shared

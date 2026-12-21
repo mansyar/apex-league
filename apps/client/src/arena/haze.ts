@@ -109,11 +109,11 @@ varying float vConeHeight;
 varying float vConeAngle;
 void main() {
   if (uBlend <= 0.0) discard;
-  float softTop = smoothstep(0.0, 0.2, vConeHeight);
-  float softBottom = 1.0 - smoothstep(0.72, 1.0, vConeHeight);
+  float softBottom = smoothstep(0.0, 0.2, vConeHeight);
+  float softTop = 1.0 - smoothstep(0.72, 1.0, vConeHeight);
   float streak = 0.62 + 0.38 * sin(vConeAngle * 7.0 + vHazeWorld.y * 0.8 + uTime * 0.15);
   float shimmer = 0.8 + 0.2 * sin(uTime * 0.45 + vConeAngle * 2.0);
-  float alpha = uOpacity * uBlend * softTop * softBottom * streak * shimmer;
+  float alpha = uOpacity * uBlend * softBottom * softTop * streak * shimmer;
   if (alpha < 0.002) discard;
   gl_FragColor = vec4(uColor, min(alpha, uOpacity));
 }
@@ -389,12 +389,13 @@ export function createArenaHaze(): ArenaHaze {
     motes.material as THREE.ShaderMaterial,
   ]
   let disposed = false
-  return {
+  const haze: ArenaHaze = {
     shell,
     cones,
     motes,
     objects,
     setBlend(k) {
+      if (disposed) return
       const blend = Number.isFinite(k) ? Math.min(1, Math.max(0, k)) : 0
       const visible = blend > ARENA_HAZE.hideThreshold
       shell.visible = visible
@@ -408,6 +409,7 @@ export function createArenaHaze(): ArenaHaze {
       }
     },
     update(time, reducedMotion = false) {
+      if (disposed) return
       if (reducedMotion || !Number.isFinite(time)) return
       for (const material of materials) {
         const uniforms = material.userData.arenaHazeUniforms as
@@ -428,4 +430,6 @@ export function createArenaHaze(): ArenaHaze {
       motes.removeFromParent()
     },
   }
+  haze.setBlend(0)
+  return haze
 }

@@ -96,6 +96,11 @@ describe("arena grade pass uniform math (FR-8, AC-8)", () => {
     grade.update(Number.NaN, false, 0.5)
     expect(grade.uniforms.uTime.value).toBe(3)
     expect(grade.uniforms.uPulse.value).toBe(0.5)
+    grade.update(5, false, 0.7)
+    expect(grade.uniforms.uPulse.value).toBe(0.7)
+    grade.update(6, false, Number.NaN)
+    expect(grade.uniforms.uTime.value).toBe(6)
+    expect(grade.uniforms.uPulse.value).toBe(0)
     grade.dispose()
   })
 
@@ -110,6 +115,20 @@ describe("arena grade pass uniform math (FR-8, AC-8)", () => {
     grade.dispose()
     expect(grade.pass.enabled).toBe(false)
     expect(disposals).toBe(1)
+  })
+
+  test("setBlend and update are no-ops after dispose", () => {
+    const grade = createArenaGrade()
+    grade.setBlend(0.5)
+    grade.update(2, false, 0.3)
+    grade.dispose()
+    expect(grade.pass.enabled).toBe(false)
+    grade.setBlend(1)
+    grade.update(9, false, 0.8)
+    expect(grade.pass.enabled).toBe(false)
+    expect(grade.uniforms.uBlend.value).toBe(0.5)
+    expect(grade.uniforms.uTime.value).toBe(2)
+    expect(grade.uniforms.uPulse.value).toBe(0.3)
   })
 })
 

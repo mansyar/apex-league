@@ -174,16 +174,17 @@ export function createArenaGrade(): ArenaGrade {
     pass,
     uniforms,
     setBlend(blend) {
+      if (disposed) return
       const clamped = clampBlend(blend)
       uniforms.uBlend.value = clamped
       pass.enabled = clamped > ARENA_GRADE_HIDE_THRESHOLD
     },
     update(time, reducedMotion, pulseEnergy) {
-      if (reducedMotion) {
-        uniforms.uPulse.value = 0
-      } else if (Number.isFinite(pulseEnergy)) {
-        uniforms.uPulse.value = Math.min(1, Math.max(0, pulseEnergy))
-      }
+      if (disposed) return
+      uniforms.uPulse.value =
+        reducedMotion || !Number.isFinite(pulseEnergy)
+          ? 0
+          : Math.min(1, Math.max(0, pulseEnergy))
       if (!reducedMotion && Number.isFinite(time)) {
         uniforms.uTime.value = time
       }

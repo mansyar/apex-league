@@ -95,6 +95,7 @@ describe("arena haze shader time and reduced motion", () => {
     const haze = createArenaHaze()
     expect(haze.objects).toEqual([haze.shell, haze.cones, haze.motes])
     for (const object of haze.objects) {
+      expect(object.visible).toBe(false)
       expect(object.userData.arenaRole).toBe("haze")
       const uniforms = uniformsOf(object)
       expect(uniforms.uTime.value).toBe(0)
@@ -274,6 +275,22 @@ describe("arena haze ownership and disposal", () => {
     expect(geometryDisposals).toBe(haze.objects.length)
     expect(materialDisposals).toBe(haze.objects.length)
     expect(host.children).toHaveLength(0)
+  })
+
+  test("setBlend and update are no-ops after dispose", () => {
+    const haze = createArenaHaze()
+    haze.dispose()
+    for (const object of haze.objects) {
+      expect(object.visible).toBe(false)
+    }
+    haze.setBlend(1)
+    haze.update(5)
+    for (const object of haze.objects) {
+      expect(object.visible).toBe(false)
+      const uniforms = uniformsOf(object)
+      expect(uniforms.uBlend.value).toBe(0)
+      expect(uniforms.uTime.value).toBe(0)
+    }
   })
 
   test("arena dispose releases the Points cloud geometry/material too", () => {

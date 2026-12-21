@@ -1,11 +1,27 @@
 import { describe, expect, test } from "bun:test"
 import * as THREE from "three"
 import { ARENA_FOG_FAR, ARENA_FOG_NEAR, ARENA_SKY, buildArena } from "../arena"
+import { RANCH_SKY } from "../environment"
 
 function lightsIn(group: THREE.Group): THREE.Light[] {
   return group.children.filter(
     (child): child is THREE.Light => child instanceof THREE.Light,
   )
+}
+
+function glowMaterialsIn(group: THREE.Group): THREE.MeshLambertMaterial[] {
+  const out: THREE.MeshLambertMaterial[] = []
+  for (const child of group.children) {
+    if (!(child instanceof THREE.Mesh)) continue
+    const material = child.material
+    if (
+      material instanceof THREE.MeshLambertMaterial &&
+      typeof material.userData.arenaGlow === "number"
+    ) {
+      out.push(material)
+    }
+  }
+  return out
 }
 
 describe("buildArena lifecycle contract", () => {
@@ -56,6 +72,33 @@ describe("buildArena lifecycle contract", () => {
     handle.setBlend(-5)
     expect(handle.group.visible).toBe(false)
     for (const light of lights) expect(light.intensity).toBe(0)
+    handle.dispose()
+  })
+
+  test("setBlend(NaN) settles to ranch from an arena-visible state", () => {
+    const scene = new THREE.Scene()
+    scene.fog = new THREE.Fog(0x000000, 1, 2)
+    const handle = buildArena(scene)
+    const lights = lightsIn(handle.group)
+    const glows = glowMaterialsIn(handle.group)
+    expect(glows.length).toBeGreaterThan(0)
+
+    handle.setBlend(1)
+    expect(handle.group.visible).toBe(true)
+    for (const light of lights) expect(light.intensity).toBeGreaterThan(0)
+    for (const glow of glows) expect(glow.emissiveIntensity).toBeGreaterThan(0)
+    expect((scene.fog as THREE.Fog).color.getHex()).toBe(ARENA_SKY)
+
+    handle.setBlend(Number.NaN)
+    expect(handle.group.visible).toBe(false)
+    for (const light of lights) expect(light.intensity).toBe(0)
+    for (const glow of glows) expect(glow.emissiveIntensity).toBe(0)
+    const fog = scene.fog as THREE.Fog
+    expect(fog.color.getHex()).toBe(RANCH_SKY)
+    expect(fog.near).toBe(16)
+    expect(fog.far).toBe(30)
+    expect(Number.isFinite(fog.near)).toBe(true)
+    expect(Number.isFinite(fog.far)).toBe(true)
     handle.dispose()
   })
 

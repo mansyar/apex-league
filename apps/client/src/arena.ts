@@ -170,7 +170,7 @@ export function buildArena(scene: THREE.Scene): ArenaHandle {
     group,
     setBlend(k) {
       if (disposed) return
-      const blend = Math.min(1, Math.max(0, k))
+      const blend = Number.isFinite(k) ? Math.min(1, Math.max(0, k)) : 0
       blendValue = blend
       group.visible = blend > 0.001
       haze.setBlend(blend)
