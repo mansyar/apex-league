@@ -89,24 +89,21 @@
 - **Covers:** FR-9, FR-10, FR-11, FR-12, FR-13, NFR-1, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, AC-9, AC-10, AC-11, AC-12, AC-13
 - **Touches:** `apps/client/src/arena*`, `apps/client/src/**/*arena*.test.ts`, `scripts/ui-regression/arena-evidence*.ts`, `scripts/ui-regression/*arena*test.ts`, `conductor/tech-stack.md`, `conductor/product-guidelines.md`, `conductor/tracks/20261221-glsl-arena-pass/verification/phase-4.md`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P4.T1: Lifecycle, fallback, and edge-case hardening** — covers: FR-11, NFR-5
-  - [ ] **P4.T1.1: Audit ownership, disposal, and fallback paths** — Verify every arena geometry/material/fixture/crowd/haze/grade/light is disposed exactly once, detached from the scene/group, and safe under repeated create/dispose, interrupted/repeated swap, context loss/restore, and composer null/runtime failure; fix leaks or double-disposal.
-  - [ ] **P4.T1.2: Test motion/time/overlap edge cases** — Cover reduced-motion toggle, hidden-tab pause/resume, dt clamping, rapid/overlapping big-hit/KO pulses, and no added shake/flash behavior; ensure no leftover listeners/timers and keep existing swap/app/staging tests passing.
-- [ ] **P4.T2: Structural budgets, module caps, and allocation audit** — covers: FR-12, NFR-1, NFR-3, NFR-4
-  - [ ] **P4.T2.1: Complete structural budget and manifest checks** — Add/pin tests for crowd InstancedMesh count/target bounds, seating/geometry clearances, merged/instanced set-piece drawable budget, and absence of new dependencies/assets/manifest changes; verify every non-test client and harness module is at or under 16 KB raw bytes.
-  - [ ] **P4.T2.2: Audit per-frame allocations and shader work** — Inspect arena update/pulse/grade/render hooks for per-frame allocations, repeated uniform object creation, or redundant work; fix findings and add regression guards.
-- [ ] **P4.T3: After evidence, frame-time comparison, and readability review** — covers: FR-13, FR-9, NFR-2, NFR-3, NFR-6
-  - [ ] **P4.T3.1: Capture after state and compare against baseline** — Run the arena evidence probe for desktop 1280x800, phone 393x852, and reduced-motion views plus idle/impact frame-time summaries, compare after vs baseline, and review screenshots for bowl coherence, floor/decals, haze, cinematic split-tone, crowd life, and fighter/FX readability.
-  - [ ] **P4.T3.2: Tune, recapture, and record evidence summary** — If review finds coherence/readability issues, tune palette/opacity/grade/crowd values and recapture; record paths, frame-time summaries, and visual observations in `verification/phase-4.md` and confirm generated evidence remains untracked.
-- [ ] **P4.T4: Documentation sync and consistency pass** — covers: FR-13, NFR-6
-  - [ ] **P4.T4.1: Sync architecture and visual guidelines** — Update `conductor/tech-stack.md` with a dated note on arena module seams, procedural floor/crowd/haze/grade architecture, fallback behavior, and the arena evidence probe; update `conductor/product-guidelines.md` with the rebuilt broadcast-bowl visual rules, cinematic split-tone guardrails, and reduced-motion behavior.
-  - [ ] **P4.T4.2: Reconcile touched comments and exports** — Verify comments/docs touched by the change accurately describe the new geometry/shader/grade paths and public exports remain compatible; avoid unrelated cleanup outside this track.
+- [x] **P4.T1: Lifecycle, fallback, and edge-case hardening** — covers: FR-11, NFR-5
+  - [x] **P4.T1.1: Audit ownership, disposal, and fallback paths** — Verify every arena geometry/material/fixture/crowd/haze/grade/light is disposed exactly once, detached from the scene/group, and safe under repeated create/dispose, interrupted/repeated swap, context loss/restore, and composer null/runtime failure; fix leaks or double-disposal.
+  - [x] **P4.T1.2: Test motion/time/overlap edge cases** — Cover reduced-motion toggle, hidden-tab pause/resume, dt clamping, rapid/overlapping big-hit/KO pulses, and no added shake/flash behavior; ensure no leftover listeners/timers and keep existing swap/app/staging tests passing.
+- [x] **P4.T2: Structural budgets, module caps, and allocation audit** — covers: FR-12, NFR-1, NFR-3, NFR-4
+  - [x] **P4.T2.1: Complete structural budget and manifest checks** — Add/pin tests for crowd InstancedMesh count/target bounds, seating/geometry clearances, merged/instanced set-piece drawable budget, and absence of new dependencies/assets/manifest changes; verify every non-test client and harness module is at or under 16 KB raw bytes.
+  - [x] **P4.T2.2: Audit per-frame allocations and shader work** — Inspect arena update/pulse/grade/render hooks for per-frame allocations, repeated uniform object creation, or redundant work; fix findings and add regression guards.
+- [x] **P4.T3: After evidence, frame-time comparison, and readability review** — covers: FR-13, FR-9, NFR-2, NFR-3, NFR-6
+  - [x] **P4.T3.1: Capture after state and compare against baseline** — Run the arena evidence probe for desktop 1280x800, phone 393x852, and reduced-motion views plus idle/impact frame-time summaries, compare after vs baseline, and review screenshots for bowl coherence, floor/decals, haze, cinematic split-tone, crowd life, and fighter/FX readability.
+  - [x] **P4.T3.2: Tune, recapture, and record evidence summary** — If review finds coherence/readability issues, tune palette/opacity/grade/crowd values and recapture; record paths, frame-time summaries, and visual observations in `verification/phase-4.md` and confirm generated evidence remains untracked.
+- [x] **P4.T4: Documentation sync and consistency pass** — covers: FR-13, NFR-6
+  - [x] **P4.T4.1: Sync architecture and visual guidelines** — Update `conductor/tech-stack.md` with a dated note on arena module seams, procedural floor/crowd/haze/grade architecture, fallback behavior, and the arena evidence probe; update `conductor/product-guidelines.md` with the rebuilt broadcast-bowl visual rules, cinematic split-tone guardrails, and reduced-motion behavior.
+  - [x] **P4.T4.2: Reconcile touched comments and exports** — Verify comments/docs touched by the change accurately describe the new geometry/shader/grade paths and public exports remain compatible; avoid unrelated cleanup outside this track.
 
-<!--
-The primary appends after acceptance:
 **Result:** verified
-**Checkpoint:** <short-sha>
+**Checkpoint:** 0b617fda
 **Evidence:** conductor/tracks/20261221-glsl-arena-pass/verification/phase-4.md
--->
