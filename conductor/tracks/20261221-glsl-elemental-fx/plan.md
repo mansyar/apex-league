@@ -10,20 +10,23 @@
 - **Covers:** FR-6, FR-7, FR-9, FR-10
 - **Touches:** `apps/client/src/fx/glsl/**` (new), `apps/client/src/fx/fx-data.ts`, `apps/client/src/fx/fx-math.ts`, `apps/client/src/atmosphere/shader-utils.ts` (reuse or shared helpers if needed), `scripts/ui-regression/fx-evidence.ts` (new), `scripts/ui-regression/fx-evidence.test.ts` (new), related unit tests
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 25d0c922
+- **Evidence:** conductor/tracks/20261221-glsl-elemental-fx/verification/phase-1.md
 
-- [ ] **P1.T1: Shared GLSL FX primitives and cached shader-material factory** — covers: FR-6, FR-9
-  - [ ] Add deterministic inline GLSL helper modules (Fresnel, flow, ring, pattern utilities) reusing existing atmosphere GLSL helpers where appropriate, with unit tests for pure TS shader and helper logic.
-  - [ ] Add a cached `ShaderMaterial` factory with explicit ownership and disposal semantics and tests proving cache reuse, correct element and tint uniforms, and no leak on release.
-- [ ] **P1.T2: Six-element shader grammar and neutral fallback** — covers: FR-6
-  - [ ] Define shader modes for fire, water, plant, electric, earth, and wind plus a neutral fallback, deriving colors from the existing element and tint pipeline.
-  - [ ] Add tests for all six element modes, unknown elements, and tinted overrides such as `EARTH_DUST_TINT`.
-- [ ] **P1.T3: Shader clock and freeze helpers tied to `EffectLoop`** — covers: FR-7
-  - [ ] Add shared time-update helpers that advance shader time from effect elapsed dt, ignore non-finite or negative dt, and freeze under hit-stop, pause, and reduced motion.
-  - [ ] Add fake-clock tests covering advance, freeze, resume without snap, and reduced-motion freeze.
-- [ ] **P1.T4: Deterministic FX evidence probe and pre-change baseline** — covers: FR-10
-  - [ ] Add `scripts/ui-regression/fx-evidence.ts` following the atmosphere evidence pattern to drive a seeded battle, capture desktop and phone screenshots across FX beats, and sample frame deltas with pure summary tests.
-  - [ ] Capture pre-change baseline screenshots and frame-time JSON under gitignored `.conductor/evidence/20261221-glsl-elemental-fx/baseline/` and record paths and metrics in phase notes.
+- [x] **P1.T1: Shared GLSL FX primitives and cached shader-material factory** — covers: FR-6, FR-9
+  - [x] Add deterministic inline GLSL helper modules (Fresnel, flow, ring, pattern utilities) reusing existing atmosphere GLSL helpers where appropriate, with unit tests for pure TS shader and helper logic.
+  - [x] Add a cached `ShaderMaterial` factory with explicit ownership and disposal semantics and tests proving cache reuse, correct element and tint uniforms, and no leak on release.
+- [x] **P1.T2: Six-element shader grammar and neutral fallback** — covers: FR-6
+  - [x] Define shader modes for fire, water, plant, electric, earth, and wind plus a neutral fallback, deriving colors from the existing element and tint pipeline.
+  - [x] Add tests for all six element modes, unknown elements, and tinted overrides such as `EARTH_DUST_TINT`.
+- [x] **P1.T3: Shader clock and freeze helpers tied to `EffectLoop`** — covers: FR-7
+  - [x] Add shared time-update helpers that advance shader time from effect elapsed dt, ignore non-finite or negative dt, and freeze under hit-stop, pause, and reduced motion.
+  - [x] Add fake-clock tests covering advance, freeze, resume without snap, and reduced-motion freeze.
+- [x] **P1.T4: Deterministic FX evidence probe and pre-change baseline** — covers: FR-10
+  - [x] Add `scripts/ui-regression/fx-evidence.ts` following the atmosphere evidence pattern to drive a seeded battle, capture desktop and phone screenshots across FX beats, and sample frame deltas with pure summary tests.
+  - [x] Capture pre-change baseline screenshots and frame-time JSON under gitignored `.conductor/evidence/20261221-glsl-elemental-fx/baseline/` and record paths and metrics in phase notes.
 
 ## Phase 2: Fresnel projectile cores and flowing trail ribbons
 
