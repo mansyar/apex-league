@@ -6,7 +6,7 @@ import { setPollenTime } from "../atmosphere/pollen"
 import { setSkyTime } from "../atmosphere/sky"
 import type { OrbitCameraRig } from "../orbit-camera"
 import type { RanchMotion } from "../ranch/motion"
-import type { SceneHooks } from "./types"
+import type { ArenaFrameSink, SceneHooks } from "./types"
 
 /**
  * The ranch frame loop, moved verbatim out of `scene.ts`: the clamped frame
@@ -32,6 +32,8 @@ export interface SceneFrameHost {
   grass?: THREE.InstancedMesh
   /** Ranch pollen cloud driven by the atmosphere clock. */
   pollen?: THREE.Points
+  /** Optional getter for the arena sink attached after boot. */
+  arena?: () => ArenaFrameSink | null
   onGraphics?: SceneHooks["onGraphics"]
 }
 
@@ -56,6 +58,7 @@ export function createSceneFrame(host: SceneFrameHost): SceneFrame {
     sky,
     grass,
     pollen,
+    arena,
     onGraphics,
   } = host
 
@@ -85,10 +88,13 @@ export function createSceneFrame(host: SceneFrameHost): SceneFrame {
     // the sky is hidden there, and accumulating keeps the return to the
     // ranch jump-free.
     if (atmosphere) {
-      const atmosphereTime = atmosphere.update(dt, reducedMotion())
+      const reduced = reducedMotion()
+      const atmosphereTime = atmosphere.update(dt, reduced)
       if (sky) setSkyTime(sky, atmosphereTime)
       if (grass) setGrassTime(grass, atmosphereTime)
       if (pollen) setPollenTime(pollen, atmosphereTime)
+      const arenaSink = arena?.()
+      if (arenaSink) arenaSink.update(atmosphereTime, reduced)
     }
     // The creature's performing life (mood idles, feed ceremony, wander,
     // evolution) plus the wind sway — all in the ranch-motion module. The

@@ -33,6 +33,13 @@ describe("arena palette", () => {
     expect(ARENA_PALETTE.standEmissive).toBe(0x384058)
     expect(ARENA_PALETTE.crowd).toBe(0x171b28)
     expect(ARENA_PALETTE.backdrop).toBe(0x3b465e)
+    expect(ARENA_PALETTE.fascia).toBe(0x2d384c)
+    expect(ARENA_PALETTE.fasciaGlow).toBe(0xf3dfb6)
+    expect(ARENA_PALETTE.canopy).toBe(0x252f43)
+    expect(ARENA_PALETTE.truss).toBe(0x5d6b82)
+    expect(ARENA_PALETTE.fixture).toBe(0xf6dfae)
+    expect(ARENA_PALETTE.scoreboard).toBe(0x1b2233)
+    expect(ARENA_PALETTE.walkway).toBe(0x3c485e)
   })
 
   test("rig intensities are positive and frozen", () => {
@@ -76,11 +83,15 @@ describe("arena geometry budget", () => {
   test("pins the bounded budget constants", () => {
     expect(ARENA_GEOMETRY_BUDGET.maxDrawCalls).toBeGreaterThan(0)
     expect(ARENA_GEOMETRY_BUDGET.maxInstancedCrowd).toBeGreaterThanOrEqual(512)
-    expect(ARENA_GEOMETRY_BUDGET.crowdPerTier).toBe(44)
-    expect(ARENA_GEOMETRY_BUDGET.crowdTierCount).toBe(2)
+    expect(ARENA_GEOMETRY_BUDGET.crowdPerTier).toBe(80)
+    expect(ARENA_GEOMETRY_BUDGET.crowdTierCount).toBe(4)
     expect(ARENA_GEOMETRY_BUDGET.crowdTierCount).toBeLessThanOrEqual(
       ARENA_GEOMETRY_BUDGET.maxCrowdTiers,
     )
+    expect(ARENA_GEOMETRY_BUDGET.fixtureLightBanks).toBe(12)
+    expect(ARENA_GEOMETRY_BUDGET.fixtureTrussRibs).toBe(24)
+    expect(ARENA_GEOMETRY_BUDGET.fixtureScoreboards).toBe(4)
+    expect(ARENA_GEOMETRY_BUDGET.maxInstancedDraws).toBeGreaterThanOrEqual(5)
     expect(ARENA_GEOMETRY_BUDGET.floorRadius).toBeCloseTo(10.4, 6)
     expect(ARENA_GEOMETRY_BUDGET.floorSegments).toBe(64)
     expect(ARENA_BOUNDARY_WIDTH).toBeCloseTo(0.18, 6)
@@ -89,7 +100,8 @@ describe("arena geometry budget", () => {
 
   test("crowd capacity fits the instance cap", () => {
     const capacity = arenaCrowdCapacity()
-    expect(capacity).toBe(88)
+    expect(capacity).toBe(320)
+    expect(capacity).toBeGreaterThanOrEqual(300)
     expect(capacity).toBeLessThanOrEqual(
       ARENA_GEOMETRY_BUDGET.maxInstancedCrowd,
     )

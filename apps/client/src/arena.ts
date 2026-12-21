@@ -1,20 +1,19 @@
-import { makeRng } from "@apex/voxel"
 import * as THREE from "three"
+import { createArenaBowl } from "./arena/bowl"
+import { createArenaCrowd, setArenaCrowdTime } from "./arena/crowd"
 import { createArenaFloor } from "./arena/floor"
 import { createArenaPaint } from "./arena/paint"
-import {
-  ARENA_GEOMETRY_BUDGET,
-  ARENA_PALETTE,
-  ARENA_SEED,
-  ARENA_RIG as RIG,
-} from "./arena/params"
+import { ARENA_RIG as RIG } from "./arena/params"
+import { createArenaShell } from "./arena/shell"
 import { RANCH_SKY } from "./environment"
 import { disposeObject3D } from "./scene-utils"
 
 /**
  * Broadcast arena environment: a bright, formal competition floor (no
- * moss, no golden hour), a painted boundary that frames the fight, tiered
- * stands with crowd silhouettes, and an even, high-key "broadcast" rig
+ * moss, no golden hour), a painted boundary that frames the fight, a
+ * procedural multi-tier stadium bowl with fascia and circulation band, a
+ * layered backdrop/roof shell with warm broadcast fixtures, a deterministic
+ * instanced crowd with shader sway, and an even, high-key "broadcast" rig
  * that replaces the ranch's warm one while the arena is on screen. Floor
  * and backdrop stay mid-tone so the tracked fighter silhouettes keep their
  * contrast against the set.
@@ -42,8 +41,19 @@ export interface ArenaHandle {
    * with the set.
    */
   setBlend(k: number): void
+  /**
+   * Drive ambient arena animation from the shared atmosphere clock
+   * (seconds). Reduced motion freezes the current pose; non-finite time
+   * is ignored. No per-frame allocations.
+   */
+  update(time: number, reducedMotion?: boolean): void
   /** Free the arena set's GPU resources and detach it from the scene. */
   dispose(): void
+}
+
+interface GlowMaterial {
+  material: THREE.MeshLambertMaterial
+  base: number
 }
 
 export function buildArena(scene: THREE.Scene): ArenaHandle {
@@ -51,7 +61,7 @@ export function buildArena(scene: THREE.Scene): ArenaHandle {
   group.name = "arena"
 
   // Show floor: a lit procedural court disc big enough that the boundary
-  // ring is the edge you see; beyond it only stands and fog exist.
+  // ring is the edge you see; beyond it the barrier, stands and bowl exist.
   const floor = createArenaFloor()
   group.add(floor)
 
@@ -60,107 +70,18 @@ export function buildArena(scene: THREE.Scene): ArenaHandle {
   // decal base and above the floor.
   for (const part of createArenaPaint()) group.add(part)
 
-  // Low wall torus that catches the key light.
-  const wall = new THREE.Mesh(
-    new THREE.TorusGeometry(
-      8.6,
-      0.14,
-      ARENA_GEOMETRY_BUDGET.wallTubularSegments,
-      ARENA_GEOMETRY_BUDGET.wallRadialSegments,
-    ),
-    new THREE.MeshLambertMaterial({ color: ARENA_PALETTE.stand }),
-  )
-  wall.rotation.x = Math.PI / 2
-  wall.position.y = 0.16
-  wall.castShadow = true
-  wall.userData.arenaRole = "structure"
-  group.add(wall)
+  // Rebuilt stadium bowl: barrier + cap, stepped seating bands, fascia with
+  // emissive trim, and the concourse circulation band. All merged by
+  // material and outside the show-floor apron.
+  for (const piece of createArenaBowl()) group.add(piece)
 
-  // Stands: three stepped rings rising away from the floor. Only their
-  // top band is ever on camera above the wall, so simple box wheels keep
-  // the silhouette honest without cost.
-  const tierDefs = [
-    { radius: 10.6, height: 1.0 },
-    { radius: 11.5, height: 1.9 },
-    { radius: 12.4, height: 2.8 },
-  ] as const
-  for (const tier of tierDefs) {
-    const step = new THREE.Mesh(
-      new THREE.CylinderGeometry(
-        tier.radius,
-        tier.radius,
-        tier.height,
-        ARENA_GEOMETRY_BUDGET.standSegments,
-        1,
-        true,
-      ),
-      new THREE.MeshLambertMaterial({
-        color: ARENA_PALETTE.stand,
-        emissive: ARENA_PALETTE.standEmissive,
-        side: THREE.DoubleSide,
-      }),
-    )
-    step.position.y = tier.height / 2
-    step.userData.arenaRole = "structure"
-    group.add(step)
-  }
+  // Layered backdrop/roof shell and broadcast fixtures: enclosing dome,
+  // drum, canopy, warm trim, instanced truss ribs, light banks and
+  // scoreboard-like frames.
+  for (const piece of createArenaShell()) group.add(piece)
 
-  // Backdrop: an inside-out slate dome just beyond the stands. It swallows
-  // the ranch's sunset dome and any fog seams, so the bowl reads as one lit
-  // venue regardless of what the ranch sky is doing outside it.
-  const backdrop = new THREE.Mesh(
-    new THREE.SphereGeometry(
-      20,
-      ARENA_GEOMETRY_BUDGET.backdropWidthSegments,
-      ARENA_GEOMETRY_BUDGET.backdropHeightSegments,
-    ),
-    new THREE.MeshBasicMaterial({
-      color: ARENA_PALETTE.backdrop,
-      side: THREE.BackSide,
-    }),
-  )
-  backdrop.userData.arenaRole = "backdrop"
-  group.add(backdrop)
-
-  // Crowd: instanced capsule silhouettes packed on the two upper tiers.
-  // Against the brighter stands they read as a dark bowl of heads, no
-  // detail needed.
-  const tierDefsForCrowd = [tierDefs[1], tierDefs[2]]
-  const CROWD_PER_TIER = ARENA_GEOMETRY_BUDGET.crowdPerTier
-  const crowdCount = CROWD_PER_TIER * ARENA_GEOMETRY_BUDGET.crowdTierCount
-  const crowd = new THREE.InstancedMesh(
-    new THREE.CapsuleGeometry(
-      0.16,
-      0.34,
-      2,
-      ARENA_GEOMETRY_BUDGET.crowdCapsuleSegments,
-    ),
-    new THREE.MeshBasicMaterial({ color: ARENA_PALETTE.crowd }),
-    crowdCount,
-  )
-  const crowdRng = makeRng(ARENA_SEED)
-  const matrix = new THREE.Matrix4()
-  const quat = new THREE.Quaternion()
-  const scale = new THREE.Vector3()
-  let placed = 0
-  for (const tier of tierDefsForCrowd) {
-    for (let i = 0; i < CROWD_PER_TIER; i++) {
-      const angle = (i / CROWD_PER_TIER) * Math.PI * 2 + crowdRng.next() * 0.05
-      const self = new THREE.Vector3(
-        Math.sin(angle) * tier.radius,
-        // Sit on the step's top lip, scaled crowd slightly uneven.
-        tier.height + 0.34,
-        Math.cos(angle) * tier.radius,
-      )
-      const jitter = 0.85 + crowdRng.next() * 0.35
-      scale.set(jitter, jitter, jitter)
-      matrix.compose(self, quat, scale)
-      crowd.setMatrixAt(placed, matrix)
-      placed++
-    }
-  }
-  crowd.instanceMatrix.needsUpdate = true
-  crowd.userData.arenaRole = "crowd"
+  // Deterministic multi-tier instanced crowd (one draw, shader sway).
+  const crowd = createArenaCrowd()
   group.add(crowd)
 
   // Broadcast lighting rig: lives inside the group so it swaps with the
@@ -181,6 +102,20 @@ export function buildArena(scene: THREE.Scene): ArenaHandle {
   rim.position.set(-4, 7, -6)
   group.add(ambient, hemi, key, rim)
 
+  // Collect fixture/trim glow materials once so setBlend scales their
+  // emissive intensity linearly without per-frame traversals.
+  const glowMaterials: GlowMaterial[] = []
+  for (const child of group.children) {
+    if (!(child instanceof THREE.Mesh)) continue
+    const material = child.material
+    if (!(material instanceof THREE.MeshLambertMaterial)) continue
+    const base = material.userData.arenaGlow
+    if (typeof base === "number" && Number.isFinite(base)) {
+      material.emissiveIntensity = 0
+      glowMaterials.push({ material, base })
+    }
+  }
+
   group.visible = false
   scene.add(group)
 
@@ -200,11 +135,17 @@ export function buildArena(scene: THREE.Scene): ArenaHandle {
       hemi.intensity = RIG.hemi.intensity * blend
       key.intensity = RIG.key.intensity * blend
       rim.intensity = RIG.rim.intensity * blend
+      for (const glow of glowMaterials) {
+        glow.material.emissiveIntensity = glow.base * blend
+      }
       if (fog) {
         fog.color.copy(ranchFog).lerp(arenaFog, blend)
         fog.near = THREE.MathUtils.lerp(16, ARENA_FOG_NEAR, blend)
         fog.far = THREE.MathUtils.lerp(30, ARENA_FOG_FAR, blend)
       }
+    },
+    update(time, reducedMotion = false) {
+      setArenaCrowdTime(crowd, time, reducedMotion)
     },
     dispose() {
       handle.setBlend(0)

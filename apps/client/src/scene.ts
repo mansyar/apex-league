@@ -19,7 +19,7 @@ import { createRanchMotion } from "./ranch/motion"
 import { createRanchDressing, PILE_POS } from "./scene/dressing"
 import { createSceneFrame } from "./scene/frame"
 import { createPetGesture } from "./scene/pet"
-import type { SceneHandle, SceneHooks } from "./scene/types"
+import type { ArenaFrameSink, SceneHandle, SceneHooks } from "./scene/types"
 import { setupRanchScene } from "./scene-setup"
 import { disposeObject3D } from "./scene-utils"
 
@@ -154,6 +154,9 @@ export function createScene(
   // The seeded scenery ring and the food-pile landmark.
   const dressing = createRanchDressing({ scene, motion, disposeGroup })
 
+  // Attached by main.ts once the arena is built; driven from the frame tick.
+  let arenaSink: ArenaFrameSink | null = null
+
   // The clamped frame clock, hidden-tab pause and resize wiring.
   const frame = createSceneFrame({
     container,
@@ -168,11 +171,15 @@ export function createScene(
     sky,
     grass,
     pollen,
+    arena: () => arenaSink,
     onGraphics: hooks.onGraphics,
   })
 
   const handle: SceneHandle = {
     sceneRoot: scene,
+    attachArena(arena) {
+      arenaSink = arena
+    },
     setCameraMode: (mode) => cameraRig.setMode(mode),
     shake: (strength) => cameraRig.shake(strength),
     /** Choose the arena camera style (FR6). */
@@ -216,6 +223,7 @@ export function createScene(
       frame.setPaused(next)
     },
     dispose() {
+      arenaSink = null
       motion.dispose()
       dressing.dispose()
       frame.dispose()
