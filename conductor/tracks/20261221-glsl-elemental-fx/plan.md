@@ -79,11 +79,14 @@
 - **Covers:** FR-7, FR-8, FR-9, FR-10
 - **Touches:** `apps/client/src/fx/**`, `apps/client/src/staging-fx.ts`, affected client tests and mocks, `scripts/ui-regression/fx-evidence.ts`, `scripts/ui-regression/README.md` (if probe is documented), `conductor/tech-stack.md`, `conductor/product-guidelines.md` (if a visual rule is added), `conductor/tracks/20261221-glsl-elemental-fx/verification/phase-4.md`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 45c79531
+- **Evidence:** conductor/tracks/20261221-glsl-elemental-fx/verification/phase-4.md
 
-- [ ] **P4.T1: Cross-layer lifecycle, clock, and reduced-motion integration audit** — covers: FR-7, FR-8, FR-9
-  - [ ] Add cross-layer fake-clock tests for hit-stop, hidden-tab pause, reduced motion, cap saturation, and repeated spawn and clear cycles across cores, trails, rings, orb, and decals; fix any leaks or snap issues.
-  - [ ] Confirm all shot identities, caps, and timing remain intact, update remaining mocks, and ensure module-size and dependency constraints hold.
-- [ ] **P4.T2: Post-change visual and frame-time evidence and documentation sync** — covers: FR-10
-  - [ ] Capture desktop and phone post-change screenshots for all six elements plus fallback, cores, trails, rings, decals, and reduced motion; record frame-time mean, p50, p95, and max before and after in gitignored `.conductor/evidence/` with zero console errors.
-  - [ ] Write the phase verification summary referencing gitignored evidence paths and non-performance and visual conclusions, and sync `conductor/tech-stack.md` plus any new visual rule in `conductor/product-guidelines.md`.
+- [x] **P4.T1: Cross-layer lifecycle, clock, and reduced-motion integration audit** — covers: FR-7, FR-8, FR-9
+  - [x] Add cross-layer fake-clock tests for hit-stop, hidden-tab pause, reduced motion, cap saturation, and repeated spawn and clear cycles across cores, trails, rings, orb, and decals; fix any leaks or snap issues.
+  - [x] Confirm all shot identities, caps, and timing remain intact, update remaining mocks, and ensure module-size and dependency constraints hold.
+- [x] **P4.T2: Post-change visual and frame-time evidence and documentation sync** — covers: FR-10
+  - [x] Capture desktop and phone post-change screenshots for all six elements plus fallback, cores, trails, rings, decals, and reduced motion; record frame-time mean, p50, p95, and max before and after in gitignored `.conductor/evidence/` with zero console errors.
+  - [x] Write the phase verification summary referencing gitignored evidence paths and non-performance and visual conclusions, and sync `conductor/tech-stack.md` plus any new visual rule in `conductor/product-guidelines.md`.
