@@ -3,56 +3,57 @@
 - **Track:** `20261221-api-hardening`
 - **Type:** `bug`
 - **Branch:** `fix/20261221-api-hardening`
-- **Range:** `9cd59c711445bc61d868c5ac5c308aeed9f2a805..a0c9186ba9cf87c3426d149110ac4edff4a3126c`
+- **Range:** `9cd59c711445bc61d868c5ac5c308aeed9f2a805..9eeeb01f09e7cb8be71e214954efbf0767da895d`
 - **Date:** `2026-12-21`
 - **Verdict:** `BLOCK`
 
 ## Summary
 
-Pagination, compact ghost previews, migration `0004_ghost_preview.sql`, shared body/refusal helpers, current-version `@apex/sim` upload verification, client compatibility, and operator docs are well-structured and cleanly tested. However, handler-level rate limiting runs after Elysia's JSON body parser, so malformed JSON requests to covered write routes bypass the bucket and an already-limited client receives 400 instead of 429; expired-bucket renewal also preserves stale `Map` insertion order under eviction. Strict review reports all four findings with no deferrals.
+Round 1 findings were addressed in Phase R1: pre-parse rate limiting, CORS on 429, malformed/semantic JSON bucket consumption, expired-bucket eviction order, client leaderboard paging metadata, and removal of the unused `previewJson` all verify cleanly. Round 2 delta review found one High regression introduced by moving enforcement into the `onRequest` guard: the matcher only recognized `GET` for the two save pull endpoints, so Elysia's `HEAD`→`GET` fallback lets `HEAD /trainers/:id/save` and `HEAD /trainers/:id/save/displaced` bypass the limiter and reach Argon2/DB work. Strict review reports F5 with no deferrals.
 
-Volume strategy: Large (40 non-conductor files, +2610/-498). Reviewed Phase 1 (`dfdf08d8..e11fb8e9`), Phase 2 (`e0c5c1c6..247d256b`), Phase 3 (`fa7ee18e..ce46e15d`), and cross-phase integration (`9cd59c71..HEAD`).
+Volume strategy: Large (full track; delta fix range `de115234..6a12375d`, 12 non-conductor files, +408/-210). Round 1 reviewed Phase 1 (`dfdf08d8..e11fb8e9`), Phase 2 (`e0c5c1c6..247d256b`), Phase 3 (`fa7ee18e..ce46e15d`), and cross-phase integration; Round 2 re-reviewed the fix delta and cross-phase invariants.
 
 ## Verification
 
-Freshness reuse: `git diff --name-only ce46e15d..HEAD -- . ':!conductor'` is empty, so the verified `bun run verify && bun run build` result at `ce46e15d` was reused from `verification/phase-3.md` and `verification/integrated.md`.
+Freshness reuse: `git diff --name-only 6a12375d..HEAD -- . ':!conductor'` is empty, so the independent `bun run verify && bun run build` result at `6a12375d` was reused from `verification/phase-R1.md`.
 
 | Layer | Command | Result | Evidence |
 | --- | --- | --- | --- |
-| static | `bun run verify && bun run build` | pass | typecheck 1,957 files, Biome 0 errors / 25 pre-existing warnings, determinism gate OK, client build 484 modules (`verification/phase-3.md`) |
-| unit | `bun run verify && bun run build` | pass | 5,554 pass / 2 skip / 0 fail across 502 files (`verification/integrated.md`) |
-| determinism | `bun run verify && bun run build` | pass | determinism gate OK (`verification/integrated.md`) |
+| static | `bun run verify && bun run build` | pass | no type errors in 1,957 files across 6 projects; Biome 0 errors / 25 existing warnings (`verification/phase-R1.md`, at `6a12375d`) |
+| unit | `bun run verify && bun run build` | pass | 5,559 pass / 2 skip / 0 fail across 502 files, 734,337 expect calls (`verification/phase-R1.md`, at `6a12375d`) |
+| determinism | `bun run verify && bun run build` | pass | determinism gate OK (`verification/phase-R1.md`, at `6a12375d`) |
 | visual | n/a | not applicable | No user-facing UI/visual redesign; client changes are API types/docs/tests |
+| targeted | `bun test apps/server/src/http/rate-limit.test.ts apps/server/src/http/rate-limit-routes.test.ts apps/client/src/cloud/api.test.ts apps/client/src/board/fetch.test.ts` | pass | 41 pass, 0 fail, 432 expect calls (`verification/phase-R1.md`) |
 
 ## Requirements
 
 | ID | Implemented by | Verified by | Status |
 | --- | --- | --- | --- |
 | FR-1 | P2.T3 | `ghost/store.test.ts`, `ghost/routes.test.ts` | covered |
-| FR-2 | P2.T2, P2.T3 | `http/pagination.test.ts`, `leaderboard/store.test.ts`, `leaderboard/routes.test.ts`, `ghost/store.test.ts`, `ghost/routes.test.ts` | covered |
+| FR-2 | P2.T2, P2.T3, R1.T3 | `http/pagination.test.ts`, `leaderboard/store.test.ts`, `leaderboard/routes.test.ts`, `ghost/store.test.ts`, `ghost/routes.test.ts`, `cloud/api.test.ts` | covered |
 | FR-3 | P2.T1 | `migrate.test.ts`, `ghost/schema.test.ts`, `ghost/store.test.ts`, `ghost/routes.test.ts`, `app.test.ts`, `db.test.ts`, `boot.test.ts` | covered |
 | FR-4 | P3.T1 | `ghost/routes.test.ts` | covered |
-| FR-5 | P1.T1 | `rate-limit.test.ts`, identity/saves/leaderboard/ghost `routes.test.ts` | covered |
-| FR-6 | P1.T2, P1.T3 | `http/rate-limit.test.ts`, `http/rate-limit-routes.test.ts` | partial (F1, F2) |
+| FR-5 | P1.T1 | `http/rate-limit.test.ts`, identity/saves/leaderboard/ghost `routes.test.ts` | covered |
+| FR-6 | P1.T2, P1.T3, R1.T1, R1.T2 | `http/rate-limit.test.ts`, `http/rate-limit-routes.test.ts` | partial (F5: `HEAD` bypass on `/save` & `/save/displaced`) |
 | FR-7 | P1.T3 | `env.test.ts`, `boot.test.ts` | covered |
-| FR-8 | P3.T2 | `cloud/api.test.ts`, `cloud/ghosts.test.ts`, `board/ghost-section.test.ts`, `board/panel.test.ts`, `spar/ghost.test.ts` | covered |
+| FR-8 | P3.T2, R1.T3 | `cloud/api.test.ts`, `cloud/ghosts.test.ts`, `board/fetch.test.ts`, `board/ghost-section.test.ts`, `board/panel.test.ts`, `spar/ghost.test.ts` | covered |
 | FR-9 | P3.T3 | `README.md`, `conductor/workflow.md`, `.env.example` | covered |
 | NFR-1 | P2.T1 | `migrate.test.ts`, `saves/routes.test.ts`, `ghost/schema.test.ts` | covered |
-| NFR-2 | P1.T1, P1.T2, P1.T3, P3.T1 | identity/saves `routes.test.ts`, `rate-limit-routes.test.ts`, `ghost/routes.test.ts` | covered |
-| NFR-3 | P1.T2, P2.T1, P2.T2, P2.T3, P3.T1 | `rate-limit.test.ts`, `ghost/store.test.ts`, `ghost/routes.test.ts`, `leaderboard/store.test.ts` | partial (F2) |
-| NFR-4 | P1.T1–P3.T2 | `module-size.test.ts`, `verification/integrated.md` | covered |
-| NFR-5 | P2.T1, P2.T2, P2.T3, P3.T1 | `app.test.ts`, `cors.test.ts`, ghost/leaderboard `routes.test.ts` | covered |
-| NFR-6 | P1.T1, P3.T3 | route modules, `README.md`, `conductor/workflow.md`, `.env.example` | covered |
+| NFR-2 | P1.T1, P1.T2, P1.T3, P3.T1, R1.T1 | identity/saves `routes.test.ts`, `http/rate-limit-routes.test.ts`, `ghost/routes.test.ts` | covered |
+| NFR-3 | P1.T2, P2.T1, P2.T2, P2.T3, P3.T1, R1.T2 | `http/rate-limit.test.ts`, `ghost/store.test.ts`, `ghost/routes.test.ts`, `leaderboard/store.test.ts` | covered |
+| NFR-4 | P1.T1–P3.T2, R1.T1–R1.T4 | `module-size.test.ts`, `verification/phase-R1.md` | covered |
+| NFR-5 | P2.T1, P2.T2, P2.T3, P3.T1, R1.T1 | `app.test.ts`, `cors.test.ts`, `http/rate-limit-routes.test.ts`, ghost/leaderboard `routes.test.ts` | covered |
+| NFR-6 | P1.T1, P3.T3, R1.T4 | route modules, `ghost/preview.ts`, `README.md`, `conductor/workflow.md`, `.env.example` | covered |
 | AC-1 | P1.T1 | identity/saves/leaderboard/ghost `routes.test.ts` | covered |
-| AC-2 | P1.T2, P1.T3 | `rate-limit.test.ts`, `rate-limit-routes.test.ts` | partial (F1) |
+| AC-2 | P1.T2, P1.T3, R1.T1, R1.T2 | `http/rate-limit.test.ts`, `http/rate-limit-routes.test.ts` | partial (F5) |
 | AC-3 | P1.T3 | `env.test.ts`, `boot.test.ts` | covered |
 | AC-4 | P2.T1 | `migrate.test.ts`, `ghost/schema.test.ts`, `app.test.ts`, `ghost/store.test.ts`, `ghost/routes.test.ts` | covered |
 | AC-5 | P2.T3 | `ghost/store.test.ts`, `ghost/routes.test.ts` | covered |
-| AC-6 | P2.T2, P2.T3 | `http/pagination.test.ts`, leaderboard/ghost store+routes tests | covered |
+| AC-6 | P2.T2, P2.T3, R1.T3 | `http/pagination.test.ts`, leaderboard/ghost store+routes tests, `cloud/api.test.ts` | covered |
 | AC-7 | P3.T1 | `ghost/routes.test.ts` | covered |
-| AC-8 | P3.T2 | client `cloud/api.test.ts`, `cloud/ghosts.test.ts`, `board/ghost-section.test.ts`, `board/panel.test.ts`, `spar/ghost.test.ts` | covered |
+| AC-8 | P3.T2, R1.T3 | `cloud/api.test.ts`, `cloud/ghosts.test.ts`, `board/fetch.test.ts`, `board/ghost-section.test.ts`, `board/panel.test.ts`, `spar/ghost.test.ts` | covered |
 | AC-9 | P3.T3 | `README.md`, `conductor/workflow.md`, `.env.example` | covered |
-| AC-10 | P1.T1–P3.T3 | `verification/phase-3.md`, `verification/integrated.md`, `module-size.test.ts` | covered |
+| AC-10 | P1.T1–P3.T3, R1.T1–R1.T4 | `verification/phase-R1.md`, `verification/integrated.md`, `module-size.test.ts` | covered |
 
 ## Findings
 
@@ -62,41 +63,21 @@ Freshness reuse: `git diff --name-only ce46e15d..HEAD -- . ':!conductor'` is emp
 
 ### High
 
-- **F1 — Unparseable JSON bodies bypass rate limiting and over-limit requests parse JSON bodies before 429**
-  - **File:** `apps/server/src/app.ts:47-59` (and handler-level `enforceRateLimit` in `identity/routes.ts`, `saves/routes.ts`, `leaderboard/routes.ts`, `ghost/routes.ts`)
-  - **What:** Rate limiting is enforced inside route handlers that destructure `body`. Elysia 1.4.30 compiles `hasBody = true` and runs `adapter.parser.json` before entering the handler, so syntactically invalid JSON (`"{bad"`) produces a 400 `ParseError` before `enforceRateLimit` runs.
-  - **Why:** Violates FR-6 and the spec's malformed-body edge case: malformed JSON never consumes the bucket, an over-limit client receives 400 instead of 429 `rate_limited` with `Retry-After`, and over-limit valid JSON still forces body buffering and parsing before rejection.
-  - **Fix:** Enforce rate limiting in an Elysia `onRequest` guard plugin mounted immediately after `cors({ allowedOrigin })` in `app.ts` (so CORS headers attach to 429 responses and preflight `OPTIONS` returns 204 first). Match the eight covered `(method, trailing-slash-normalized pathname)` routes, call the limiter on the raw `Request` before body parsing, return the `{ error: "rate_limited" }` refusal when denied, and remove the duplicate per-handler calls from the four route modules.
+- **F5 — `HEAD /trainers/:id/save` and `HEAD /trainers/:id/save/displaced` bypass `rateLimitGuard` and execute Argon2/DB auth work**
+  - **File:** `apps/server/src/http/rate-limit.ts:127-129`
+  - **What:** `isRateLimitedRoute` only matches `method === "GET"` for `/trainers/:id/save` and `/trainers/:id/save/displaced`, returning `false` for `HEAD`. In installed Elysia `1.4.30`, `BunAdapter` inherits `isWebStandard: true`, so `composeGeneralHandler` automatically falls back `HEAD` requests to `router.find("GET", p)` and invokes the `GET` route handler (`saveRoutes`). Because Phase R1 removed handler-level `enforceRateLimit` from `saves/routes.ts:67-96`, `HEAD` requests to those two endpoints skip the limiter completely and invoke `refusePassphrase` (SQLite lookup + Argon2 `claimTrainer`) unthrottled.
+  - **Why:** Reintroduces an unlimited rate-limit bypass and Argon2 brute-force/CPU-exhaustion vector on both authenticated save pull endpoints (distinguishing `401` vs `200`/`404`), directly violating FR-6 and AC-2. This is a direct regression of Phase R1; in Phases 1–3 handler-level enforcement inside the `GET` handlers caught `HEAD` fallback calls.
+  - **Fix:** Match both `GET` and `HEAD` in `apps/server/src/http/rate-limit.ts:127`: `if (method === "GET" || method === "HEAD") { return /^\/trainers\/[^/]+\/save(?:\/displaced)?$/.test(path) }`.
   - **Requirement:** FR-6 / AC-2
-  - **Test gap:** Add tests in `apps/server/src/http/rate-limit-routes.test.ts` verifying syntactically malformed JSON (`"{bad"`) and semantically invalid JSON (`{}`) both consume the bucket and return 429 `rate_limited` with integer `Retry-After` (preserving CORS headers when configured) once over limit.
+  - **Test gap:** Add `HEAD` cases for `/trainers/:id/save` and `/trainers/:id/save/displaced` (including trailing slash) in `apps/server/src/http/rate-limit.test.ts`, and add route-level tests in `apps/server/src/http/rate-limit-routes.test.ts` proving `HEAD` requests consume the shared bucket and return `429` with integer `Retry-After` once over limit instead of executing auth and returning `401`/`404`/`200`.
 
 ### Medium
 
-- **F2 — Renewing an expired bucket preserves stale `Map` insertion order, evicting freshly active keys under `maxEntries` saturation**
-  - **File:** `apps/server/src/http/rate-limit.ts:76-88`
-  - **What:** When an existing key's window has expired, `buckets.set(key, bucket)` updates the `Map` entry in place without deleting `key` first, retaining stale insertion order.
-  - **Why:** With `maxEntries` saturation and no expired entries, `buckets.keys().next().value` evicts the stale-position renewed key (newest `resetAt`) instead of the oldest active window, allowing a returning client to bypass its active limit on the next new-IP arrival.
-  - **Fix:** Add `if (bucket) buckets.delete(key)` before `buckets.set(key, bucket)` so renewed buckets move to the tail in true window-start order.
-  - **Requirement:** FR-6 / NFR-3
-  - **Test gap:** Add a unit test in `apps/server/src/http/rate-limit.test.ts` with `maxEntries: 2` reproducing `t=0 (a) -> t=500 (b) -> t=1000 (a renewed) -> t=1001 (c)`, asserting `b` is evicted while `a` remains limited until `t=2000`.
+- none
 
 ### Low
 
-- **F3 — Client `BoardPayload` type omits the new `/leaderboard/:category` pagination fields**
-  - **File:** `apps/client/src/cloud/api.ts:74-77`
-  - **What:** The server now returns `{ category, total, limit, offset, hasMore, entries }`, and `GhostBoardPayload` has paging fields, while `BoardPayload` still declares only `category` and `entries`.
-  - **Why:** Client TypeScript contract drifts from the live leaderboard response shape.
-  - **Fix:** Add `total`, `limit`, `offset`, and `hasMore` fields to `BoardPayload` (matching `GhostBoardPayload`, updating fixtures as needed).
-  - **Requirement:** FR-2
-  - **Test gap:** Include paging metadata in the `readBoard` wire fixture in `apps/client/src/cloud/api.test.ts`.
-
-- **F4 — Unused exported helper `previewJson` in `ghost/preview.ts`**
-  - **File:** `apps/server/src/ghost/preview.ts:56-59`
-  - **What:** `previewJson` is exported but never imported, called, or tested.
-  - **Why:** Dead exported code in a new module.
-  - **Fix:** Remove `previewJson` from `apps/server/src/ghost/preview.ts`.
-  - **Requirement:** none
-  - **Test gap:** none
+- none
 
 ## Overrides
 
@@ -104,7 +85,7 @@ Freshness reuse: `git diff --name-only ce46e15d..HEAD -- . ':!conductor'` is emp
 
 ## Plan compliance
 
-Every planned phase has `Status: verified`, `Result: verified`, `Checkpoint`, and `Evidence`; every `[x]` task (`P1.T1`–`P3.T3`) is implemented and no task was dropped. Files outside phase Touches (`db.test.ts`, `boot.test.ts`, `http/pagination.test.ts`, `ghost/store.test.ts`, primary-owned `conductor/workflow.md`, and primary doc-sync `conductor/tech-stack.md`) are recorded as deviations or primary-owned state updates. No new runtime dependencies and no save schema/payload changes.
+Round 1 findings F1–F4 are resolved and verified in Phase R1 (`Status: verified`, `Result: verified`, `Checkpoint: 6a12375d`, `Evidence: conductor/tracks/20261221-api-hardening/verification/phase-R1.md`, all R1 tasks `[x]`; documented deviation `apps/client/src/board/fetch.test.ts` fixture update). Every earlier planned phase has `Status: verified`, `Result: verified`, `Checkpoint`, and `Evidence`; every `[x]` task (`P1.T1`–`P3.T3`, `R1.T1`–`R1.T4`) is implemented and no task was dropped. Phase R2 will address F5.
 
 ## Out of scope
 
@@ -122,4 +103,5 @@ Every planned phase has `Status: verified`, `Result: verified`, `Checkpoint`, an
 
 | Round | Verdict | Critical | High | Medium | Low | Fixed |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | BLOCK | 0 | 1 | 1 | 2 | 4 (F1–F4 fixed in Phase R1 at `6a12375d`; pending delta re-review) |
+| 1 | BLOCK | 0 | 1 | 1 | 2 | 4 (F1–F4 fixed in Phase R1 at `6a12375d`; confirmed by Round 2, with F1 refactor causing F5) |
+| 2 | BLOCK | 0 | 1 | 0 | 0 | 0 (new regression F5) |
