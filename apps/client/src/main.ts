@@ -170,6 +170,7 @@ const arenaEntry = createArena({
   staging,
   swap,
   store,
+  arena,
   getBeds: () => audio.beds,
 })
 

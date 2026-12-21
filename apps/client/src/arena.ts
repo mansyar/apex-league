@@ -1,9 +1,24 @@
 import * as THREE from "three"
 import { createArenaBowl } from "./arena/bowl"
-import { createArenaCrowd, setArenaCrowdTime } from "./arena/crowd"
+import {
+  createArenaCrowd,
+  setArenaCrowdPulse,
+  setArenaCrowdTime,
+} from "./arena/crowd"
 import { createArenaFloor } from "./arena/floor"
+import {
+  createArenaHaze,
+  ARENA_FOG_FAR as HAZE_FOG_FAR,
+  ARENA_FOG_NEAR as HAZE_FOG_NEAR,
+} from "./arena/haze"
 import { createArenaPaint } from "./arena/paint"
 import { ARENA_RIG as RIG } from "./arena/params"
+import {
+  ARENA_PULSE_GLOW_LIFT,
+  createArenaPulseState,
+  stepArenaPulse,
+  triggerArenaPulse,
+} from "./arena/pulse"
 import { createArenaShell } from "./arena/shell"
 import { RANCH_SKY } from "./environment"
 import { disposeObject3D } from "./scene-utils"
@@ -28,8 +43,8 @@ import { disposeObject3D } from "./scene-utils"
 export const ARENA_SKY = 0x323d54
 
 /** Fog distance where the stands end and the venue bowl takes over. */
-export const ARENA_FOG_NEAR = 24
-export const ARENA_FOG_FAR = 48
+export const ARENA_FOG_NEAR = HAZE_FOG_NEAR
+export const ARENA_FOG_FAR = HAZE_FOG_FAR
 
 export interface ArenaHandle {
   /** The whole arena set; visibility is driven by setBlend. */
@@ -47,6 +62,10 @@ export interface ArenaHandle {
    * is ignored. No per-frame allocations.
    */
   update(time: number, reducedMotion?: boolean): void
+  /** Retrigger the restrained crowd/fixture energy pulse (0..1). */
+  pulse(strength: number): void
+  /** Current bounded pulse energy (0 at rest / under reduced motion). */
+  pulseEnergy(): number
   /** Free the arena set's GPU resources and detach it from the scene. */
   dispose(): void
 }
@@ -83,6 +102,11 @@ export function buildArena(scene: THREE.Scene): ArenaHandle {
   // Deterministic multi-tier instanced crowd (one draw, shader sway).
   const crowd = createArenaCrowd()
   group.add(crowd)
+
+  // Venue atmosphere: low-alpha haze shell, fixture light cones and seeded
+  // drifting motes on the shared arena clock.
+  const haze = createArenaHaze()
+  for (const object of haze.objects) group.add(object)
 
   // Broadcast lighting rig: lives inside the group so it swaps with the
   // set. Intensities start at zero and ride the cross-fade in setBlend.
@@ -125,19 +149,34 @@ export function buildArena(scene: THREE.Scene): ArenaHandle {
   const fog = scene.fog instanceof THREE.Fog ? scene.fog : null
   const ranchFog = new THREE.Color(RANCH_SKY)
   const arenaFog = new THREE.Color(ARENA_SKY)
+  const pulseState = createArenaPulseState()
+  let blendValue = 0
+  let reduced = false
+  let lastTime: number | null = null
+
+  // Pulse energy drives the restrained crowd ripple uniform and the fixture
+  // trim emissive lift; at rest (energy 0) glow is exactly base * blend.
+  const applyPulse = (): void => {
+    const energy = reduced ? 0 : pulseState.energy
+    setArenaCrowdPulse(crowd, energy, reduced)
+    const lift = 1 + energy * ARENA_PULSE_GLOW_LIFT
+    for (const glow of glowMaterials) {
+      glow.material.emissiveIntensity = glow.base * blendValue * lift
+    }
+  }
 
   const handle: ArenaHandle = {
     group,
     setBlend(k) {
       const blend = Math.min(1, Math.max(0, k))
+      blendValue = blend
       group.visible = blend > 0.001
+      haze.setBlend(blend)
       ambient.intensity = RIG.ambient.intensity * blend
       hemi.intensity = RIG.hemi.intensity * blend
       key.intensity = RIG.key.intensity * blend
       rim.intensity = RIG.rim.intensity * blend
-      for (const glow of glowMaterials) {
-        glow.material.emissiveIntensity = glow.base * blend
-      }
+      applyPulse()
       if (fog) {
         fog.color.copy(ranchFog).lerp(arenaFog, blend)
         fog.near = THREE.MathUtils.lerp(16, ARENA_FOG_NEAR, blend)
@@ -145,10 +184,30 @@ export function buildArena(scene: THREE.Scene): ArenaHandle {
       }
     },
     update(time, reducedMotion = false) {
+      reduced = reducedMotion
+      if (reducedMotion) {
+        stepArenaPulse(pulseState, 0, true)
+      } else if (Number.isFinite(time) && lastTime !== null) {
+        const dt = time - lastTime
+        if (dt > 0) stepArenaPulse(pulseState, dt, false)
+      }
+      if (Number.isFinite(time)) lastTime = time
       setArenaCrowdTime(crowd, time, reducedMotion)
+      haze.update(time, reducedMotion)
+      applyPulse()
+    },
+    pulse(strength) {
+      triggerArenaPulse(pulseState, strength, reduced)
+      applyPulse()
+    },
+    pulseEnergy() {
+      return reduced ? 0 : pulseState.energy
     },
     dispose() {
       handle.setBlend(0)
+      // Haze owns a Points cloud too (the group traversal frees only
+      // Meshes), so dispose it explicitly before the remaining Mesh pass.
+      haze.dispose()
       disposeObject3D(group)
       scene.remove(group)
     },

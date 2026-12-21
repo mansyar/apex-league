@@ -1,5 +1,6 @@
 import type { FightStream, LifeStage, PlaybackStep } from "@apex/sim"
 import type * as THREE from "three"
+import { isArenaKoPulseStep } from "./arena/pulse"
 import { createDenseStage, type DenseStage } from "./dense-playback"
 import type { DirectorContext } from "./director"
 import { createFighterDriver, type DriveFighter } from "./fighter-driver"
@@ -71,6 +72,12 @@ export interface Staging {
   /** Big-hit hook: main.ts points this at the broadcast camera shake. */
   setBigHitHandler(handler: (strength: number) => void): void
   /**
+   * KO-significant hook: fired once on a non-instant terminal down step in
+   * full-motion mode (never on routine hits); app/arena points it at the
+   * arena pulse. Optional so existing stubs stay source-compatible.
+   */
+  setKoHandler?(handler: (() => void) | null): void
+  /**
    * Camera-director hook (FR6): the drive loop reports the live battle
    * context each frame; main.ts feeds it through nextShot into the scene.
    */
@@ -91,6 +98,21 @@ export interface Staging {
   setPaused(paused: boolean): void
   /** Remove the combatants (panel closed, back to idle ranch bowl). */
   clear(): void
+}
+
+/**
+ * Pure gating for the KO-significant venue pulse: only a full-motion,
+ * non-instant terminal down step may trigger it. Routine hits never match.
+ */
+export function shouldTriggerArenaKoPulse(
+  step: Pick<PlaybackStep, "kind" | "ko">,
+  instant: boolean,
+  motionPref: "full" | "reduced",
+): boolean {
+  return (
+    step.kind === "down" &&
+    isArenaKoPulseStep(step.ko, instant, motionPref === "reduced")
+  )
 }
 
 export function createStaging(
@@ -125,6 +147,8 @@ export function createStaging(
   const onBigHit: { current: ((strength: number) => void) | null } = {
     current: null,
   }
+  /** KO-significant pulse callback; routine hits never reach it. */
+  const onKo: { current: (() => void) | null } = { current: null }
 
   /** Visual intensity preference: 'full' shakes; 'reduced' keeps it calm. */
   let motionPref: "full" | "reduced" = "full"
@@ -302,6 +326,9 @@ export function createStaging(
       const r = rival
       if (!o || !r) return
       const kind = step.kind
+      if (shouldTriggerArenaKoPulse(step, instant, motionPref)) {
+        onKo.current?.()
+      }
       lastStep = step
       lastStepAt = performance.now()
       if (denseMode) {
@@ -336,6 +363,9 @@ export function createStaging(
     },
     setBigHitHandler(handler) {
       onBigHit.current = handler
+    },
+    setKoHandler(handler) {
+      onKo.current = handler
     },
     setDirectorHandler(handler) {
       directorHandler = handler

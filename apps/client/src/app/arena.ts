@@ -1,3 +1,4 @@
+import { ARENA_PULSE_KO_STRENGTH, bigHitPulseStrength } from "../arena/pulse"
 import type { MusicBeds } from "../audio/musicBeds"
 import { nextShot } from "../director"
 import { resolveMotionPref } from "../motion"
@@ -13,12 +14,19 @@ import type { Swap } from "../swap"
  * unchanged; `main.ts` still calls each piece at the boot position it held, so
  * the construction order is untouched.
  */
+export interface ArenaPulseTarget {
+  /** Retrigger the restrained crowd/fixture energy pulse (0..1). */
+  pulse(strength: number): void
+}
+
 export interface ArenaDeps {
   app: HTMLElement
   scene: SceneHandle
   staging: Staging
   swap: Swap
   store: GameStore
+  /** Optional arena pulse target; stubs may omit it. */
+  arena?: ArenaPulseTarget
   /**
    * The music beds, resolved on demand. The entry hooks are defined before
    * the beds are constructed — they only run once a fight starts — which is
@@ -37,7 +45,7 @@ export interface Arena {
 }
 
 export function createArena(deps: ArenaDeps): Arena {
-  const { app, scene, staging, swap, store, getBeds } = deps
+  const { app, scene, staging, swap, store, getBeds, arena } = deps
 
   // The arena handoff is shared choreography: both the spar and the cup
   // dissolve into the broadcast bowl the same way and restore the ranch on
@@ -82,9 +90,17 @@ export function createArena(deps: ArenaDeps): Arena {
       }, 110)
     }
 
+    const pulseArena = (strength: number): void => {
+      if (resolveMotionPref(store.get().settings.reducedMotion)) return
+      if (strength > 0) arena?.pulse(strength)
+    }
     staging.setBigHitHandler((strength) => {
       scene.shake(strength)
       flashVignette(strength)
+      pulseArena(bigHitPulseStrength(strength))
+    })
+    staging.setKoHandler?.(() => {
+      pulseArena(ARENA_PULSE_KO_STRENGTH)
     })
     // Cinematic director (FR6): the stage reports the live battle context;
     // nextShot turns it into a camera intent. Reduced motion pins the

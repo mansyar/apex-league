@@ -18,7 +18,7 @@ import {
  * without a snap.
  */
 
-export const ARENA_CROWD_SHADER_KEY = "arena-crowd-lambert-v1"
+export const ARENA_CROWD_SHADER_KEY = "arena-crowd-lambert-v2"
 
 /** Shader sway parameters: deterministic, frozen, derived from the seed. */
 export const ARENA_CROWD_SWAY = Object.freeze({
@@ -33,6 +33,16 @@ attribute float aCrowdPhase;
 uniform float uArenaTime;
 uniform float uArenaSeed;
 uniform float uArenaAmplitude;
+uniform float uArenaPulse;
+varying float vArenaCrowdPulse;
+`
+
+export const ARENA_CROWD_FRAGMENT_HEADER = /* glsl */ `
+varying float vArenaCrowdPulse;
+`
+
+export const ARENA_CROWD_FRAGMENT_INJECTION = /* glsl */ `
+  diffuseColor.rgb *= 1.0 + vArenaCrowdPulse * 0.42;
 `
 
 export const ARENA_CROWD_VERTEX_INJECTION = /* glsl */ `
@@ -44,6 +54,10 @@ export const ARENA_CROWD_VERTEX_INJECTION = /* glsl */ `
     transformed.x += cos(crowdPhase) * crowdSway * uArenaAmplitude * crowdLift;
     transformed.z += sin(crowdPhase) * crowdSway * uArenaAmplitude * crowdLift;
     transformed.y += crowdBob * uArenaAmplitude * 0.75;
+    float crowdRipple = 0.5 + 0.5 * sin(uArenaTime * 5.2 + crowdPhase * 2.0);
+    float crowdEnergy = clamp(uArenaPulse, 0.0, 1.0);
+    transformed.y += crowdEnergy * crowdRipple * 0.045 * crowdLift;
+    vArenaCrowdPulse = crowdEnergy * (0.4 + 0.6 * crowdRipple);
   }
 `
 
@@ -113,6 +127,7 @@ export interface ArenaCrowdUniforms {
   readonly uArenaTime: { value: number }
   readonly uArenaSeed: { value: number }
   readonly uArenaAmplitude: { value: number }
+  readonly uArenaPulse: { value: number }
 }
 
 /** Cached shader parameters shared by the material and time updater. */
@@ -121,6 +136,7 @@ export function createArenaCrowdMaterial(): THREE.MeshLambertMaterial {
     uArenaTime: { value: 0 },
     uArenaSeed: { value: ARENA_CROWD_SWAY.seed },
     uArenaAmplitude: { value: ARENA_CROWD_SWAY.amplitude },
+    uArenaPulse: { value: 0 },
   }
   const material = new THREE.MeshLambertMaterial({
     color: ARENA_PALETTE.crowd,
@@ -130,6 +146,7 @@ export function createArenaCrowdMaterial(): THREE.MeshLambertMaterial {
     shader.uniforms.uArenaTime = uniforms.uArenaTime
     shader.uniforms.uArenaSeed = uniforms.uArenaSeed
     shader.uniforms.uArenaAmplitude = uniforms.uArenaAmplitude
+    shader.uniforms.uArenaPulse = uniforms.uArenaPulse
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
@@ -138,6 +155,12 @@ export function createArenaCrowdMaterial(): THREE.MeshLambertMaterial {
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>${ARENA_CROWD_VERTEX_INJECTION}`,
+      )
+    shader.fragmentShader =
+      ARENA_CROWD_FRAGMENT_HEADER +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>${ARENA_CROWD_FRAGMENT_INJECTION}`,
       )
   }
   material.customProgramCacheKey = () => ARENA_CROWD_SHADER_KEY
@@ -207,4 +230,26 @@ export function setArenaCrowdTime(
     | ArenaCrowdUniforms
     | undefined
   if (uniforms) uniforms.uArenaTime.value = time
+}
+
+/**
+ * Drive the restrained crowd energy pulse uniform (0..1). Reduced motion or
+ * non-finite input settles the ripple back to zero (no glow stuck on).
+ */
+export function setArenaCrowdPulse(
+  crowd: THREE.InstancedMesh,
+  energy: number,
+  reducedMotion = false,
+): void {
+  const material = crowd.material
+  if (!(material instanceof THREE.MeshLambertMaterial)) return
+  const uniforms = material.userData.arenaCrowdUniforms as
+    | ArenaCrowdUniforms
+    | undefined
+  if (!uniforms) return
+  const next =
+    reducedMotion || !Number.isFinite(energy)
+      ? 0
+      : Math.min(1, Math.max(0, energy))
+  uniforms.uArenaPulse.value = next
 }

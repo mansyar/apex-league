@@ -141,6 +141,8 @@ export interface SceneHandle {
 /** Per-frame sink the arena exposes for shared-clock animation updates. */
 export interface ArenaFrameSink {
   update(time: number, reducedMotion?: boolean): void
+  /** Optional bounded pulse energy for the grade; stubs may omit it. */
+  pulseEnergy?(): number
 }
 
 /**

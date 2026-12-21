@@ -55,6 +55,8 @@ export function createScene(
   // Mutable because the tick's context-loss fallback can drop the
   // composer mid-session (degrades to the plain renderer).
   const composer = { current: setup.composer }
+  // Arena-only grade pass; disposed/dropped together with the composer.
+  const grade = { current: setup.grade }
 
   // The shared atmosphere clock: deterministic accumulated time driving
   // the ranch sky, grass wind, and pollen drift. Ground detail is static
@@ -164,6 +166,7 @@ export function createScene(
     scene,
     camera,
     composer,
+    grade,
     motion,
     cameraRig,
     reducedMotion: () => reducedMotion,
@@ -218,6 +221,8 @@ export function createScene(
       updateGroundingBlob()
       atmosphere.setBlend(blend)
       dressing.setBlend(blend)
+      // Grade activates/fades inversely with ranch blend (arena-only).
+      grade.current?.setBlend(1 - blend)
     },
     setPaused(next) {
       frame.setPaused(next)

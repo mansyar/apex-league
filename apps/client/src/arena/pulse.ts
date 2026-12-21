@@ -19,6 +19,45 @@ export const ARENA_PULSE_RETRIGGER_GAIN = 0.5
 /** Angular speed (rad/s) of the slow ambient crowd sway. */
 export const ARENA_AMBIENT_SPEED = 0.35
 
+/** Pulse envelope floor/ceil for a mapped camera punch strength. */
+export const ARENA_PULSE_BIG_HIT_FLOOR = 0.42
+export const ARENA_PULSE_BIG_HIT_CEIL = 0.7
+
+/** Reference camera-punch strength at which a big hit saturates the map. */
+export const ARENA_PULSE_HIT_REFERENCE = 0.09
+
+/** Restrained energy reserved for a KO-significant playback step. */
+export const ARENA_PULSE_KO_STRENGTH = 0.85
+
+/** Fixture/trim emissive brightness lift at full pulse energy. */
+export const ARENA_PULSE_GLOW_LIFT = 0.42
+
+/**
+ * Map the existing big-hit callback's camera punch strength (roughly
+ * 0.02..0.09) onto a restrained 0..1 venue pulse strength. Non-positive or
+ * non-finite values stay idle (0).
+ */
+export function bigHitPulseStrength(strength: number): number {
+  if (!Number.isFinite(strength) || strength <= 0) return 0
+  const norm = Math.min(1, strength / ARENA_PULSE_HIT_REFERENCE)
+  return (
+    ARENA_PULSE_BIG_HIT_FLOOR +
+    norm * (ARENA_PULSE_BIG_HIT_CEIL - ARENA_PULSE_BIG_HIT_FLOOR)
+  )
+}
+
+/**
+ * Only a non-instant KO-significant terminal step in full-motion mode may
+ * fire the KO venue pulse. Routine hits never reach this gate.
+ */
+export function isArenaKoPulseStep(
+  ko: boolean | undefined,
+  instant: boolean,
+  reducedMotion: boolean,
+): boolean {
+  return ko === true && !instant && !reducedMotion
+}
+
 export interface ArenaPulseState {
   /** Current envelope energy, always within 0..ARENA_PULSE_CAP. */
   energy: number
