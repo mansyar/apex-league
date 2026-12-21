@@ -81,10 +81,18 @@ export function createBattleEffects(host: {
   pref: () => "full" | "reduced"
   /** Broadcast camera punch sink, wired by staging.setBigHitHandler. */
   onBigHit: { current: ((strength: number) => void) | null }
+  /** Injectable frame clock/scheduler for deterministic tests. */
+  now?: () => number
+  schedule?: (cb: (time: number) => void) => number
+  cancel?: (id: number) => void
 }): BattleEffects {
   const { arenaGroup } = host
-  const hitStop = new HitStop()
-  const loop = new EffectLoop(() => hitStop.active())
+  const now = host.now ?? (() => performance.now())
+  const schedule =
+    host.schedule ?? ((cb: (time: number) => void) => requestAnimationFrame(cb))
+  const cancel = host.cancel ?? ((id: number) => cancelAnimationFrame(id))
+  const hitStop = new HitStop(now)
+  const loop = new EffectLoop(() => hitStop.active(), now, schedule, cancel)
   const flashLayer = createFlashLayer({ loop, pref: host.pref })
   const decalLayer = createDecalLayer({ arenaGroup, loop, pref: host.pref })
 

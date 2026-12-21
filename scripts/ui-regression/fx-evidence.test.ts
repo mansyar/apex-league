@@ -4,12 +4,21 @@ import { toRepoRelativePath } from "./atmosphere-evidence"
 import { loadMatureFixture, parseMatureFixture } from "./fixture"
 import {
   buildFxEvidenceReport,
+  elementFixtureSeedPayload,
   FX_BEATS,
+  FX_COVERAGE_SCENARIOS,
+  FX_ELEMENT_BEATS,
+  FX_ELEMENT_SCENARIOS,
   FX_EVIDENCE_SCHEMA,
   FX_EVIDENCE_VIEWPORTS,
+  FX_FALLBACK_BEATS,
+  FX_FALLBACK_SCENARIO,
   FX_FRAMES_TO_SAMPLE,
+  FX_PHONE_REDUCED_MOTION_CELL,
   FX_REDUCED_MOTION_CELL,
   fxBeatScreenshotName,
+  fxElementScreenshotName,
+  fxSeedDateNow,
   reducedMotionSeedPayload,
   summarizeFxFrameDeltas,
 } from "./fx-evidence"
@@ -153,5 +162,115 @@ describe("buildFxEvidenceReport", () => {
     expect(report.cells[0]?.frameTimes.count).toBe(2)
     expect(report.cells).not.toBe(cells)
     expect(report.beats).not.toBe(FX_BEATS)
+  })
+})
+
+describe("element coverage scenarios", () => {
+  test("covers all six elements plus the fallback with deterministic seeds", () => {
+    expect(FX_ELEMENT_SCENARIOS.map((scenario) => scenario.name)).toEqual([
+      "fire",
+      "water",
+      "plant",
+      "electric",
+      "earth",
+      "wind",
+    ])
+    expect(new Set(FX_ELEMENT_SCENARIOS.map((s) => s.species)).size).toBe(6)
+    expect(FX_COVERAGE_SCENARIOS.map((s) => s.name)).toEqual([
+      "fire",
+      "water",
+      "plant",
+      "electric",
+      "earth",
+      "wind",
+      "fallback",
+    ])
+    for (const scenario of FX_ELEMENT_SCENARIOS) {
+      expect(scenario.element as string).toBe(scenario.name)
+      expect(scenario.seed).toBe(1)
+      expect(scenario.trigger.length).toBeGreaterThan(0)
+      expect(scenario.loadout?.length).toBe(4)
+    }
+    expect(FX_FALLBACK_SCENARIO).toMatchObject({
+      name: "fallback",
+      element: "fire",
+      species: "fire_drake",
+      seed: 208,
+      trigger: "lands Strike",
+    })
+  })
+
+  test("fixed epoch pins Date.now() % 2^31 to the spar seed", () => {
+    expect(fxSeedDateNow(1) % 2 ** 31).toBe(1)
+    expect(fxSeedDateNow(208) % 2 ** 31).toBe(208)
+    expect(fxSeedDateNow(1)).toBeGreaterThan(1_600_000_000_000)
+  })
+
+  test("beat plans and screenshot names are deterministic", () => {
+    expect(FX_ELEMENT_BEATS.map((beat) => beat.name)).toEqual([
+      "t100",
+      "t250",
+      "t400",
+      "t550",
+      "t700",
+      "t900",
+    ])
+    expect(FX_ELEMENT_BEATS.map((beat) => beat.waitMs)).toEqual([
+      100, 150, 150, 150, 150, 200,
+    ])
+    expect(FX_FALLBACK_BEATS.map((beat) => beat.name)).toEqual(["t150", "t450"])
+    expect(FX_FALLBACK_BEATS.every((beat) => beat.waitMs > 0)).toBe(true)
+    expect(fxElementScreenshotName("fire", "desktop", "t250")).toBe(
+      "fx-fire-desktop-t250.png",
+    )
+    expect(FX_PHONE_REDUCED_MOTION_CELL).toMatchObject({
+      name: "phone-reduced",
+      width: 393,
+      height: 852,
+      touch: true,
+      reducedMotion: true,
+    })
+  })
+})
+
+describe("elementFixtureSeedPayload", () => {
+  test("swaps species, element and loadout for every element and validates", () => {
+    const raw = loadMatureFixture()
+    for (const scenario of FX_ELEMENT_SCENARIOS) {
+      const next = elementFixtureSeedPayload(raw, scenario)
+      const parsed = parseMatureFixture(next)
+      expect(parsed.state.creature?.speciesId).toBe(scenario.species as string)
+      expect(parsed.state.creature?.element as string | undefined).toBe(
+        scenario.element as string,
+      )
+      expect(parsed.state.creature?.loadout).toEqual([
+        ...(scenario.loadout ?? []),
+      ])
+      expect(next).not.toBe(raw)
+    }
+    expect(loadMatureFixture()).toBe(raw)
+  })
+
+  test("fallback seeds the fire kit that lands a Strike", () => {
+    const raw = loadMatureFixture()
+    const next = elementFixtureSeedPayload(raw, FX_FALLBACK_SCENARIO)
+    const parsed = parseMatureFixture(next)
+    expect(parsed.state.creature?.speciesId).toBe("fire_drake")
+    expect(parsed.state.creature?.loadout).toEqual([
+      ...(FX_FALLBACK_SCENARIO.loadout ?? []),
+    ])
+  })
+
+  test("rejects malformed fixture JSON or state", () => {
+    const fire = FX_ELEMENT_SCENARIOS[0]
+    if (!fire) throw new Error("missing fire scenario")
+    expect(() => elementFixtureSeedPayload("[]", fire)).toThrow()
+    expect(() => elementFixtureSeedPayload("{}", fire)).toThrow()
+    const parsed = JSON.parse(loadMatureFixture()) as { state: object }
+    const noCreature = JSON.stringify({
+      ...(parsed as object),
+      state: { ...parsed.state, creature: null },
+    })
+    expect(() => elementFixtureSeedPayload(noCreature, fire)).toThrow()
   })
 })

@@ -43,7 +43,7 @@ void main() {
   vec3 v = normalize(vViewDir);
   float fresnel = fxFresnel(n, v, 2.2);
   float pattern = fxModePattern(centered, uTime, uSeed);
-  float core = fxRadialMask(centered, 0.5, 0.28);
+  float core = fxDiscMask(centered, 0.5, 0.28);
   float edge = clamp(fresnel * 0.8 + pattern * 0.25, 0.0, 1.0);
   vec3 col = mix(uTint, uAccent, edge);
   col += uAccent * pow(fresnel, 3.0) * 0.9;

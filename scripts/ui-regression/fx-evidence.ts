@@ -1,20 +1,6 @@
 /// <reference lib="dom" />
-/**
- * Deterministic elemental-FX evidence capture.
- *
- * Boots the production client build with the seeded mature-ranch fixture,
- * opens a real spar bout through the in-process actions (`open-spar` +
- * `spar-start`), captures desktop and phone screenshots across the opening
- * FX beats, samples rAF frame deltas, and writes a JSON report with the
- * frame-time summary, WebGL probe, and console counters. An extra
- * reduced-motion desktop cell proves the instant-dump path lays out cleanly.
- *
- * Run against a fresh production build:
- *   bun run --filter @apex/client build
- *   bun scripts/ui-regression/fx-evidence.ts [--out <dir>]
- *
- * Default output is `.conductor/evidence/20261221-glsl-elemental-fx/baseline`.
- */
+// Elemental-FX evidence: seeded spar beats + frame times, reduced-motion
+// cells, six-element + fallback coverage. Default out dir is .../post.
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
@@ -48,7 +34,6 @@ const REPO_ROOT = resolve(import.meta.dir, "../..")
 
 export const FX_EVIDENCE_SCHEMA = "fx-evidence/v1"
 
-/** At least 120 frames per cell, matching the atmosphere probe. */
 export const FX_FRAMES_TO_SAMPLE = 150
 
 const BOOT_TIMEOUT_MS = 60_000
@@ -59,7 +44,6 @@ export interface FxBeatSpec {
   readonly waitMs: number
 }
 
-/** Fixed post-start beats captured for the seeded spar bout. */
 export const FX_BEATS: readonly FxBeatSpec[] = [
   { name: "launch", waitMs: 300 },
   { name: "flight", waitMs: 350 },
@@ -74,7 +58,6 @@ export interface FxViewportSpec {
   readonly reducedMotion: boolean
 }
 
-/** The brief's two viewport sizes, plus the reduced-motion desktop cell. */
 export const FX_EVIDENCE_VIEWPORTS: readonly FxViewportSpec[] = [
   {
     name: "desktop",
@@ -100,15 +83,111 @@ export const FX_REDUCED_MOTION_CELL: FxViewportSpec = {
   reducedMotion: true,
 }
 
-/** Deterministic screenshot file name for one cell + beat. */
+export const FX_PHONE_REDUCED_MOTION_CELL: FxViewportSpec = {
+  name: "phone-reduced",
+  width: 393,
+  height: 852,
+  touch: true,
+  reducedMotion: true,
+}
+
+export type FxElement =
+  | "fire"
+  | "water"
+  | "plant"
+  | "electric"
+  | "earth"
+  | "wind"
+
+export interface FxElementScenario {
+  readonly name: string
+  readonly element: FxElement | null
+  readonly species: string | null
+  readonly loadout: readonly string[] | null
+  readonly seed: number
+  readonly trigger: string
+}
+
+const ELEMENT_ROWS: readonly [FxElement, string, readonly string[]][] = [
+  ["fire", "fire_drake", ["spark", "cinder_shot", "blaze_bolt", "flare_dart"]],
+  [
+    "water",
+    "water_axolotl",
+    ["bubble", "tide_shot", "foam_volley", "splash_bolt"],
+  ],
+  [
+    "plant",
+    "plant_ox",
+    ["seed_shot", "thorn_volley", "spore_burst", "bramble_dart"],
+  ],
+  [
+    "electric",
+    "electric_hound",
+    ["static_jolt", "arc_shot", "storm_bolt", "ion_dart"],
+  ],
+  [
+    "earth",
+    "earth_tortoise",
+    ["pebble_shot", "dust_devil", "clay_burst", "boulder_toss"],
+  ],
+  ["wind", "wind_falcon", ["gust", "feather_dart", "gale_cutter", "sky_bolt"]],
+]
+
+export const FX_ELEMENT_SCENARIOS: readonly FxElementScenario[] =
+  ELEMENT_ROWS.map(([name, species, loadout]) => ({
+    name,
+    element: name,
+    species,
+    loadout,
+    seed: 1,
+    trigger: "Fixture Ember looses",
+  }))
+
+export const FX_FALLBACK_SCENARIO: FxElementScenario = {
+  name: "fallback",
+  element: "fire",
+  species: "fire_drake",
+  loadout: ["spark", "cinder_shot", "blaze_bolt", "flare_dart"],
+  seed: 208,
+  trigger: "lands Strike",
+}
+
+export const FX_COVERAGE_SCENARIOS: readonly FxElementScenario[] = [
+  ...FX_ELEMENT_SCENARIOS,
+  FX_FALLBACK_SCENARIO,
+]
+
+export const FX_ELEMENT_BEATS: readonly FxBeatSpec[] = [
+  100, 250, 400, 550, 700, 900,
+].map((at, i, all) => ({
+  name: `t${at}`,
+  waitMs: at - (all[i - 1] ?? 0),
+}))
+
+export const FX_FALLBACK_BEATS: readonly FxBeatSpec[] = [
+  { name: "t150", waitMs: 150 },
+  { name: "t450", waitMs: 300 },
+]
+
+export function fxElementScreenshotName(
+  scenario: string,
+  viewport: string,
+  beat: string,
+): string {
+  return `fx-${scenario}-${viewport}-${beat}.png`
+}
+
+const SEED_EPOCH_BASE = 1_750_000_000_000
+const SEED_MODULO = 2 ** 31
+
+export function fxSeedDateNow(seed: number): number {
+  return SEED_EPOCH_BASE - (SEED_EPOCH_BASE % SEED_MODULO) + seed
+}
+
 export function fxBeatScreenshotName(viewport: string, beat: string): string {
   return `fx-${viewport}-${beat}.png`
 }
 
-/**
- * Drop non-finite/negative frame deltas, then reuse the atmosphere
- * nearest-rank summary. Empty input still reports zeros, never NaN.
- */
 export function summarizeFxFrameDeltas(
   samplesMs: readonly number[],
 ): FrameTimeSummary {
@@ -118,37 +197,68 @@ export function summarizeFxFrameDeltas(
   return summarizeFrameTimes(valid)
 }
 
-/**
- * Return a validated copy of the mature-ranch fixture with reduced motion
- * enabled, leaving the committed fixture file untouched.
- */
+type JsonRecord = Record<string, unknown>
+
+function fixtureRecord(value: unknown, message: string): JsonRecord {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error(message)
+  }
+  return value as JsonRecord
+}
+
+function fixtureParts(raw: string): { record: JsonRecord; state: JsonRecord } {
+  const record = fixtureRecord(
+    JSON.parse(raw),
+    "mature-ranch fixture is not a JSON object",
+  )
+  const state = fixtureRecord(
+    record.state,
+    "mature-ranch fixture has no state object",
+  )
+  return { record, state }
+}
+
 export function reducedMotionSeedPayload(raw: string): string {
-  const parsed: unknown = JSON.parse(raw)
-  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("mature-ranch fixture is not a JSON object")
-  }
-  const record = parsed as { state?: unknown }
+  const { record, state } = fixtureParts(raw)
+  const settings = fixtureRecord(
+    state.settings,
+    "mature-ranch fixture has no settings object",
+  )
+  const nextRaw = JSON.stringify({
+    ...record,
+    state: { ...state, settings: { ...settings, reducedMotion: true } },
+  })
+  parseMatureFixture(nextRaw)
+  return nextRaw
+}
+
+export function elementFixtureSeedPayload(
+  raw: string,
+  scenario: FxElementScenario,
+): string {
   if (
-    record.state === null ||
-    typeof record.state !== "object" ||
-    Array.isArray(record.state)
+    scenario.species === null ||
+    scenario.element === null ||
+    scenario.loadout === null
   ) {
-    throw new Error("mature-ranch fixture has no state object")
+    parseMatureFixture(raw)
+    return raw
   }
-  const state = record.state as { settings?: unknown }
-  if (
-    state.settings === null ||
-    typeof state.settings !== "object" ||
-    Array.isArray(state.settings)
-  ) {
-    throw new Error("mature-ranch fixture has no settings object")
-  }
-  const settings = state.settings as Record<string, unknown>
+  const { record, state } = fixtureParts(raw)
+  const creature = fixtureRecord(
+    state.creature,
+    "mature-ranch fixture has no creature object",
+  )
   const nextRaw = JSON.stringify({
     ...record,
     state: {
       ...state,
-      settings: { ...settings, reducedMotion: true },
+      creature: {
+        ...creature,
+        speciesId: scenario.species,
+        element: scenario.element,
+        loadout: [...scenario.loadout],
+      },
     },
   })
   parseMatureFixture(nextRaw)
@@ -160,19 +270,23 @@ export interface FxBeatCapture {
   readonly screenshot: string
 }
 
+export interface FxConsoleCounts {
+  readonly total: number
+  readonly errors: number
+  readonly appWarnings: number
+}
+
 export interface FxCellReport {
   readonly viewport: string
   readonly width: number
   readonly height: number
   readonly reducedMotion: boolean
+  readonly scenario?: string
+  readonly seed?: number
   readonly beats: readonly FxBeatCapture[]
   readonly webgl: WebglPresence
   readonly frameTimes: FrameTimeSummary
-  readonly console: {
-    readonly total: number
-    readonly errors: number
-    readonly appWarnings: number
-  }
+  readonly console: FxConsoleCounts
 }
 
 export interface FxEvidenceReport {
@@ -190,7 +304,6 @@ export interface FxReportOptions {
   readonly framesPerCell?: number
 }
 
-/** Pure report assembly: schema, fixed plan, and per-cell summaries. */
 export function buildFxEvidenceReport(
   cells: readonly FxCellReport[],
   options: FxReportOptions,
@@ -223,14 +336,24 @@ async function waitForRanchBoot(page: PageLike, label: string): Promise<void> {
   }
 }
 
-/** Capture one seeded spar cell across its FX beats + frame-time sample. */
-export async function captureFxCell(
+function setSeedNow(fixed: number | null): void {
+  const w = window as unknown as { __fxRealNow?: () => number }
+  if (fixed === null) {
+    if (w.__fxRealNow) Date.now = w.__fxRealNow
+    return
+  }
+  w.__fxRealNow = Date.now
+  Date.now = () => fixed
+}
+
+async function openCell(
   browser: BrowserHandle,
   url: string,
   spec: FxViewportSpec,
-  outDir: string,
   seedPayload: string,
-): Promise<FxCellReport> {
+  label: string,
+  fixedNow?: number,
+) {
   const context = await browser.newContext({
     viewport: { width: spec.width, height: spec.height },
     hasTouch: spec.touch,
@@ -245,12 +368,14 @@ export async function captureFxCell(
     )
     const transport = captureTransport(page)
     await withTimeout(page.goto(url), BOOT_TIMEOUT_MS, "loading the build")
-    await waitForRanchBoot(page, spec.name)
+    await waitForRanchBoot(page, label)
     await runRanchAction(page, "dismiss-hints")
     const webgl = await webglProbePage(page)
+    if (fixedNow !== undefined) await page.evaluate(setSeedNow, fixedNow)
     const opened = await runRanchAction(page, "open-spar")
+    if (fixedNow !== undefined) await page.evaluate(setSeedNow, null)
     if (!opened.clicked) {
-      throw new Error(`the Spar setup could not open in ${spec.name}`)
+      throw new Error(`the Spar setup could not open in ${label}`)
     }
     await page.waitForSelector(".spar-start", {
       state: "visible",
@@ -258,26 +383,61 @@ export async function captureFxCell(
     })
     const started = await runSparAction(page, "spar-start")
     if (!started.clicked) {
-      throw new Error(`the Spar bout could not start in ${spec.name}`)
+      throw new Error(`the Spar bout could not start in ${label}`)
     }
+    return { context, page, transport, webgl }
+  } catch (error) {
+    await context.close()
+    throw error
+  }
+}
+
+function consoleCounts(c: FxConsoleCounts): FxConsoleCounts {
+  return { total: c.total, errors: c.errors, appWarnings: c.appWarnings }
+}
+
+async function captureBeats(
+  page: PageLike,
+  outDir: string,
+  beats: readonly FxBeatSpec[],
+  nameFor: (beat: FxBeatSpec) => string,
+): Promise<FxBeatCapture[]> {
+  const captures: FxBeatCapture[] = []
+  for (const beat of beats) {
+    await sleep(beat.waitMs)
+    const shotPath = resolve(outDir, nameFor(beat))
+    await captureScreenshot(page, shotPath)
+    captures.push({
+      name: beat.name,
+      screenshot: toRepoRelativePath(shotPath, REPO_ROOT),
+    })
+  }
+  return captures
+}
+
+export async function captureFxCell(
+  browser: BrowserHandle,
+  url: string,
+  spec: FxViewportSpec,
+  outDir: string,
+  seedPayload: string,
+): Promise<FxCellReport> {
+  const { context, page, transport, webgl } = await openCell(
+    browser,
+    url,
+    spec,
+    seedPayload,
+    spec.name,
+  )
+  try {
     const beats = spec.reducedMotion
       ? [{ name: "settled", waitMs: 300 }]
       : FX_BEATS
-    const captures: FxBeatCapture[] = []
-    for (const beat of beats) {
-      await sleep(beat.waitMs)
-      const shotPath = resolve(
-        outDir,
-        fxBeatScreenshotName(spec.name, beat.name),
-      )
-      await captureScreenshot(page, shotPath)
-      captures.push({
-        name: beat.name,
-        screenshot: toRepoRelativePath(shotPath, REPO_ROOT),
-      })
-    }
+    const captures = await captureBeats(page, outDir, beats, (beat) =>
+      fxBeatScreenshotName(spec.name, beat.name),
+    )
     const deltas = await sampleFrameDeltasPage(page, FX_FRAMES_TO_SAMPLE)
-    const consoleReport = transport.consoleReport()
+    const counts = consoleCounts(transport.consoleReport())
     await page.close()
     return {
       viewport: spec.name,
@@ -287,11 +447,57 @@ export async function captureFxCell(
       beats: captures,
       webgl,
       frameTimes: summarizeFxFrameDeltas(deltas),
-      console: {
-        total: consoleReport.total,
-        errors: consoleReport.errors,
-        appWarnings: consoleReport.appWarnings,
-      },
+      console: counts,
+    }
+  } finally {
+    await context.close()
+  }
+}
+
+export async function captureFxCoverageCell(
+  browser: BrowserHandle,
+  url: string,
+  spec: FxViewportSpec,
+  scenario: FxElementScenario,
+  outDir: string,
+  seedPayload: string,
+): Promise<FxCellReport> {
+  const label = `${scenario.name}/${spec.name}`
+  const { context, page, transport, webgl } = await openCell(
+    browser,
+    url,
+    spec,
+    seedPayload,
+    label,
+    fxSeedDateNow(scenario.seed),
+  )
+  try {
+    await page.waitForFunction(
+      (needle) =>
+        (document.querySelector(".spar-log")?.textContent ?? "").includes(
+          needle,
+        ),
+      scenario.trigger,
+      { timeout: 20_000 },
+    )
+    const beats =
+      scenario.name === "fallback" ? FX_FALLBACK_BEATS : FX_ELEMENT_BEATS
+    const captures = await captureBeats(page, outDir, beats, (beat) =>
+      fxElementScreenshotName(scenario.name, spec.name, beat.name),
+    )
+    const counts = consoleCounts(transport.consoleReport())
+    await page.close()
+    return {
+      scenario: scenario.name,
+      seed: scenario.seed,
+      viewport: spec.name,
+      width: spec.width,
+      height: spec.height,
+      reducedMotion: false,
+      beats: captures,
+      webgl,
+      frameTimes: summarizeFxFrameDeltas([]),
+      console: counts,
     }
   } finally {
     await context.close()
@@ -300,7 +506,7 @@ export async function captureFxCell(
 
 const DEFAULT_OUT_DIR = resolve(
   REPO_ROOT,
-  ".conductor/evidence/20261221-glsl-elemental-fx/baseline",
+  ".conductor/evidence/20261221-glsl-elemental-fx/post",
 )
 const DIST_INDEX = resolve(REPO_ROOT, "apps/client/dist/index.html")
 
@@ -344,11 +550,55 @@ async function main(): Promise<void> {
         reducedFixture,
       ),
     )
+    cells.push(
+      await captureFxCell(
+        browser,
+        server.url,
+        FX_PHONE_REDUCED_MOTION_CELL,
+        outDir,
+        reducedFixture,
+      ),
+    )
     const report = buildFxEvidenceReport(cells, {
       capturedAt: new Date().toISOString(),
     })
-    const reportPath = resolve(outDir, "frame-times.json")
-    writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`)
+    writeFileSync(
+      resolve(outDir, "frame-times.json"),
+      `${JSON.stringify(report, null, 2)}\n`,
+    )
+    const coverage: FxCellReport[] = []
+    for (const scenario of FX_COVERAGE_SCENARIOS) {
+      const payload = elementFixtureSeedPayload(rawFixture, scenario)
+      for (const spec of FX_EVIDENCE_VIEWPORTS) {
+        coverage.push(
+          await captureFxCoverageCell(
+            browser,
+            server.url,
+            spec,
+            scenario,
+            outDir,
+            payload,
+          ),
+        )
+      }
+    }
+    writeFileSync(
+      resolve(outDir, "element-coverage.json"),
+      `${JSON.stringify(
+        {
+          schema: "fx-element-coverage/v1",
+          capturedAt: new Date().toISOString(),
+          cells: coverage,
+        },
+        null,
+        2,
+      )}\n`,
+    )
+    const errors = [...cells, ...coverage].reduce(
+      (sum, cell) => sum + cell.console.errors,
+      0,
+    )
+    if (errors > 0) throw new Error(`console errors detected: ${errors}`)
     console.log(`fx evidence written to ${outDir}`)
     for (const cell of cells) {
       console.log(
