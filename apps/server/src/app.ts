@@ -2,7 +2,11 @@ import type { Database } from "bun:sqlite"
 import { Elysia } from "elysia"
 import { cors } from "./cors"
 import { ghostRoutes } from "./ghost/routes"
-import { type ClientKeyResolver, createRateLimiter } from "./http/rate-limit"
+import {
+  type ClientKeyResolver,
+  createRateLimiter,
+  rateLimitGuard,
+} from "./http/rate-limit"
 import { identityRoutes } from "./identity/routes"
 import { leaderboardRoutes } from "./leaderboard/routes"
 import { liveRoutes } from "./live/route"
@@ -52,10 +56,11 @@ export function createApp({
   })
   return new Elysia()
     .use(cors({ allowedOrigin }))
-    .use(identityRoutes({ db, limiter }))
-    .use(saveRoutes({ db, limiter }))
-    .use(leaderboardRoutes({ db, limiter }))
-    .use(ghostRoutes({ db, limiter }))
+    .use(rateLimitGuard({ limiter }))
+    .use(identityRoutes({ db }))
+    .use(saveRoutes({ db }))
+    .use(leaderboardRoutes({ db }))
+    .use(ghostRoutes({ db }))
     .use(liveRoutes({ db, allowedOrigin, maxRooms }))
     .get("/health", () => ({
       status: "ok",

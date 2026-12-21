@@ -30,12 +30,49 @@ function liveApi(
 ): BoardReader {
   const fresh = boards()
   const answers: Record<ScoreCategory, ApiResult<BoardPayload>> = {
-    cups: { ok: true, value: { category: "cups", entries: fresh.cups } },
-    ladder: { ok: true, value: { category: "ladder", entries: fresh.ladder } },
-    ap: { ok: true, value: { category: "ap", entries: fresh.ap } },
+    cups: {
+      ok: true,
+      value: {
+        category: "cups",
+        total: fresh.cups.length,
+        limit: 100,
+        offset: 0,
+        hasMore: false,
+        entries: fresh.cups,
+      },
+    },
+    ladder: {
+      ok: true,
+      value: {
+        category: "ladder",
+        total: fresh.ladder.length,
+        limit: 100,
+        offset: 0,
+        hasMore: false,
+        entries: fresh.ladder,
+      },
+    },
+    ap: {
+      ok: true,
+      value: {
+        category: "ap",
+        total: fresh.ap.length,
+        limit: 100,
+        offset: 0,
+        hasMore: false,
+        entries: fresh.ap,
+      },
+    },
     collection: {
       ok: true,
-      value: { category: "collection", entries: fresh.collection },
+      value: {
+        category: "collection",
+        total: fresh.collection.length,
+        limit: 100,
+        offset: 0,
+        hasMore: false,
+        entries: fresh.collection,
+      },
     },
   }
   return {

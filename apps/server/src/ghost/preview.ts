@@ -52,12 +52,6 @@ export function ghostPreview(value: unknown): GhostPreview | null {
   }
 }
 
-/** Serializes the preview extracted from a bundle, or `null` if malformed. */
-export function previewJson(value: unknown): string | null {
-  const preview = ghostPreview(value)
-  return preview === null ? null : JSON.stringify(preview)
-}
-
 /** Parses a stored preview or legacy payload string; never throws. */
 export function parsePreviewJson(
   value: string | null | undefined,

@@ -3,6 +3,7 @@ import { field, hasField, isRecord } from "./body"
 import {
   createRateLimiter,
   enforceRateLimit,
+  isRateLimitedRoute,
   type RateLimitSet,
   resolveClientKey,
   type ServerLike,
@@ -162,6 +163,63 @@ describe("createRateLimiter", () => {
 
     now = 1_000
     expect(hit("d")).toBe(true)
+  })
+
+  test("renews an expired bucket at the newest Map position under eviction", () => {
+    let now = 0
+    const limiter = createRateLimiter({
+      max: 1,
+      windowMs: 1_000,
+      maxEntries: 2,
+      now: () => now,
+      clientKey: (req) => req.headers.get("x-client") ?? "missing",
+    })
+    const hit = (key: string) =>
+      limiter.consume(request({ "x-client": key }), null)
+
+    expect(hit("a")).toEqual({ allowed: true })
+    now = 500
+    expect(hit("b")).toEqual({ allowed: true })
+    now = 1_000
+    expect(hit("a")).toEqual({ allowed: true })
+    now = 1_001
+    // c takes the second slot and evicts b, not the freshly renewed a.
+    expect(hit("c")).toEqual({ allowed: true })
+    expect(hit("c")).toEqual({ allowed: false, retryAfterSeconds: 1 })
+    expect(hit("a")).toEqual({ allowed: false, retryAfterSeconds: 1 })
+    now = 1_999
+    expect(hit("a")).toEqual({ allowed: false, retryAfterSeconds: 1 })
+    now = 2_000
+    expect(hit("a")).toEqual({ allowed: true })
+  })
+})
+
+describe("isRateLimitedRoute", () => {
+  test("matches the eight covered routes with trailing-slash normalization", () => {
+    const covered = [
+      ["POST", "/trainers"],
+      ["PUT", "/trainers/trn_1"],
+      ["POST", "/trainers/trn_1/claim"],
+      ["PUT", "/trainers/trn_1/save"],
+      ["GET", "/trainers/trn_1/save"],
+      ["GET", "/trainers/trn_1/save/displaced"],
+      ["POST", "/trainers/trn_1/scores"],
+      ["PUT", "/trainers/trn_1/ghost"],
+    ] as const
+    for (const [method, path] of covered) {
+      expect(isRateLimitedRoute(method, path)).toBe(true)
+      expect(isRateLimitedRoute(method, `${path}/`)).toBe(true)
+    }
+    expect(isRateLimitedRoute("GET", "/health")).toBe(false)
+    expect(isRateLimitedRoute("GET", "/live")).toBe(false)
+    expect(isRateLimitedRoute("GET", "/trainers/trn_1")).toBe(false)
+    expect(isRateLimitedRoute("GET", "/ghosts")).toBe(false)
+    expect(isRateLimitedRoute("GET", "/leaderboard/cups")).toBe(false)
+    expect(isRateLimitedRoute("GET", "/trainers/trn_1/ghost")).toBe(false)
+    expect(isRateLimitedRoute("OPTIONS", "/trainers")).toBe(false)
+    expect(isRateLimitedRoute("POST", "/trainers/trn_1/save")).toBe(false)
+    expect(isRateLimitedRoute("PUT", "/trainers/trn_1/claim")).toBe(false)
+    expect(isRateLimitedRoute("GET", "/trainers//save")).toBe(false)
   })
 })
 

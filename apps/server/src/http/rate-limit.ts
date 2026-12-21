@@ -1,4 +1,5 @@
 import { isIP } from "node:net"
+import { Elysia } from "elysia"
 import { DEFAULT_RATE_LIMIT_MAX, DEFAULT_RATE_LIMIT_WINDOW_MS } from "../env"
 
 /** Minimal server shape needed to read the socket remote address. */
@@ -75,6 +76,9 @@ export function createRateLimiter({
       const key = clientKey(request, server)
       let bucket = buckets.get(key)
       if (!bucket || nowMs >= bucket.resetAt) {
+        // Renewing an expired key must move it to the Map's newest position,
+        // otherwise eviction under `maxEntries` treats it as the oldest.
+        if (bucket) buckets.delete(key)
         if (!bucket && buckets.size >= maxEntries) {
           prune(nowMs)
           if (buckets.size >= maxEntries) {
@@ -101,6 +105,31 @@ export function createRateLimiter({
   }
 }
 
+/**
+ * Whether a request targets one of the eight rate-limited routes. Matching is
+ * on method plus the trailing-slash-normalized URL pathname, with `:id` bound
+ * to one non-empty segment, so it can run in `onRequest` before Elysia parses
+ * the body.
+ */
+export function isRateLimitedRoute(method: string, pathname: string): boolean {
+  const path = pathname.replace(/\/+$/, "")
+  if (method === "POST") {
+    return (
+      path === "/trainers" || /^\/trainers\/[^/]+\/(?:claim|scores)$/.test(path)
+    )
+  }
+  if (method === "PUT") {
+    return (
+      /^\/trainers\/[^/]+$/.test(path) ||
+      /^\/trainers\/[^/]+\/(?:save|ghost)$/.test(path)
+    )
+  }
+  if (method === "GET") {
+    return /^\/trainers\/[^/]+\/save(?:\/displaced)?$/.test(path)
+  }
+  return false
+}
+
 export type RateLimitSet = {
   status?: number | string
   headers: Record<string, string | number>
@@ -123,4 +152,22 @@ export function enforceRateLimit(
   set.status = 429
   set.headers["retry-after"] = String(decision.retryAfterSeconds)
   return { error: "rate_limited" }
+}
+
+/**
+ * Pre-parse guard: `onRequest` runs before Elysia's JSON body parser, so a
+ * malformed or over-limit body still consumes the shared bucket and an
+ * already-limited client gets 429 instead of 400. Mounted immediately after
+ * `cors` so the CORS headers already attached to `set` ride on the refusal.
+ */
+export function rateLimitGuard({ limiter }: { limiter: RateLimiter }) {
+  return new Elysia({ name: "rate-limit" }).onRequest(
+    ({ request, server, set }) => {
+      if (!isRateLimitedRoute(request.method, new URL(request.url).pathname)) {
+        return
+      }
+      const limited = enforceRateLimit(limiter, request, server, set)
+      if (limited) return limited
+    },
+  )
 }

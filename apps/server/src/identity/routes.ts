@@ -1,7 +1,6 @@
 import type { Database } from "bun:sqlite"
 import { Elysia } from "elysia"
 import { field, hasField } from "../http/body"
-import { enforceRateLimit, type RateLimiter } from "../http/rate-limit"
 import { normalizeName } from "./name"
 import { isPassphrase } from "./passphrase"
 import { refuseClaim } from "./refuse"
@@ -24,13 +23,7 @@ import {
 
 const TRAINER_NOT_FOUND = { error: "trainer_not_found" } as const
 
-export function identityRoutes({
-  db,
-  limiter,
-}: {
-  db: Database
-  limiter: RateLimiter
-}) {
+export function identityRoutes({ db }: { db: Database }) {
   return (
     new Elysia()
       /**
@@ -38,9 +31,7 @@ export function identityRoutes({
        * ignored rather than rejected: an error naming an unknown field would
        * tell a caller which fields exist, and nothing in it is ever stored.
        */
-      .post("/trainers", ({ request, server, set }) => {
-        const limited = enforceRateLimit(limiter, request, server, set)
-        if (limited) return limited
+      .post("/trainers", ({ set }) => {
         set.status = 201
         return { id: createTrainer(db).id }
       })
@@ -52,9 +43,7 @@ export function identityRoutes({
         }
         return trainer
       })
-      .put("/trainers/:id", async ({ body, params, request, server, set }) => {
-        const limited = enforceRateLimit(limiter, request, server, set)
-        if (limited) return limited
+      .put("/trainers/:id", async ({ body, params, set }) => {
         const trainer = findTrainer(db, params.id)
         if (!trainer) {
           set.status = 404
@@ -105,26 +94,21 @@ export function identityRoutes({
         }
         return findTrainer(db, trainer.id)
       })
-      .post(
-        "/trainers/:id/claim",
-        async ({ body, params, request, server, set }) => {
-          const limited = enforceRateLimit(limiter, request, server, set)
-          if (limited) return limited
-          const passphrase = field(body, "passphrase")
-          if (typeof passphrase !== "string" || passphrase.length === 0) {
-            // Decided before any lookup, so this 400 says nothing about whether
-            // the trainer exists.
-            set.status = 400
-            return { error: "passphrase_required", field: "passphrase" }
-          }
+      .post("/trainers/:id/claim", async ({ body, params, set }) => {
+        const passphrase = field(body, "passphrase")
+        if (typeof passphrase !== "string" || passphrase.length === 0) {
+          // Decided before any lookup, so this 400 says nothing about whether
+          // the trainer exists.
+          set.status = 400
+          return { error: "passphrase_required", field: "passphrase" }
+        }
 
-          const rejection = await refuseClaim(db, params.id, passphrase)
-          if (rejection) {
-            set.status = 401
-            return rejection
-          }
-          return { ok: true }
-        },
-      )
+        const rejection = await refuseClaim(db, params.id, passphrase)
+        if (rejection) {
+          set.status = 401
+          return rejection
+        }
+        return { ok: true }
+      })
   )
 }

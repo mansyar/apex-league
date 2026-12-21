@@ -215,6 +215,10 @@ describe("the board read", () => {
   test("readBoard gets the ranked list, with no passphrase anywhere", async () => {
     const { fetch, seen } = recordingFetch(200, {
       category: "cups",
+      total: 1,
+      limit: 100,
+      offset: 0,
+      hasMore: false,
       entries: [{ rank: 1, trainerId: "trn_abc", name: "Ada", value: 3 }],
     })
     const { api } = apiOver(fetch)
@@ -223,6 +227,10 @@ describe("the board read", () => {
       ok: true,
       value: {
         category: "cups",
+        total: 1,
+        limit: 100,
+        offset: 0,
+        hasMore: false,
         entries: [{ rank: 1, trainerId: "trn_abc", name: "Ada", value: 3 }],
       },
     })

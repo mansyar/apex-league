@@ -2,7 +2,6 @@ import type { Database } from "bun:sqlite"
 import { Elysia } from "elysia"
 import { field } from "../http/body"
 import { isPageError, pageMeta, parsePageWindow } from "../http/pagination"
-import { enforceRateLimit, type RateLimiter } from "../http/rate-limit"
 import { normalizeName } from "../identity/name"
 import { refusePassphrase } from "../identity/refuse"
 import { isPlausibleGhost, isWithinGhostLimit, MAX_GHOST_BYTES } from "./caps"
@@ -33,60 +32,49 @@ function revive(payload: string): unknown {
  * the payload is far too large to echo and carries another trainer's winning
  * team.
  */
-export function ghostRoutes({
-  db,
-  limiter,
-}: {
-  db: Database
-  limiter: RateLimiter
-}) {
+export function ghostRoutes({ db }: { db: Database }) {
   return new Elysia()
-    .put(
-      "/trainers/:id/ghost",
-      async ({ body, params, request, server, set }) => {
-        const limited = enforceRateLimit(limiter, request, server, set)
-        if (limited) return limited
-        const passphrase = field(body, "passphrase")
-        if (typeof passphrase !== "string" || passphrase.length === 0) {
-          set.status = 400
-          return { error: "invalid_passphrase", field: "passphrase" }
-        }
+    .put("/trainers/:id/ghost", async ({ body, params, set }) => {
+      const passphrase = field(body, "passphrase")
+      if (typeof passphrase !== "string" || passphrase.length === 0) {
+        set.status = 400
+        return { error: "invalid_passphrase", field: "passphrase" }
+      }
 
-        const ghost = field(body, "ghost")
-        if (!isPlausibleGhost(ghost)) {
-          set.status = 400
-          return { error: "invalid_ghost", field: "ghost" }
-        }
+      const ghost = field(body, "ghost")
+      if (!isPlausibleGhost(ghost)) {
+        set.status = 400
+        return { error: "invalid_ghost", field: "ghost" }
+      }
 
-        if (!isWithinGhostLimit(ghost)) {
-          set.status = 413
-          return {
-            error: "ghost_too_large",
-            field: "ghost",
-            limitBytes: MAX_GHOST_BYTES,
-          }
+      if (!isWithinGhostLimit(ghost)) {
+        set.status = 413
+        return {
+          error: "ghost_too_large",
+          field: "ghost",
+          limitBytes: MAX_GHOST_BYTES,
         }
+      }
 
-        const name = normalizeName(field(body, "name"))
-        if (name === null) {
-          set.status = 400
-          return { error: "invalid_name", field: "name" }
-        }
+      const name = normalizeName(field(body, "name"))
+      if (name === null) {
+        set.status = 400
+        return { error: "invalid_name", field: "name" }
+      }
 
-        const refusal = await refusePassphrase(db, params.id, passphrase)
-        if (refusal) {
-          set.status = refusal.status
-          return refusal.body
-        }
+      const refusal = await refusePassphrase(db, params.id, passphrase)
+      if (refusal) {
+        set.status = refusal.status
+        return refusal.body
+      }
 
-        if (!isSimVerifiedGhost(ghost)) {
-          set.status = 400
-          return { error: "invalid_ghost", field: "ghost" }
-        }
+      if (!isSimVerifiedGhost(ghost)) {
+        set.status = 400
+        return { error: "invalid_ghost", field: "ghost" }
+      }
 
-        return submitGhost(db, params.id, JSON.stringify(ghost), name)
-      },
-    )
+      return submitGhost(db, params.id, JSON.stringify(ghost), name)
+    })
     .get("/trainers/:id/ghost", ({ params, set }) => {
       const stored = readGhost(db, params.id)
       if (!stored) {

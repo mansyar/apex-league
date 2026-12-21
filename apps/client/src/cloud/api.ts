@@ -73,6 +73,10 @@ export interface BoardEntry {
 /** What the ranked-list endpoint answers per category (public: no passphrase). */
 export interface BoardPayload {
   category: ScoreCategory
+  total: number
+  limit: number
+  offset: number
+  hasMore: boolean
   entries: BoardEntry[]
 }
 

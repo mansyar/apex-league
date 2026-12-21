@@ -2,7 +2,6 @@ import type { Database } from "bun:sqlite"
 import { Elysia } from "elysia"
 import { field } from "../http/body"
 import { isPageError, pageMeta, parsePageWindow } from "../http/pagination"
-import { enforceRateLimit, type RateLimiter } from "../http/rate-limit"
 import { normalizeName } from "../identity/name"
 import { refusePassphrase } from "../identity/refuse"
 import { isLeaderboardCategory, isPlausibleScore } from "./categories"
@@ -17,50 +16,39 @@ import { countBoard, readBoard, submitScore } from "./store"
  * the top-100, no passphrase needed.
  */
 
-export function leaderboardRoutes({
-  db,
-  limiter,
-}: {
-  db: Database
-  limiter: RateLimiter
-}) {
+export function leaderboardRoutes({ db }: { db: Database }) {
   return new Elysia()
-    .post(
-      "/trainers/:id/scores",
-      async ({ body, params, request, server, set }) => {
-        const limited = enforceRateLimit(limiter, request, server, set)
-        if (limited) return limited
-        const passphrase = field(body, "passphrase")
-        if (typeof passphrase !== "string" || passphrase.length === 0) {
-          set.status = 400
-          return { error: "invalid_passphrase", field: "passphrase" }
-        }
-        const category = field(body, "category")
-        if (!isLeaderboardCategory(category)) {
-          set.status = 400
-          return { error: "invalid_category", field: "category" }
-        }
-        const value = field(body, "value")
-        if (!isPlausibleScore(category, value)) {
-          set.status = 400
-          return { error: "invalid_value", field: "value" }
-        }
-        const name = normalizeName(field(body, "name"))
-        if (name === null) {
-          set.status = 400
-          return { error: "invalid_name", field: "name" }
-        }
+    .post("/trainers/:id/scores", async ({ body, params, set }) => {
+      const passphrase = field(body, "passphrase")
+      if (typeof passphrase !== "string" || passphrase.length === 0) {
+        set.status = 400
+        return { error: "invalid_passphrase", field: "passphrase" }
+      }
+      const category = field(body, "category")
+      if (!isLeaderboardCategory(category)) {
+        set.status = 400
+        return { error: "invalid_category", field: "category" }
+      }
+      const value = field(body, "value")
+      if (!isPlausibleScore(category, value)) {
+        set.status = 400
+        return { error: "invalid_value", field: "value" }
+      }
+      const name = normalizeName(field(body, "name"))
+      if (name === null) {
+        set.status = 400
+        return { error: "invalid_name", field: "name" }
+      }
 
-        const refusal = await refusePassphrase(db, params.id, passphrase, {
-          includeField: false,
-        })
-        if (refusal) {
-          set.status = refusal.status
-          return refusal.body
-        }
-        return submitScore(db, params.id, category, value, name)
-      },
-    )
+      const refusal = await refusePassphrase(db, params.id, passphrase, {
+        includeField: false,
+      })
+      if (refusal) {
+        set.status = refusal.status
+        return refusal.body
+      }
+      return submitScore(db, params.id, category, value, name)
+    })
     .get("/leaderboard/:category", ({ params, query, set }) => {
       if (!isLeaderboardCategory(params.category)) {
         set.status = 400

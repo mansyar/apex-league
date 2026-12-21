@@ -25,10 +25,12 @@ function setup(options: {
   windowMs?: number
   now?: () => number
   defaultResolver?: boolean
+  allowedOrigin?: string
 }) {
   const db = openDatabase(":memory:")
   const app = createApp({
     db,
+    allowedOrigin: options.allowedOrigin,
     rateLimitMax: options.max,
     rateLimitWindowMs: options.windowMs,
     rateLimitNow: options.now ?? (() => 0),
@@ -58,6 +60,22 @@ async function send(
   }
   if (body !== undefined) init.body = JSON.stringify(body)
   return app.handle(new Request(`http://localhost${path}`, init))
+}
+
+function sendRaw(
+  app: App,
+  method: string,
+  path: string,
+  body: string,
+  headers: Record<string, string> = {},
+): Promise<Response> {
+  return app.handle(
+    new Request(`http://localhost${path}`, {
+      method,
+      headers: { ...headers, "content-type": "application/json" },
+      body,
+    }),
+  )
 }
 
 function count(db: Database, table: string): number {
@@ -392,6 +410,92 @@ describe("rate limit on covered routes", () => {
       now = 60_000
       const afterReset = await send(app, "POST", "/trainers")
       expect(afterReset.status).toBe(201)
+    } finally {
+      db.close()
+    }
+  })
+
+  test("malformed JSON consumes the bucket before parsing and returns 429 over limit", async () => {
+    const { db, app } = setup({ max: 2, windowMs: 60_000 })
+    try {
+      const headers = { "x-forwarded-for": "203.0.113.40" }
+      const first = await sendRaw(app, "PUT", "/trainers/x", "{bad", headers)
+      expect(first.status).toBe(400)
+      const second = await sendRaw(app, "PUT", "/trainers/x", "{bad", headers)
+      expect(second.status).toBe(400)
+
+      const denied = await sendRaw(app, "PUT", "/trainers/x", "{bad", headers)
+      expect(denied.status).toBe(429)
+      expect(await denied.json()).toEqual({ error: "rate_limited" })
+      const retryAfter = denied.headers.get("retry-after")
+      expect(retryAfter).toMatch(/^\d+$/)
+      expect(Number(retryAfter)).toBeGreaterThanOrEqual(1)
+      expect(count(db, "trainers")).toBe(0)
+    } finally {
+      db.close()
+    }
+  })
+
+  test("semantically invalid JSON consumes the bucket and returns 429 over limit", async () => {
+    const { db, app } = setup({ max: 2, windowMs: 60_000 })
+    try {
+      const headers = { "x-forwarded-for": "203.0.113.41" }
+      const created = await send(app, "POST", "/trainers", undefined, headers)
+      expect(created.status).toBe(201)
+      const { id } = (await created.json()) as { id: string }
+
+      const invalid = await send(app, "PUT", `/trainers/${id}`, {}, headers)
+      expect(invalid.status).toBe(400)
+      expect(await invalid.json()).toEqual({ error: "nothing_to_update" })
+
+      const denied = await send(app, "PUT", `/trainers/${id}`, {}, headers)
+      expect(denied.status).toBe(429)
+      expect(await denied.json()).toEqual({ error: "rate_limited" })
+      const retryAfter = denied.headers.get("retry-after")
+      expect(retryAfter).toMatch(/^\d+$/)
+      expect(Number(retryAfter)).toBeGreaterThanOrEqual(1)
+      expect(count(db, "trainers")).toBe(1)
+    } finally {
+      db.close()
+    }
+  })
+
+  test("preserves CORS headers on 429 and lets OPTIONS preflight through", async () => {
+    const origin = "https://apex-league.pages.dev"
+    const { db, app } = setup({
+      max: 1,
+      windowMs: 60_000,
+      allowedOrigin: origin,
+    })
+    try {
+      const headers = { "x-forwarded-for": "203.0.113.50", origin }
+      const prime = await send(app, "POST", "/trainers", undefined, headers)
+      expect(prime.status).toBe(201)
+      expect(prime.headers.get("access-control-allow-origin")).toBe(origin)
+
+      const denied = await send(
+        app,
+        "PUT",
+        "/trainers/x",
+        { name: "Ada" },
+        headers,
+      )
+      expect(denied.status).toBe(429)
+      expect(denied.headers.get("access-control-allow-origin")).toBe(origin)
+      expect(denied.headers.get("vary")).toContain("Origin")
+      expect(await denied.json()).toEqual({ error: "rate_limited" })
+      const retryAfter = denied.headers.get("retry-after")
+      expect(retryAfter).toMatch(/^\d+$/)
+      expect(Number(retryAfter)).toBeGreaterThanOrEqual(1)
+
+      const preflight = await app.handle(
+        new Request("http://localhost/trainers/x/save", {
+          method: "OPTIONS",
+          headers: { origin, "access-control-request-method": "PUT" },
+        }),
+      )
+      expect(preflight.status).toBe(204)
+      expect(preflight.headers.get("access-control-allow-origin")).toBe(origin)
     } finally {
       db.close()
     }

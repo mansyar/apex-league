@@ -1,7 +1,6 @@
 import type { Database } from "bun:sqlite"
 import { Elysia } from "elysia"
 import { field } from "../http/body"
-import { enforceRateLimit, type RateLimiter } from "../http/rate-limit"
 import { refusePassphrase } from "../identity/refuse"
 import { isWithinPayloadLimit, MAX_PAYLOAD_BYTES } from "./limits"
 import { pushSave, readDisplacedSave, readSave } from "./store"
@@ -21,64 +20,51 @@ export const PASSPHRASE_HEADER = "x-trainer-passphrase"
  * `state`, not whether it is JSON at all - the client owns that shape, and a
  * server that parsed it would have to migrate it, which NFR-1 forbids.
  */
-export function saveRoutes({
-  db,
-  limiter,
-}: {
-  db: Database
-  limiter: RateLimiter
-}) {
+export function saveRoutes({ db }: { db: Database }) {
   return new Elysia()
-    .put(
-      "/trainers/:id/save",
-      async ({ body, params, request, server, set }) => {
-        const limited = enforceRateLimit(limiter, request, server, set)
-        if (limited) return limited
-        const passphrase = field(body, "passphrase")
-        if (typeof passphrase !== "string" || passphrase.length === 0) {
-          set.status = 400
-          return { error: "invalid_passphrase", field: "passphrase" }
-        }
+    .put("/trainers/:id/save", async ({ body, params, set }) => {
+      const passphrase = field(body, "passphrase")
+      if (typeof passphrase !== "string" || passphrase.length === 0) {
+        set.status = 400
+        return { error: "invalid_passphrase", field: "passphrase" }
+      }
 
-        const payload = field(body, "payload")
-        if (typeof payload !== "string" || payload.length === 0) {
-          set.status = 400
-          return { error: "invalid_payload", field: "payload" }
-        }
+      const payload = field(body, "payload")
+      if (typeof payload !== "string" || payload.length === 0) {
+        set.status = 400
+        return { error: "invalid_payload", field: "payload" }
+      }
 
-        const savedAt = field(body, "savedAt")
-        if (typeof savedAt !== "number" || !Number.isInteger(savedAt)) {
-          set.status = 400
-          return { error: "invalid_saved_at", field: "savedAt" }
-        }
+      const savedAt = field(body, "savedAt")
+      if (typeof savedAt !== "number" || !Number.isInteger(savedAt)) {
+        set.status = 400
+        return { error: "invalid_saved_at", field: "savedAt" }
+      }
 
-        // Before the hash, not after: a body that cannot be stored should not
-        // cost an Argon2 verification. Refusing here is what keeps the write
-        // below from ever seeing a payload it would have to truncate.
-        if (!isWithinPayloadLimit(payload)) {
-          set.status = 413
-          return {
-            error: "payload_too_large",
-            field: "payload",
-            limitBytes: MAX_PAYLOAD_BYTES,
-          }
+      // Before the hash, not after: a body that cannot be stored should not
+      // cost an Argon2 verification. Refusing here is what keeps the write
+      // below from ever seeing a payload it would have to truncate.
+      if (!isWithinPayloadLimit(payload)) {
+        set.status = 413
+        return {
+          error: "payload_too_large",
+          field: "payload",
+          limitBytes: MAX_PAYLOAD_BYTES,
         }
+      }
 
-        const refusal = await refusePassphrase(db, params.id, passphrase)
-        if (refusal) {
-          set.status = refusal.status
-          return refusal.body
-        }
+      const refusal = await refusePassphrase(db, params.id, passphrase)
+      if (refusal) {
+        set.status = refusal.status
+        return refusal.body
+      }
 
-        // 200 whether or not anything was replaced. `stored: false` means "your
-        // copy is older, keep playing on yours" - a normal outcome the client
-        // must not treat as a failure, so it is not an error status.
-        return pushSave(db, params.id, { payload, savedAt })
-      },
-    )
-    .get("/trainers/:id/save", async ({ params, request, server, set }) => {
-      const limited = enforceRateLimit(limiter, request, server, set)
-      if (limited) return limited
+      // 200 whether or not anything was replaced. `stored: false` means "your
+      // copy is older, keep playing on yours" - a normal outcome the client
+      // must not treat as a failure, so it is not an error status.
+      return pushSave(db, params.id, { payload, savedAt })
+    })
+    .get("/trainers/:id/save", async ({ params, request, set }) => {
       const passphrase = request.headers.get(PASSPHRASE_HEADER) ?? ""
       const refusal = await refusePassphrase(db, params.id, passphrase)
       if (refusal) {
@@ -93,24 +79,19 @@ export function saveRoutes({
       }
       return save
     })
-    .get(
-      "/trainers/:id/save/displaced",
-      async ({ params, request, server, set }) => {
-        const limited = enforceRateLimit(limiter, request, server, set)
-        if (limited) return limited
-        const passphrase = request.headers.get(PASSPHRASE_HEADER) ?? ""
-        const refusal = await refusePassphrase(db, params.id, passphrase)
-        if (refusal) {
-          set.status = refusal.status
-          return refusal.body
-        }
+    .get("/trainers/:id/save/displaced", async ({ params, request, set }) => {
+      const passphrase = request.headers.get(PASSPHRASE_HEADER) ?? ""
+      const refusal = await refusePassphrase(db, params.id, passphrase)
+      if (refusal) {
+        set.status = refusal.status
+        return refusal.body
+      }
 
-        const displaced = readDisplacedSave(db, params.id)
-        if (!displaced) {
-          set.status = 404
-          return { error: "no_displaced_save" }
-        }
-        return displaced
-      },
-    )
+      const displaced = readDisplacedSave(db, params.id)
+      if (!displaced) {
+        set.status = 404
+        return { error: "no_displaced_save" }
+      }
+      return displaced
+    })
 }
