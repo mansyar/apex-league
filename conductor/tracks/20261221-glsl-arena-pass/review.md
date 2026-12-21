@@ -139,7 +139,7 @@ Compliant for Phases 1-4. All 4 phases in `plan.md` are marked `verified` with r
 
 ## Doc sync
 
-`pending` - findings F4 (tech-stack haze blending wording) and F5 (shader naming) will be resolved in Phase R1; post-review sync will update this line and metadata `doc_sync`.
+`updated` (post-review, 2026-12-21) - Phase R1 corrected `conductor/tech-stack.md` haze blending wording (F4) in `8f876f6c`; `review.md` updated with round-2 delta PASS and `metadata.json` `doc_sync` set to `updated`. `conductor/spec.md`, `conductor/product.md`, and `conductor/product-guidelines.md` state no arena contracts contradicted by this track (arena architecture/visual rules were already dated in Phase 4 `0b617fda`), so no additional product-doc changes were needed. Final `doc_sync: complete` is set in the completion (archive) commit.
 
 ## History
 
