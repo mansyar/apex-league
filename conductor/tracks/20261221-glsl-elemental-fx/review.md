@@ -3,60 +3,62 @@
 - **Track:** `20261221-glsl-elemental-fx`
 - **Type:** `feature`
 - **Branch:** `t3/glsl-elemental-fx` (metadata scaffold branch `feat/20261221-glsl-elemental-fx`; work intentionally kept on the current branch)
-- **Range:** `28005360..e7a2fdf1`
+- **Range:** `28005360..ec3fd27b`
 - **Date:** `2026-12-21`
-- **Verdict:** `BLOCK`
+- **Verdict:** `PASS` (final, after round 2 delta re-review; round 1 was `BLOCK` — see History)
 
 ## Summary
 
-The track is well structured and its verification evidence is strong: all four phases are verified, the full suite, lint, typecheck, determinism gate, build, and browser evidence probe pass with zero console errors, and all non-Conductor changes stay within the planned touches and 16 KB module cap. The review found 7 actionable findings (2 High, 3 Medium, 2 Low). Blocking issues: the core fragment shader applies a 2D UV disc mask to 3D projectile meshes (punching transparent cutouts at seams/edges), and live ring bursts can alias the same cached `ShaderMaterial` and overwrite each other's `uProgress` on out-of-order expiry. Medium findings cover a neutral-element cache-key collision, disposal on `refs === 0` defeating shader reuse across sequential spawns, and per-frame options-object allocations; Low findings cover a style-guide underscore identifier and unpinned frame-time evidence seed. Strict review mode (`review.strict: true`) requires all findings to be resolved before PR.
+The track is ready: all four phases and the Phase R1 review-fix round are verified, and the round 2 delta re-review confirms all 7 round 1 findings (2 High, 3 Medium, 2 Low) are resolved at root cause with behavioral regression tests and no new findings or regressions. The full suite, lint, typecheck, determinism gate, build, and post-fix browser evidence probe pass with zero console errors, and all non-Conductor changes stay within planned touches and the 16 KB module cap. Round 1 blocking issues — the 2D UV disc cutout on 3D projectile cores and live ring material/progress aliasing — are fixed, along with the neutral cache-key collision, cached-material retention/teardown, per-frame clock-option allocations, underscore identifier, and pinned frame-time seed.
 
 ## Verification
 
 | Layer | Command | Result | Evidence |
 | --- | --- | --- | --- |
-| test | `bun test --parallel --timeout 120000` (reused via `bun run verify`) | pass — 5,664 pass, 2 skip, 0 fail / 511 files | `verification/integrated.md` at `e7a2fdf1`; `verification/phase-4.md` |
+| test | `bun test --timeout 120000` (in `bun run verify`) | pass — 5,670 pass, 2 skip, 0 fail / 511 files | `verification/phase-R1.md`; `verification/integrated.md` |
 | coverage | not configured | n/a | `conductor/workflow.md` |
-| lint / format | `biome check` (reused via `bun run verify`) | pass — 0 errors, 25 pre-existing warnings | `verification/integrated.md`; `verification/phase-4.md` |
-| typecheck | `bun run check` (reused via `bun run verify`) | pass — 1,979 files / 6 projects | `verification/integrated.md`; `verification/phase-4.md` |
-| determinism | `bun run gate:determinism` (reused via `bun run verify`) | pass — 18 species + 5 props byte-identical | `verification/integrated.md`; `verification/phase-4.md` |
-| build | `bun run build` | pass — `@apex/client` Vite build succeeded | `verification/integrated.md`; `verification/phase-4.md` |
-| visual / browser evidence | `bun scripts/ui-regression/fx-evidence.ts --out .conductor/evidence/20261221-glsl-elemental-fx/post` | pass — 4 frame-time cells, 14 coverage cells, 84 PNGs, 0 console errors | `verification/integrated.md`; gitignored `.conductor/evidence/20261221-glsl-elemental-fx/` |
+| lint / format | `biome check` (in `bun run verify`) | pass — 0 errors, 25 pre-existing warnings | `verification/phase-R1.md` |
+| typecheck | `bun run check` (in `bun run verify`) | pass — 1,979 files / 6 projects | `verification/phase-R1.md` |
+| determinism | `bun run gate:determinism` (in `bun run verify`) | pass — 18 species + 5 props byte-identical | `verification/phase-R1.md` |
+| build | `bun run build` | pass — `@apex/client` Vite build succeeded | `verification/phase-R1.md` |
+| visual / browser evidence | `bun scripts/ui-regression/fx-evidence.ts --out .conductor/evidence/20261221-glsl-elemental-fx/post` | pass — 4 frame-time cells, 14 coverage cells, 84 PNGs, 0 console errors | `verification/phase-R1.md`; gitignored `.conductor/evidence/20261221-glsl-elemental-fx/` |
 
-Freshness reuse: `git diff --name-only e7a2fdf1..HEAD -- . ':!conductor'` was empty at review time, so the integrated-verification results were reused. `git status --porcelain` remained clean after the read-only reviewer finished. Volume strategy: large review (29 non-conductor files, 4,422 insertions, 212 deletions) — per-phase checkpoint diffs plus cross-phase integration diff were inspected.
+Freshness: round 1 reused integrated verification at `e7a2fdf1`; round 2 (delta `e7a2fdf1..ec3fd27b`) reused primary verification on `b4a30e79`/`ec3fd27b`, with no non-Conductor change after `b4a30e79`. `git status --porcelain` remained clean after both read-only reviews. Volume strategy: round 1 (large review: 29 non-conductor files) inspected per-phase checkpoint diffs plus cross-phase integration diff; round 2 inspected only the delta (`18` non-conductor files, +317 / -66).
 
 ## Requirements
 
 | ID | Implemented by | Verified by | Status |
 | --- | --- | --- | --- |
-| FR-1 | `fx/glsl/shaders.ts`, `fx/shot-geometry.ts`, `fx/shot-spear.ts`, `fx/projectiles.ts` | `fx/projectiles.test.ts`, `fx/glsl/shaders.test.ts`, `move-fx.test.ts` | partial (F1) |
+| FR-1 | `fx/glsl/shaders.ts`, `fx/shot-geometry.ts`, `fx/shot-spear.ts`, `fx/projectiles.ts` | `fx/projectiles.test.ts`, `fx/glsl/shaders.test.ts`, `move-fx.test.ts` | covered (F1 fixed in R1) |
 | FR-2 | `fx/trail-ribbon.ts`, `fx/projectiles.ts`, `fx/glsl/shaders.ts` | `fx/trail-ribbon.test.ts`, `fx/projectiles.test.ts` | covered |
-| FR-3 | `fx/bursts.ts`, `fx/glsl/shaders.ts`, `fx/glsl/material-factory.ts` | `fx/bursts.test.ts`, `move-fx/moves/fallback.test.ts` | partial (F2) |
+| FR-3 | `fx/bursts.ts`, `fx/glsl/shaders.ts`, `fx/glsl/material-factory.ts` | `fx/bursts.test.ts`, `move-fx/moves/fallback.test.ts` | covered (F2 fixed in R1) |
 | FR-4 | `fx/decal.ts`, `fx/glsl/shaders.ts` | `fx/decal.test.ts`, `staging-fx.test.ts` | covered |
 | FR-5 | `fx/charge.ts`, `staging-fx.ts` | `fx/charge.test.ts`, `staging-fx.test.ts` | covered |
-| FR-6 | `fx/glsl/element-modes.ts`, `fx/glsl/material-factory.ts`, `fx/glsl/shaders.ts` | `fx/glsl/element-modes.test.ts`, `fx/glsl/material-factory.test.ts`, `post/element-coverage.json` | partial (F3) |
+| FR-6 | `fx/glsl/element-modes.ts`, `fx/glsl/material-factory.ts`, `fx/glsl/shaders.ts` | `fx/glsl/element-modes.test.ts`, `fx/glsl/material-factory.test.ts`, `post/element-coverage.json` | covered (F3 fixed in R1) |
 | FR-7 | `fx/glsl/clock.ts`, `fx/projectiles.ts`, `fx/bursts.ts`, `fx/charge.ts`, `fx/decal.ts` | `fx/glsl/clock.test.ts`, `staging-fx.test.ts`, per-layer tests | covered |
 | FR-8 | `fx/projectiles.ts`, `fx/shot-geometry.ts`, `fx/shot-spear.ts`, `fx/trail-ribbon.ts` | `fx/projectiles.test.ts`, `move-fx.test.ts`, `move-fx/look-override.test.ts` | covered |
-| FR-9 | `fx/glsl/material-factory.ts`, `fx/projectiles.ts`, `fx/bursts.ts`, `fx/decal.ts`, `fx/charge.ts` | `fx/glsl/material-factory.test.ts`, `staging-fx.test.ts`, `module-size.test.ts` | partial (F4, F5) |
-| FR-10 | `scripts/ui-regression/fx-evidence.ts`, `conductor/tech-stack.md`, `conductor/product-guidelines.md` | `fx-evidence.test.ts`, `verification/phase-4.md`, `verification/integrated.md` | covered (F7 low) |
+| FR-9 | `fx/glsl/material-factory.ts`, `fx/projectiles.ts`, `fx/bursts.ts`, `fx/decal.ts`, `fx/charge.ts` | `fx/glsl/material-factory.test.ts`, `staging-fx.test.ts`, `module-size.test.ts` | covered (F4, F5 fixed in R1) |
+| FR-10 | `scripts/ui-regression/fx-evidence.ts`, `conductor/tech-stack.md`, `conductor/product-guidelines.md` | `fx-evidence.test.ts`, `verification/phase-4.md`, `verification/integrated.md` | covered (F6/F7 fixed in R1) |
 | NFR-1 | `fx/glsl/element-modes.ts`, `fx/glsl/shaders.ts` | `fx/glsl/element-modes.test.ts`, post screenshots | covered |
 | NFR-2 | `fx/glsl/clock.ts`, FX layers | `fx/glsl/clock.test.ts`, `staging-fx.test.ts`, reduced-motion captures | covered |
-| NFR-3 | `fx/glsl/material-factory.ts`, FX layers, `scripts/ui-regression/fx-evidence.ts` | `fx/glsl/material-factory.test.ts`, `post/frame-times.json` | partial (F4, F5) |
-| NFR-4 | `fx/glsl/primitives.ts`, `fx/glsl/clock.ts`, `staging-fx.ts` | `fx/glsl/primitives.test.ts`, `staging-fx.test.ts` | partial (F2) |
+| NFR-3 | `fx/glsl/material-factory.ts`, FX layers, `scripts/ui-regression/fx-evidence.ts` | `fx/glsl/material-factory.test.ts`, `post/frame-times.json` | covered (F4, F5 fixed in R1) |
+| NFR-4 | `fx/glsl/primitives.ts`, `fx/glsl/clock.ts`, `staging-fx.ts` | `fx/glsl/primitives.test.ts`, `staging-fx.test.ts` | covered (F2 fixed in R1) |
 | NFR-5 | `staging-fx.ts`, FX layers | `staging-fx.test.ts`, per-layer tests | covered |
 | NFR-6 | `fx/**`, `scripts/ui-regression/fx-evidence.ts` | `module-size.test.ts`, zero dependency/lock/asset diffs | covered |
-| AC-1 | `fx/glsl/shaders.ts`, `fx/shot-geometry.ts`, `fx/shot-spear.ts`, `fx/projectiles.ts` | `fx/projectiles.test.ts`, `move-fx.test.ts` | partial (F1) |
+| AC-1 | `fx/glsl/shaders.ts`, `fx/shot-geometry.ts`, `fx/shot-spear.ts`, `fx/projectiles.ts` | `fx/projectiles.test.ts`, `move-fx.test.ts` | covered (F1 fixed in R1) |
 | AC-2 | `fx/trail-ribbon.ts`, `fx/projectiles.ts`, `fx/glsl/shaders.ts` | `fx/trail-ribbon.test.ts`, `fx/projectiles.test.ts` | covered |
-| AC-3 | `fx/bursts.ts`, `fx/glsl/shaders.ts` | `fx/bursts.test.ts` | partial (F2) |
+| AC-3 | `fx/bursts.ts`, `fx/glsl/shaders.ts` | `fx/bursts.test.ts` | covered (F2 fixed in R1) |
 | AC-4 | `fx/decal.ts`, `fx/glsl/shaders.ts` | `fx/decal.test.ts` | covered |
 | AC-5 | `fx/charge.ts`, `staging-fx.ts` | `fx/charge.test.ts` | covered |
-| AC-6 | `fx/glsl/element-modes.ts`, `fx/glsl/material-factory.ts` | `fx/glsl/element-modes.test.ts`, `fx/glsl/material-factory.test.ts` | partial (F3) |
-| AC-7 | `fx/glsl/clock.ts`, `fx/glsl/material-factory.ts`, `staging-fx.ts` | `staging-fx.test.ts`, `fx/glsl/clock.test.ts` | partial (F4) |
+| AC-6 | `fx/glsl/element-modes.ts`, `fx/glsl/material-factory.ts` | `fx/glsl/element-modes.test.ts`, `fx/glsl/material-factory.test.ts` | covered (F3 fixed in R1) |
+| AC-7 | `fx/glsl/clock.ts`, `fx/glsl/material-factory.ts`, `staging-fx.ts` | `staging-fx.test.ts`, `fx/glsl/clock.test.ts` | covered (F4 fixed in R1) |
 | AC-8 | `fx/projectiles.ts`, `fx/shot-geometry.ts`, `fx/trail-ribbon.ts` | `fx/projectiles.test.ts`, `move-fx/look-override.test.ts`, `move-fx/moves/fallback.test.ts` | covered |
 | AC-9 | `fx/**`, `scripts/ui-regression/fx-evidence.ts` | `verification/phase-4.md`, `verification/integrated.md` | covered |
-| AC-10 | `scripts/ui-regression/fx-evidence.ts`, `conductor/tech-stack.md`, `conductor/product-guidelines.md` | `.conductor/evidence/20261221-glsl-elemental-fx/{baseline,post}/`, `verification/phase-4.md` | covered |
+| AC-10 | `scripts/ui-regression/fx-evidence.ts`, `conductor/tech-stack.md`, `conductor/product-guidelines.md` | `.conductor/evidence/20261221-glsl-elemental-fx/{baseline,post}/`, `verification/phase-4.md` | covered (F7 fixed in R1) |
 
 ## Findings
+
+Round 1 findings (all resolved by Phase R1 `b4a30e79`; verified by round 2 delta re-review):
 
 ### Critical
 
@@ -142,10 +144,19 @@ Compliant: all 4 phases have `Status: verified`, `Result: verified`, `Checkpoint
 
 ## Doc sync
 
-`pending` — post-review documentation sync will run after review fixes.
+`pending` — post-review documentation sync will run after round 2 review is recorded.
 
 ## History
 
 | Round | Verdict | Critical | High | Medium | Low | Fixed |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | BLOCK | 0 | 2 | 3 | 2 | 0 |
+| 2 | PASS | 0 | 0 | 0 | 0 | 7 (delta re-review of Phase R1: F1-F7 all resolved, no new findings) |
+
+## Round 2 — delta re-review (PASS)
+
+- **Reviewer:** fresh read-only `antigravity:gemini-4-neon` delegate (new task, not a continuation of round 1), briefed with original F1-F7, fix commit `b4a30e79`, `verification/phase-R1.md`, and restricted to delta `e7a2fdf1..ec3fd27b` excluding `conductor/**`.
+- **Verdict:** `PASS` — all original findings resolved at root cause with behavioral regression tests: F1 core alpha now Fresnel-only without 2D UV cutout (`shaders.ts:44-50`, `shaders.test.ts:52-61`); F2 `ringSeed` slot reservation after FIFO eviction and cleared on disposal (`bursts.ts:45-46,92-97,109-113,210-222,267`, mixed-lifetime tests `bursts.test.ts:281-316`); F3 neutral base color in cache key (`material-factory.ts:64-74`, `material-factory.test.ts:169-184`); F4 release retains cached variants until `releaseAll()`/`disposeAll()`, charge `clear()` separated from `disposeAll()`, staging teardown calls `charge.disposeAll()` (`material-factory.ts:133-147`, `charge.ts:35-65,104`, `staging-fx.ts:141,153`); F5 frozen clock-option constants reused in all four step loops (`clock.ts:24-30,37,50,82`); F6 `fxRealNow` rename; F7 `fxCellNow() === fxSeedDateNow(1)` pinned in `captureFxCell` (`fx-evidence.ts:187,427-434`). No new findings.
+- **Regression checks:** `BattleEffects` unchanged vs base `28005360`; cache 1:1 entries/handles, idempotent `releaseAll()`, uniforms reset on spawn; `BURST_MAX === FX_SEED_VARIANTS === 8`; finite neutral keys (2 values); no per-frame option literals left; all 9 touched non-test modules <= 16,384 raw bytes (`fx-evidence.ts` largest at 16,379 B); no new deps/textures/assets; tree clean.
+- **Checks reused:** post-R1 primary verification on `b4a30e79`/`ec3fd27b` (`verification/phase-R1.md`: `bun run verify` exit 0 — 5,670 pass, 2 skip, 0 fail / 511 files; typecheck 1,979 files; Biome 0 errors, 25 pre-existing warnings; determinism OK; build exit 0; browser probe 4 frame-time + 14 coverage cells, 0 console errors). No non-conductor change after `b4a30e79`.
+- **Requirements delta:** FR-1, FR-3, FR-6, FR-9 (F4/F5), FR-10, NFR-3, NFR-4, AC-1, AC-3, AC-6, AC-7 moved `partial` → `covered`.
