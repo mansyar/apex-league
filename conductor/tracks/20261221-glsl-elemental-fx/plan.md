@@ -35,17 +35,20 @@
 - **Covers:** FR-1, FR-2, FR-7, FR-8, FR-9
 - **Touches:** `apps/client/src/fx/projectiles.ts`, `apps/client/src/fx/shot-geometry.ts`, `apps/client/src/fx/shot-spear.ts`, `apps/client/src/fx/trail-ribbon.ts` (new), `apps/client/src/fx/glsl/**`, `apps/client/src/staging-fx.ts`, projectile, shot, move-override, and staging tests and mock battle-effect doubles
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 85f2299d
+- **Evidence:** conductor/tracks/20261221-glsl-elemental-fx/verification/phase-2.md
 
-- [ ] **P2.T1: Fresnel projectile cores across shot families and move overrides** — covers: FR-1, FR-8
-  - [ ] Wire per-element Fresnel shader materials into all existing core geometry families and `SHOT_LOOKS` or `MOVE_SHOT_LOOK` overrides without changing arc, size, life, or spread timing.
-  - [ ] Update and extend projectile and shot tests to pin material mode, override identity, timing behavior, and clean disposal.
-- [ ] **P2.T2: Flowing shader trails and shader-driven ribbon path** — covers: FR-2, FR-8
-  - [ ] Add animated flow and trail shader behavior plus a shader-driven ribbon or quad-strip trail option that preserves existing trail family choices and FIFO caps.
-  - [ ] Add tests for trail animation phase tied to the effect clock, move override selection, and cap and cleanup behavior.
-- [ ] **P2.T3: Projectile lifecycle, reduced-motion freeze, and test doubles** — covers: FR-7, FR-9
-  - [ ] Integrate projectile shader resources with `BattleEffects` and staging lifecycle, update mocks, and ensure clear and dispose leave no arena children or shared-material leaks.
-  - [ ] Add fake-clock and reduced-motion smoke tests for projectile cores and trails freezing under hit-stop, pause, and reduced motion.
+- [x] **P2.T1: Fresnel projectile cores across shot families and move overrides** — covers: FR-1, FR-8
+  - [x] Wire per-element Fresnel shader materials into all existing core geometry families and `SHOT_LOOKS` or `MOVE_SHOT_LOOK` overrides without changing arc, size, life, or spread timing.
+  - [x] Update and extend projectile and shot tests to pin material mode, override identity, timing behavior, and clean disposal.
+- [x] **P2.T2: Flowing shader trails and shader-driven ribbon path** — covers: FR-2, FR-8
+  - [x] Add animated flow and trail shader behavior plus a shader-driven ribbon or quad-strip trail option that preserves existing trail family choices and FIFO caps.
+  - [x] Add tests for trail animation phase tied to the effect clock, move override selection, and cap and cleanup behavior.
+- [x] **P2.T3: Projectile lifecycle, reduced-motion freeze, and test doubles** — covers: FR-7, FR-9
+  - [x] Integrate projectile shader resources with `BattleEffects` and staging lifecycle, update mocks, and ensure clear and dispose leave no arena children or shared-material leaks.
+  - [x] Add fake-clock and reduced-motion smoke tests for projectile cores and trails freezing under hit-stop, pause, and reduced motion.
 
 ## Phase 3: Impact rings, charge orb, and procedural floor decals
 
