@@ -98,17 +98,20 @@
 - **Covers:** F1, F2, F3, F4, F5, F6, F7
 - **Touches:** `apps/client/src/fx/**`, `apps/client/src/staging-fx.ts`, `apps/client/src/staging-fx.test.ts`, `scripts/ui-regression/fx-evidence.ts`, `scripts/ui-regression/fx-evidence.test.ts`, `conductor/tracks/20261221-glsl-elemental-fx/verification/phase-R1.md`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** b4a30e79
+- **Evidence:** conductor/tracks/20261221-glsl-elemental-fx/verification/phase-R1.md
 
-- [ ] **R1.T1: Fix core shader 3D alpha cutout** — covers: F1
-  - [ ] Remove the 2D UV `fxDiscMask` multiplier from `KIND_BODIES.core`, derive core alpha from Fresnel/opacity, and update `shaders.test.ts` to guard against 2D UV alpha cutouts on 3D core meshes.
-- [ ] **R1.T2: Prevent live ring material aliasing and progress overwrites** — covers: F2
-  - [ ] Track each ring burst's seed slot and choose a slot in `0..FX_SEED_VARIANTS-1` not held by any live burst before acquiring the ring material; add a mixed-lifetime/out-of-order expiry regression test in `bursts.test.ts`.
-- [ ] **R1.T3: Separate neutral cache keys by fallback color** — covers: F3
-  - [ ] Include the resolved neutral base color or distinguish `undefined` vs unknown element in `fxMaterialKey` so neutral fallback colors cannot collide; add a cache-separation test in `material-factory.test.ts`.
-- [ ] **R1.T4: Retain cached materials across sequential spawns within a fight** — covers: F4
-  - [ ] Change `FxMaterialCache.release` to decrement refs without disposing, keep `releaseAll()` as full teardown, separate charge per-shot `clear()` from layer `disposeAll()` (called by `staging-fx.ts`), and update lifecycle tests to prove reuse across sequential spawns and full disposal on teardown.
-- [ ] **R1.T5: Eliminate per-frame clock option allocations** — covers: F5
-  - [ ] Export constant clock option objects from `clock.ts` (including shared empty default), use them in projectiles/bursts/charge/decal step callbacks, and add a test guarding the constant options/zero-allocation contract.
-- [ ] **R1.T6: Rename evidence global and pin frame-time seed** — covers: F6, F7
-  - [ ] Rename `__fxRealNow` to style-compliant `fxRealNow` in `fx-evidence.ts` and pass `fxSeedDateNow(1)` in `captureFxCell`; update `fx-evidence.test.ts` to cover the pinned frame-time seed.
+- [x] **R1.T1: Fix core shader 3D alpha cutout** - covers: F1
+  - [x] Remove the 2D UV `fxDiscMask` multiplier from `KIND_BODIES.core`, derive core alpha from Fresnel/opacity, and update `shaders.test.ts` to guard against 2D UV alpha cutouts on 3D core meshes.
+- [x] **R1.T2: Prevent live ring material aliasing and progress overwrites** - covers: F2
+  - [x] Track each ring burst's seed slot and choose a slot in `0..FX_SEED_VARIANTS-1` not held by any live burst before acquiring the ring material; add a mixed-lifetime/out-of-order expiry regression test in `bursts.test.ts`.
+- [x] **R1.T3: Separate neutral cache keys by fallback color** - covers: F3
+  - [x] Include the resolved neutral base color or distinguish `undefined` vs unknown element in `fxMaterialKey` so neutral fallback colors cannot collide; add a cache-separation test in `material-factory.test.ts`.
+- [x] **R1.T4: Retain cached materials across sequential spawns within a fight** - covers: F4
+  - [x] Change `FxMaterialCache.release` to decrement refs without disposing, keep `releaseAll()` as full teardown, separate charge per-shot `clear()` from layer `disposeAll()` (called by `staging-fx.ts`), and update lifecycle tests to prove reuse across sequential spawns and full disposal on teardown.
+- [x] **R1.T5: Eliminate per-frame clock option allocations** - covers: F5
+  - [x] Export constant clock option objects from `clock.ts` (including shared empty default), use them in projectiles/bursts/charge/decal step callbacks, and add a test guarding the constant options/zero-allocation contract.
+- [x] **R1.T6: Rename evidence global and pin frame-time seed** - covers: F6, F7
+  - [x] Rename `__fxRealNow` to style-compliant `fxRealNow` in `fx-evidence.ts` and pass `fxSeedDateNow(1)` in `captureFxCell`; update `fx-evidence.test.ts` to cover the pinned frame-time seed.
