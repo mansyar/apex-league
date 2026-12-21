@@ -85,7 +85,7 @@ Freshness reuse: `git diff --name-only 6a12375d..HEAD -- . ':!conductor'` is emp
 
 ## Plan compliance
 
-Round 1 findings F1–F4 are resolved and verified in Phase R1 (`Status: verified`, `Result: verified`, `Checkpoint: 6a12375d`, `Evidence: conductor/tracks/20261221-api-hardening/verification/phase-R1.md`, all R1 tasks `[x]`; documented deviation `apps/client/src/board/fetch.test.ts` fixture update). Every earlier planned phase has `Status: verified`, `Result: verified`, `Checkpoint`, and `Evidence`; every `[x]` task (`P1.T1`–`P3.T3`, `R1.T1`–`R1.T4`) is implemented and no task was dropped. Phase R2 will address F5.
+Round 1 findings F1–F4 are resolved and verified in Phase R1 (`Status: verified`, `Result: verified`, `Checkpoint: 6a12375d`, `Evidence: conductor/tracks/20261221-api-hardening/verification/phase-R1.md`, all R1 tasks `[x]`; documented deviation `apps/client/src/board/fetch.test.ts` fixture update). Finding F5 is fixed and verified in Phase R2 (`Status: verified`, `Result: verified`, `Checkpoint: f88efca2`, `Evidence: conductor/tracks/20261221-api-hardening/verification/phase-R2.md`, all R2 tasks `[x]`). Every earlier planned phase has `Status: verified`, `Result: verified`, `Checkpoint`, and `Evidence`; every `[x]` task (`P1.T1`–`P3.T3`, `R1.T1`–`R1.T4`, `R2.T1`) is implemented and no task was dropped.
 
 ## Out of scope
 
@@ -104,4 +104,4 @@ Round 1 findings F1–F4 are resolved and verified in Phase R1 (`Status: verifie
 | Round | Verdict | Critical | High | Medium | Low | Fixed |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | BLOCK | 0 | 1 | 1 | 2 | 4 (F1–F4 fixed in Phase R1 at `6a12375d`; confirmed by Round 2, with F1 refactor causing F5) |
-| 2 | BLOCK | 0 | 1 | 0 | 0 | 0 (new regression F5) |
+| 2 | BLOCK | 0 | 1 | 0 | 0 | 1 (F5 fixed in Phase R2 at `f88efca2`; pending delta re-review) |
