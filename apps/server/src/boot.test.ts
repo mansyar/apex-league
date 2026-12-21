@@ -32,6 +32,50 @@ describe("boot", () => {
     }
   })
 
+  test("exits non-zero naming RATE_LIMIT_MAX when it is invalid", () => {
+    const dir = mkdtempSync(join(tmpdir(), "apex-server-boot-"))
+    try {
+      const result = Bun.spawnSync({
+        cmd: [process.execPath, ENTRY],
+        env: {
+          ...process.env,
+          DATABASE_PATH: join(dir, "absent", "apex.sqlite"),
+          PORT: "0",
+          RATE_LIMIT_MAX: "0",
+        },
+        stdout: "pipe",
+        stderr: "pipe",
+      })
+
+      expect(result.exitCode).not.toBe(0)
+      expect(result.stderr.toString()).toContain("RATE_LIMIT_MAX")
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test("exits non-zero naming RATE_LIMIT_WINDOW_MS when it is invalid", () => {
+    const dir = mkdtempSync(join(tmpdir(), "apex-server-boot-"))
+    try {
+      const result = Bun.spawnSync({
+        cmd: [process.execPath, ENTRY],
+        env: {
+          ...process.env,
+          DATABASE_PATH: join(dir, "absent", "apex.sqlite"),
+          PORT: "0",
+          RATE_LIMIT_WINDOW_MS: "1.5",
+        },
+        stdout: "pipe",
+        stderr: "pipe",
+      })
+
+      expect(result.exitCode).not.toBe(0)
+      expect(result.stderr.toString()).toContain("RATE_LIMIT_WINDOW_MS")
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   /**
    * Windows cannot deliver SIGTERM/SIGINT to a Bun subprocess: the signal either
    * kills it outright (exit 143/1) or the handler never runs, so the graceful
@@ -121,7 +165,7 @@ describe("boot", () => {
 
         const reopened = openDatabase(dbPath)
         try {
-          expect(schemaVersion(reopened)).toBe("0003_ghost.sql")
+          expect(schemaVersion(reopened)).toBe("0004_ghost_preview.sql")
         } finally {
           reopened.close()
         }

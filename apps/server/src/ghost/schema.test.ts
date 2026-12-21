@@ -28,6 +28,28 @@ describe("ghost schema", () => {
     }
   })
 
+  test("a legacy row may leave preview null and still keeps its payload", () => {
+    const db = new Database(":memory:")
+    migrate(db)
+    try {
+      db.run(
+        "INSERT INTO trainers (id, name, passphrase_hash, passphrase_salt, created_at) VALUES (?, ?, ?, ?, ?)",
+        ["trn_1", "Ada", "hash", "salt", 1_700_000_000_000],
+      )
+      const payload = '{"simVersion":999,"seed":7,"future":["nested",{"a":1}]}'
+      db.run(
+        "INSERT INTO ghost_bests (trainer_id, payload, name, updated_at) VALUES (?, ?, ?, ?)",
+        ["trn_1", payload, "Ada", 1_700_000_000_001],
+      )
+      const row = db
+        .query("SELECT payload, preview FROM ghost_bests WHERE trainer_id = ?")
+        .get("trn_1") as { payload: string; preview: string | null }
+      expect(row).toEqual({ payload, preview: null })
+    } finally {
+      db.close()
+    }
+  })
+
   test("a ghost payload is stored as opaque text", () => {
     const db = new Database(":memory:")
     migrate(db)

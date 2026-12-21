@@ -1,7 +1,9 @@
 import type { Database } from "bun:sqlite"
 import { Elysia } from "elysia"
+import { field, hasField } from "../http/body"
 import { normalizeName } from "./name"
 import { isPassphrase } from "./passphrase"
+import { refuseClaim } from "./refuse"
 import {
   claimTrainer,
   createTrainer,
@@ -19,21 +21,7 @@ import {
  * response and, from there, in any proxy log that records bodies.
  */
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
-/** A body field by name, or `undefined` when the body is not an object. */
-function field(body: unknown, key: string): unknown {
-  if (!isRecord(body)) return undefined
-  return Object.hasOwn(body, key) ? body[key] : undefined
-}
-
 const TRAINER_NOT_FOUND = { error: "trainer_not_found" } as const
-
-/** The single failure shape for `claim`. Wrong passphrase, no passphrase and no
- * such trainer all return exactly this, so the endpoint cannot enumerate ids. */
-const CLAIM_REJECTED = { ok: false } as const
 
 export function identityRoutes({ db }: { db: Database }) {
   return (
@@ -62,9 +50,8 @@ export function identityRoutes({ db }: { db: Database }) {
           return TRAINER_NOT_FOUND
         }
 
-        const hasName = isRecord(body) && Object.hasOwn(body, "name")
-        const hasPassphrase =
-          isRecord(body) && Object.hasOwn(body, "passphrase")
+        const hasName = hasField(body, "name")
+        const hasPassphrase = hasField(body, "passphrase")
         if (!hasName && !hasPassphrase) {
           set.status = 400
           return { error: "nothing_to_update" }
@@ -116,9 +103,10 @@ export function identityRoutes({ db }: { db: Database }) {
           return { error: "passphrase_required", field: "passphrase" }
         }
 
-        if (!(await claimTrainer(db, params.id, passphrase))) {
+        const rejection = await refuseClaim(db, params.id, passphrase)
+        if (rejection) {
           set.status = 401
-          return CLAIM_REJECTED
+          return rejection
         }
         return { ok: true }
       })

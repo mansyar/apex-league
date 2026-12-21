@@ -26,7 +26,7 @@ describe("openDatabase", () => {
     try {
       const db = openDatabase(join(dir, "apex.sqlite"))
       try {
-        expect(schemaVersion(db)).toBe("0003_ghost.sql")
+        expect(schemaVersion(db)).toBe("0004_ghost_preview.sql")
       } finally {
         db.close()
       }
@@ -38,7 +38,7 @@ describe("openDatabase", () => {
   test("opens in-memory without touching the filesystem", () => {
     const db = openDatabase(":memory:")
     try {
-      expect(schemaVersion(db)).toBe("0003_ghost.sql")
+      expect(schemaVersion(db)).toBe("0004_ghost_preview.sql")
       // SQLite cannot use WAL without a file; the gate must leave it alone.
       expect(pragmaValue(db, "journal_mode")).toBe("memory")
       expect(pragmaValue(db, "foreign_keys")).toBe(1)
@@ -144,7 +144,7 @@ describe("openDatabase", () => {
 
       const reopened = openDatabase(path)
       try {
-        expect(schemaVersion(reopened)).toBe("0003_ghost.sql")
+        expect(schemaVersion(reopened)).toBe("0004_ghost_preview.sql")
         expect(pragmaValue(reopened, "journal_mode")).toBe("wal")
         expect(pragmaValue(reopened, "foreign_keys")).toBe(1)
         expect(pragmaValue(reopened, "busy_timeout")).toBe(5000)

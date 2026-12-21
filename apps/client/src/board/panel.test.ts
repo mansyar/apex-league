@@ -10,7 +10,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { SIM_VERSION } from "@apex/sim"
-import type { GhostBoardEntry } from "../cloud/api"
+import type { GhostBoardEntry, GhostPreview } from "../cloud/api"
 import type { GhostBoardLoad } from "../cloud/ghosts"
 import {
   BOARD_CATEGORIES,
@@ -304,7 +304,7 @@ describe("board panel", () => {
 })
 
 describe("board ghost wiring", () => {
-  function ghostBundle(overrides: Record<string, unknown> = {}): unknown {
+  function ghostBundle(overrides: Partial<GhostPreview> = {}): GhostPreview {
     return {
       simVersion: SIM_VERSION,
       seed: 424242,
@@ -312,16 +312,9 @@ describe("board ghost wiring", () => {
       round: 3,
       player: {
         name: "Ember",
-        id: "owned",
         element: "fire",
-        stats: { hp: 80, atk: 13, def: 8, spd: 9 },
         kit: ["spark", "flame_charge", "cinder_shot", "blaze_bolt"],
-        tactic: "balanced",
-        temperament: "rush",
       },
-      rival: null,
-      winner: "player",
-      events: [],
       ...overrides,
     }
   }

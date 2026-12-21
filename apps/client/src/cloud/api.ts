@@ -73,24 +73,53 @@ export interface BoardEntry {
 /** What the ranked-list endpoint answers per category (public: no passphrase). */
 export interface BoardPayload {
   category: ScoreCategory
+  total: number
+  limit: number
+  offset: number
+  hasMore: boolean
   entries: BoardEntry[]
+}
+
+/**
+ * The compact preview `GET /ghosts` serves for one champion: enough to show
+ * the row and open a Fight, and deliberately without the full bundle's rival,
+ * stats or event log. `GET /trainers/:id/ghost` remains the full download.
+ */
+export interface GhostPreview {
+  simVersion: number
+  seed: number
+  day: number
+  round: number
+  player: {
+    name: string
+    element: string
+    kit: string[]
+  }
 }
 
 /**
  * One ghost board row as `GET /ghosts` serves it. The client renders `rank`
  * verbatim — recency already orders the board — and never recomputes it.
- * The bundle stays opaque here; the spar reader decides replayability.
+ * `ghost` is the compact preview above, not the full stored bundle; the spar
+ * reader decides fightability and replayability from the preview fields.
  */
 export interface GhostBoardEntry {
   rank: number
   trainerId: string
   name: string
   updatedAt: number
-  ghost: unknown
+  ghost: GhostPreview
 }
 
-/** What the public ghost board answers: the top-100, newest first. */
+/**
+ * What the public ghost board answers: newest-first rows plus paging
+ * metadata. Server defaults are limit 100 (also the maximum) and offset 0.
+ */
 export interface GhostBoardPayload {
+  total: number
+  limit: number
+  offset: number
+  hasMore: boolean
   entries: GhostBoardEntry[]
 }
 
@@ -158,9 +187,12 @@ export interface CloudApi {
     ghost: unknown,
     name: string,
   ): Promise<ApiResult<GhostReceipt>>
-  /** Read one trainer's stored ghost. Public like the board. */
+  /**
+   * Read one trainer's stored ghost. Public like the board. Unlike a board
+   * row's compact preview, this is the full download bundle.
+   */
   readGhost(id: string): Promise<ApiResult<GhostRecord>>
-  /** Read the top-100 ghost board. Public: no passphrase, never in the URL. */
+  /** Read a page of the ghost board. Public: no passphrase, never in the URL. */
   readGhosts(): Promise<ApiResult<GhostBoardPayload>>
 }
 
@@ -268,7 +300,8 @@ export function createCloudApi(opts: {
 
     // The ghost upload authenticates like a save push; the board and the
     // single download are public like the leaderboard — reading a ghost
-    // reveals nothing the board does not.
+    // reveals nothing the board does not. The board serves compact previews
+    // with paging metadata; the single download serves the full bundle.
     submitGhost: (id, passphrase, ghost, name) =>
       call(
         `${trainerPath(id)}/ghost`,

@@ -247,8 +247,9 @@ here can observe it afterwards.
 - **The port.** The container listens on `3000` (`PORT`); Coolify's proxy
   terminates TLS and forwards to it. `GET /health` is the probe: it is
   unauthenticated, read-only, and reports the applied migration.
-- **The environment.** Two variables, both set in Coolify rather than in the
-  repository (live values since 2026-10-27):
+- **The environment.** Set these in Coolify rather than in the repository
+  (live values since 2026-10-27). An invalid integer fails boot naming the
+  variable:
   - `DATABASE_PATH=/data/apex.sqlite` — where the SQLite file lives, on the
     named volume `apex-data:/data` (single writer — replicas exactly 1).
   - `ALLOWED_ORIGIN=https://apex-league.pages.dev` — the one browser origin
@@ -261,8 +262,36 @@ here can observe it afterwards.
     configured, only a same-host `Origin` upgrades.
   - `LIVE_MAX_ROOMS` — cap on simultaneously open realtime rooms (default
     100). At the cap, new rooms are rejected (`room_full`) and none is stored,
-    while joins to existing rooms still work. An invalid value fails boot
-    naming the variable.
+    while joins to existing rooms still work.
+  - `RATE_LIMIT_MAX` — requests allowed per client per window on the
+    rate-limited routes (default `60`). Over the limit the API answers HTTP 429
+    with `{ "error": "rate_limited" }` and an integer `Retry-After` header in
+    seconds.
+  - `RATE_LIMIT_WINDOW_MS` — fixed window length in milliseconds (default
+    `60000`).
+  - **Proxy trust for rate limits.** The client key is the first valid
+    address in `X-Forwarded-For`, falling back to the socket address. This
+    trusts Coolify's proxy to overwrite that header — keep the container behind
+    the proxy rather than exposing it directly, or a caller can pick its own
+    bucket by spoofing `X-Forwarded-For`.
+
+**List and ghost contract.** `GET /leaderboard/:category` and `GET /ghosts`
+accept `limit` (default `100`, maximum `100`) and `offset` (default `0`);
+out-of-range, blank, or non-integer values return HTTP 400
+`{ "error": "invalid_limit", "field": "limit" }` or
+`{ "error": "invalid_offset", "field": "offset" }` (`limit` is checked first).
+Both responses include paging metadata `{ total, limit, offset, hasMore }`, and
+the leaderboard also keeps `category`. `GET /ghosts` serves compact previews
+per row — `ghost: { simVersion, seed, day, round, player: { name, element, kit } }`,
+omitting `rival`, `stats`, and `events` — while `GET /trainers/:id/ghost`
+remains the full stored ghost download. The compact preview is persisted by
+migration `0004_ghost_preview.sql` (nullable; legacy null rows derive it from
+the stored payload). Current-sim-version ghost uploads are replayed and
+verified against `@apex/sim` after passphrase auth, with tampered or
+unverifiable bundles rejected as `400 { "error": "invalid_ghost", "field": "ghost" }`
+without overwriting the stored best. Leaderboard scores remain self-reported
+by clients: the API checks shape, range, and passphrase but cannot prove a
+score was earned, so treat leaderboard ranks as unverified.
 
 **The database volume.** The container runs as `bun` (uid 1000), not root, and
 `openDatabase` throws at boot when it cannot create the file — the server dies

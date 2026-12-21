@@ -34,8 +34,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /**
  * A served row: rank, trainer and stamp are shaped like the wire, and the
- * bundle stays opaque — a future sim version still lists, the spar reader
- * skips what it cannot replay.
+ * ghost stays an opaque object here — a future sim version's compact preview
+ * still lists, the spar reader skips what it cannot replay.
  */
 export function isGhostBoardEntry(value: unknown): value is GhostBoardEntry {
   if (!isRecord(value)) return false
@@ -164,9 +164,10 @@ export function createGhostSubmitter(opts: {
 }
 
 /**
- * The ghost board on open: live rows refresh the snapshot, anything else
- * falls back to the whole snapshot with its stamp, and a missing snapshot
- * is an empty board rather than an error. Never throws.
+ * The ghost board on open: live compact-preview rows refresh the snapshot,
+ * anything else falls back to the whole snapshot with its stamp, and a
+ * missing snapshot is an empty board rather than an error. Paging metadata
+ * is accepted on the wire and does not change the painted rows. Never throws.
  */
 export function createGhostBoardLoader(opts: {
   api: Pick<CloudApi, "readGhosts">

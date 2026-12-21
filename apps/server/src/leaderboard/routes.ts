@@ -1,9 +1,11 @@
 import type { Database } from "bun:sqlite"
 import { Elysia } from "elysia"
+import { field } from "../http/body"
+import { isPageError, pageMeta, parsePageWindow } from "../http/pagination"
 import { normalizeName } from "../identity/name"
-import { claimTrainer, findTrainer } from "../identity/trainer"
+import { refusePassphrase } from "../identity/refuse"
 import { isLeaderboardCategory, isPlausibleScore } from "./categories"
-import { readBoard, submitScore } from "./store"
+import { countBoard, readBoard, submitScore } from "./store"
 
 /**
  * The leaderboard HTTP surface. Submits are writes on one trainer's rows, so
@@ -13,32 +15,6 @@ import { readBoard, submitScore } from "./store"
  * entry stands untouched. The board itself is public — any device can read
  * the top-100, no passphrase needed.
  */
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
-function field(body: unknown, name: string): unknown {
-  return isRecord(body) ? body[name] : undefined
-}
-
-type Refusal = { status: 409 | 404 | 401; body: { error: string } }
-
-async function refuse(
-  db: Database,
-  trainerId: string,
-  passphrase: string,
-): Promise<Refusal | null> {
-  const trainer = findTrainer(db, trainerId)
-  if (!trainer) return { status: 404, body: { error: "trainer_not_found" } }
-  if (!trainer.hasPassphrase) {
-    return { status: 409, body: { error: "passphrase_required" } }
-  }
-  if (!(await claimTrainer(db, trainerId, passphrase))) {
-    return { status: 401, body: { error: "wrong_passphrase" } }
-  }
-  return null
-}
 
 export function leaderboardRoutes({ db }: { db: Database }) {
   return new Elysia()
@@ -64,21 +40,36 @@ export function leaderboardRoutes({ db }: { db: Database }) {
         return { error: "invalid_name", field: "name" }
       }
 
-      const refusal = await refuse(db, params.id, passphrase)
+      const refusal = await refusePassphrase(db, params.id, passphrase, {
+        includeField: false,
+      })
       if (refusal) {
         set.status = refusal.status
         return refusal.body
       }
       return submitScore(db, params.id, category, value, name)
     })
-    .get("/leaderboard/:category", ({ params, set }) => {
+    .get("/leaderboard/:category", ({ params, query, set }) => {
       if (!isLeaderboardCategory(params.category)) {
         set.status = 400
         return { error: "invalid_category", field: "category" }
       }
+      const window = parsePageWindow(query)
+      if (isPageError(window)) {
+        set.status = 400
+        return window
+      }
+      const total = countBoard(db, params.category)
+      const entries = readBoard(
+        db,
+        params.category,
+        window.limit,
+        window.offset,
+      )
       return {
         category: params.category,
-        entries: readBoard(db, params.category),
+        ...pageMeta(window, entries.length, total),
+        entries,
       }
     })
 }

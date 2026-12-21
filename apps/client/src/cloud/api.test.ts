@@ -4,6 +4,7 @@
  * The timeout is the caller's, injected so these tests leave no timer behind.
  */
 import { describe, expect, test } from "bun:test"
+import { SIM_VERSION } from "@apex/sim"
 import { type ApiFailure, createCloudApi, type FetchLike } from "./api"
 
 interface Captured {
@@ -214,6 +215,10 @@ describe("the board read", () => {
   test("readBoard gets the ranked list, with no passphrase anywhere", async () => {
     const { fetch, seen } = recordingFetch(200, {
       category: "cups",
+      total: 1,
+      limit: 100,
+      offset: 0,
+      hasMore: false,
       entries: [{ rank: 1, trainerId: "trn_abc", name: "Ada", value: 3 }],
     })
     const { api } = apiOver(fetch)
@@ -222,6 +227,10 @@ describe("the board read", () => {
       ok: true,
       value: {
         category: "cups",
+        total: 1,
+        limit: 100,
+        offset: 0,
+        hasMore: false,
         entries: [{ rank: 1, trainerId: "trn_abc", name: "Ada", value: 3 }],
       },
     })
@@ -248,5 +257,64 @@ describe("the board read", () => {
       reason: "rejected",
       error: "invalid_category",
     })
+  })
+})
+
+describe("the ghost reads", () => {
+  const preview = {
+    simVersion: SIM_VERSION,
+    seed: 17,
+    day: 7,
+    round: 3,
+    player: { name: "Ada", element: "fire", kit: ["spark"] },
+  }
+
+  test("readGhosts gets compact previews and paging metadata, with no passphrase", async () => {
+    const body = {
+      total: 1,
+      limit: 100,
+      offset: 0,
+      hasMore: false,
+      entries: [
+        {
+          rank: 1,
+          trainerId: "trn_abc",
+          name: "Ada",
+          updatedAt: 7,
+          ghost: preview,
+        },
+      ],
+    }
+    const { fetch, seen } = recordingFetch(200, body)
+    const { api } = apiOver(fetch)
+    const result = await api.readGhosts()
+    expect(result).toEqual({ ok: true, value: body })
+    const call = seen[0]
+    expect(call?.url).toBe("https://api.example.test/ghosts")
+    expect(call?.init?.method).toBe("GET")
+    const headers = new Headers(call?.init?.headers)
+    expect(headers.has("x-trainer-passphrase")).toBe(false)
+    expect(String(call?.url)).not.toContain("passphrase")
+  })
+
+  test("readGhost keeps the full single-download bundle", async () => {
+    const full = {
+      ...preview,
+      rival: { name: "Rook", element: "water", kit: ["frost"] },
+      winner: "Ada",
+      events: [{ tick: 0, kind: "hit", actor: "Ada", hpAfter: 12 }],
+    }
+    const body = {
+      trainerId: "trn_abc",
+      name: "Ada",
+      updatedAt: 7,
+      ghost: full,
+    }
+    const { fetch, seen } = recordingFetch(200, body)
+    const { api } = apiOver(fetch)
+    const result = await api.readGhost("trn_abc")
+    expect(result).toEqual({ ok: true, value: body })
+    expect(seen[0]?.url).toBe("https://api.example.test/trainers/trn_abc/ghost")
+    expect(seen[0]?.init?.method).toBe("GET")
   })
 })

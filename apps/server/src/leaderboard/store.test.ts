@@ -2,7 +2,7 @@ import type { Database } from "bun:sqlite"
 import { describe, expect, test } from "bun:test"
 import { openDatabase } from "../db"
 import { createTrainer } from "../identity/trainer"
-import { MAX_BOARD_ENTRIES, readBoard, submitScore } from "./store"
+import { countBoard, MAX_BOARD_ENTRIES, readBoard, submitScore } from "./store"
 
 function setup(): Database {
   return openDatabase(":memory:")
@@ -131,6 +131,36 @@ describe("leaderboard store", () => {
       expect(board).toHaveLength(MAX_BOARD_ENTRIES)
       expect(board[0]?.value).toBe(MAX_BOARD_ENTRIES + 1)
       expect(board[0]?.rank).toBe(1)
+    } finally {
+      db.close()
+    }
+  })
+
+  test("pages keep global competition ranks across tie boundaries", () => {
+    const db = setup()
+    try {
+      const early = createTrainer(db).id
+      const late = createTrainer(db).id
+      const mid = createTrainer(db).id
+      const low = createTrainer(db).id
+      submitScore(db, early, "cups", 5, "Early", 1000)
+      submitScore(db, late, "cups", 5, "Late", 2000)
+      submitScore(db, mid, "cups", 3, "Mid", 1500)
+      submitScore(db, low, "cups", 1, "Low", 500)
+
+      expect(countBoard(db, "cups")).toBe(4)
+      expect(countBoard(db, "ladder")).toBe(0)
+      expect(readBoard(db, "cups", 1, 0).map((e) => [e.name, e.rank])).toEqual([
+        ["Early", 1],
+      ])
+      expect(readBoard(db, "cups", 1, 1).map((e) => [e.name, e.rank])).toEqual([
+        ["Late", 1],
+      ])
+      expect(readBoard(db, "cups", 2, 2).map((e) => [e.name, e.rank])).toEqual([
+        ["Mid", 3],
+        ["Low", 4],
+      ])
+      expect(readBoard(db, "cups", 2, 10)).toEqual([])
     } finally {
       db.close()
     }

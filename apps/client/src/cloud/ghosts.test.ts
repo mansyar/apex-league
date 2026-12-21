@@ -7,8 +7,8 @@
  * test touches a real timer.
  */
 import { describe, expect, test } from "bun:test"
-import { createMemoryAdapter, type SaveAdapter } from "@apex/sim"
-import type { CloudApi, GhostBoardPayload } from "./api"
+import { createMemoryAdapter, type SaveAdapter, SIM_VERSION } from "@apex/sim"
+import type { CloudApi, GhostBoardEntry, GhostBoardPayload } from "./api"
 import { writeCredentials } from "./credentials"
 import {
   createGhostBoardLoader,
@@ -32,33 +32,40 @@ const GHOST_A = {
   events: [{ tick: 0, kind: "hit", actor: "player", hpAfter: 20 }],
 }
 
-const GHOST_B = {
-  simVersion: 1,
+const PREVIEW_A = {
+  simVersion: SIM_VERSION,
+  seed: 17,
+  day: 2,
+  round: 1,
+  player: { name: "Ana", element: "fire", kit: ["ember"] },
+}
+
+const PREVIEW_B = {
+  simVersion: SIM_VERSION,
   seed: 101,
   day: 3,
   round: 2,
-  player: { name: "Ana", kit: ["ember", "guard"], stats: { hp: 32 } },
-  rival: { name: "Moss", kit: ["vine"], stats: { hp: 26 } },
-  winner: "player",
-  events: [{ tick: 0, kind: "hit", actor: "rival", hpAfter: 18 }],
+  player: { name: "Ana", element: "water", kit: ["ember", "guard"] },
 }
 
-function entry(
-  over: Partial<{
-    rank: number
-    trainerId: string
-    name: string
-    updatedAt: number
-    ghost: unknown
-  }> = {},
-) {
+function entry(over: Partial<GhostBoardEntry> = {}): GhostBoardEntry {
   return {
     rank: 1,
     trainerId: "trn_ghost",
     name: "Ana",
     updatedAt: 99,
-    ghost: GHOST_A,
+    ghost: PREVIEW_A,
     ...over,
+  }
+}
+
+function page(entries: GhostBoardEntry[]): GhostBoardPayload {
+  return {
+    total: entries.length,
+    limit: 100,
+    offset: 0,
+    hasMore: false,
+    entries,
   }
 }
 
@@ -261,17 +268,15 @@ describe("the ghost board loader", () => {
       api: {
         readGhosts: async () => ({
           ok: true as const,
-          value: {
-            entries: [
-              entry(),
-              entry({
-                rank: 2,
-                trainerId: "trn_b",
-                name: "Rook",
-                ghost: GHOST_B,
-              }),
-            ],
-          },
+          value: page([
+            entry(),
+            entry({
+              rank: 2,
+              trainerId: "trn_b",
+              name: "Rook",
+              ghost: PREVIEW_B,
+            }),
+          ]),
         }),
       },
       storage,
@@ -293,7 +298,7 @@ describe("the ghost board loader", () => {
       api: {
         readGhosts: async () => ({
           ok: true as const,
-          value: { entries: [entry()] },
+          value: page([entry()]),
         }),
       },
       storage,
@@ -339,7 +344,7 @@ describe("the ghost board loader", () => {
       api: {
         readGhosts: async () => ({
           ok: true as const,
-          value: { entries: [entry()] },
+          value: page([entry()]),
         }),
       },
       storage,
@@ -351,6 +356,7 @@ describe("the ghost board loader", () => {
         readGhosts: async () => ({
           ok: true as const,
           value: {
+            ...page([entry()]),
             entries: [
               entry(),
               { rank: -1, trainerId: "", name: "", updatedAt: 0, ghost: null },
@@ -359,7 +365,7 @@ describe("the ghost board loader", () => {
                 trainerId: "trn_x",
                 name: "X",
                 updatedAt: 5,
-                ghost: GHOST_B,
+                ghost: PREVIEW_B,
               },
             ],
           } as unknown as GhostBoardPayload,
@@ -392,7 +398,10 @@ describe("the ghost board loader", () => {
     const storage = createMemoryAdapter()
     const loader = createGhostBoardLoader({
       api: {
-        readGhosts: async () => ({ ok: true as const, value: { entries: [] } }),
+        readGhosts: async () => ({
+          ok: true as const,
+          value: page([]),
+        }),
       },
       storage,
       now: () => 11,
@@ -408,7 +417,7 @@ describe("the ghost board loader", () => {
       api: {
         readGhosts: async () => ({
           ok: true as const,
-          value: { entries: [entry()] },
+          value: page([entry()]),
         }),
       },
       storage: {
@@ -468,22 +477,20 @@ describe("the ghost board loader", () => {
       api: {
         readGhosts: async () => ({
           ok: true as const,
-          value: {
-            entries: [
-              entry({
-                rank: 1,
-                trainerId: "trn_a",
-                name: "Sam",
-                updatedAt: 10,
-              }),
-              entry({
-                rank: 2,
-                trainerId: "trn_b",
-                name: "Sam",
-                updatedAt: 20,
-              }),
-            ],
-          },
+          value: page([
+            entry({
+              rank: 1,
+              trainerId: "trn_a",
+              name: "Sam",
+              updatedAt: 10,
+            }),
+            entry({
+              rank: 2,
+              trainerId: "trn_b",
+              name: "Sam",
+              updatedAt: 20,
+            }),
+          ]),
         }),
       },
       storage,
