@@ -66,24 +66,21 @@
 - **Covers:** FR-6, FR-7, FR-8, FR-9, FR-10, FR-11, FR-12, AC-6, AC-7, AC-8
 - **Touches:** `apps/client/src/arena.ts`, `apps/client/src/arena/{haze,grade,pulse,...}.ts`, `apps/client/src/scene-setup.ts`, `apps/client/src/scene.ts`, `apps/client/src/scene/frame.ts`, `apps/client/src/swap.ts`, `apps/client/src/staging.ts`, `apps/client/src/app/arena.ts`, `apps/client/src/main.ts`, `apps/client/src/**/*arena*.test.ts`, `conductor/tracks/20261221-glsl-arena-pass/verification/phase-3.md`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P3.T1: Venue haze shells, light cones, and drifting motes** — covers: FR-7, FR-10, FR-12
-  - [ ] **P3.T1.1: Implement procedural venue atmosphere** — Add `arena/haze.ts` with tuned arena fog contribution, low-alpha procedural haze shells/light cones near fixtures/tiers, and sparse seeded drifting motes driven by the shared arena clock; integrate visibility/blend and keep opacity/depth bounded so fighters, paint, decals, and FX stay readable with no textures/assets.
-  - [ ] **P3.T1.2: Add atmosphere determinism/freeze/lifecycle tests** — Test deterministic placement, uniform/time behavior, reduced-motion freeze, arena-blend visibility, disposal/ownership, and absence of per-frame allocations or new dependencies.
-- [ ] **P3.T2: Big-hit/KO crowd and fixture energy pulse** — covers: FR-6, FR-10, FR-11
-  - [ ] **P3.T2.1: Finish pulse envelope and shader response** — Complete the pure pulse envelope/retrigger cap/decay helpers and shader uniforms for a restrained crowd energy ripple plus fixture/trim brightness lift; integrate pulse decay into the arena update hook with no timers or per-frame allocations.
-  - [ ] **P3.T2.2: Wire and test big-hit/KO-only reactions** — Wire the existing big-hit callback plus KO-significant playback signal through minimal additive arena/app/staging hooks, ensuring routine hits do not pulse, reduced motion suppresses pulses/flaring, rapid overlaps stay bounded, and existing test doubles/tests remain green.
-- [ ] **P3.T3: Arena-only cinematic split-tone post grade** — covers: FR-8, FR-10, FR-11, FR-12
-  - [ ] **P3.T3.1: Implement custom ShaderPass grade** — Add `arena/grade.ts` with teal/amber split-tone (cool shadows, warm highlights), gentle contrast/saturation lift, deeper soft vignette, and very fine deterministic grain; insert it after bloom in the existing composer with an independent safe fallback so bloom/plain rendering survive grade failure or composer absence.
-  - [ ] **P3.T3.2: Wire grade blend/time/reduced motion and test fallback** — Wire arena blend, clock time, and pulse state into grade uniforms through additive scene/frame/swap paths; add tests for uniform math, arena-only activation/fade, frozen time under reduced motion, disposal, and composer-null/runtime-failure fallback.
+- [x] **P3.T1: Venue haze shells, light cones, and drifting motes** — covers: FR-7, FR-10, FR-12
+  - [x] **P3.T1.1: Implement procedural venue atmosphere** — Add `arena/haze.ts` with tuned arena fog contribution, low-alpha procedural haze shells/light cones near fixtures/tiers, and sparse seeded drifting motes driven by the shared arena clock; integrate visibility/blend and keep opacity/depth bounded so fighters, paint, decals, and FX stay readable with no textures/assets.
+  - [x] **P3.T1.2: Add atmosphere determinism/freeze/lifecycle tests** — Test deterministic placement, uniform/time behavior, reduced-motion freeze, arena-blend visibility, disposal/ownership, and absence of per-frame allocations or new dependencies.
+- [x] **P3.T2: Big-hit/KO crowd and fixture energy pulse** — covers: FR-6, FR-10, FR-11
+  - [x] **P3.T2.1: Finish pulse envelope and shader response** — Complete the pure pulse envelope/retrigger cap/decay helpers and shader uniforms for a restrained crowd energy ripple plus fixture/trim brightness lift; integrate pulse decay into the arena update hook with no timers or per-frame allocations.
+  - [x] **P3.T2.2: Wire and test big-hit/KO-only reactions** — Wire the existing big-hit callback plus KO-significant playback signal through minimal additive arena/app/staging hooks, ensuring routine hits do not pulse, reduced motion suppresses pulses/flaring, rapid overlaps stay bounded, and existing test doubles/tests remain green.
+- [x] **P3.T3: Arena-only cinematic split-tone post grade** — covers: FR-8, FR-10, FR-11, FR-12
+  - [x] **P3.T3.1: Implement custom ShaderPass grade** — Add `arena/grade.ts` with teal/amber split-tone (cool shadows, warm highlights), gentle contrast/saturation lift, deeper soft vignette, and very fine deterministic grain; insert it after bloom in the existing composer with an independent safe fallback so bloom/plain rendering survive grade failure or composer absence.
+  - [x] **P3.T3.2: Wire grade blend/time/reduced motion and test fallback** — Wire arena blend, clock time, and pulse state into grade uniforms through additive scene/frame/swap paths; add tests for uniform math, arena-only activation/fade, frozen time under reduced motion, disposal, and composer-null/runtime-failure fallback.
 
-<!--
-The primary appends after acceptance:
 **Result:** verified
-**Checkpoint:** <short-sha>
+**Checkpoint:** c09674cc
 **Evidence:** conductor/tracks/20261221-glsl-arena-pass/verification/phase-3.md
--->
 
 ## Phase 4: Hardening, After Evidence, and Documentation Sync
 
