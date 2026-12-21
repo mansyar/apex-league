@@ -82,7 +82,7 @@ pr:
   merge_method: "merge"
 agents:
   phase: "opencode:vercel-token-pass/deepseek/deepseek-v4.1-flash-1214"
-  reviewer: "antigravity:gemini-4-neon"
+  reviewer: "antigravity:gemini-helium"
 tower:
   enabled: true
   max_parallel: 3
