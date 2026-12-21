@@ -117,8 +117,11 @@
   under hit-stop, hidden-tab pause, and reduced motion; reduced motion also
   skips new bursts, decals, and charge orbs while keeping existing visuals
   visible. Shader materials come from the ref-counted `FxMaterialCache` with
-  finite `kind|mode|tint|seed|ring|blending` keys and explicit release on
-  eviction/disposal; element modes/hues/tints derive from the existing
+  finite `kind|mode|tint|seed|ring|blending|neutral` keys (the neutral base
+  color separates fallback variants); released variants stay cached across
+  sequential spawns until layer teardown (`releaseAll()`/`disposeAll()`), and
+  live ring bursts reserve free seed slots to avoid material aliasing. Element
+  modes/hues/tints derive from the existing
   element color contract, with a neutral fallback mode. Shot identities still
   resolve through `SHOT_LOOKS`/`MOVE_SHOT_LOOK`; caps stay `BURST_MAX=8`,
   `DECAL_MAX=6`; no new dependencies, textures, or assets, and every

@@ -144,7 +144,7 @@ Compliant: all 4 phases have `Status: verified`, `Result: verified`, `Checkpoint
 
 ## Doc sync
 
-`pending` — post-review documentation sync will run after round 2 review is recorded.
+`updated` — post-review sync refreshed `conductor/tech-stack.md` FX cache note (neutral base-color key, retained materials until teardown, ring seed-slot reservation) to match Phase R1 fixes; `conductor/product-guidelines.md` Elemental FX language verified still accurate (no edit needed).
 
 ## History
 
