@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test"
+import * as THREE from "three"
 import { EffectLoop, HitStop } from "./fx/loop"
+import { createBattleEffects } from "./staging-fx"
 
 /** Deterministic clock + manual RAF pump so no real timers are involved. */
 function makeClock() {
@@ -374,5 +376,67 @@ describe("EffectLoop — hidden-tab pause (F5)", () => {
     loop.stop()
     loop.add(() => true)
     expect(clock.hasPending()).toBe(true)
+  })
+})
+
+describe("BattleEffects projectile shader lifecycle (FR-7, FR-9)", () => {
+  test("disposeAll clears arena children and disposes shared materials once", () => {
+    const g = globalThis as unknown as {
+      requestAnimationFrame: (cb: (t: number) => void) => number
+      cancelAnimationFrame: (id: number) => void
+    }
+    const realRaf = g.requestAnimationFrame
+    const realCancel = g.cancelAnimationFrame
+    const pending = new Map<number, (t: number) => void>()
+    let nextId = 1
+    g.requestAnimationFrame = (cb: (t: number) => void) => {
+      const id = nextId
+      nextId += 1
+      pending.set(id, cb)
+      return id
+    }
+    g.cancelAnimationFrame = (id: number) => {
+      pending.delete(id)
+    }
+    try {
+      const arenaGroup = new THREE.Group()
+      const effects = createBattleEffects({
+        arenaGroup,
+        pref: () => "full",
+        onBigHit: { current: null },
+      })
+      const from = { group: new THREE.Group() }
+      from.group.position.set(-1, 0, 0)
+      const to = { group: new THREE.Group() }
+      to.group.position.set(1, 0, 0)
+      effects.spawnProjectile(from, to, "fire", { moveId: "spark" })
+      expect(arenaGroup.children.length).toBeGreaterThan(0)
+
+      const unique = new Set<THREE.Material>()
+      arenaGroup.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh)) return
+        const material = obj.material
+        if (Array.isArray(material)) {
+          for (const m of material) unique.add(m)
+        } else {
+          unique.add(material)
+        }
+      })
+      expect(unique.size).toBe(2)
+      let disposed = 0
+      for (const material of unique) {
+        material.addEventListener("dispose", () => {
+          disposed += 1
+        })
+      }
+
+      effects.disposeAll()
+      expect(arenaGroup.children.length).toBe(0)
+      expect(disposed).toBe(unique.size)
+      expect(pending.size).toBe(0)
+    } finally {
+      g.requestAnimationFrame = realRaf
+      g.cancelAnimationFrame = realCancel
+    }
   })
 })

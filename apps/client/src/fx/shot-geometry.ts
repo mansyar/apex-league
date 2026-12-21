@@ -1,40 +1,73 @@
 import * as THREE from "three"
 import type { ShotLook } from "../move-fx"
-import { PROJECTILE_RADIUS, trailOpacity, trailRadius } from "./fx-data"
-import { buildSpearCore } from "./shot-spear"
+import { PROJECTILE_RADIUS, trailRadius } from "./fx-data"
+import {
+  createFxShaderMaterial,
+  type FxMaterialSpec,
+} from "./glsl/material-factory"
+import { buildSpearCore, spearCoreSpec } from "./shot-spear"
 
 /**
  * Deterministic shot-mesh factories (FR5): the core built from a look
- * descriptor, and the tapering additive trail behind it. Pure builders —
+ * descriptor, and the tapering flowing trail behind it. Pure builders —
  * no loop state, no per-frame work — so the visual identity of each
  * element's shot lives in one auditable place.
  */
 
+/** Core material spec for a shot look; Earth's boulder stays non-luminous. */
+export function shotCoreSpec(
+  element: string | undefined,
+  look: ShotLook,
+): FxMaterialSpec {
+  if (look.geometry === "spear") return spearCoreSpec(element)
+  return {
+    kind: "core",
+    element,
+    blending: look.geometry === "boulder" ? "normal" : "additive",
+  }
+}
+
+/** Trail material spec for a shot look; Earth's dust stays non-luminous. */
+export function shotTrailSpec(
+  element: string | undefined,
+  look: ShotLook,
+): FxMaterialSpec {
+  return {
+    kind: "trail",
+    element,
+    blending: look.trail === "dust" ? "normal" : "additive",
+  }
+}
+
+function resolveCoreMaterial(
+  look: ShotLook,
+  element: string | undefined,
+  material: THREE.ShaderMaterial | undefined,
+): THREE.ShaderMaterial {
+  return material ?? createFxShaderMaterial(shotCoreSpec(element, look))
+}
+
 /** Build the shot's core meshes from its look descriptor (FR5). */
 export function buildShotCore(
   look: ShotLook,
-  color: THREE.Color,
   size: number,
+  element?: string,
+  material?: THREE.ShaderMaterial,
 ): THREE.Object3D {
+  const mat = resolveCoreMaterial(look, element, material)
   if (look.geometry === "ember") {
     // Ember: a faceted hot shard inside an additive glow halo.
     const core = new THREE.Group()
     core.add(
       new THREE.Mesh(
         new THREE.IcosahedronGeometry(PROJECTILE_RADIUS * 0.8 * size, 0),
-        new THREE.MeshBasicMaterial({ color }),
+        mat,
       ),
     )
     core.add(
       new THREE.Mesh(
         new THREE.SphereGeometry(PROJECTILE_RADIUS * 1.55 * size, 12, 10),
-        new THREE.MeshBasicMaterial({
-          color,
-          transparent: true,
-          opacity: look.glow ?? 0.3,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        }),
+        mat,
       ),
     )
     return core
@@ -43,7 +76,6 @@ export function buildShotCore(
     // Seed cluster: three facets orbiting a shared center, tumbling.
     const core = new THREE.Group()
     const geo = new THREE.OctahedronGeometry(PROJECTILE_RADIUS * 0.55 * size, 0)
-    const mat = new THREE.MeshBasicMaterial({ color })
     for (let i = 0; i < 3; i++) {
       const seed = new THREE.Mesh(geo, mat)
       const angle = (i / 3) * Math.PI * 2
@@ -63,13 +95,13 @@ export function buildShotCore(
     const core = new THREE.Group()
     const rock = new THREE.Mesh(
       new THREE.DodecahedronGeometry(PROJECTILE_RADIUS * 1.05 * size, 0),
-      new THREE.MeshBasicMaterial({ color }),
+      mat,
     )
     rock.scale.set(1.15, 0.72, 1)
     core.add(rock)
     const chip = new THREE.Mesh(
       new THREE.TetrahedronGeometry(PROJECTILE_RADIUS * 0.5 * size, 0),
-      new THREE.MeshBasicMaterial({ color }),
+      mat,
     )
     chip.position.set(0.1 * size, 0.09 * size, -0.06 * size)
     chip.rotation.set(0.6, 0.4, 0.2)
@@ -83,7 +115,7 @@ export function buildShotCore(
     // at build time, like the boulder.
     const needle = new THREE.Mesh(
       new THREE.OctahedronGeometry(PROJECTILE_RADIUS * 0.75 * size, 0),
-      new THREE.MeshBasicMaterial({ color }),
+      mat,
     )
     needle.scale.set(0.55, 0.55, look.stretch ?? 2)
     return needle
@@ -94,13 +126,6 @@ export function buildShotCore(
     // reads as a crackle rather than a fireball. Fixed joints only, no
     // randomness at build time.
     const fork = new THREE.Group()
-    const barMat = new THREE.MeshBasicMaterial({
-      color,
-      transparent: true,
-      opacity: 0.95,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    })
     const joints = [
       new THREE.Vector3(0, 0.02 * size, -0.55 * size),
       new THREE.Vector3(0.17 * size, 0.16 * size, -0.18 * size),
@@ -113,7 +138,7 @@ export function buildShotCore(
       if (from === undefined || to === undefined) continue
       const bar = new THREE.Mesh(
         new THREE.BoxGeometry(0.075 * size, 0.075 * size, from.distanceTo(to)),
-        barMat,
+        mat,
       )
       bar.position.copy(from).add(to).multiplyScalar(0.5)
       bar.lookAt(to)
@@ -129,18 +154,11 @@ export function buildShotCore(
     const chunk = new THREE.Group()
     const rock = new THREE.Mesh(
       new THREE.IcosahedronGeometry(PROJECTILE_RADIUS * 1.0 * size, 1),
-      new THREE.MeshBasicMaterial({ color }),
+      mat,
     )
     rock.scale.set(1.15, 0.8, 0.95)
     rock.rotation.set(0.5, 0.9, 0.2)
     chunk.add(rock)
-    const crackMat = new THREE.MeshBasicMaterial({
-      color,
-      transparent: true,
-      opacity: 0.9,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    })
     const crackPos: Array<[number, number, number]> = [
       [0.14, 0.08, 0.1],
       [-0.1, -0.06, 0.14],
@@ -157,7 +175,7 @@ export function buildShotCore(
       if (pos === undefined || rot === undefined) continue
       const crack = new THREE.Mesh(
         new THREE.BoxGeometry(0.34 * size, 0.05 * size, 0.05 * size),
-        crackMat,
+        mat,
       )
       crack.position.set(pos[0] * size, pos[1] * size, pos[2] * size)
       crack.rotation.set(rot[0], rot[1], rot[2])
@@ -175,7 +193,7 @@ export function buildShotCore(
         PROJECTILE_RADIUS * 3.4 * size,
         8,
       ),
-      new THREE.MeshBasicMaterial({ color }),
+      mat,
     )
     // Tip downrange: the cone's apex (+y) rotates onto +z.
     dart.rotation.x = Math.PI / 2
@@ -183,19 +201,12 @@ export function buildShotCore(
   }
   // Spear: Pyre Lance's piercing lance (Phase 7 rework) — delegated
   // to shot-spear.ts so this registry stays under the module size cap.
-  if (look.geometry === "spear") return buildSpearCore(color, size)
+  if (look.geometry === "spear") return buildSpearCore(size, element, mat)
   if (look.geometry === "jet") {
     // Jet: Blaze Bolt's charged comet head — a tapered additive column
     // around a brighter core, standing straight up (+y) so the bolt
     // reads as a rising comet rather than a thrown rock.
     const jet = new THREE.Group()
-    const pillarMat = new THREE.MeshBasicMaterial({
-      color,
-      transparent: true,
-      opacity: 0.75,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    })
     jet.add(
       new THREE.Mesh(
         new THREE.CylinderGeometry(
@@ -204,7 +215,7 @@ export function buildShotCore(
           PROJECTILE_RADIUS * 7 * size,
           7,
         ),
-        pillarMat,
+        mat,
       ),
     )
     jet.add(
@@ -215,13 +226,7 @@ export function buildShotCore(
           PROJECTILE_RADIUS * 5.4 * size,
           6,
         ),
-        new THREE.MeshBasicMaterial({
-          color,
-          transparent: true,
-          opacity: 0.9,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        }),
+        mat,
       ),
     )
     return jet
@@ -229,7 +234,7 @@ export function buildShotCore(
   // Teardrop and orb share the sphere core; stretch points it downrange.
   const core = new THREE.Mesh(
     new THREE.SphereGeometry(PROJECTILE_RADIUS * size, 12, 10),
-    new THREE.MeshBasicMaterial({ color }),
+    mat,
   )
   if ((look.stretch ?? 1) > 1.2) core.scale.set(0.72, 0.72, look.stretch ?? 1)
   return core
@@ -260,26 +265,16 @@ function trailGeometry(
 /** Trail segments stream behind the shot in its element's family. */
 export function buildTrail(
   look: ShotLook,
-  color: THREE.Color,
   size: number,
+  element?: string,
+  material?: THREE.ShaderMaterial,
 ): THREE.Mesh[] {
+  const mat = material ?? createFxShaderMaterial(shotTrailSpec(element, look))
   const trail: THREE.Mesh[] = []
   for (let i = 0; i < 4; i++) {
     const r = trailRadius(size, i)
     const geo = trailGeometry(look.trail, r)
-    const seg = new THREE.Mesh(
-      geo,
-      new THREE.MeshBasicMaterial({
-        color,
-        transparent: true,
-        opacity: trailOpacity(i),
-        // Dust is non-luminous grit: it must not add light to the lane the
-        // way embers, droplets, seeds, streaks, and orbs do.
-        blending:
-          look.trail === "dust" ? THREE.NormalBlending : THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    )
+    const seg = new THREE.Mesh(geo, mat)
     trail.push(seg)
   }
   return trail

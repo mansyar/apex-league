@@ -1213,8 +1213,7 @@ describe("phase-7 feedback rework: envelope, spear, tower", () => {
   })
 
   test("the spear is a shaft-head-guard group streaming downrange", () => {
-    const color = new THREE.Color("#e8641b")
-    const meshes = phase7Meshes(buildShotCore(phase7Look("spear"), color, 1))
+    const meshes = phase7Meshes(buildShotCore(phase7Look("spear"), 1, "fire"))
     expect(meshes).toHaveLength(3)
     const [shaft, head, guard] = meshes
     if (shaft === undefined || head === undefined || guard === undefined)
@@ -1223,7 +1222,9 @@ describe("phase-7 feedback rework: envelope, spear, tower", () => {
     expect(head.geometry.type).toBe("ConeGeometry")
     expect(guard.geometry.type).toBe("OctahedronGeometry")
     for (const mesh of meshes) {
-      const material = mesh.material as THREE.MeshBasicMaterial
+      const material = mesh.material as THREE.ShaderMaterial
+      expect(material).toBeInstanceOf(THREE.ShaderMaterial)
+      expect(material.name).toBe("fx-core-fire")
       expect(material.blending).toBe(THREE.AdditiveBlending)
     }
     // Thin shaft trailing behind, head apex ahead, collar at the junction.
@@ -1238,14 +1239,13 @@ describe("phase-7 feedback rework: envelope, spear, tower", () => {
   })
 
   test("the spear builds deterministically, sharing no vertices with needle or jet", () => {
-    const color = new THREE.Color("#e8641b")
-    const a = phase7Positions(buildShotCore(phase7Look("spear"), color, 1))
-    const b = phase7Positions(buildShotCore(phase7Look("spear"), color, 1))
+    const a = phase7Positions(buildShotCore(phase7Look("spear"), 1, "fire"))
+    const b = phase7Positions(buildShotCore(phase7Look("spear"), 1, "fire"))
     expect(a.length).toBeGreaterThan(0)
     expect(a).toEqual(b)
     for (const geometry of ["needle", "jet"] as const) {
       const other = phase7Positions(
-        buildShotCore(phase7Look(geometry), color, 1),
+        buildShotCore(phase7Look(geometry), 1, "fire"),
       )
       expect(other.length).toBeGreaterThan(0)
       expect(a).not.toEqual(other)

@@ -95,6 +95,26 @@ describe("createFxShaderMaterial uniforms", () => {
     expect(material.side).toBe(THREE.DoubleSide)
   })
 
+  test("non-luminous cores and trails can override additive blending", () => {
+    const material = createFxShaderMaterial({
+      kind: "core",
+      element: "earth",
+      blending: "normal",
+    })
+    expect(material.blending).toBe(THREE.NormalBlending)
+    const cache = createFxMaterialCache()
+    const normal = cache.acquire({
+      kind: "core",
+      element: "earth",
+      blending: "normal",
+    })
+    const additive = cache.acquire({ kind: "core", element: "earth" })
+    expect(normal).not.toBe(additive)
+    expect(normal.blending).toBe(THREE.NormalBlending)
+    expect(additive.blending).toBe(THREE.AdditiveBlending)
+    expect(cache.size()).toBe(2)
+  })
+
   test("unknown elements fall back to neutral mode and fallback color", () => {
     const material = createFxShaderMaterial({
       kind: "orb",

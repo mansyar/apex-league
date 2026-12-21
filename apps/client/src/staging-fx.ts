@@ -94,7 +94,11 @@ export function createBattleEffects(host: {
     arenaGroup.remove(mesh)
   }
 
-  const projectiles = createProjectileLayer({ arenaGroup, loop, killMesh })
+  const projectiles = createProjectileLayer({
+    arenaGroup,
+    loop,
+    pref: host.pref,
+  })
   const bursts = createBurstLayer({
     arenaGroup,
     loop,

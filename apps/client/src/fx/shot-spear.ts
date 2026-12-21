@@ -1,5 +1,9 @@
 import * as THREE from "three"
 import { PROJECTILE_RADIUS } from "./fx-data"
+import {
+  createFxShaderMaterial,
+  type FxMaterialSpec,
+} from "./glsl/material-factory"
 
 /**
  * Spear core: Pyre Lance's piercing lance (Phase 7 rework) — a thin
@@ -10,15 +14,19 @@ import { PROJECTILE_RADIUS } from "./fx-data"
  * Lives here (not in shot-geometry.ts) so the geometry registry stays
  * under the client module size cap.
  */
-export function buildSpearCore(color: THREE.Color, size: number): THREE.Group {
+
+/** The spear's cached core material spec (fire additive Fresnel). */
+export function spearCoreSpec(element: string | undefined): FxMaterialSpec {
+  return { kind: "core", element, blending: "additive" }
+}
+
+export function buildSpearCore(
+  size: number,
+  element?: string,
+  material?: THREE.ShaderMaterial,
+): THREE.Group {
   const spear = new THREE.Group()
-  const spearMat = new THREE.MeshBasicMaterial({
-    color,
-    transparent: true,
-    opacity: 0.9,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  })
+  const spearMat = material ?? createFxShaderMaterial(spearCoreSpec(element))
   const shaftLen = PROJECTILE_RADIUS * 6 * size
   const shaft = new THREE.Mesh(
     new THREE.CylinderGeometry(

@@ -29,12 +29,16 @@ import {
   fxFragmentShader,
 } from "./shaders"
 
+export type FxMaterialBlending = "additive" | "normal"
+
 export interface FxMaterialSpec {
   readonly kind: FxMaterialKind
   readonly element: string | undefined
   readonly tint?: string | undefined
   readonly seed?: number | undefined
   readonly ring?: boolean | undefined
+  /** Non-luminous cores/trails opt out of additive light. */
+  readonly blending?: FxMaterialBlending | undefined
 }
 
 interface CacheEntry {
@@ -48,13 +52,19 @@ function canonicalTint(tint: string | undefined): string | null {
   return tint.trim().toLowerCase()
 }
 
+function resolveBlending(spec: FxMaterialSpec): FxMaterialBlending {
+  if (spec.blending !== undefined) return spec.blending
+  return spec.kind === "decal" ? "normal" : "additive"
+}
+
 /** Pure cache key for a material spec (also used by tests). */
 export function fxMaterialKey(spec: FxMaterialSpec): string {
   const mode = resolveFxMode(spec.element)
   const tint = canonicalTint(spec.tint) ?? "-"
   const seed = fxSeedVariant(spec.seed)
   const ring = spec.ring === true ? 1 : 0
-  return `${spec.kind}|${mode}|${tint}|${seed}|${ring}`
+  const blending = resolveBlending(spec)
+  return `${spec.kind}|${mode}|${tint}|${seed}|${ring}|${blending}`
 }
 
 /** Build one shader material for a spec with element/tint-driven uniforms. */
@@ -82,7 +92,9 @@ export function createFxShaderMaterial(
     transparent: true,
     depthWrite: false,
     blending:
-      spec.kind === "decal" ? THREE.NormalBlending : THREE.AdditiveBlending,
+      resolveBlending(spec) === "normal"
+        ? THREE.NormalBlending
+        : THREE.AdditiveBlending,
     side: spec.kind === "decal" ? THREE.DoubleSide : THREE.FrontSide,
   })
   material.name = `fx-${spec.kind}-${mode}`

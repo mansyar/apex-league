@@ -131,10 +131,8 @@ describe("per-row look override (FR-1)", () => {
 })
 
 describe("new geometry pieces (FR-1)", () => {
-  const color = new THREE.Color("#e8641b")
-
   test("fork is a 3-segment zigzag arc", () => {
-    const fork = buildShotCore(look("fork"), color, 1)
+    const fork = buildShotCore(look("fork"), 1, "fire")
     const meshes = meshesOf(fork)
     expect(meshes.length).toBe(3)
     for (const mesh of meshes) {
@@ -152,7 +150,7 @@ describe("new geometry pieces (FR-1)", () => {
   })
 
   test("chunk is a faceted mass with glowing cracks", () => {
-    const chunk = buildShotCore(look("chunk"), color, 1)
+    const chunk = buildShotCore(look("chunk"), 1, "fire")
     const meshes = meshesOf(chunk)
     expect(meshes.length).toBe(4)
     const rock = meshes[0]
@@ -162,13 +160,15 @@ describe("new geometry pieces (FR-1)", () => {
     expect(rock.geometry.getAttribute("position").count).toBeGreaterThan(60)
     for (const crack of meshes.slice(1)) {
       expect(crack.geometry.type).toBe("BoxGeometry")
-      const material = crack.material as THREE.MeshBasicMaterial
+      const material = crack.material as THREE.ShaderMaterial
+      expect(material).toBeInstanceOf(THREE.ShaderMaterial)
+      expect(material.name).toBe("fx-core-fire")
       expect(material.blending).toBe(THREE.AdditiveBlending)
     }
   })
 
-  test("needle is a single stretched cone with no halo", () => {
-    const needle = buildShotCore(look("needle"), color, 1)
+  test("needle is a single stretched cone with a Fresnel shader core", () => {
+    const needle = buildShotCore(look("needle"), 1, "fire")
     const meshes = meshesOf(needle)
     expect(meshes.length).toBe(1)
     const dart = meshes[0]
@@ -181,18 +181,23 @@ describe("new geometry pieces (FR-1)", () => {
     const extent = new THREE.Vector3()
     box.getSize(extent)
     expect(extent.y).toBeGreaterThan(extent.x * 2)
-    // Opaque: a sharp pierce, not a blooming glow.
-    const material = dart.material as THREE.MeshBasicMaterial
-    expect(material.transparent).toBe(false)
+    // Single mesh: no extra halo; the Fresnel shader supplies the glow.
+    const material = dart.material as THREE.ShaderMaterial
+    expect(material).toBeInstanceOf(THREE.ShaderMaterial)
+    expect(material.name).toBe("fx-core-fire")
+    expect(material.fragmentShader).toContain("fxFresnel")
+    expect(material.transparent).toBe(true)
   })
 
   test("jet is a vertical tapered pillar around a brighter core", () => {
-    const jet = buildShotCore(look("jet"), color, 1)
+    const jet = buildShotCore(look("jet"), 1, "fire")
     const meshes = meshesOf(jet)
     expect(meshes.length).toBe(2)
     for (const mesh of meshes) {
       expect(mesh.geometry.type).toBe("CylinderGeometry")
-      const material = mesh.material as THREE.MeshBasicMaterial
+      const material = mesh.material as THREE.ShaderMaterial
+      expect(material).toBeInstanceOf(THREE.ShaderMaterial)
+      expect(material.name).toBe("fx-core-fire")
       expect(material.blending).toBe(THREE.AdditiveBlending)
     }
     const outer = meshes[0]
@@ -213,12 +218,10 @@ describe("new geometry pieces (FR-1)", () => {
 })
 
 describe("piece determinism", () => {
-  const color = new THREE.Color("#e8641b")
-
   for (const geometry of ["fork", "chunk", "needle", "jet"] as const) {
     test(`${geometry} builds identically under a fixed size`, () => {
-      const a = allPositions(buildShotCore(look(geometry), color, 1))
-      const b = allPositions(buildShotCore(look(geometry), color, 1))
+      const a = allPositions(buildShotCore(look(geometry), 1, "fire"))
+      const b = allPositions(buildShotCore(look(geometry), 1, "fire"))
       expect(a.length).toBeGreaterThan(0)
       expect(a).toEqual(b)
     })
@@ -226,24 +229,22 @@ describe("piece determinism", () => {
 })
 
 describe("piece distinctness", () => {
-  const color = new THREE.Color("#e8641b")
-
   test("new geometries share no vertices with each other, streak, or teardrop", () => {
     const pieces: Array<[string, THREE.Object3D]> = [
-      ["fork", buildShotCore(look("fork"), color, 1)],
-      ["chunk", buildShotCore(look("chunk"), color, 1)],
-      ["needle", buildShotCore(look("needle"), color, 1)],
-      ["jet", buildShotCore(look("jet"), color, 1)],
-      ["streak", buildShotCore(lookFor("wind"), color, 1)],
+      ["fork", buildShotCore(look("fork"), 1, "fire")],
+      ["chunk", buildShotCore(look("chunk"), 1, "fire")],
+      ["needle", buildShotCore(look("needle"), 1, "fire")],
+      ["jet", buildShotCore(look("jet"), 1, "fire")],
+      ["streak", buildShotCore(lookFor("wind"), 1, "wind")],
       [
         "teardrop",
         buildShotCore(
           { geometry: "teardrop", arc: 1, trail: "droplets" },
-          color,
           1,
+          "water",
         ),
       ],
-      ["ember", buildShotCore(lookFor("fire"), color, 1)],
+      ["ember", buildShotCore(lookFor("fire"), 1, "fire")],
     ]
     const layouts = pieces.map(([name, object]) => {
       const positions = allPositions(object)
@@ -262,7 +263,7 @@ describe("piece distinctness", () => {
 
   test("fire's new cores use no wind or water topology", () => {
     const typesOf = (geometry: ShotLook["geometry"]): string[] =>
-      meshesOf(buildShotCore(look(geometry), color, 1)).map(
+      meshesOf(buildShotCore(look(geometry), 1, "fire")).map(
         (mesh) => mesh.geometry.type,
       )
     const windTypes = typesOf("streak")
@@ -274,7 +275,7 @@ describe("piece distinctness", () => {
     }
     // Chunk shares the icosahedron family with ember (never wind or water),
     // but at detail 1 its facets match nothing in the shared set.
-    const chunkRock = meshesOf(buildShotCore(look("chunk"), color, 1))[0]
+    const chunkRock = meshesOf(buildShotCore(look("chunk"), 1, "fire"))[0]
     if (chunkRock === undefined) throw new Error("chunk built no rock")
     expect(windTypes.includes(chunkRock.geometry.type)).toBe(false)
     expect(waterTypes.includes(chunkRock.geometry.type)).toBe(false)

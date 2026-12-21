@@ -73,9 +73,10 @@ void main() {
   float band = fxFlowBand(phase, 0.22);
   float pattern = fxModePattern(centered, uTime, uSeed);
   float taper = 1.0 - smoothstep(0.35, 1.0, vUv.y);
+  float pulse = 0.85 + 0.15 * fxPulse(uTime, FX_PULSE_SPEED, uSeed);
   float mixAmount = clamp(band * 0.65 + pattern * 0.35, 0.0, 1.0);
   vec3 col = mix(uTint, uAccent, mixAmount);
-  float alpha = clamp((band * 0.55 + pattern * 0.45) * taper * uProgress, 0.0, 1.0);
+  float alpha = clamp((band * 0.55 + pattern * 0.45) * taper * pulse * uProgress, 0.0, 1.0);
   gl_FragColor = vec4(col * uIntensity, alpha);
 }
 `,
