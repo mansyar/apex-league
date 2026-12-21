@@ -107,3 +107,18 @@
 **Result:** verified
 **Checkpoint:** 0b617fda
 **Evidence:** conductor/tracks/20261221-glsl-arena-pass/verification/phase-4.md
+
+## Phase R1: Review Fixes
+
+- **Goal:** Resolve review findings F1, F2, F3, F4, F5.
+- **Depends on:** Phase 4
+- **Covers:** F1, F2, F3, F4, F5 (FR-7, FR-8, FR-11, FR-13; NFR-5, NFR-6; AC-7, AC-8, AC-11)
+- **Touches:** `apps/client/src/arena.ts`, `apps/client/src/arena/grade.ts`, `apps/client/src/arena/haze.ts`, `apps/client/src/arena/arena-build.test.ts`, `apps/client/src/arena/arena-grade.test.ts`, `apps/client/src/arena/arena-haze.test.ts`, `conductor/tech-stack.md`, `conductor/tracks/20261221-glsl-arena-pass/verification/phase-R1.md`
+- **Verification:** `bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **R1.T1: Resolve F1** - covers: F1 (FR-11, NFR-5, AC-11)
+- [ ] **R1.T2: Resolve F2** - covers: F2 (FR-8, FR-11, NFR-5, AC-8)
+- [ ] **R1.T3: Resolve F3** - covers: F3 (FR-7, FR-11, NFR-5, AC-7)
+- [ ] **R1.T4: Resolve F4** - covers: F4 (FR-13, NFR-6)
+- [ ] **R1.T5: Resolve F5** - covers: F5 (code style readability)
