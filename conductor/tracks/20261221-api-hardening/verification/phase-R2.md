@@ -47,3 +47,8 @@ Exact targeted command and result: `bun test apps/server/src/http/rate-limit.tes
 - Full gate command: `bun run verify && bun run build` -> exit code `0`: `bun run check` passed with no type errors in 1,957 files across 6 projects; full test suite 5,562 pass, 2 skip, 0 fail with 734,379 expect() calls across 502 files; `biome check` passed with 25 warnings, 0 errors; determinism gate OK; `@apex/client` production build passed (484 modules, built in 481ms).
 - Targeted regression suites: `bun test apps/server/src/http/rate-limit.test.ts apps/server/src/http/rate-limit-routes.test.ts` -> exit code `0`: 23 pass, 0 fail, 423 expect() calls.
 - Finding F5 is resolved with unit matcher and route-level HEAD regression coverage. Phase Result: verified.
+
+## Primary verification
+
+- Independent primary rerun at `7b11987b` (content-equivalent to squash checkpoint `f88efca2`) of `bun run verify && bun run build` exited `0`: no type errors in 1,957 files across 6 projects; 5,562 pass / 2 skip / 0 fail across 5,564 tests in 502 files with 734,379 `expect()` calls; Biome check 25 existing warnings / 0 errors; determinism gate OK; `@apex/client` build exited 0. Log: `.conductor/runs/20261221-api-hardening/phase-R2-primary-verify.log`.
+- `phase_guard.py --track 20261221-api-hardening --phase R2 --reported-commits c574c7cb,7b11987b` passed `ok: true`: clean working tree, no state or secret violations, no outside-touch files, evidence present with `## Primary verification`, and `can_squash: true`. Code and tests fix F5 by matching `GET`/`HEAD` for `/save` and `/save/displaced` before body parsing, with denied `HEAD` requests returning 429 without DB/log side effects and sharing the bucket with `GET` in both directions.
