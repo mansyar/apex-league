@@ -105,7 +105,11 @@ export function createBattleEffects(host: {
     pref: host.pref,
     killMesh,
   })
-  const charge = createChargeOrb({ arenaGroup, pref: host.pref, killMesh })
+  const charge = createChargeOrb({
+    arenaGroup,
+    loop,
+    pref: host.pref,
+  })
 
   return {
     hitStop,

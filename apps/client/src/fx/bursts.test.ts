@@ -7,19 +7,26 @@
 
 import { describe, expect, test } from "bun:test"
 import * as THREE from "three"
+import { EARTH_DUST_TINT } from "../move-fx/moves/fallback"
 import { BURST_MAX, type BurstLayer, createBurstLayer } from "./bursts"
+import { SHOT_TARGET_Y } from "./fx-data"
+import { FX_ELEMENT_MODES } from "./glsl/element-modes"
 import { EffectLoop } from "./loop"
 
-function layerFor(pref: () => "full" | "reduced" = () => "full"): {
+function layerFor(
+  pref: () => "full" | "reduced" = () => "full",
+  frozen: () => boolean = () => false,
+): {
   arena: THREE.Group
   layer: BurstLayer
+  loop: EffectLoop
   frame: (ms: number) => void
 } {
   const arena = new THREE.Group()
   let t = 0
   let pending: ((time: number) => void) | null = null
   const loop = new EffectLoop(
-    () => false,
+    frozen,
     () => t,
     (cb) => {
       pending = cb
@@ -40,6 +47,7 @@ function layerFor(pref: () => "full" | "reduced" = () => "full"): {
   return {
     arena,
     layer,
+    loop,
     frame(ms: number) {
       t += ms
       pending?.(t)
@@ -48,6 +56,19 @@ function layerFor(pref: () => "full" | "reduced" = () => "full"): {
 }
 
 const QUIET = { flash: false, puffs: 2, life: 100 }
+
+function ringMaterials(arena: THREE.Group): THREE.ShaderMaterial[] {
+  const out: THREE.ShaderMaterial[] = []
+  arena.traverse((obj) => {
+    if (
+      obj instanceof THREE.Mesh &&
+      obj.material instanceof THREE.ShaderMaterial
+    ) {
+      out.push(obj.material)
+    }
+  })
+  return out
+}
 
 describe("burst cap", () => {
   test("the cap is stated and positive", () => {
@@ -91,5 +112,194 @@ describe("burst cap", () => {
     layer.spawn(new THREE.Vector3(), undefined, QUIET)
     expect(layer.live()).toBe(0)
     expect(arena.children.length).toBe(0)
+  })
+})
+
+describe("shader impact rings (FR-3, FR-6, FR-7, FR-9)", () => {
+  test("ring style renders a procedural GLSL ring material per element mode", () => {
+    for (const element of [
+      "fire",
+      "water",
+      "plant",
+      "electric",
+      "earth",
+      "wind",
+    ]) {
+      const { arena, layer } = layerFor()
+      layer.spawn(new THREE.Vector3(), element, {
+        flash: false,
+        puffs: 1,
+        ring: true,
+        life: 300,
+      })
+      const materials = ringMaterials(arena)
+      expect(materials.length).toBe(1)
+      const mat = materials[0]
+      if (!mat) throw new Error("missing ring material")
+      expect(mat.fragmentShader).toContain("fxRingMask")
+      expect(mat.fragmentShader).toContain(
+        FX_ELEMENT_MODES[element as keyof typeof FX_ELEMENT_MODES].pattern,
+      )
+      expect(mat.uniforms.uRing?.value).toBe(1)
+      expect(mat.uniforms.uMode?.value).toBe(
+        FX_ELEMENT_MODES[element as keyof typeof FX_ELEMENT_MODES].index,
+      )
+      expect(mat.blending).toBe(THREE.AdditiveBlending)
+      layer.disposeAll()
+    }
+  })
+
+  test("unknown elements use the neutral fallback and honor tint overrides", () => {
+    const { arena, layer } = layerFor()
+    layer.spawn(new THREE.Vector3(), "shadow", {
+      flash: false,
+      puffs: 1,
+      ring: true,
+    })
+    let mat = ringMaterials(arena)[0]
+    if (!mat) throw new Error("missing neutral ring material")
+    expect(mat.uniforms.uMode?.value).toBe(FX_ELEMENT_MODES.neutral.index)
+    expect(mat.fragmentShader).toContain(FX_ELEMENT_MODES.neutral.pattern)
+    layer.disposeAll()
+
+    layer.spawn(new THREE.Vector3(), "earth", {
+      flash: false,
+      puffs: 1,
+      ring: true,
+      tint: EARTH_DUST_TINT,
+    })
+    mat = ringMaterials(arena)[0]
+    if (!mat) throw new Error("missing tinted ring material")
+    const tint = mat.uniforms.uTint?.value as THREE.Color
+    expect(tint.getHexString()).toBe(
+      new THREE.Color(EARTH_DUST_TINT).getHexString(),
+    )
+    expect(mat.uniforms.uMode?.value).toBe(FX_ELEMENT_MODES.earth.index)
+    layer.disposeAll()
+  })
+
+  test("ring honors grounded placement, life, and progress fade", () => {
+    const { arena, layer, frame } = layerFor()
+    const at = new THREE.Vector3(1, 2, 3)
+    layer.spawn(at, "fire", {
+      flash: false,
+      puffs: 0,
+      ring: true,
+      grounded: true,
+      life: 200,
+    })
+    let ring = arena.children[0] as THREE.Mesh
+    expect(ring.position.y).toBeCloseTo(2, 6)
+    expect(ring.rotation.x).toBeCloseTo(-Math.PI / 2, 6)
+    layer.disposeAll()
+
+    layer.spawn(at, "fire", { flash: false, puffs: 0, ring: true, life: 200 })
+    ring = arena.children[0] as THREE.Mesh
+    expect(ring.position.y).toBeCloseTo(2 + SHOT_TARGET_Y, 6)
+    const mat = ring.material as THREE.ShaderMaterial
+    expect(mat.uniforms.uProgress?.value).toBe(0)
+    frame(100)
+    expect(mat.uniforms.uProgress?.value).toBeCloseTo(0.5, 6)
+    expect(mat.uniforms.uTime?.value).toBeCloseTo(0.1, 6)
+    frame(150)
+    expect(layer.live()).toBe(0)
+    expect(arena.children.length).toBe(0)
+  })
+
+  test("ring shader time freezes under hit-stop, pause, and reduced motion", () => {
+    let frozen = false
+    let reduced = false
+    const { arena, layer, loop, frame } = layerFor(
+      () => (reduced ? "reduced" : "full"),
+      () => frozen,
+    )
+    layer.spawn(new THREE.Vector3(), "water", {
+      flash: false,
+      puffs: 0,
+      ring: true,
+      life: 1000,
+    })
+    const mat = ringMaterials(arena)[0]
+    if (!mat) throw new Error("missing ring material")
+    expect(mat.uniforms.uTime?.value).toBe(0)
+    frame(100)
+    expect(mat.uniforms.uTime?.value).toBeCloseTo(0.1, 6)
+
+    frozen = true
+    frame(100)
+    expect(mat.uniforms.uTime?.value).toBeCloseTo(0.1, 6)
+    frozen = false
+    frame(100)
+    expect(mat.uniforms.uTime?.value).toBeCloseTo(0.2, 6)
+
+    loop.pause()
+    frame(500)
+    expect(mat.uniforms.uTime?.value).toBeCloseTo(0.2, 6)
+    loop.resume()
+    frame(100)
+    expect(mat.uniforms.uTime?.value).toBeCloseTo(0.3, 6)
+
+    reduced = true
+    frame(100)
+    expect(mat.uniforms.uTime?.value).toBeCloseTo(0.3, 6)
+    reduced = false
+    frame(100)
+    expect(mat.uniforms.uTime?.value).toBeCloseTo(0.4, 6)
+  })
+
+  test("ring cap eviction disposes evicted variants and keeps live seeds unique", () => {
+    const { arena, layer } = layerFor()
+    const materials: THREE.ShaderMaterial[] = []
+    let disposed = 0
+    for (let i = 0; i < BURST_MAX + 3; i++) {
+      layer.spawn(new THREE.Vector3(i, 0, 0), "fire", {
+        flash: false,
+        puffs: 0,
+        ring: true,
+        life: 1000,
+      })
+      const mat = ringMaterials(arena).find((m) => !materials.includes(m))
+      if (mat) {
+        materials.push(mat)
+        mat.addEventListener("dispose", () => {
+          disposed += 1
+        })
+      }
+    }
+    expect(layer.live()).toBe(BURST_MAX)
+    expect(arena.children.length).toBe(BURST_MAX)
+    // Three evicted ring meshes released their materials.
+    expect(disposed).toBe(3)
+    const live = ringMaterials(arena)
+    expect(live.length).toBe(BURST_MAX)
+    const seeds = new Set(live.map((m) => m.uniforms.uSeed?.value))
+    expect(seeds.size).toBe(BURST_MAX)
+  })
+
+  test("disposeAll frees ring meshes and disposes cached materials once", () => {
+    const { arena, layer } = layerFor()
+    layer.spawn(new THREE.Vector3(), "electric", {
+      flash: false,
+      puffs: 0,
+      ring: true,
+    })
+    layer.spawn(new THREE.Vector3(), "electric", {
+      flash: false,
+      puffs: 0,
+      ring: true,
+    })
+    const mats = ringMaterials(arena)
+    expect(mats.length).toBe(2)
+    let disposed = 0
+    for (const m of mats) {
+      m.addEventListener("dispose", () => {
+        disposed += 1
+      })
+    }
+    layer.disposeAll()
+    expect(arena.children.length).toBe(0)
+    expect(disposed).toBe(2)
+    layer.disposeAll()
+    expect(disposed).toBe(2)
   })
 })

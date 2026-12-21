@@ -440,3 +440,69 @@ describe("BattleEffects projectile shader lifecycle (FR-7, FR-9)", () => {
     }
   })
 })
+
+describe("BattleEffects Phase 3 shader lifecycle (FR-3, FR-4, FR-5, FR-9)", () => {
+  test("ring, charge orb, and decal shaders share one clean dispose path", () => {
+    const g = globalThis as unknown as {
+      requestAnimationFrame: (cb: (t: number) => void) => number
+      cancelAnimationFrame: (id: number) => void
+    }
+    const realRaf = g.requestAnimationFrame
+    const realCancel = g.cancelAnimationFrame
+    const pending = new Map<number, (t: number) => void>()
+    let nextId = 1
+    g.requestAnimationFrame = (cb: (t: number) => void) => {
+      const id = nextId
+      nextId += 1
+      pending.set(id, cb)
+      return id
+    }
+    g.cancelAnimationFrame = (id: number) => {
+      pending.delete(id)
+    }
+    try {
+      const arenaGroup = new THREE.Group()
+      const effects = createBattleEffects({
+        arenaGroup,
+        pref: () => "full",
+        onBigHit: { current: null },
+      })
+      const at = new THREE.Vector3(0, 0, 0)
+      effects.spawnBurst(at, "fire", { flash: false, puffs: 0, ring: true })
+      effects.spawnDecal(at, "water", 4)
+      const caster = { group: new THREE.Group() }
+      effects.setCharge(caster, "electric", 0.6)
+      expect(arenaGroup.children.length).toBe(3)
+
+      const materials = new Set<THREE.Material>()
+      arenaGroup.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh)) return
+        const material = obj.material
+        if (Array.isArray(material)) {
+          for (const m of material) materials.add(m)
+        } else {
+          materials.add(material)
+        }
+      })
+      for (const material of materials) {
+        expect(material instanceof THREE.ShaderMaterial).toBe(true)
+      }
+      let disposed = 0
+      for (const material of materials) {
+        material.addEventListener("dispose", () => {
+          disposed += 1
+        })
+      }
+
+      effects.clearCharge()
+      expect(arenaGroup.children.length).toBe(2)
+      effects.disposeAll()
+      expect(arenaGroup.children.length).toBe(0)
+      expect(disposed).toBe(materials.size)
+      expect(pending.size).toBe(0)
+    } finally {
+      g.requestAnimationFrame = realRaf
+      g.cancelAnimationFrame = realCancel
+    }
+  })
+})

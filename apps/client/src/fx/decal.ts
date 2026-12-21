@@ -1,18 +1,23 @@
 import * as THREE from "three"
-import { elementColor } from "../move-fx"
 import { DECAL_LIFE_MS, DECAL_MAX, decalRadius, decalRing } from "./fx-data"
 import { decalPop, fadeOver } from "./fx-math"
+import { ShaderClock, setFxMaterialTime } from "./glsl/clock"
+import {
+  createFxMaterialCache,
+  type FxMaterialCache,
+} from "./glsl/material-factory"
 import type { EffectLoop } from "./loop"
 
 /**
- * The floor-mark layer (FR7): each landed blow burns a fading elemental
- * mark under the impact. Marks stack a hair above the floor so they never
- * z-fight, cap out at DECAL_MAX (oldest is recycled first), and linger
- * DECAL_LIFE_MS. Reduced motion reads skip the marks entirely.
+ * The floor-mark layer (FR7): each landed blow burns a fading procedural
+ * shader mark under the impact. Marks stack a hair above the floor so they
+ * never z-fight, cap out at DECAL_MAX (oldest is recycled first), and
+ * linger DECAL_LIFE_MS. Reduced motion reads skip the marks entirely.
  */
 
 interface Decal {
   mesh: THREE.Mesh
+  material: THREE.ShaderMaterial
   /** Accumulated age (ms), frozen during a hit-stop. */
   elapsed: number
   life: number
@@ -32,25 +37,32 @@ export function createDecalLayer(host: {
 } {
   const { arenaGroup, loop, pref } = host
   const decals: Decal[] = []
+  const materials: FxMaterialCache = createFxMaterialCache()
+  const shaderClock = new ShaderClock()
+  /** Deterministic per-spawn seed sequence (mod 8 keeps live variants unique). */
+  let spawnSeq = 0
 
   const disposeDecal = (decal: Decal): void => {
     arenaGroup.remove(decal.mesh)
     decal.mesh.geometry.dispose()
-    ;(decal.mesh.material as THREE.Material).dispose()
+    materials.release(decal.material)
   }
 
   /** Advance every decal: quick pop-in, long fade. */
   const decalStep = (dtMs: number): boolean => {
+    shaderClock.advance(dtMs, { reducedMotion: pref() === "reduced" })
+    const time = shaderClock.time
     for (let i = decals.length - 1; i >= 0; i--) {
       const decal = decals[i]
       if (!decal) continue
       decal.elapsed += dtMs
       const k = Math.min(1, decal.elapsed / decal.life)
       decal.mesh.scale.setScalar(decalPop(k))
-      ;(decal.mesh.material as THREE.MeshBasicMaterial).opacity = fadeOver(
-        0.55,
-        k,
-      )
+      setFxMaterialTime(decal.material, time)
+      const progress = decal.material.uniforms.uProgress
+      if (progress !== undefined) progress.value = k
+      const intensity = decal.material.uniforms.uIntensity
+      if (intensity !== undefined) intensity.value = fadeOver(0.55, k)
       if (k >= 1) {
         disposeDecal(decal)
         decals.splice(i, 1)
@@ -66,30 +78,37 @@ export function createDecalLayer(host: {
         const oldest = decals.shift()
         if (oldest) disposeDecal(oldest)
       }
-      const color = new THREE.Color(elementColor(element)).multiplyScalar(0.22)
       const radius = decalRadius(strength)
+      const ring = decalRing(element)
+      const material = materials.acquire({
+        kind: "decal",
+        element,
+        seed: spawnSeq++,
+        ring,
+      })
+      setFxMaterialTime(material, shaderClock.time)
+      const progress = material.uniforms.uProgress
+      if (progress !== undefined) progress.value = 0
+      const intensity = material.uniforms.uIntensity
+      if (intensity !== undefined) intensity.value = 0.55
       const mesh = new THREE.Mesh(
-        decalRing(element)
-          ? new THREE.RingGeometry(radius * 0.55, radius, 20)
-          : new THREE.CircleGeometry(radius, 14),
-        new THREE.MeshBasicMaterial({
-          color,
-          transparent: true,
-          opacity: 0,
-          depthWrite: false,
-        }),
+        new THREE.PlaneGeometry(radius * 2, radius * 2),
+        material,
       )
       mesh.rotation.x = -Math.PI / 2
       // A touch above the floor, stacked per decal, so marks never z-fight.
       mesh.position.set(at.x, 0.026 + decals.length * 0.004, at.z)
       mesh.scale.setScalar(0.2)
       arenaGroup.add(mesh)
-      decals.push({ mesh, elapsed: 0, life: DECAL_LIFE_MS })
+      decals.push({ mesh, material, elapsed: 0, life: DECAL_LIFE_MS })
       loop.add(decalStep)
     },
     disposeAll(): void {
       for (const decal of decals) disposeDecal(decal)
       decals.length = 0
+      materials.releaseAll()
+      shaderClock.reset()
+      spawnSeq = 0
     },
   }
 }

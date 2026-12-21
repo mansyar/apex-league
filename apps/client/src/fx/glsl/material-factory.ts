@@ -95,7 +95,10 @@ export function createFxShaderMaterial(
       resolveBlending(spec) === "normal"
         ? THREE.NormalBlending
         : THREE.AdditiveBlending,
-    side: spec.kind === "decal" ? THREE.DoubleSide : THREE.FrontSide,
+    side:
+      spec.kind === "decal" || spec.kind === "ring"
+        ? THREE.DoubleSide
+        : THREE.FrontSide,
   })
   material.name = `fx-${spec.kind}-${mode}`
   return material

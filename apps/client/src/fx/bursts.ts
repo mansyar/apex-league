@@ -2,6 +2,11 @@ import * as THREE from "three"
 import { type BurstStyle, elementColor } from "../move-fx"
 import { burstPhysics, PROJECTILE_RADIUS, SHOT_TARGET_Y } from "./fx-data"
 import { burstVelocity, fadeOver, swayDrift } from "./fx-math"
+import { ShaderClock, setFxMaterialTime } from "./glsl/clock"
+import {
+  createFxMaterialCache,
+  type FxMaterialCache,
+} from "./glsl/material-factory"
 import type { EffectLoop } from "./loop"
 
 /**
@@ -27,6 +32,9 @@ interface BurstParticle {
 interface Burst {
   /** Expanding glow shell, removed once its fade completes. */
   flash: THREE.Mesh | null
+  /** Procedural shader impact ring (authored `ring` style only). */
+  ring: THREE.Mesh | null
+  ringMaterial: THREE.ShaderMaterial | null
   /** Flying fragments, scattered outward and falling. */
   particles: BurstParticle[]
   /** Accumulated burst age (ms), frozen during a hit-stop. */
@@ -69,11 +77,24 @@ export const BURST_MAX = 8
 export function createBurstLayer(host: BurstLayerHost): BurstLayer {
   const { arenaGroup, loop, killMesh } = host
   const bursts: Burst[] = []
+  const materials: FxMaterialCache = createFxMaterialCache()
+  const shaderClock = new ShaderClock()
+  /** Deterministic ring seed sequence (mod 8 keeps live variants unique). */
+  let ringSeq = 0
 
   const disposeBurst = (burst: Burst): void => {
     if (burst.flash) {
       killMesh(burst.flash)
       burst.flash = null
+    }
+    if (burst.ring) {
+      arenaGroup.remove(burst.ring)
+      burst.ring.geometry.dispose()
+      burst.ring = null
+    }
+    if (burst.ringMaterial) {
+      materials.release(burst.ringMaterial)
+      burst.ringMaterial = null
     }
     for (const part of burst.particles) {
       arenaGroup.remove(part.mesh)
@@ -86,6 +107,8 @@ export function createBurstLayer(host: BurstLayerHost): BurstLayer {
   /** Advance every live burst: flash swells and fades, fragments scatter. */
   const burstStep = (dtMs: number): boolean => {
     const dt = dtMs / 1000
+    shaderClock.advance(dtMs, { reducedMotion: host.pref() === "reduced" })
+    const time = shaderClock.time
     for (let i = bursts.length - 1; i >= 0; i--) {
       const burst = bursts[i]
       if (!burst) continue
@@ -95,6 +118,11 @@ export function createBurstLayer(host: BurstLayerHost): BurstLayer {
         const flashMat = burst.flash.material as THREE.MeshBasicMaterial
         burst.flash.scale.setScalar(1 + k * burst.flashGrow)
         flashMat.opacity = fadeOver(0.55, k)
+      }
+      if (burst.ring && burst.ringMaterial) {
+        setFxMaterialTime(burst.ringMaterial, time)
+        const progress = burst.ringMaterial.uniforms.uProgress
+        if (progress !== undefined) progress.value = k
       }
       for (const part of burst.particles) {
         part.vel.y -= burst.gravity * dt
@@ -129,6 +157,13 @@ export function createBurstLayer(host: BurstLayerHost): BurstLayer {
     style: BurstStyle = {},
   ): void => {
     if (host.pref() === "reduced") return
+    // Bounded accents (FR-8): the oldest burst is recycled first (FIFO, the
+    // same policy as the floor marks), so a heavy trade can never grow the
+    // layer without bound. Deterministic: spawn order decides, never a roll.
+    while (bursts.length >= BURST_MAX) {
+      const oldest = bursts.shift()
+      if (oldest) disposeBurst(oldest)
+    }
     const color = new THREE.Color(style.tint ?? elementColor(element))
     const size = style.size ?? 1
     const puffs = style.puffs ?? 6
@@ -151,6 +186,28 @@ export function createBurstLayer(host: BurstLayerHost): BurstLayer {
       )
       flashShell.position.copy(base)
       arenaGroup.add(flashShell)
+    }
+    let ringMesh: THREE.Mesh | null = null
+    let ringMaterial: THREE.ShaderMaterial | null = null
+    if (style.ring === true) {
+      ringMaterial = materials.acquire({
+        kind: "ring",
+        element,
+        tint: style.tint,
+        ring: true,
+        seed: ringSeq++,
+      })
+      setFxMaterialTime(ringMaterial, shaderClock.time)
+      const ringProgress = ringMaterial.uniforms.uProgress
+      if (ringProgress !== undefined) ringProgress.value = 0
+      const ringSize = PROJECTILE_RADIUS * 8 * size
+      ringMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(ringSize, ringSize),
+        ringMaterial,
+      )
+      ringMesh.rotation.x = -Math.PI / 2
+      ringMesh.position.copy(base)
+      arenaGroup.add(ringMesh)
     }
     const particles: BurstParticle[] = []
     for (let i = 0; i < puffs; i++) {
@@ -183,15 +240,10 @@ export function createBurstLayer(host: BurstLayerHost): BurstLayer {
       arenaGroup.add(mesh)
     }
     const physics = burstPhysics(element)
-    // Bounded accents (FR-8): the oldest burst is recycled first (FIFO, the
-    // same policy as the floor marks), so a heavy trade can never grow the
-    // layer without bound. Deterministic: spawn order decides, never a roll.
-    while (bursts.length >= BURST_MAX) {
-      const oldest = bursts.shift()
-      if (oldest) disposeBurst(oldest)
-    }
     bursts.push({
       flash: flashShell,
+      ring: ringMesh,
+      ringMaterial,
       particles,
       elapsed: 0,
       life: style.life ?? 520,
@@ -207,6 +259,9 @@ export function createBurstLayer(host: BurstLayerHost): BurstLayer {
     disposeAll() {
       for (const b of bursts) disposeBurst(b)
       bursts.length = 0
+      materials.releaseAll()
+      shaderClock.reset()
+      ringSeq = 0
     },
     live: () => bursts.length,
   }
