@@ -4,7 +4,7 @@ import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js"
 
 /**
  * Arena-only cinematic grade: cool teal shadows / warm amber highlights,
- * gentle contrast/saturation lift, deeper soft vignette and very fine
+ * gentle contrast/saturation lift, soft vignette and very fine
  * deterministic grain. Runs as a custom ShaderPass after bloom in the
  * existing composer; uBlend crossfades it with the arena swap and disables
  * the pass at zero so ranch/plain rendering is untouched. If the composer
@@ -19,7 +19,7 @@ export const ARENA_GRADE = Object.freeze({
   highlightTint: Object.freeze({ r: 1.13, g: 1.02, b: 0.82 }),
   contrast: 0.085,
   saturation: 0.12,
-  vignette: 0.36,
+  vignette: 0.3,
   vignettePulseLift: 0.05,
   grain: 0.014,
   grainFramesPerSecond: 24,
@@ -85,7 +85,7 @@ void main() {
   float gradedLuma = dot(graded, vec3(0.2126, 0.7152, 0.0722));
   graded = mix(vec3(gradedLuma), graded, 1.0 + uSaturation);
 
-  // Deeper soft vignette, slightly tightened by a live venue pulse.
+  // Soft vignette, slightly tightened by a live venue pulse.
   float vignette = smoothstep(0.3, 0.78, length((vUv - 0.5) * 1.18));
   graded *= 1.0 - vignette * (uVignette + page * uVignettePulseLift);
 

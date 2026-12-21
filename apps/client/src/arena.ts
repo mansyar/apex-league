@@ -153,6 +153,7 @@ export function buildArena(scene: THREE.Scene): ArenaHandle {
   let blendValue = 0
   let reduced = false
   let lastTime: number | null = null
+  let disposed = false
 
   // Pulse energy drives the restrained crowd ripple uniform and the fixture
   // trim emissive lift; at rest (energy 0) glow is exactly base * blend.
@@ -168,6 +169,7 @@ export function buildArena(scene: THREE.Scene): ArenaHandle {
   const handle: ArenaHandle = {
     group,
     setBlend(k) {
+      if (disposed) return
       const blend = Math.min(1, Math.max(0, k))
       blendValue = blend
       group.visible = blend > 0.001
@@ -184,6 +186,7 @@ export function buildArena(scene: THREE.Scene): ArenaHandle {
       }
     },
     update(time, reducedMotion = false) {
+      if (disposed) return
       reduced = reducedMotion
       if (reducedMotion) {
         stepArenaPulse(pulseState, 0, true)
@@ -197,18 +200,27 @@ export function buildArena(scene: THREE.Scene): ArenaHandle {
       applyPulse()
     },
     pulse(strength) {
+      if (disposed) return
       triggerArenaPulse(pulseState, strength, reduced)
       applyPulse()
     },
     pulseEnergy() {
-      return reduced ? 0 : pulseState.energy
+      return disposed || reduced ? 0 : pulseState.energy
     },
     dispose() {
+      if (disposed) return
+      // Zero the blend while every material/light is still live, then free
+      // each attached resource exactly once. Haze owns a Points cloud too
+      // (the group traversal frees only Meshes), so dispose it explicitly
+      // before the remaining Mesh pass.
       handle.setBlend(0)
-      // Haze owns a Points cloud too (the group traversal frees only
-      // Meshes), so dispose it explicitly before the remaining Mesh pass.
+      disposed = true
       haze.dispose()
       disposeObject3D(group)
+      key.shadow.dispose()
+      // Detach every child (meshes, Points, lights) from the group so a
+      // disposed set cannot keep GPU or scene references alive.
+      group.clear()
       scene.remove(group)
     },
   }

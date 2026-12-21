@@ -49,6 +49,22 @@
   visible but freezes shader time and suppresses new bursts, decals, and
   charge orbs; hit-stop and hidden-tab pause hold every shader clock without
   snapping.
+- **Broadcast arena visual language (2026-12-21,
+  `20261221-glsl-arena-pass`)**: the competition set is a rebuilt procedural
+  broadcast bowl with ranch warmth: a neutral slate court with cream markings
+  and trim, warm gold barrier/fascia trim and fixture banks, cool slate stands
+  and readable mid-tone crowd capsules, plus texture-free shader haze (shell,
+  light cones, dust motes). The arena grade stays cinematic but guarded:
+  subtle teal/amber split-tone, low contrast/saturation lift, soft vignette
+  and fine grain - never enough to muddy the neutral floor, fighter
+  silhouettes, elemental FX, or floor decals. No sponsor branding, textures,
+  bitmap assets, or dependencies; canonical element hues and glyphs remain
+  single-sourced in `apps/client/src/ui/element.ts`. Reduced motion freezes
+  ambient crowd sway/bob, haze drift and motes, suppresses venue
+  pulses/flaring while keeping the static bowl, haze and grade visible, and
+  keeps arena swaps instant; hidden-tab pause/resume holds the shared clock
+  without a snap. Arena motion adds no camera shake or flash beyond the
+  existing reduced-motion-gated presentation.
 - **UI**: flat panels over the 3D scene; big touchable targets; rank/ladder
   visuals echo a field-guide scorebook as much as a sports league.
 - **UI amendment (2026-12-20, `20261220-espresso-trailkeeper-ui` — Espresso

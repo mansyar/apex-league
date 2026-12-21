@@ -5,16 +5,17 @@
  */
 
 /** Formal-competition palette. Lighter cool slate floor, crisp cream paint,
- * mid-dark stands and near-black crowd silhouettes: bright enough to read
- * as a lit arena, but not so bright that a fighter disappears into it. */
+ * mid-dark stands and readable cool-slate crowd silhouettes: bright enough to
+ * read as a lit arena and to keep the seating tiers legible, but dark enough
+ * that a fighter still separates cleanly from the set. */
 export const ARENA_PALETTE = Object.freeze({
   floor: 0x626d7e,
   floorLine: 0xf2ead6,
   floorWear: 0x4b5668,
   trim: 0xd9b36c,
-  stand: 0x454d5e,
-  standEmissive: 0x384058,
-  crowd: 0x171b28,
+  stand: 0x6d7b96,
+  standEmissive: 0x505f7c,
+  crowd: 0x7f8dab,
   backdrop: 0x3b465e,
   backdropDeep: 0x2c364b,
   fascia: 0x2d384c,
