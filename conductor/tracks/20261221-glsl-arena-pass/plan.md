@@ -40,27 +40,24 @@
 - **Covers:** FR-3, FR-4, FR-5, FR-6, FR-9, FR-10, FR-12, AC-3, AC-4, AC-5
 - **Touches:** `apps/client/src/arena.ts`, `apps/client/src/arena/{bowl,shell,crowd,...}.ts`, `apps/client/src/scene.ts`, `apps/client/src/scene/frame.ts`, `apps/client/src/main.ts`, `apps/client/src/**/*arena*.test.ts`, `conductor/tracks/20261221-glsl-arena-pass/verification/phase-2.md`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P2.T1: Rebuilt stadium bowl, barrier, tiered stands, and fascia** — covers: FR-3, FR-12
-  - [ ] **P2.T1.1: Build procedural multi-tier stadium geometry** — Implement `arena/bowl.ts` with a barrier/wall treatment, multiple stepped seating tiers/bands, fascia panels/trim, and circulation bands; merge static pieces by material, keep the show-floor apron at/outside the 8.6 radius, keep the painted rectangle free of structure, and stay inside the existing desktop/phone camera/fog envelope.
-  - [ ] **P2.T1.2: Add clearance, budget, and integration tests** — Add tests for apron/bounds clearance, painted-rectangle exclusion, deterministic construction, merged mesh/drawable limits, blend scaling, and clean disposal; wire the bowl into the facade.
-- [ ] **P2.T2: Layered backdrop/roof shell and broadcast fixtures** — covers: FR-4, FR-9, FR-12
-  - [ ] **P2.T2.1: Rebuild backdrop/shell and visible fixtures** — Replace the flat dome with a layered backdrop/roof rib/canopy/fascia silhouette and add visible procedural broadcast fixtures (light banks, truss/ribs, emissive fascia/trim, scoreboard-like frames) using merged/instanced geometry and warm cream/amber accents against cool slate/blue with no branding/textures/sky seams.
-  - [ ] **P2.T2.2: Test palette, ownership, and lighting compatibility** — Add tests for palette/identity constants, fixture structure and drawable budget, single-owner material/geometry disposal, and lighting/fixture intensity behavior through `setBlend` without degrading floor/fighter readability.
-- [ ] **P2.T3: Deterministic multi-tier instanced crowd** — covers: FR-5, FR-12
-  - [ ] **P2.T3.1: Build seeded crowd placement and instancing** — Implement `arena/crowd.ts` to place a bounded target of roughly 320 stylized spectators across multiple seating bands (clear of the show floor/apron and architecture) in one or a few `InstancedMesh` draws with seeded per-instance placement, scale, tint, facing, and phase variation uploaded once.
-  - [ ] **P2.T3.2: Add determinism, clearance, and budget tests** — Add tests confirming identical output across two builds, seating-band bounds/clearance, at most the allowed InstancedMesh count, no per-spectator meshes, and cached crowd material ownership.
-- [ ] **P2.T4: Ambient crowd shader sway and shared arena time hook** — covers: FR-6, FR-10, FR-12
-  - [ ] **P2.T4.1: Add shader-driven crowd sway and additive time update** — Add vertex-shader ambient sway/bob driven by a uniform arena time/seed/amplitude; extend `ArenaHandle` additively with a small update hook and wire it to the existing shared frame/atmosphere clock (no new RAF/timers), with reduced-motion freeze and hidden-tab pause/resume semantics.
-  - [ ] **P2.T4.2: Test timing/reduced-motion and preserve wiring contracts** — Add tests for frozen time under reduced motion, no-snap pause/resume, deterministic shader parameters, no per-frame allocations, and existing scene/swap/app/staging behavior; keep any wiring changes minimal.
+- [x] **P2.T1: Rebuilt stadium bowl, barrier, tiered stands, and fascia** — covers: FR-3, FR-12
+  - [x] **P2.T1.1: Build procedural multi-tier stadium geometry** — Implement `arena/bowl.ts` with a barrier/wall treatment, multiple stepped seating tiers/bands, fascia panels/trim, and circulation bands; merge static pieces by material, keep the show-floor apron at/outside the 8.6 radius, keep the painted rectangle free of structure, and stay inside the existing desktop/phone camera/fog envelope.
+  - [x] **P2.T1.2: Add clearance, budget, and integration tests** — Add tests for apron/bounds clearance, painted-rectangle exclusion, deterministic construction, merged mesh/drawable limits, blend scaling, and clean disposal; wire the bowl into the facade.
+- [x] **P2.T2: Layered backdrop/roof shell and broadcast fixtures** — covers: FR-4, FR-9, FR-12
+  - [x] **P2.T2.1: Rebuild backdrop/shell and visible fixtures** — Replace the flat dome with a layered backdrop/roof rib/canopy/fascia silhouette and add visible procedural broadcast fixtures (light banks, truss/ribs, emissive fascia/trim, scoreboard-like frames) using merged/instanced geometry and warm cream/amber accents against cool slate/blue with no branding/textures/sky seams.
+  - [x] **P2.T2.2: Test palette, ownership, and lighting compatibility** — Add tests for palette/identity constants, fixture structure and drawable budget, single-owner material/geometry disposal, and lighting/fixture intensity behavior through `setBlend` without degrading floor/fighter readability.
+- [x] **P2.T3: Deterministic multi-tier instanced crowd** — covers: FR-5, FR-12
+  - [x] **P2.T3.1: Build seeded crowd placement and instancing** — Implement `arena/crowd.ts` to place a bounded target of roughly 320 stylized spectators across multiple seating bands (clear of the show floor/apron and architecture) in one or a few `InstancedMesh` draws with seeded per-instance placement, scale, tint, facing, and phase variation uploaded once.
+  - [x] **P2.T3.2: Add determinism, clearance, and budget tests** — Add tests confirming identical output across two builds, seating-band bounds/clearance, at most the allowed InstancedMesh count, no per-spectator meshes, and cached crowd material ownership.
+- [x] **P2.T4: Ambient crowd shader sway and shared arena time hook** — covers: FR-6, FR-10, FR-12
+  - [x] **P2.T4.1: Add shader-driven crowd sway and additive time update** — Add vertex-shader ambient sway/bob driven by a uniform arena time/seed/amplitude; extend `ArenaHandle` additively with a small update hook and wire it to the existing shared frame/atmosphere clock (no new RAF/timers), with reduced-motion freeze and hidden-tab pause/resume semantics.
+  - [x] **P2.T4.2: Test timing/reduced-motion and preserve wiring contracts** — Add tests for frozen time under reduced motion, no-snap pause/resume, deterministic shader parameters, no per-frame allocations, and existing scene/swap/app/staging behavior; keep any wiring changes minimal.
 
-<!--
-The primary appends after acceptance:
 **Result:** verified
-**Checkpoint:** <short-sha>
+**Checkpoint:** 5226764f
 **Evidence:** conductor/tracks/20261221-glsl-arena-pass/verification/phase-2.md
--->
 
 ## Phase 3: Venue Haze, Arena Reactions, and Cinematic Grade
 
