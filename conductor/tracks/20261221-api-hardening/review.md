@@ -122,4 +122,4 @@ Every planned phase has `Status: verified`, `Result: verified`, `Checkpoint`, an
 
 | Round | Verdict | Critical | High | Medium | Low | Fixed |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | BLOCK | 0 | 1 | 1 | 2 | 0 |
+| 1 | BLOCK | 0 | 1 | 1 | 2 | 4 (F1–F4 fixed in Phase R1 at `6a12375d`; pending delta re-review) |
