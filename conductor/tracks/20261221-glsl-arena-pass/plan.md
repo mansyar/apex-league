@@ -14,27 +14,24 @@
 - **Covers:** FR-1, FR-2, FR-9, FR-11, FR-12, FR-13, AC-1, AC-2
 - **Touches:** `scripts/ui-regression/arena-evidence.ts`, `scripts/ui-regression/arena-evidence*.test.ts`, `apps/client/src/arena.ts`, `apps/client/src/arena/**`, `apps/client/src/**/*arena*.test.ts`, `conductor/tracks/20261221-glsl-arena-pass/verification/phase-1.md`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Arena evidence probe and pre-change baseline capture** — covers: FR-13
-  - [ ] **P1.T1.1: Build deterministic arena evidence probe** — Add `scripts/ui-regression/arena-evidence.ts` (plus small pure helpers/tests as needed to stay within the 16 KB harness cap) using existing evidence/harness helpers and spar actions to capture fixed desktop 1280x800, phone 393x852, and reduced-motion arena views plus idle/impact frame-time, WebGL, console, and failed-request summaries under `.conductor/evidence/20261221-glsl-arena-pass/{baseline,after}` with a versioned JSON schema.
-  - [ ] **P1.T1.2: Test probe helpers and capture baseline** — Add unit tests for probe summary/report helpers, run the probe against the unmodified arena before any visual code changes, record baseline output paths and observations in `conductor/tracks/20261221-glsl-arena-pass/verification/phase-1.md`, and confirm generated evidence remains ignored by git.
-- [ ] **P1.T2: Arena module foundation and contract smoke tests** — covers: FR-11, FR-12
-  - [ ] **P1.T2.1: Add modular arena params, budgets, and pulse math** — Create deterministic palette/seed/geometry-budget helpers and pure ambient/pulse envelope math under `apps/client/src/arena/` with unit tests for ranges, seeds, budget constants, retrigger/cap/decay, and reduced-motion gating; keep `arena.ts` as the public facade without changing exports.
-  - [ ] **P1.T2.2: Lock buildArena lifecycle contract with smoke tests** — Add arena build tests asserting `buildArena` returns the expected handle/group name, initial hidden state, `setBlend` clamping/toggle behavior that later scales new set pieces, clean `dispose()` removal/disposal, and no leaked children before geometry replacement begins.
-- [ ] **P1.T3: Lit procedural broadcast court floor** — covers: FR-1, FR-9
-  - [ ] **P1.T3.1: Implement lit world-space GLSL floor detail** — Create `arena/floor.ts` with deterministic procedural court panels/seams, aggregate grain, subtle scuff/wear, and a soft lit sheen injected into the lit Lambert floor material (`onBeforeCompile` or equivalent), preserving `receiveShadow`/fog/base slate tone, with a distinct shader cache key, cached material ownership, and no textures/assets.
-  - [ ] **P1.T3.2: Wire and test the floor replacement** — Replace the placeholder floor material/mesh, add tests pinning the material/shader contract and floor footprint/layer, and keep the module under 16 KB raw bytes.
-- [ ] **P1.T4: Refined court paint and center emblem** — covers: FR-2, FR-9
-  - [ ] **P1.T4.1: Rebuild boundary frame, trim, and center emblem** — Rewrite boundary paint/trim, center ring/emblem, and court markings as crisp procedural geometry/shaders whose inner boundary footprint exactly matches `ARENA_HALF_X`/`ARENA_HALF_Z` and whose paint/markings stay below the FX decal base (`y < 0.026`) with no z-fighting.
-  - [ ] **P1.T4.2: Add alignment/layering tests and probe check** — Add tests for boundary footprint, resolver-fence alignment, y-layer ordering, and absence of structural geometry in the painted rectangle; capture a probe frame to verify paint/emblem retain crispness and decal compatibility.
+- [x] **P1.T1: Arena evidence probe and pre-change baseline capture** — covers: FR-13
+  - [x] **P1.T1.1: Build deterministic arena evidence probe** — Add `scripts/ui-regression/arena-evidence.ts` (plus small pure helpers/tests as needed to stay within the 16 KB harness cap) using existing evidence/harness helpers and spar actions to capture fixed desktop 1280x800, phone 393x852, and reduced-motion arena views plus idle/impact frame-time, WebGL, console, and failed-request summaries under `.conductor/evidence/20261221-glsl-arena-pass/{baseline,after}` with a versioned JSON schema.
+  - [x] **P1.T1.2: Test probe helpers and capture baseline** — Add unit tests for probe summary/report helpers, run the probe against the unmodified arena before any visual code changes, record baseline output paths and observations in `conductor/tracks/20261221-glsl-arena-pass/verification/phase-1.md`, and confirm generated evidence remains ignored by git.
+- [x] **P1.T2: Arena module foundation and contract smoke tests** — covers: FR-11, FR-12
+  - [x] **P1.T2.1: Add modular arena params, budgets, and pulse math** — Create deterministic palette/seed/geometry-budget helpers and pure ambient/pulse envelope math under `apps/client/src/arena/` with unit tests for ranges, seeds, budget constants, retrigger/cap/decay, and reduced-motion gating; keep `arena.ts` as the public facade without changing exports.
+  - [x] **P1.T2.2: Lock buildArena lifecycle contract with smoke tests** — Add arena build tests asserting `buildArena` returns the expected handle/group name, initial hidden state, `setBlend` clamping/toggle behavior that later scales new set pieces, clean `dispose()` removal/disposal, and no leaked children before geometry replacement begins.
+- [x] **P1.T3: Lit procedural broadcast court floor** — covers: FR-1, FR-9
+  - [x] **P1.T3.1: Implement lit world-space GLSL floor detail** — Create `arena/floor.ts` with deterministic procedural court panels/seams, aggregate grain, subtle scuff/wear, and a soft lit sheen injected into the lit Lambert floor material (`onBeforeCompile` or equivalent), preserving `receiveShadow`/fog/base slate tone, with a distinct shader cache key, cached material ownership, and no textures/assets.
+  - [x] **P1.T3.2: Wire and test the floor replacement** — Replace the placeholder floor material/mesh, add tests pinning the material/shader contract and floor footprint/layer, and keep the module under 16 KB raw bytes.
+- [x] **P1.T4: Refined court paint and center emblem** — covers: FR-2, FR-9
+  - [x] **P1.T4.1: Rebuild boundary frame, trim, and center emblem** — Rewrite boundary paint/trim, center ring/emblem, and court markings as crisp procedural geometry/shaders whose inner boundary footprint exactly matches `ARENA_HALF_X`/`ARENA_HALF_Z` and whose paint/markings stay below the FX decal base (`y < 0.026`) with no z-fighting.
+  - [x] **P1.T4.2: Add alignment/layering tests and probe check** — Add tests for boundary footprint, resolver-fence alignment, y-layer ordering, and absence of structural geometry in the painted rectangle; capture a probe frame to verify paint/emblem retain crispness and decal compatibility.
 
-<!--
-The primary appends after acceptance:
 **Result:** verified
-**Checkpoint:** <short-sha>
+**Checkpoint:** f194ae9e
 **Evidence:** conductor/tracks/20261221-glsl-arena-pass/verification/phase-1.md
--->
 
 ## Phase 2: Major Stadium Rebuild and Living Crowd
 
