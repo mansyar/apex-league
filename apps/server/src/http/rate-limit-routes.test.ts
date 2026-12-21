@@ -501,6 +501,137 @@ describe("rate limit on covered routes", () => {
     }
   })
 
+  test("rate-limits HEAD fallback on save pull routes without handler or DB work", async () => {
+    const { db, app } = setup({ max: 1, windowMs: 60_000 })
+    const headers = { "x-forwarded-for": "203.0.113.60" }
+    const log = spyOn(console, "log").mockImplementation(() => {})
+    const warn = spyOn(console, "warn").mockImplementation(() => {})
+    const error = spyOn(console, "error").mockImplementation(() => {})
+    try {
+      const prime = await send(app, "POST", "/trainers", undefined, headers)
+      expect(prime.status).toBe(201)
+      const { id } = (await prime.json()) as { id: string }
+      const before = db
+        .query("SELECT name, passphrase_hash FROM trainers WHERE id = ?")
+        .get(id)
+
+      const paths = [
+        `/trainers/${id}/save`,
+        `/trainers/${id}/save/`,
+        `/trainers/${id}/save/displaced`,
+        `/trainers/${id}/save/displaced/`,
+      ]
+      for (const path of paths) {
+        const response = await send(app, "HEAD", path, undefined, {
+          ...headers,
+          "x-trainer-passphrase": PASSPHRASE,
+        })
+        expect(response.status).toBe(429)
+        const retryAfter = response.headers.get("retry-after")
+        expect(retryAfter).toMatch(/^\d+$/)
+        expect(Number(retryAfter)).toBeGreaterThanOrEqual(1)
+        const text = await response.text()
+        if (text.length > 0) {
+          expect(JSON.parse(text)).toEqual({ error: "rate_limited" })
+        }
+      }
+
+      const after = db
+        .query("SELECT name, passphrase_hash FROM trainers WHERE id = ?")
+        .get(id)
+      expect(after).toEqual(before)
+      expect(count(db, "saves")).toBe(0)
+      expect(count(db, "displaced_saves")).toBe(0)
+      expect(log).not.toHaveBeenCalled()
+      expect(warn).not.toHaveBeenCalled()
+      expect(error).not.toHaveBeenCalled()
+    } finally {
+      log.mockRestore()
+      warn.mockRestore()
+      error.mockRestore()
+      db.close()
+    }
+  })
+
+  test("HEAD save pulls consume the shared bucket with GET pulls in both directions", async () => {
+    const { db, app } = setup({ max: 2, windowMs: 60_000 })
+    try {
+      const created = await send(app, "POST", "/trainers", undefined, {
+        "x-forwarded-for": "203.0.113.61",
+      })
+      expect(created.status).toBe(201)
+      const { id } = (await created.json()) as { id: string }
+      const claimed = await send(
+        app,
+        "PUT",
+        `/trainers/${id}`,
+        { passphrase: PASSPHRASE },
+        { "x-forwarded-for": "203.0.113.64" },
+      )
+      expect(claimed.status).toBe(200)
+
+      // Two limits per IP: use separate IPs so each direction starts fresh.
+      const getThenHead = { "x-forwarded-for": "203.0.113.62" }
+      const firstGet = await send(
+        app,
+        "GET",
+        `/trainers/${id}/save`,
+        undefined,
+        getThenHead,
+      )
+      expect(firstGet.status).toBe(401)
+      const secondGet = await send(
+        app,
+        "GET",
+        `/trainers/${id}/save/displaced`,
+        undefined,
+        getThenHead,
+      )
+      expect(secondGet.status).toBe(401)
+      const deniedHead = await send(
+        app,
+        "HEAD",
+        `/trainers/${id}/save`,
+        undefined,
+        getThenHead,
+      )
+      expect(deniedHead.status).toBe(429)
+      expect(deniedHead.headers.get("retry-after")).toMatch(/^\d+$/)
+
+      const headThenGet = { "x-forwarded-for": "203.0.113.63" }
+      const firstHead = await send(
+        app,
+        "HEAD",
+        `/trainers/${id}/save`,
+        undefined,
+        headThenGet,
+      )
+      expect(firstHead.status).toBe(401)
+      const secondHead = await send(
+        app,
+        "HEAD",
+        `/trainers/${id}/save/displaced`,
+        undefined,
+        headThenGet,
+      )
+      expect(secondHead.status).toBe(401)
+      const deniedGet = await send(
+        app,
+        "GET",
+        `/trainers/${id}/save`,
+        undefined,
+        headThenGet,
+      )
+      expect(deniedGet.status).toBe(429)
+      const retryAfter = deniedGet.headers.get("retry-after")
+      expect(retryAfter).toMatch(/^\d+$/)
+      expect(Number(retryAfter)).toBeGreaterThanOrEqual(1)
+      expect(await deniedGet.json()).toEqual({ error: "rate_limited" })
+    } finally {
+      db.close()
+    }
+  })
+
   test("exempts public reads, health and live from the limit", async () => {
     const { db, app } = setup({ max: 2, windowMs: 60_000 })
     try {

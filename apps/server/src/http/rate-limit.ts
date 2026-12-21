@@ -124,7 +124,9 @@ export function isRateLimitedRoute(method: string, pathname: string): boolean {
       /^\/trainers\/[^/]+\/(?:save|ghost)$/.test(path)
     )
   }
-  if (method === "GET") {
+  // HEAD falls through to the GET handler in Elysia's BunAdapter, so both
+  // methods must share the limiter or HEAD would bypass the save pull limit.
+  if (method === "GET" || method === "HEAD") {
     return /^\/trainers\/[^/]+\/save(?:\/displaced)?$/.test(path)
   }
   return false

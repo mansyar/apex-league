@@ -221,6 +221,21 @@ describe("isRateLimitedRoute", () => {
     expect(isRateLimitedRoute("PUT", "/trainers/trn_1/claim")).toBe(false)
     expect(isRateLimitedRoute("GET", "/trainers//save")).toBe(false)
   })
+
+  test("matches HEAD fallback on save pull routes and rejects unrelated HEAD requests", () => {
+    const covered = [
+      "/trainers/trn_1/save",
+      "/trainers/trn_1/save/",
+      "/trainers/trn_1/save/displaced",
+      "/trainers/trn_1/save/displaced/",
+    ] as const
+    for (const path of covered) {
+      expect(isRateLimitedRoute("HEAD", path)).toBe(true)
+    }
+    expect(isRateLimitedRoute("HEAD", "/trainers/trn_1")).toBe(false)
+    expect(isRateLimitedRoute("HEAD", "/ghosts")).toBe(false)
+    expect(isRateLimitedRoute("HEAD", "/trainers/trn_1/ghost")).toBe(false)
+  })
 })
 
 describe("enforceRateLimit", () => {
