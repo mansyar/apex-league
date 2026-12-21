@@ -89,4 +89,5 @@
 - [x] **Track: Elevate the ranch with a GLSL sky, moss ground detail, instanced grass wind, and pollen motes** - [20261220-glsl-living-ranch](./archive/20261220-glsl-living-ranch/index.md) - feature - high
 - [x] **Track: Implement the Espresso Trailkeeper UI overhaul across all screens** - [20261220-espresso-trailkeeper-ui](./archive/20261220-espresso-trailkeeper-ui/index.md) - feature - high *(archived 2026-12-21)*
 - [x] **Track: Harden the UI regression callout wait and split oversized CSS and harness modules** - [20261221-ui-harness-structure](./archive/20261221-ui-harness-structure/index.md) - chore - medium *(archived 2026-12-21)*
-- [x] **Track: Harden ghost and leaderboard APIs: pagination, shared validation, rate limits, and sim-checked trust** — [20261221-api-hardening](./archive/20261221-api-hardening/index.md) — bug — medium
+- [x] **Track: Harden ghost and leaderboard APIs: pagination, shared validation, rate limits, and sim-checked trust** - [20261221-api-hardening](./archive/20261221-api-hardening/index.md) - bug - medium
+- [x] **Track: Add a GLSL elemental FX layer with Fresnel cores, flowing trails, impact rings, and procedural floor decals** - [20261221-glsl-elemental-fx](./archive/20261221-glsl-elemental-fx/index.md) - feature - high *(archived 2026-12-21)*

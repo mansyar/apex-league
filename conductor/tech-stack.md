@@ -108,6 +108,27 @@
   SwiftShader frame times are recorded as evidence only (no CI timing
   gate), and on real GPUs the field is two draw calls. Future perf work
   should re-measure on hardware before thinning.)*
+  *(2026-12-21: GLSL elemental FX layer landed
+  (`20261221-glsl-elemental-fx`) - `apps/client/src/fx/` owns the battle
+  effect layers (Fresnel projectile cores + flowing trail ribbons, impact
+  bursts/rings, charge orb, procedural floor decals, flash) wired through
+  `createBattleEffects` over one `EffectLoop`/`HitStop`. Each layer advances
+  its own `ShaderClock` from `EffectLoop` elapsed dt and freezes identically
+  under hit-stop, hidden-tab pause, and reduced motion; reduced motion also
+  skips new bursts, decals, and charge orbs while keeping existing visuals
+  visible. Shader materials come from the ref-counted `FxMaterialCache` with
+  finite `kind|mode|tint|seed|ring|blending|neutral` keys (the neutral base
+  color separates fallback variants); released variants stay cached across
+  sequential spawns until layer teardown (`releaseAll()`/`disposeAll()`), and
+  live ring bursts reserve free seed slots to avoid material aliasing. Element
+  modes/hues/tints derive from the existing
+  element color contract, with a neutral fallback mode. Shot identities still
+  resolve through `SHOT_LOOKS`/`MOVE_SHOT_LOOK`; caps stay `BURST_MAX=8`,
+  `DECAL_MAX=6`; no new dependencies, textures, or assets, and every
+  non-test module stays under 16 KB. `scripts/ui-regression/fx-evidence.ts`
+  captures seeded spar FX beats, six-element + fallback coverage, and
+  desktop/phone reduced-motion cells with frame-time reports under gitignored
+  `.conductor/evidence/`.)*
 - **State**: central typed game-state store; deterministic sim core separated
   from rendering so battles can run headless (future PvP/ghosts depend on this).
   *2026-10-10: battle core landed in `@apex/sim/battle` — type chart, damage,

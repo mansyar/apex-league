@@ -38,6 +38,17 @@
   `apps/client/src/ui/element.ts`): Fire = 18° (draconic), Plant = 110°
   (bovine), Water = 205° (axolotl), Electric = 50°, Earth = 28°, Wind = 165°;
   crest glyphs for all 6 exist ahead of the remaining archetypes.
+- **Elemental FX language (2026-12-21, `20261221-glsl-elemental-fx`)**:
+  battle shots, impact bursts/rings, charge orbs, and floor decals are
+  procedural GLSL, with no bitmap textures or sampled assets. Every effect
+  reads its element hue/tint from the single-sourced element palette (unknown
+  or neutral elements use the neutral fallback mode) and presents as a
+  luminous Fresnel core, flowing ribbon trail, expanding impact ring, or
+  procedural floor decal that stays legible against the neutral arena floor
+  without masking creature silhouettes. Reduced motion keeps those visuals
+  visible but freezes shader time and suppresses new bursts, decals, and
+  charge orbs; hit-stop and hidden-tab pause hold every shader clock without
+  snapping.
 - **UI**: flat panels over the 3D scene; big touchable targets; rank/ladder
   visuals echo a field-guide scorebook as much as a sports league.
 - **UI amendment (2026-12-20, `20261220-espresso-trailkeeper-ui` — Espresso

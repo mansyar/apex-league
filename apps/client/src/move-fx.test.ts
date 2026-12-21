@@ -247,27 +247,30 @@ describe("elementColor derives from the element hue contract", () => {
 })
 
 describe("shot geometry builders", () => {
-  const color = new THREE.Color("#c8a06a")
-
-  test("the boulder core is a non-empty, non-luminous mesh", () => {
-    const core = buildShotCore(lookFor("earth"), color, 1)
+  test("the boulder core is a non-empty, non-luminous Fresnel mesh", () => {
+    const core = buildShotCore(lookFor("earth"), 1, "earth")
     const meshes = meshesOf(core)
     expect(meshes.length).toBeGreaterThan(0)
     for (const count of vertexCounts(meshes)) expect(count).toBeGreaterThan(0)
     // No additive halo: Earth is the one shot core that does not glow.
     for (const mesh of meshes) {
-      const material = mesh.material as THREE.MeshBasicMaterial
+      const material = mesh.material as THREE.ShaderMaterial
+      expect(material).toBeInstanceOf(THREE.ShaderMaterial)
+      expect(material.name).toBe("fx-core-earth")
       expect(material.blending).not.toBe(THREE.AdditiveBlending)
+      expect(material.uniforms.uMode?.value).toBe(4)
     }
   })
 
-  test("the dust trail is a non-empty flat-facet family", () => {
-    const trail = buildTrail(lookFor("earth"), color, 1)
+  test("the dust trail is a non-empty flat-facet shader family", () => {
+    const trail = buildTrail(lookFor("earth"), 1, "earth")
     expect(trail.length).toBeGreaterThan(0)
     for (const count of vertexCounts(trail)) expect(count).toBeGreaterThan(0)
     // Dust is grit, not light.
     for (const seg of trail) {
-      const material = seg.material as THREE.MeshBasicMaterial
+      const material = seg.material as THREE.ShaderMaterial
+      expect(material).toBeInstanceOf(THREE.ShaderMaterial)
+      expect(material.name).toBe("fx-trail-earth")
       expect(material.blending).toBe(THREE.NormalBlending)
     }
   })
@@ -275,8 +278,8 @@ describe("shot geometry builders", () => {
   test("the boulder is built deterministically", () => {
     // Earth's edge case: identical looks build identical meshes. Comparing
     // vertex positions proves no randomness leaked into the builder.
-    const a = buildShotCore(lookFor("earth"), color, 1)
-    const b = buildShotCore(lookFor("earth"), color, 1)
+    const a = buildShotCore(lookFor("earth"), 1, "earth")
+    const b = buildShotCore(lookFor("earth"), 1, "earth")
     const positions = (object: THREE.Object3D): number[] =>
       meshesOf(object).flatMap((mesh) => vertexPositions(mesh.geometry))
     expect(positions(a)).toEqual(positions(b))
@@ -288,18 +291,18 @@ describe("shot geometry builders", () => {
     // smooth sphere, and a single needle rather than plant's 3-seed
     // cluster. The streak-sliver trail matches neither plant's seeds
     // nor water's droplets vertex-for-vertex.
-    const windCore = meshesOf(buildShotCore(lookFor("wind"), color, 1))
+    const windCore = meshesOf(buildShotCore(lookFor("wind"), 1, "wind"))
     const windMesh = windCore[0]
     if (windMesh === undefined)
       throw new Error("the wind streak built no meshes")
     expect(windCore.length).toBe(1)
     expect(windMesh.geometry.type).toBe("OctahedronGeometry")
-    for (const mesh of meshesOf(buildShotCore(lookFor("water"), color, 1))) {
+    for (const mesh of meshesOf(buildShotCore(lookFor("water"), 1, "water"))) {
       expect(mesh.geometry.type).not.toBe(windMesh.geometry.type)
     }
-    const windTrail = buildTrail(lookFor("wind"), color, 1)
+    const windTrail = buildTrail(lookFor("wind"), 1, "wind")
     expect(windTrail.length).toBeGreaterThan(0)
-    const plantTrail = buildTrail(lookFor("plant"), color, 1)
+    const plantTrail = buildTrail(lookFor("plant"), 1, "plant")
     const firstWind = windTrail[0]
     if (firstWind === undefined)
       throw new Error("the wind trail built no segments")
@@ -311,16 +314,18 @@ describe("shot geometry builders", () => {
     )
     // Slivers are light, not grit: the trail stays additive.
     for (const seg of windTrail) {
-      const material = seg.material as THREE.MeshBasicMaterial
+      const material = seg.material as THREE.ShaderMaterial
+      expect(material).toBeInstanceOf(THREE.ShaderMaterial)
       expect(material.blending).toBe(THREE.AdditiveBlending)
+      expect(material.name).toBe("fx-trail-wind")
     }
   })
 
   test("the streak is built deterministically", () => {
     // Wind's edge case, mirroring the boulder's: identical looks build
     // identical meshes, so no randomness leaked into the new builder.
-    const a = buildShotCore(lookFor("wind"), color, 1)
-    const b = buildShotCore(lookFor("wind"), color, 1)
+    const a = buildShotCore(lookFor("wind"), 1, "wind")
+    const b = buildShotCore(lookFor("wind"), 1, "wind")
     const positions = (object: THREE.Object3D): number[] =>
       meshesOf(object).flatMap((mesh) => vertexPositions(mesh.geometry))
     expect(positions(a)).toEqual(positions(b))

@@ -1,25 +1,38 @@
 import * as THREE from "three"
-import {
-  elementColor,
-  lookFor,
-  PROJECTILE_LIFE_MS,
-  type ShotLook,
-} from "../move-fx"
+import { lookFor, PROJECTILE_LIFE_MS, type ShotLook } from "../move-fx"
 import { SHOT_ORIGIN_Y, SHOT_TARGET_Y } from "./fx-data"
 import { pulseScale, shotArc, trailLag, wobbleZ } from "./fx-math"
+import {
+  FULL_CLOCK_OPTIONS,
+  REDUCED_CLOCK_OPTIONS,
+  ShaderClock,
+  setFxMaterialTime,
+} from "./glsl/clock"
+import {
+  createFxMaterialCache,
+  type FxMaterialCache,
+} from "./glsl/material-factory"
 import type { EffectLoop } from "./loop"
-import { buildShotCore, buildTrail } from "./shot-geometry"
+import {
+  buildShotCore,
+  buildTrail,
+  shotCoreSpec,
+  shotTrailSpec,
+} from "./shot-geometry"
+import { buildTrailRibbon, type TrailRibbon } from "./trail-ribbon"
 
 /**
- * The projectile layer, moved verbatim out of `staging-fx.ts`: in-flight
- * shots (a glowing core with an arced, lagging trail) advanced on the shared
- * effect loop.
+ * The projectile layer: in-flight shots (a Fresnel shader core with an
+ * arced, lagging shader-driven trail) advanced on the shared effect loop.
  */
 
-/** One in-flight shot: a glowing core with an arced, lagging trail. */
+/** One in-flight shot: a Fresnel core with an arced, lagging trail. */
 interface Projectile {
   mesh: THREE.Object3D
   trail: THREE.Mesh[]
+  ribbon?: TrailRibbon
+  coreMaterial: THREE.ShaderMaterial
+  trailMaterial: THREE.ShaderMaterial
   from: THREE.Vector3
   to: THREE.Vector3
   elapsed: number
@@ -30,8 +43,10 @@ interface Projectile {
 export interface ProjectileLayerHost {
   arenaGroup: THREE.Group
   loop: EffectLoop
-  /** Free a shot's meshes — cores may be Groups (fire/plant flavors). */
-  killMesh: (mesh: THREE.Object3D) => void
+  /** Motion preference provider; reduced motion freezes shader flow. */
+  pref?: () => "full" | "reduced"
+  /** Trail representation: shader quad strip (default) or legacy segments. */
+  trailStyle?: "ribbon" | "segments"
 }
 
 export interface ProjectileLayer {
@@ -48,6 +63,8 @@ export interface ProjectileLayer {
   firstPosition(): THREE.Vector3 | null
   /** Core mesh of the oldest shot in flight, for interpreter-level tests. */
   firstMesh(): THREE.Object3D | null
+  /** Trail mesh of the oldest shot in flight, for interpreter-level tests. */
+  firstTrailMesh(): THREE.Object3D | null
   /** Free every shot still in flight. */
   disposeAll(): void
 }
@@ -55,31 +72,56 @@ export interface ProjectileLayer {
 export function createProjectileLayer(
   host: ProjectileLayerHost,
 ): ProjectileLayer {
-  const { arenaGroup, loop, killMesh } = host
+  const { arenaGroup, loop } = host
+  const pref = host.pref ?? (() => "full")
+  const trailStyle = host.trailStyle ?? "ribbon"
   const projectiles: Projectile[] = []
+  const materials: FxMaterialCache = createFxMaterialCache()
+  const shaderClock = new ShaderClock()
 
   // Scratch vectors hoisted out of the frame loop - the quality gate
   // forbids per-frame allocations while the fight is live.
   const shotDir = new THREE.Vector3()
   const shotPos = new THREE.Vector3()
   const segPos = new THREE.Vector3()
+  const disposedGeo = new Set<THREE.BufferGeometry>()
 
-  /** Free the shot's core + trail meshes and drop it from the pool. */
+  /** Dispose geometry only; shared shader materials are released via cache. */
+  const disposeGeometries = (root: THREE.Object3D): void => {
+    disposedGeo.clear()
+    root.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return
+      if (disposedGeo.has(obj.geometry)) return
+      disposedGeo.add(obj.geometry)
+      obj.geometry.dispose()
+    })
+  }
+
+  /** Free the shot's core + trail meshes/materials and drop it from the pool. */
   const retireShot = (p: Projectile, index: number): void => {
-    killMesh(p.mesh)
+    disposeGeometries(p.mesh)
+    arenaGroup.remove(p.mesh)
     for (const seg of p.trail) {
+      disposeGeometries(seg)
       arenaGroup.remove(seg)
-      seg.geometry.dispose()
-      ;(seg.material as THREE.Material).dispose()
     }
+    materials.release(p.coreMaterial)
+    materials.release(p.trailMaterial)
     projectiles.splice(index, 1)
   }
 
   /** Advance the shots: returns false when none are in flight. */
   const projectileStep = (dtMs: number): boolean => {
+    shaderClock.advance(
+      dtMs,
+      pref() === "reduced" ? REDUCED_CLOCK_OPTIONS : FULL_CLOCK_OPTIONS,
+    )
+    const time = shaderClock.time
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i]
       if (!p) continue
+      setFxMaterialTime(p.coreMaterial, time)
+      setFxMaterialTime(p.trailMaterial, time)
       p.elapsed += dtMs
       const t = p.elapsed / p.life
       shotDir.copy(p.to).sub(p.from)
@@ -101,12 +143,16 @@ export function createProjectileLayer(
         const s = pulseScale(p.elapsed, p.look.pulse)
         p.mesh.scale.setScalar(s)
       }
-      // Trail lags behind it along the same line, with the same arc lift.
-      for (let s = 0; s < p.trail.length; s++) {
-        const lag = trailLag(travel, s)
-        segPos.copy(p.from).addScaledVector(shotDir, lag)
-        segPos.y += shotArc(lag, p.look.arc)
-        p.trail[s]?.position.copy(segPos)
+      if (p.ribbon !== undefined) {
+        p.ribbon.update(p.from, shotDir, travel, p.look.arc)
+      } else {
+        // Trail lags behind it along the same line, with the same arc lift.
+        for (let s = 0; s < p.trail.length; s++) {
+          const lag = trailLag(travel, s)
+          segPos.copy(p.from).addScaledVector(shotDir, lag)
+          segPos.y += shotArc(lag, p.look.arc)
+          p.trail[s]?.position.copy(segPos)
+        }
       }
       if (t >= 1) {
         // Impact punctures: vanish (the impact step supplies the reaction).
@@ -116,7 +162,7 @@ export function createProjectileLayer(
     return projectiles.length > 0
   }
 
-  /** A glowing core in the element hue plus a tapering additive orb trail. */
+  /** A Fresnel shader core plus a shader-driven trail in the look family. */
   const spawn = (
     from: { group: { position: THREE.Vector3 } },
     to: { group: { position: THREE.Vector3 } },
@@ -124,7 +170,6 @@ export function createProjectileLayer(
     opts?: { size?: number; life?: number; spread?: number; moveId?: string },
   ): void => {
     const size = opts?.size ?? 1
-    const color = new THREE.Color(elementColor(element))
     // The row's flight look rides with the launch: fork/needle rows render
     // their own geometry while every other row keeps its element default.
     const look = lookFor(element, opts?.moveId)
@@ -136,9 +181,13 @@ export function createProjectileLayer(
     const target = to.group.position.clone()
     target.y += SHOT_TARGET_Y
     if (opts?.spread) target.z += opts.spread
+    const coreMaterial = materials.acquire(shotCoreSpec(element, look))
+    const trailMaterial = materials.acquire(shotTrailSpec(element, look))
+    setFxMaterialTime(coreMaterial, shaderClock.time)
+    setFxMaterialTime(trailMaterial, shaderClock.time)
     // Core built from the look descriptor (FR5): ember + halo, seed
     // cluster, teardrop, or the neutral orb.
-    const core = buildShotCore(look, color, size)
+    const core = buildShotCore(look, size, element, coreMaterial)
     core.position.copy(origin)
     if (
       !(look.pulse !== undefined && look.pulse > 0) &&
@@ -155,15 +204,27 @@ export function createProjectileLayer(
     }
     arenaGroup.add(core)
 
-    // Trail segments stream behind the shot in its element's family.
-    const trail = buildTrail(look, color, size)
-    for (const seg of trail) {
-      seg.position.copy(origin)
-      arenaGroup.add(seg)
+    let trail: THREE.Mesh[]
+    let ribbon: TrailRibbon | undefined
+    if (trailStyle === "ribbon") {
+      ribbon = buildTrailRibbon(look, size, trailMaterial)
+      trail = [ribbon.mesh]
+      shotDir.copy(target).sub(origin)
+      ribbon.update(origin, shotDir, 0, look.arc)
+      arenaGroup.add(ribbon.mesh)
+    } else {
+      trail = buildTrail(look, size, element, trailMaterial)
+      for (const seg of trail) {
+        seg.position.copy(origin)
+        arenaGroup.add(seg)
+      }
     }
     projectiles.push({
       mesh: core,
       trail,
+      ...(ribbon !== undefined ? { ribbon } : {}),
+      coreMaterial,
+      trailMaterial,
       from: origin,
       to: target,
       elapsed: 0,
@@ -182,11 +243,16 @@ export function createProjectileLayer(
     firstMesh() {
       return projectiles[0]?.mesh ?? null
     },
+    firstTrailMesh() {
+      return projectiles[0]?.trail[0] ?? null
+    },
     disposeAll() {
       for (let i = projectiles.length - 1; i >= 0; i--) {
         const p = projectiles[i]
         if (p) retireShot(p, i)
       }
+      materials.releaseAll()
+      shaderClock.reset()
     },
   }
 }
