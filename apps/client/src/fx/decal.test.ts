@@ -161,7 +161,7 @@ describe("procedural GLSL floor decals (FR-4, FR-6, FR-7, FR-9)", () => {
     expect(arena.children.length).toBe(0)
   })
 
-  test("stacking offsets and FIFO cap eviction dispose evicted decals", () => {
+  test("stacking offsets and FIFO cap eviction release evicted decals", () => {
     const { arena, layer } = makeDecals()
     const disposed: number[] = []
     for (let i = 0; i < DECAL_MAX + 2; i++) {
@@ -172,7 +172,7 @@ describe("procedural GLSL floor decals (FR-4, FR-6, FR-7, FR-9)", () => {
       })
     }
     expect(arena.children.length).toBe(DECAL_MAX)
-    expect(disposed).toEqual([0, 1])
+    expect(disposed).toEqual([])
     const ys = (arena.children as THREE.Mesh[]).map((m) => m.position.y)
     // Survivors are the post-eviction spawns (their y was assigned at spawn).
     expect(ys[0]).toBeCloseTo(0.034, 6)
@@ -187,6 +187,8 @@ describe("procedural GLSL floor decals (FR-4, FR-6, FR-7, FR-9)", () => {
       }),
     )
     expect(seeds.size).toBe(DECAL_MAX)
+    layer.disposeAll()
+    expect(disposed).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
   })
 
   test("reduced motion skips decals entirely", () => {

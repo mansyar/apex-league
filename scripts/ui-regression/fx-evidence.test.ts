@@ -17,6 +17,7 @@ import {
   FX_PHONE_REDUCED_MOTION_CELL,
   FX_REDUCED_MOTION_CELL,
   fxBeatScreenshotName,
+  fxCellNow,
   fxElementScreenshotName,
   fxSeedDateNow,
   reducedMotionSeedPayload,
@@ -204,6 +205,12 @@ describe("element coverage scenarios", () => {
     expect(fxSeedDateNow(1) % 2 ** 31).toBe(1)
     expect(fxSeedDateNow(208) % 2 ** 31).toBe(208)
     expect(fxSeedDateNow(1)).toBeGreaterThan(1_600_000_000_000)
+  })
+
+  test("frame-time cells pin the spar seed deterministically", () => {
+    expect(fxCellNow()).toBe(fxSeedDateNow(1))
+    expect(fxCellNow() % 2 ** 31).toBe(1)
+    expect(fxCellNow()).toBe(fxCellNow())
   })
 
   test("beat plans and screenshot names are deterministic", () => {

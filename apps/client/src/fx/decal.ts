@@ -1,7 +1,12 @@
 import * as THREE from "three"
 import { DECAL_LIFE_MS, DECAL_MAX, decalRadius, decalRing } from "./fx-data"
 import { decalPop, fadeOver } from "./fx-math"
-import { ShaderClock, setFxMaterialTime } from "./glsl/clock"
+import {
+  FULL_CLOCK_OPTIONS,
+  REDUCED_CLOCK_OPTIONS,
+  ShaderClock,
+  setFxMaterialTime,
+} from "./glsl/clock"
 import {
   createFxMaterialCache,
   type FxMaterialCache,
@@ -50,7 +55,10 @@ export function createDecalLayer(host: {
 
   /** Advance every decal: quick pop-in, long fade. */
   const decalStep = (dtMs: number): boolean => {
-    shaderClock.advance(dtMs, { reducedMotion: pref() === "reduced" })
+    shaderClock.advance(
+      dtMs,
+      pref() === "reduced" ? REDUCED_CLOCK_OPTIONS : FULL_CLOCK_OPTIONS,
+    )
     const time = shaderClock.time
     for (let i = decals.length - 1; i >= 0; i--) {
       const decal = decals[i]

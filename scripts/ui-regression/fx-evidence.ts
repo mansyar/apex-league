@@ -184,6 +184,8 @@ export function fxSeedDateNow(seed: number): number {
   return SEED_EPOCH_BASE - (SEED_EPOCH_BASE % SEED_MODULO) + seed
 }
 
+export const fxCellNow = (): number => fxSeedDateNow(1)
+
 export function fxBeatScreenshotName(viewport: string, beat: string): string {
   return `fx-${viewport}-${beat}.png`
 }
@@ -337,12 +339,12 @@ async function waitForRanchBoot(page: PageLike, label: string): Promise<void> {
 }
 
 function setSeedNow(fixed: number | null): void {
-  const w = window as unknown as { __fxRealNow?: () => number }
+  const w = window as unknown as { fxRealNow?: () => number }
   if (fixed === null) {
-    if (w.__fxRealNow) Date.now = w.__fxRealNow
+    if (w.fxRealNow) Date.now = w.fxRealNow
     return
   }
-  w.__fxRealNow = Date.now
+  w.fxRealNow = Date.now
   Date.now = () => fixed
 }
 
@@ -428,6 +430,7 @@ export async function captureFxCell(
     spec,
     seedPayload,
     spec.name,
+    fxCellNow(),
   )
   try {
     const beats = spec.reducedMotion

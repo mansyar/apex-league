@@ -1,6 +1,11 @@
 import * as THREE from "three"
 import { PROJECTILE_RADIUS, SHOT_ORIGIN_Y } from "./fx-data"
-import { ShaderClock, setFxMaterialTime } from "./glsl/clock"
+import {
+  FULL_CLOCK_OPTIONS,
+  REDUCED_CLOCK_OPTIONS,
+  ShaderClock,
+  setFxMaterialTime,
+} from "./glsl/clock"
 import {
   createFxMaterialCache,
   type FxMaterialCache,
@@ -26,8 +31,10 @@ export interface ChargeOrb {
     element: string | undefined,
     scale: number,
   ): void
-  /** Release (and free) the charge orb. */
+  /** Release (and free) the charge orb geometry for this shot. */
   clear(): void
+  /** Full layer teardown: clear any orb and dispose cached materials. */
+  disposeAll(): void
 }
 
 export function createChargeOrb(host: ChargeOrbHost): ChargeOrb {
@@ -48,15 +55,21 @@ export function createChargeOrb(host: ChargeOrbHost): ChargeOrb {
       materials.release(chargeMaterial)
       chargeMaterial = null
     }
+    shaderClock.reset()
+  }
+
+  const disposeAll = (): void => {
+    clear()
     materials.releaseAll()
     shaderClock.reset()
   }
 
   const chargeStep = (dtMs: number): boolean => {
     if (!chargeMesh || !chargeMaterial) return false
-    shaderClock.advance(dtMs, {
-      reducedMotion: host.pref() === "reduced",
-    })
+    shaderClock.advance(
+      dtMs,
+      host.pref() === "reduced" ? REDUCED_CLOCK_OPTIONS : FULL_CLOCK_OPTIONS,
+    )
     setFxMaterialTime(chargeMaterial, shaderClock.time)
     return true
   }
@@ -88,5 +101,6 @@ export function createChargeOrb(host: ChargeOrbHost): ChargeOrb {
       loop.add(chargeStep)
     },
     clear,
+    disposeAll,
   }
 }

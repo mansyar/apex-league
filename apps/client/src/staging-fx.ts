@@ -150,7 +150,7 @@ export function createBattleEffects(host: {
       projectiles.disposeAll()
       bursts.disposeAll()
       decalLayer.disposeAll()
-      charge.clear()
+      charge.disposeAll()
       flashLayer.clear()
       hitStop.reset()
     },

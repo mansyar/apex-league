@@ -2,11 +2,17 @@ import * as THREE from "three"
 import { type BurstStyle, elementColor } from "../move-fx"
 import { burstPhysics, PROJECTILE_RADIUS, SHOT_TARGET_Y } from "./fx-data"
 import { burstVelocity, fadeOver, swayDrift } from "./fx-math"
-import { ShaderClock, setFxMaterialTime } from "./glsl/clock"
+import {
+  FULL_CLOCK_OPTIONS,
+  REDUCED_CLOCK_OPTIONS,
+  ShaderClock,
+  setFxMaterialTime,
+} from "./glsl/clock"
 import {
   createFxMaterialCache,
   type FxMaterialCache,
 } from "./glsl/material-factory"
+import { FX_SEED_VARIANTS } from "./glsl/primitives"
 import type { EffectLoop } from "./loop"
 
 /**
@@ -35,6 +41,8 @@ interface Burst {
   /** Procedural shader impact ring (authored `ring` style only). */
   ring: THREE.Mesh | null
   ringMaterial: THREE.ShaderMaterial | null
+  /** Seed slot in 0..FX_SEED_VARIANTS-1 reserved for the live ring, if any. */
+  ringSeed: number | null
   /** Flying fragments, scattered outward and falling. */
   particles: BurstParticle[]
   /** Accumulated burst age (ms), frozen during a hit-stop. */
@@ -79,8 +87,14 @@ export function createBurstLayer(host: BurstLayerHost): BurstLayer {
   const bursts: Burst[] = []
   const materials: FxMaterialCache = createFxMaterialCache()
   const shaderClock = new ShaderClock()
-  /** Deterministic ring seed sequence (mod 8 keeps live variants unique). */
-  let ringSeq = 0
+
+  /** Pick a ring seed slot no live ring burst currently holds. */
+  const pickRingSeed = (): number => {
+    for (let seed = 0; seed < FX_SEED_VARIANTS; seed++) {
+      if (!bursts.some((burst) => burst.ringSeed === seed)) return seed
+    }
+    return 0
+  }
 
   const disposeBurst = (burst: Burst): void => {
     if (burst.flash) {
@@ -95,6 +109,7 @@ export function createBurstLayer(host: BurstLayerHost): BurstLayer {
     if (burst.ringMaterial) {
       materials.release(burst.ringMaterial)
       burst.ringMaterial = null
+      burst.ringSeed = null
     }
     for (const part of burst.particles) {
       arenaGroup.remove(part.mesh)
@@ -107,7 +122,10 @@ export function createBurstLayer(host: BurstLayerHost): BurstLayer {
   /** Advance every live burst: flash swells and fades, fragments scatter. */
   const burstStep = (dtMs: number): boolean => {
     const dt = dtMs / 1000
-    shaderClock.advance(dtMs, { reducedMotion: host.pref() === "reduced" })
+    shaderClock.advance(
+      dtMs,
+      host.pref() === "reduced" ? REDUCED_CLOCK_OPTIONS : FULL_CLOCK_OPTIONS,
+    )
     const time = shaderClock.time
     for (let i = bursts.length - 1; i >= 0; i--) {
       const burst = bursts[i]
@@ -189,13 +207,15 @@ export function createBurstLayer(host: BurstLayerHost): BurstLayer {
     }
     let ringMesh: THREE.Mesh | null = null
     let ringMaterial: THREE.ShaderMaterial | null = null
+    let ringSeed: number | null = null
     if (style.ring === true) {
+      ringSeed = pickRingSeed()
       ringMaterial = materials.acquire({
         kind: "ring",
         element,
         tint: style.tint,
         ring: true,
-        seed: ringSeq++,
+        seed: ringSeed,
       })
       setFxMaterialTime(ringMaterial, shaderClock.time)
       const ringProgress = ringMaterial.uniforms.uProgress
@@ -244,6 +264,7 @@ export function createBurstLayer(host: BurstLayerHost): BurstLayer {
       flash: flashShell,
       ring: ringMesh,
       ringMaterial,
+      ringSeed,
       particles,
       elapsed: 0,
       life: style.life ?? 520,
@@ -261,7 +282,6 @@ export function createBurstLayer(host: BurstLayerHost): BurstLayer {
       bursts.length = 0
       materials.releaseAll()
       shaderClock.reset()
-      ringSeq = 0
     },
     live: () => bursts.length,
   }

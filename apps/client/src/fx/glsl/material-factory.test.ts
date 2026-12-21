@@ -50,6 +50,9 @@ describe("fxMaterialKey", () => {
     expect(fxMaterialKey({ kind: "core", element: "earth", seed: 0 })).not.toBe(
       fxMaterialKey({ kind: "core", element: "earth", seed: 1 }),
     )
+    expect(fxMaterialKey({ kind: "orb", element: undefined })).not.toBe(
+      fxMaterialKey({ kind: "orb", element: "shadow" }),
+    )
   })
 })
 
@@ -163,6 +166,23 @@ describe("FxMaterialCache acquisition and ownership", () => {
     expect(cache.size()).toBe(7)
   })
 
+  test("undef and unknown neutral elements keep distinct fallback materials", () => {
+    const cache = createFxMaterialCache()
+    const missing = cache.acquire({ kind: "orb", element: undefined })
+    const unknown = cache.acquire({ kind: "orb", element: "shadow" })
+    expect(unknown).not.toBe(missing)
+    expect(colorUniform(missing, "uColor").getHexString()).toBe(
+      new THREE.Color(elementColor(undefined)).getHexString(),
+    )
+    expect(colorUniform(unknown, "uColor").getHexString()).toBe(
+      new THREE.Color(elementColor("shadow")).getHexString(),
+    )
+    expect(colorUniform(missing, "uColor").getHexString()).not.toBe(
+      colorUniform(unknown, "uColor").getHexString(),
+    )
+    expect(cache.size()).toBe(2)
+  })
+
   test("caches every finite kind x mode shader variant separately", () => {
     const cache = createFxMaterialCache()
     const shaders = new Set<string>()
@@ -181,24 +201,31 @@ describe("FxMaterialCache acquisition and ownership", () => {
     expect(shaders.size).toBe(cache.size())
   })
 
-  test("releasing the last reference disposes and evicts without leak", () => {
+  test("releasing the last reference retains the cached material until releaseAll", () => {
     const cache = createFxMaterialCache()
-    const material = cache.acquire({ kind: "ring", element: "electric" })
+    const spec: FxMaterialSpec = { kind: "ring", element: "electric" }
+    const material = cache.acquire(spec)
     let disposed = 0
     material.addEventListener("dispose", () => {
       disposed += 1
     })
     expect(cache.release(material)).toBe(true)
-    expect(disposed).toBe(1)
-    expect(cache.size()).toBe(0)
+    expect(disposed).toBe(0)
+    expect(cache.size()).toBe(1)
     expect(cache.refCount(material)).toBe(0)
     expect(cache.release(material)).toBe(false)
+    expect(disposed).toBe(0)
+    const next = cache.acquire(spec)
+    expect(next).toBe(material)
+    expect(cache.refCount(material)).toBe(1)
+    expect(cache.releaseAll()).toBe(1)
     expect(disposed).toBe(1)
-    const next = cache.acquire({ kind: "ring", element: "electric" })
-    expect(next).not.toBe(material)
+    expect(cache.size()).toBe(0)
+    expect(cache.release(material)).toBe(false)
+    expect(disposed).toBe(1)
   })
 
-  test("a shared material stays alive until every owner releases it", () => {
+  test("a shared material stays alive until releaseAll after every owner releases it", () => {
     const cache = createFxMaterialCache()
     const spec: FxMaterialSpec = { kind: "trail", element: "wind" }
     const material = cache.acquire(spec)
@@ -213,9 +240,14 @@ describe("FxMaterialCache acquisition and ownership", () => {
     expect(cache.refCount(material)).toBe(1)
     expect(cache.acquire(spec)).toBe(material)
     expect(cache.refCount(material)).toBe(2)
-    cache.release(material)
+    expect(cache.release(material)).toBe(true)
     expect(disposed).toBe(0)
     expect(cache.release(material)).toBe(true)
+    expect(cache.refCount(material)).toBe(0)
+    expect(cache.release(material)).toBe(false)
+    expect(disposed).toBe(0)
+    expect(cache.size()).toBe(1)
+    expect(cache.releaseAll()).toBe(1)
     expect(disposed).toBe(1)
     expect(cache.size()).toBe(0)
   })

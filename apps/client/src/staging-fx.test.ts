@@ -457,6 +457,44 @@ describe("BattleEffects projectile shader lifecycle (FR-7, FR-9)", () => {
 })
 
 describe("BattleEffects Phase 3 shader lifecycle (FR-3, FR-4, FR-5, FR-9)", () => {
+  test("sequential spawn/clear within a fight reuses cached materials until disposeAll", () => {
+    const { arenaGroup, effects, clock } = makeEffects()
+    const at = new THREE.Vector3(0, 0, 0)
+    const caster = { group: new THREE.Group() }
+    effects.spawnProjectile(actor(-2, 0), actor(2, 0), "fire", {
+      moveId: "spark",
+      life: 100,
+    })
+    effects.spawnDecal(at, "water", 4)
+    effects.setCharge(caster, "electric", 0.6)
+    const projectileMat = arenaMaterials(arenaGroup)[0]
+    const orbMat = arenaMaterials(arenaGroup).find((m) =>
+      (m as THREE.ShaderMaterial).name.includes("orb"),
+    )
+    if (!projectileMat || !orbMat) throw new Error("missing first materials")
+    let disposed = 0
+    for (const mat of [projectileMat, orbMat]) {
+      mat.addEventListener("dispose", () => {
+        disposed += 1
+      })
+    }
+    clock.advance(100)
+    clock.frame()
+    effects.clearCharge()
+    effects.setCharge(caster, "electric", 0.6)
+    effects.spawnProjectile(actor(-2, 0), actor(2, 0), "fire", {
+      moveId: "spark",
+      life: 100,
+    })
+    const reused = arenaMaterials(arenaGroup)
+    expect(reused).toContain(projectileMat)
+    expect(reused).toContain(orbMat)
+    expect(disposed).toBe(0)
+    effects.disposeAll()
+    expect(disposed).toBeGreaterThanOrEqual(2)
+    expect(clock.hasPending()).toBe(false)
+  })
+
   test("ring, charge orb, and decal shaders share one clean dispose path", () => {
     const { arenaGroup, effects, clock } = makeEffects()
     const at = new THREE.Vector3(0, 0, 0)

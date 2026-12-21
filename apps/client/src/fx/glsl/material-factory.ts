@@ -4,19 +4,22 @@
  * Ownership contract:
  * - `acquire(spec)` returns a shared material handle and increments that
  *   variant's reference count. Callers never dispose a material they
- *   acquired; they call `release(material)` exactly once when their layer
- *   or effect is torn down.
- * - Releasing the last reference disposes the material and evicts it from
- *   the cache. Releasing an already-released/unknown handle is a no-op and
+ *   acquired; they call `release(material)` exactly once when their effect
+ *   or layer releases that variant.
+ * - `release(material)` decrements the reference count (never below zero)
+ *   without disposing or evicting. Cached variants stay resident across
+ *   sequential spawns within an active fight so shader programs are not
+ *   recompiled per effect. Releasing an unknown or already-released handle
  *   returns false.
- * - `releaseAll()` force-disposes every cached material (scene teardown)
- *   regardless of outstanding references; handles from before the call are
- *   stale and release as no-ops.
+ * - `releaseAll()` force-disposes every cached material (layer/scene
+ *   teardown) regardless of outstanding references; handles from before the
+ *   call are stale and release as no-ops.
  * - The cache is bounded by finite variants: kind x element mode x tint x
- *   quantized seed variant x ring flag.
+ *   quantized seed variant x ring flag x neutral base color.
  */
 
 import * as THREE from "three"
+import { elementColor } from "../../move-fx/looks"
 import {
   FX_ELEMENT_MODES,
   resolveFxMode,
@@ -64,7 +67,10 @@ export function fxMaterialKey(spec: FxMaterialSpec): string {
   const seed = fxSeedVariant(spec.seed)
   const ring = spec.ring === true ? 1 : 0
   const blending = resolveBlending(spec)
-  return `${spec.kind}|${mode}|${tint}|${seed}|${ring}|${blending}`
+  // Neutral mode covers both undefined and unknown elements, whose resolved
+  // base colors can differ; include the finite neutral base color in the key.
+  const neutral = mode === "neutral" ? elementColor(spec.element) : "-"
+  return `${spec.kind}|${mode}|${tint}|${seed}|${ring}|${blending}|${neutral}`
 }
 
 /** Build one shader material for a spec with element/tint-driven uniforms. */
@@ -123,19 +129,15 @@ export class FxMaterialCache {
     return material
   }
 
-  /** Release one reference; disposes + evicts when the last ref leaves. */
+  /** Release one reference without disposing (cache teardown does that). */
   release(material: THREE.ShaderMaterial): boolean {
     const entry = this.handles.get(material)
-    if (entry === undefined) return false
+    if (entry === undefined || entry.refs <= 0) return false
     entry.refs -= 1
-    if (entry.refs > 0) return true
-    this.handles.delete(material)
-    this.entries.delete(entry.key)
-    material.dispose()
     return true
   }
 
-  /** Force-dispose every cached material (scene teardown). */
+  /** Force-dispose every cached material (layer/scene teardown). */
   releaseAll(): number {
     const disposals = [...this.entries.values()]
     this.entries.clear()
@@ -144,12 +146,12 @@ export class FxMaterialCache {
     return disposals.length
   }
 
-  /** Number of distinct live material variants in the cache. */
+  /** Number of distinct cached material variants (retained until teardown). */
   size(): number {
     return this.entries.size
   }
 
-  /** Outstanding references for a material (0 when unknown/released). */
+  /** Outstanding references for a material (0 when released or unknown). */
   refCount(material: THREE.ShaderMaterial): number {
     return this.handles.get(material)?.refs ?? 0
   }

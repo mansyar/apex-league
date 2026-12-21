@@ -49,9 +49,14 @@ describe("FX shader assembly", () => {
     }
   })
 
-  test("core body uses the shared disc mask helper", () => {
-    const source = fxFragmentShader("core", "fire")
-    expect(source).toContain("fxDiscMask(centered, 0.5, 0.28)")
-    expect(source).not.toContain("fxRadialMask")
+  test("core body uses Fresnel opacity without a 2D UV disc cutout", () => {
+    for (const mode of FX_ELEMENT_MODE_ORDER) {
+      const source = fxFragmentShader("core", mode)
+      const body = source.slice(source.lastIndexOf("void main()"))
+      expect(body).toContain("fxFresnel(")
+      expect(body).not.toContain("fxDiscMask")
+      expect(body).not.toContain("fxRadialMask")
+      expect(body).not.toContain("fxRingMask")
+    }
   })
 })

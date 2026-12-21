@@ -2,7 +2,12 @@ import * as THREE from "three"
 import { lookFor, PROJECTILE_LIFE_MS, type ShotLook } from "../move-fx"
 import { SHOT_ORIGIN_Y, SHOT_TARGET_Y } from "./fx-data"
 import { pulseScale, shotArc, trailLag, wobbleZ } from "./fx-math"
-import { ShaderClock, setFxMaterialTime } from "./glsl/clock"
+import {
+  FULL_CLOCK_OPTIONS,
+  REDUCED_CLOCK_OPTIONS,
+  ShaderClock,
+  setFxMaterialTime,
+} from "./glsl/clock"
 import {
   createFxMaterialCache,
   type FxMaterialCache,
@@ -107,7 +112,10 @@ export function createProjectileLayer(
 
   /** Advance the shots: returns false when none are in flight. */
   const projectileStep = (dtMs: number): boolean => {
-    shaderClock.advance(dtMs, { reducedMotion: pref() === "reduced" })
+    shaderClock.advance(
+      dtMs,
+      pref() === "reduced" ? REDUCED_CLOCK_OPTIONS : FULL_CLOCK_OPTIONS,
+    )
     const time = shaderClock.time
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i]

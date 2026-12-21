@@ -130,9 +130,12 @@ describe("charge orb Fresnel shader (FR-5, FR-6, FR-7, FR-9)", () => {
     orb.set(caster(), "plant", 1)
     const second = orbMaterial(arena)
     expect(second).not.toBe(first)
-    expect(disposed).toBe(1)
+    expect(disposed).toBe(0)
     expect(second.fragmentShader).toContain(FX_ELEMENT_MODES.plant.pattern)
     orb.clear()
+    expect(disposed).toBe(0)
+    orb.disposeAll()
+    expect(disposed).toBe(1)
   })
 
   test("shader time advances from the effect loop clock", () => {
@@ -201,7 +204,7 @@ describe("charge orb Fresnel shader (FR-5, FR-6, FR-7, FR-9)", () => {
     orb.clear()
   })
 
-  test("clear disposes geometry and shader material once and is idempotent", () => {
+  test("clear frees geometry and retains the cached material until disposeAll", () => {
     const { orb, arena, caster } = makeOrb()
     orb.set(caster(), "earth", 1)
     const mesh = orbMesh(arena)
@@ -216,16 +219,23 @@ describe("charge orb Fresnel shader (FR-5, FR-6, FR-7, FR-9)", () => {
     })
     orb.clear()
     expect(arena.children.length).toBe(0)
-    expect(materialDisposed).toBe(1)
+    expect(materialDisposed).toBe(0)
     expect(geometryDisposed).toBe(1)
     orb.clear()
-    expect(materialDisposed).toBe(1)
+    expect(materialDisposed).toBe(0)
     expect(geometryDisposed).toBe(1)
 
-    // A fresh charge after clear builds a fresh orb cleanly.
+    // A fresh charge after clear reuses the cached shader material.
     orb.set(caster(1, 0, 0), "earth", 0.5)
     expect(arena.children.length).toBe(1)
+    expect(orbMaterial(arena)).toBe(mat)
     orb.clear()
     expect(arena.children.length).toBe(0)
+    expect(materialDisposed).toBe(0)
+
+    orb.disposeAll()
+    expect(materialDisposed).toBe(1)
+    orb.disposeAll()
+    expect(materialDisposed).toBe(1)
   })
 })

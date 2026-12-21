@@ -247,7 +247,7 @@ describe("shader impact rings (FR-3, FR-6, FR-7, FR-9)", () => {
     expect(mat.uniforms.uTime?.value).toBeCloseTo(0.4, 6)
   })
 
-  test("ring cap eviction disposes evicted variants and keeps live seeds unique", () => {
+  test("ring cap eviction frees slots and disposeAll disposes cached variants", () => {
     const { arena, layer } = layerFor()
     const materials: THREE.ShaderMaterial[] = []
     let disposed = 0
@@ -268,12 +268,51 @@ describe("shader impact rings (FR-3, FR-6, FR-7, FR-9)", () => {
     }
     expect(layer.live()).toBe(BURST_MAX)
     expect(arena.children.length).toBe(BURST_MAX)
-    // Three evicted ring meshes released their materials.
-    expect(disposed).toBe(3)
+    // Evicted ring meshes release refs without disposing cached variants.
+    expect(disposed).toBe(0)
     const live = ringMaterials(arena)
     expect(live.length).toBe(BURST_MAX)
     const seeds = new Set(live.map((m) => m.uniforms.uSeed?.value))
     expect(seeds.size).toBe(BURST_MAX)
+    layer.disposeAll()
+    expect(disposed).toBe(materials.length)
+  })
+
+  test("long-lived ring keeps its material and progress when shorter rings wrap", () => {
+    const { arena, layer, frame } = layerFor()
+    layer.spawn(new THREE.Vector3(), "fire", {
+      flash: false,
+      puffs: 0,
+      ring: true,
+      life: 5000,
+    })
+    const longMat = ringMaterials(arena)[0]
+    if (!longMat) throw new Error("missing long-lived ring material")
+    for (let i = 0; i < 7; i++) {
+      layer.spawn(new THREE.Vector3(), "fire", {
+        flash: false,
+        puffs: 0,
+        ring: true,
+        life: 100,
+      })
+    }
+    frame(100)
+    expect(layer.live()).toBe(1)
+    layer.spawn(new THREE.Vector3(), "fire", {
+      flash: false,
+      puffs: 0,
+      ring: true,
+      life: 500,
+    })
+    const rings = ringMaterials(arena)
+    expect(rings.length).toBe(2)
+    const shortMat = rings.find((m) => m !== longMat)
+    if (!shortMat) throw new Error("missing eighth ring material")
+    expect(shortMat).not.toBe(longMat)
+    frame(100)
+    expect(longMat.uniforms.uProgress?.value).toBeCloseTo(0.04, 6)
+    expect(shortMat.uniforms.uProgress?.value).toBeCloseTo(0.2, 6)
+    layer.disposeAll()
   })
 
   test("disposeAll frees ring meshes and disposes cached materials once", () => {

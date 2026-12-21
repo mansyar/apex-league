@@ -300,7 +300,7 @@ describe("timing, size, arc and spread contract", () => {
 })
 
 describe("shader resource lifecycle and cleanup", () => {
-  test("shared materials stay alive until the last shot retires", () => {
+  test("shared materials stay cached after the last shot retires until disposeAll", () => {
     const { layer, fighter, frame, arenaGroup } = makeLayer()
     layer.spawn(fighter(0, 0), fighter(4, 0), "fire", { life: 100 })
     layer.spawn(fighter(0, 0), fighter(4, 0), "fire", { life: 400 })
@@ -334,13 +334,43 @@ describe("shader resource lifecycle and cleanup", () => {
     frame()
     frame()
     expect(layer.firstMesh()).toBeNull()
+    // Cached variants stay resident after refs hit zero until teardown.
+    expect(coreDisposed).toBe(0)
+    expect(trailDisposed).toBe(0)
+    expect(arenaGroup.children.length).toBe(0)
+    layer.disposeAll()
     expect(coreDisposed).toBe(1)
     expect(trailDisposed).toBe(1)
-    expect(arenaGroup.children.length).toBe(0)
     // Idempotent teardown never double-disposes the shared handles.
     layer.disposeAll()
     expect(coreDisposed).toBe(1)
     expect(trailDisposed).toBe(1)
+  })
+
+  test("sequential non-overlapping shots reuse cached shader materials", () => {
+    const { layer, fighter, frame } = makeLayer()
+    layer.spawn(fighter(0, 0), fighter(4, 0), "fire", { life: 100 })
+    const firstCore = coreMaterialOf(layer.firstMesh() ?? new THREE.Group())
+    const firstTrail = trailMaterialOf(layer)
+    let disposed = 0
+    firstCore.addEventListener("dispose", () => {
+      disposed += 1
+    })
+    firstTrail.addEventListener("dispose", () => {
+      disposed += 1
+    })
+    frame()
+    expect(layer.firstMesh()).toBeNull()
+    expect(disposed).toBe(0)
+    layer.spawn(fighter(0, 0), fighter(4, 0), "fire", { life: 100 })
+    expect(coreMaterialOf(layer.firstMesh() ?? new THREE.Group())).toBe(
+      firstCore,
+    )
+    expect(trailMaterialOf(layer)).toBe(firstTrail)
+    frame()
+    expect(disposed).toBe(0)
+    layer.disposeAll()
+    expect(disposed).toBe(2)
   })
 
   test("repeated spawn and dispose cycles leave no children or material growth", () => {
@@ -351,7 +381,7 @@ describe("shader resource lifecycle and cleanup", () => {
       layer.spawn(fighter(0, 0), fighter(4, 0), "fire")
       const core = coreMaterialOf(layer.firstMesh() ?? new THREE.Group())
       const trail = trailMaterialOf(layer)
-      // Released variants are evicted, so the next fight builds fresh handles.
+      // Full teardown disposes cached variants, so the next fight builds fresh handles.
       expect(seen.has(core)).toBe(false)
       expect(seen.has(trail)).toBe(false)
       for (const material of [core, trail]) {

@@ -3,6 +3,9 @@ import * as THREE from "three"
 import { EffectLoop, HitStop } from "../loop"
 import {
   advanceShaderTime,
+  EMPTY_CLOCK_OPTIONS,
+  FULL_CLOCK_OPTIONS,
+  REDUCED_CLOCK_OPTIONS,
   SHADER_TIME_SCALE,
   ShaderClock,
   setFxMaterialTime,
@@ -67,6 +70,23 @@ describe("advanceShaderTime", () => {
     expect(advanceShaderTime(0.4, 100, { frozen: true })).toBe(0.4)
     expect(advanceShaderTime(0.4, 100, { paused: true })).toBe(0.4)
     expect(advanceShaderTime(0.4, 100, { reducedMotion: true })).toBe(0.4)
+  })
+
+  test("exports frozen reusable option constants with matching behavior", () => {
+    expect(Object.isFrozen(EMPTY_CLOCK_OPTIONS)).toBe(true)
+    expect(Object.isFrozen(FULL_CLOCK_OPTIONS)).toBe(true)
+    expect(Object.isFrozen(REDUCED_CLOCK_OPTIONS)).toBe(true)
+    expect(shaderTimeFrozen()).toBe(false)
+    expect(shaderTimeFrozen(EMPTY_CLOCK_OPTIONS)).toBe(false)
+    expect(shaderTimeFrozen(FULL_CLOCK_OPTIONS)).toBe(false)
+    expect(shaderTimeFrozen(REDUCED_CLOCK_OPTIONS)).toBe(true)
+    expect(advanceShaderTime(0, 100, FULL_CLOCK_OPTIONS)).toBeCloseTo(0.1, 6)
+    expect(advanceShaderTime(0, 100, EMPTY_CLOCK_OPTIONS)).toBeCloseTo(0.1, 6)
+    expect(advanceShaderTime(0, 100, REDUCED_CLOCK_OPTIONS)).toBe(0)
+    const clock = new ShaderClock()
+    expect(clock.advance(100, REDUCED_CLOCK_OPTIONS)).toBe(0)
+    expect(clock.advance(100, FULL_CLOCK_OPTIONS)).toBeCloseTo(0.1, 6)
+    expect(clock.advance(100)).toBeCloseTo(0.2, 6)
   })
 })
 

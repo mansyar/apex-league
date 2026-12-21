@@ -20,11 +20,22 @@ export interface ShaderClockOptions {
   readonly reducedMotion?: boolean
 }
 
+/** Reusable frozen option sets so effect loops never allocate per frame. */
+export const EMPTY_CLOCK_OPTIONS: ShaderClockOptions = Object.freeze({})
+export const FULL_CLOCK_OPTIONS: ShaderClockOptions = Object.freeze({
+  reducedMotion: false,
+})
+export const REDUCED_CLOCK_OPTIONS: ShaderClockOptions = Object.freeze({
+  reducedMotion: true,
+})
+
 /** Milliseconds -> seconds. */
 export const SHADER_TIME_SCALE = 0.001
 
 /** True when any freeze flag asks the shader clock to hold still. */
-export function shaderTimeFrozen(options: ShaderClockOptions = {}): boolean {
+export function shaderTimeFrozen(
+  options: ShaderClockOptions = EMPTY_CLOCK_OPTIONS,
+): boolean {
   return (
     options.frozen === true ||
     options.paused === true ||
@@ -36,7 +47,7 @@ export function shaderTimeFrozen(options: ShaderClockOptions = {}): boolean {
 export function advanceShaderTime(
   current: number,
   dtMs: number,
-  options: ShaderClockOptions = {},
+  options: ShaderClockOptions = EMPTY_CLOCK_OPTIONS,
 ): number {
   const safeCurrent = Number.isFinite(current) && current > 0 ? current : 0
   if (shaderTimeFrozen(options)) return safeCurrent
@@ -66,7 +77,10 @@ export class ShaderClock {
   }
 
   /** Advance from an EffectLoop dt (ms); returns the new time in seconds. */
-  advance(dtMs: number, options: ShaderClockOptions = {}): number {
+  advance(
+    dtMs: number,
+    options: ShaderClockOptions = EMPTY_CLOCK_OPTIONS,
+  ): number {
     this.accumulated = advanceShaderTime(this.accumulated, dtMs, options)
     return this.accumulated
   }
