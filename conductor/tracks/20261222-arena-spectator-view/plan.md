@@ -15,17 +15,20 @@
 
 **Verification:** `bun run verify && bun run build`
 
-**Status:** pending
+**Status:** verified
+**Result:** verified
+**Checkpoint:** 2656c05a
+**Evidence:** conductor/tracks/20261222-arena-spectator-view/verification/phase-1.md
 
-- [ ] **P1.T1: Define the spectator style and pure wide-framing contract** - covers: FR-1, NFR-1, NFR-4
-  - [ ] Extend `ArenaStyle` to include `"spectator"` and add a pure wide-shot framing helper/contract that resolves the existing establishing angles, target height, radius, FOV, and aspect compensation for spectator mode.
-  - [ ] Add unit tests covering desktop, phone portrait/landscape aspect framing, finite FOV/distance bounds, and invariance to fighter positions/director intents.
-- [ ] **P1.T2: Hold the fixed wide shot through the camera rig lifecycle** - covers: FR-1, FR-2, NFR-2, NFR-5, AC-1, AC-2
-  - [ ] Apply the spectator wide pose on arena entry, style switches (including mid-battle from a live glide/director intent), rematches, resizes, and reduced-motion updates; keep shake/director intents from moving the camera and preserve saved ranch orbit restoration on exit.
-  - [ ] Add rig/scene tests proving camera pose stability across frames, big-hit/KO director updates, style switches, resizing, reduced motion, and ranch round-trip with no stale camera state.
-- [ ] **P1.T3: Add Spectator to Move Lab and preserve existing modes** - covers: FR-5, AC-5
-  - [ ] Add the Spectator option to `LAB_CAMERAS` and verify the selector applies the style to the shared camera rig.
-  - [ ] Add/update Move Lab and camera style tests confirming Spectator works alongside Broadcast and Cinematic, and existing Cinematic/Broadcast test behavior remains intact.
+- [x] **P1.T1: Define the spectator style and pure wide-framing contract** - covers: FR-1, NFR-1, NFR-4
+  - [x] Extend `ArenaStyle` to include `"spectator"` and add a pure wide-shot framing helper/contract that resolves the existing establishing angles, target height, radius, FOV, and aspect compensation for spectator mode.
+  - [x] Add unit tests covering desktop, phone portrait/landscape aspect framing, finite FOV/distance bounds, and invariance to fighter positions/director intents.
+- [x] **P1.T2: Hold the fixed wide shot through the camera rig lifecycle** - covers: FR-1, FR-2, NFR-2, NFR-5, AC-1, AC-2
+  - [x] Apply the spectator wide pose on arena entry, style switches (including mid-battle from a live glide/director intent), rematches, resizes, and reduced-motion updates; keep shake/director intents from moving the camera and preserve saved ranch orbit restoration on exit.
+  - [x] Add rig/scene tests proving camera pose stability across frames, big-hit/KO director updates, style switches, resizing, reduced motion, and ranch round-trip with no stale camera state.
+- [x] **P1.T3: Add Spectator to Move Lab and preserve existing modes** - covers: FR-5, AC-5
+  - [x] Add the Spectator option to `LAB_CAMERAS` and verify the selector applies the style to the shared camera rig.
+  - [x] Add/update Move Lab and camera style tests confirming Spectator works alongside Broadcast and Cinematic, and existing Cinematic/Broadcast test behavior remains intact.
 
 ## Phase 2: Persistence and Settings control
 
