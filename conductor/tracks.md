@@ -92,3 +92,4 @@
 - [x] **Track: Harden ghost and leaderboard APIs: pagination, shared validation, rate limits, and sim-checked trust** - [20261221-api-hardening](./archive/20261221-api-hardening/index.md) - bug - medium
 - [x] **Track: Add a GLSL elemental FX layer with Fresnel cores, flowing trails, impact rings, and procedural floor decals** - [20261221-glsl-elemental-fx](./archive/20261221-glsl-elemental-fx/index.md) - feature - high *(archived 2026-12-21)*
 - [x] **Track: Rebuild the broadcast arena as a full procedural stadium scene with a GLSL court floor, living crowd, venue haze, and cinematic grade** - [20261221-glsl-arena-pass](./archive/20261221-glsl-arena-pass/index.md) - feature - high *(archived 2026-12-21)*
+- [ ] **Track: Add GLSL evolution dissolve/reconstruct and rare-tier cosmetic shimmer overlays** - [20261222-glsl-evolution-shimmer](./tracks/20261222-glsl-evolution-shimmer/index.md) - feature - high
