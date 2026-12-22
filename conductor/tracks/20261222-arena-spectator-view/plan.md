@@ -69,14 +69,17 @@
 
 **Verification:** `bun run verify && bun run build`
 
-**Status:** pending
+**Status:** verified
+**Result:** verified
+**Checkpoint:** 8a22b321
+**Evidence:** conductor/tracks/20261222-arena-spectator-view/verification/phase-3.md
 
-- [ ] **P3.T1: Capture deterministic Spectator and Settings visual evidence** - covers: FR-6, NFR-1, AC-4, AC-6
-  - [ ] Add/extend deterministic UI-regression coverage (or a dedicated probe) to enter a seeded arena battle in Spectator and capture desktop/phone screenshots plus basic frame-time readings, and capture the always-visible Arena camera control in Settings.
-  - [ ] Store generated screenshots/JSON under gitignored `.conductor/evidence/20261222-arena-spectator-view/` and record tested viewports, commands, and observed framing/console results in `conductor/tracks/20261222-arena-spectator-view/verification/phase-3.md`.
-- [ ] **P3.T2: Sync save-schema, tech-stack, and product documentation** - covers: FR-3, FR-4, FR-6, AC-3, AC-6
-  - [ ] Update `docs/save-schema.md` for v27, the three-value camera setting, fresh default `spectator`, and v26→v27 migration preservation.
-  - [ ] Update `conductor/tech-stack.md` and `conductor/product-guidelines.md` with the Spectator camera contract, camera control availability, and visual/readability behavior.
-- [ ] **P3.T3: Complete three-mode integration and regression coverage** - covers: FR-5, AC-5, AC-6
-  - [ ] Ensure UI regression save fixtures and settings/camera scripts load under save v27 and exercise Spectator, Cinematic, and Broadcast without console errors or broken selectors.
-  - [ ] Run the relevant UI regression smoke/checks, confirm Settings persistence across reload and ranch↔arena transitions, and record command results in the phase verification evidence.
+- [x] **P3.T1: Capture deterministic Spectator and Settings visual evidence** - covers: FR-6, NFR-1, AC-4, AC-6
+  - [x] Add/extend deterministic UI-regression coverage (or a dedicated probe) to enter a seeded arena battle in Spectator and capture desktop/phone screenshots plus basic frame-time readings, and capture the always-visible Arena camera control in Settings.
+  - [x] Store generated screenshots/JSON under gitignored `.conductor/evidence/20261222-arena-spectator-view/` and record tested viewports, commands, and observed framing/console results in `conductor/tracks/20261222-arena-spectator-view/verification/phase-3.md`.
+- [x] **P3.T2: Sync save-schema, tech-stack, and product documentation** - covers: FR-3, FR-4, FR-6, AC-3, AC-6
+  - [x] Update `docs/save-schema.md` for v27, the three-value camera setting, fresh default `spectator`, and v26→v27 migration preservation.
+  - [x] Update `conductor/tech-stack.md` and `conductor/product-guidelines.md` with the Spectator camera contract, camera control availability, and visual/readability behavior.
+- [x] **P3.T3: Complete three-mode integration and regression coverage** - covers: FR-5, AC-5, AC-6
+  - [x] Ensure UI regression save fixtures and settings/camera scripts load under save v27 and exercise Spectator, Cinematic, and Broadcast without console errors or broken selectors.
+  - [x] Run the relevant UI regression smoke/checks, confirm Settings persistence across reload and ranch↔arena transitions, and record command results in the phase verification evidence.
