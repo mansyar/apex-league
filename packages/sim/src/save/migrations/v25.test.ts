@@ -116,10 +116,10 @@ describe("save v25 -> v26 (FR-3, FR-9, AC-3)", () => {
 
   test("the version gate makes the step idempotent", () => {
     const once = migrate(v25Save())
-    expect(once.version).toBe(26)
+    expect(once.version).toBe(27)
     const twice = migrate(once)
     const saved = twice.state.creature as { stats: { hp: number } }
-    expect(twice.version).toBe(26)
+    expect(twice.version).toBe(27)
     expect(saved.stats.hp).toBe(189)
   })
 

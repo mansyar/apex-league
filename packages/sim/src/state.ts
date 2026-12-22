@@ -14,6 +14,23 @@ import type { LineageState } from "./legacy"
 /** Top-level game phases: the day loop and the cup-day loop. */
 export type Phase = "day" | "cup"
 
+/**
+ * The three persisted arena camera presentations (save v27):
+ * "spectator" is the fresh-save default wide establishing shot (no beat,
+ * no shake), "cinematic" drives the battle through the shot-grammar
+ * director, and "broadcast" pins the fixed wide framing. Reduced motion
+ * always forces the broadcast feel at render time regardless of this
+ * preference.
+ */
+export type ArenaCameraMode = "spectator" | "cinematic" | "broadcast"
+
+/** Deterministic cycle order: spectator → cinematic → broadcast → spectator. */
+export function nextArenaCamera(current: ArenaCameraMode): ArenaCameraMode {
+  if (current === "spectator") return "cinematic"
+  if (current === "cinematic") return "broadcast"
+  return "spectator"
+}
+
 /** Persisted player preferences (part of the versioned save). */
 export interface GameSettings {
   /**
@@ -27,12 +44,10 @@ export interface GameSettings {
    */
   seenHints: string[]
   /**
-   * Arena camera presentation (save v9): "cinematic" drives the battle
-   * through the shot-grammar director, "broadcast" pins the fixed wide
-   * framing. Reduced motion always forces the broadcast feel at render
-   * time regardless of this preference.
+   * Arena camera presentation (save v9; widened to three modes in save v27).
+   * Fresh saves default to "spectator".
    */
-  arenaCamera: "cinematic" | "broadcast"
+  arenaCamera: ArenaCameraMode
   /**
    * The persisted audio mute toggle (save v13,
    * audio_foundation_20261017). `false` = sound on — the default, so a
@@ -165,7 +180,7 @@ export function createInitialState(): GameState {
     settings: {
       reducedMotion: false,
       seenHints: [],
-      arenaCamera: "cinematic",
+      arenaCamera: "spectator",
       muted: false,
       musicVolume: 1,
       sfxVolume: 1,
@@ -231,7 +246,7 @@ export function markHintSeen(state: GameState, hintId: string): GameState {
  */
 export function setArenaCamera(
   state: GameState,
-  value: "cinematic" | "broadcast",
+  value: ArenaCameraMode,
 ): GameState {
   return { ...state, settings: { ...state.settings, arenaCamera: value } }
 }

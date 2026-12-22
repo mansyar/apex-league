@@ -1,3 +1,4 @@
+import type { ArenaStyle } from "../camera/types"
 import type { LabElementGroup } from "./catalog"
 import type { LabRange } from "./steps"
 
@@ -35,9 +36,10 @@ export const LAB_PACES: readonly { label: string; msPerStep: number }[] = [
   { label: "0.1×", msPerStep: 9000 },
 ]
 
-export const LAB_CAMERAS: readonly { label: string; style: string }[] = [
+export const LAB_CAMERAS: readonly { label: string; style: ArenaStyle }[] = [
   { label: "Broadcast", style: "broadcast" },
   { label: "Cinematic", style: "cinematic" },
+  { label: "Spectator", style: "spectator" },
 ]
 
 export interface LabPanelRefs {
@@ -142,12 +144,15 @@ export function buildLabPanel(
 
   const camera = document.createElement("select")
   camera.dataset.testid = "movelab-camera"
+  const initialCamera = LAB_CAMERAS[0]?.style ?? "broadcast"
   for (const { label, style } of LAB_CAMERAS) {
     const el = document.createElement("option")
     el.value = style
     el.textContent = label
+    if (style === initialCamera) el.selected = true
     camera.append(el)
   }
+  camera.value = initialCamera
   labeled(root, "movelab-camera", "Camera", camera)
 
   const seeded = document.createElement("input")

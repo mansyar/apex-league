@@ -38,11 +38,11 @@ describe("mature-ranch fixture", () => {
     expect(sha256(committed)).toBe(sha256(first))
   })
 
-  test("committed fixture is a valid v26 save loaded through the real loader", () => {
+  test("committed fixture is a valid v27 save loaded through the real loader", () => {
     const raw = loadMatureFixture()
     const json = JSON.parse(raw) as { version: number }
     expect(json.version).toBe(SAVE_VERSION)
-    expect(json.version).toBe(26)
+    expect(json.version).toBe(27)
 
     const data = parseMatureFixture(raw)
     expect(data.version).toBe(SAVE_VERSION)
@@ -133,11 +133,11 @@ describe("mature-ranch fixture", () => {
     const parsed = JSON.parse(loadMatureFixture()) as Record<string, unknown>
     parsed.version = 25
     expect(() => parseMatureFixture(JSON.stringify(parsed))).toThrow(
-      /unsupported save version 25; expected 26/,
+      /unsupported save version 25; expected 27/,
     )
-    parsed.version = 27
+    parsed.version = 26
     expect(() => parseMatureFixture(JSON.stringify(parsed))).toThrow(
-      /unsupported save version 27; expected 26/,
+      /unsupported save version 26; expected 27/,
     )
     delete parsed.version
     expect(() => parseMatureFixture(JSON.stringify(parsed))).toThrow(
@@ -189,7 +189,7 @@ describe("mature-ranch fixture", () => {
     parsed.version = 25
     writeFileSync(bad, JSON.stringify(parsed))
     expect(() => loadMatureFixture(bad)).toThrow(
-      /unsupported save version 25; expected 26/,
+      /unsupported save version 25; expected 27/,
     )
     expect(() => loadMatureFixture(join(dir, "missing.json"))).toThrow(
       /could not be read/,

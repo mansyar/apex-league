@@ -122,8 +122,9 @@ export function isValidSaveState(state: GameState): boolean {
     // v7: the hint ledger is a plain array of string ids.
     !Array.isArray(state.settings.seenHints) ||
     !state.settings.seenHints.every((hint) => typeof hint === "string") ||
-    // v9: the camera preference must be one of the two styles.
-    (state.settings.arenaCamera !== "cinematic" &&
+    // v9: the camera preference must be one of the three styles (v27).
+    (state.settings.arenaCamera !== "spectator" &&
+      state.settings.arenaCamera !== "cinematic" &&
       state.settings.arenaCamera !== "broadcast") ||
     // v13: the audio mute toggle is a strict boolean (false = sound on).
     typeof state.settings.muted !== "boolean" ||

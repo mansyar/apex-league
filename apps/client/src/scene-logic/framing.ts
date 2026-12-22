@@ -48,6 +48,34 @@ export function establishingFraming(aspect: number): {
   }
 }
 
+/** Complete fixed wide-shot pose (target, angles, distance, lens). */
+export interface SpectatorFraming {
+  readonly targetX: number
+  readonly targetY: number
+  readonly targetZ: number
+  readonly azimuth: number
+  readonly elevation: number
+  readonly radius: number
+  readonly fov: number
+}
+
+/**
+ * The Spectator shot: the full arena from the establishing angle, with
+ * viewport-aspect compensation. Pure and independent of the live fight.
+ */
+export function spectatorFraming(aspect: number): SpectatorFraming {
+  const wide = establishingFraming(aspect)
+  return {
+    targetX: 0,
+    targetY: ARENA_FRAMING.targetY,
+    targetZ: 0,
+    azimuth: ARENA_FRAMING.azimuth,
+    elevation: ARENA_FRAMING.elevation,
+    radius: wide.radius,
+    fov: wide.fov,
+  }
+}
+
 /** A fighter's ground position in world units. */
 export interface ArenaFocus {
   readonly x: number

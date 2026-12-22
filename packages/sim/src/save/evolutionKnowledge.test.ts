@@ -191,7 +191,7 @@ function v16Payload(stage: LifeStage | null): Record<string, unknown> {
 
 describe("save v17 — discovery inferred from the persisted stage", () => {
   test("the schema version is 19", () => {
-    expect(SAVE_VERSION).toBe(26)
+    expect(SAVE_VERSION).toBe(27)
   })
 
   test("a v16 juvenile save knows the juvenile gate only", () => {

@@ -37,6 +37,7 @@ import { buildSparPanel } from "./spar/panel"
 import { resolveSpar } from "./spar/resolve"
 import { markArmedTactic, refreshPrep, renderRival } from "./spar/setup"
 import type { Spar, SparHandlers } from "./spar/types"
+import { dockArenaRail, restoreArenaRail } from "./ui/arena-rail"
 import { closeModal, isModalOpen, modalBackground, openModal } from "./ui/modal"
 
 export type { Spar, SparHandlers } from "./spar/types"
@@ -160,6 +161,7 @@ export function createSpar(
     stopBattle()
     pendingGhost = null
     battleHud.hide()
+    restoreArenaRail(overlay)
     sparButton.style.display = ""
     handlers.onClose?.()
   }
@@ -201,6 +203,7 @@ export function createSpar(
     // playback (honoring the reduced-motion preference), and arms the
     // fast-forward pill on the paced path only.
     const path = session.begin(fightNow, verdict, castingFor(owned, setup))
+    dockArenaRail(overlay)
     // An instant dump has nothing to pause; a paced run is pausable at once.
     pause.start(path === "instant")
   }

@@ -177,11 +177,12 @@ export function mountMoveLab(deps: MoveLabDeps): void {
     paceMs = Number(refs.pace.value)
     staging.setPace(paceMs)
   })
-  refs.camera.addEventListener("change", () => {
+  const applyCameraStyle = (): void => {
     scene.setArenaCameraStyle(
       refs.camera.value as Parameters<SceneHandle["setArenaCameraStyle"]>[0],
     )
-  })
+  }
+  refs.camera.addEventListener("change", applyCameraStyle)
   refs.phone.addEventListener("change", () => {
     setLabPhoneWidth(refs.phone.checked)
   })
@@ -189,6 +190,10 @@ export function mountMoveLab(deps: MoveLabDeps): void {
   refs.defender.addEventListener("change", () => cast(seeds()))
 
   staging.setPace(paceMs)
+  // The live rig carries the saved setting (Spectator on fresh saves), while
+  // the selector starts on its own first option: apply the control's initial
+  // selection so the displayed mode and the rig agree from the first frame.
+  applyCameraStyle()
   cast(lastSeeds)
   refs.status.textContent = "Move Lab ready."
 }

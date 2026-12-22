@@ -1,4 +1,4 @@
-import { getSpecies, setArenaCamera } from "@apex/sim"
+import { getSpecies, nextArenaCamera, setArenaCamera } from "@apex/sim"
 import type { SceneHandle } from "../scene"
 import { visualSeedOf } from "../staging-seed"
 import type { GameStore } from "../store"
@@ -16,9 +16,9 @@ export interface SceneSync {
    * Resolves when the latest sync has applied; stale sync work never
    * overwrites newer state (latest-wins token). */
   syncScene(): Promise<void>
-  /** Push the saved camera style into the scene (boot and every flip). */
+  /** Push the saved camera style into the scene (boot and every change). */
   applyCameraStyle(): void
-  /** Flip the saved camera preference and apply it live (FR6). */
+  /** Cycle spectator → cinematic → broadcast, persist, and apply live (FR4). */
   toggleArenaCamera(): void
 }
 
@@ -99,22 +99,18 @@ export function createSceneSync(
     )
   }
 
-  // The camera style is a saved preference (v7); reduced motion pins the
-  // broadcast camera inside the scene regardless.
+  // The camera style is a saved preference (v9, three modes in v27); reduced
+  // motion keeps Spectator fixed wide and pins non-Spectator modes to tracked
+  // broadcast action.
   const applyCameraStyle = (): void => {
     scene.setArenaCameraStyle(store.get().settings.arenaCamera)
   }
 
-  /** Flip the saved camera preference and apply it live (FR6). */
+  /** Cycle the saved camera preference and apply it live (FR4). */
   const toggleArenaCamera = (): void => {
     const current = store.get()
     store.commit(
-      setArenaCamera(
-        current,
-        current.settings.arenaCamera === "cinematic"
-          ? "broadcast"
-          : "cinematic",
-      ),
+      setArenaCamera(current, nextArenaCamera(current.settings.arenaCamera)),
     )
     applyCameraStyle()
   }

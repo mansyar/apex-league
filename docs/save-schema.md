@@ -8,14 +8,14 @@ writes through the `SaveAdapter` seam.
 ```ts
 // packages/sim/src/save/schema.ts
 interface SaveData {
-  version: number // current: 26 (SAVE_VERSION)
+  version: number // current: 27 (SAVE_VERSION)
   state: GameState
   savedAt: number // Date.now() of the persist
   session: CupSession | null // live cup walk (v7+; null outside a cup)
 }
 ```
 
-## `GameState` at v26
+## `GameState` at v27
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -23,7 +23,7 @@ interface SaveData {
 | `phase` | `"day" \| "cup"` | Cup phase is granted by the ticker on cup days; `finalizeCup` returns the game to the day phase. |
 | `actionPoints` | integer ≥ 0 | AP left today (max from `ACTION_POINTS_PER_DAY` + cup-win bonus). |
 | `creature` | `Creature \| null` | The partner; null until a starter is chosen. Stats carry the v12 HP scale (see the migration table). |
-| `settings` | `{ reducedMotion: boolean, seenHints: string[], arenaCamera: "cinematic" \| "broadcast", muted: boolean, musicVolume: number, sfxVolume: number }` | In-app motion preference (v5+); dismissed onboarding hint ids (v7+); arena camera style for the battle presentation (v9+, default `"cinematic"`); persisted audio mute (v13+, default `false`); music and SFX bus levels 0–1 (v16+, default `1.0`). Mute overrides both levels. |
+| `settings` | `{ reducedMotion: boolean, seenHints: string[], arenaCamera: "spectator" \| "cinematic" \| "broadcast", muted: boolean, musicVolume: number, sfxVolume: number }` | In-app motion preference (v5+); dismissed onboarding hint ids (v7+); arena camera style for the battle presentation (v9+, three modes and fresh default `"spectator"` at v27; see below); persisted audio mute (v13+, default `false`); music and SFX bus levels 0–1 (v16+, default `1.0`). Mute overrides both levels. |
 | `cupsWon` | integer ≥ 0 | Permanent cup-win counter (v5+). |
 | `lastCupDay` | integer ≥ 1 \| null | Day of the last cup win; the ticker grants +1 AP the next day (v5+). |
 | `ladder` | `{ points: integer ≥ 0, tier: "bronze"\|"silver"\|"gold"\|"legend", subTier: "III"\|"II"\|"I" }` | Ladder standing: placement points, current tier, and sub-tier. `tier` arrived at v11; Gold and Legend arrived at v14. Migrated saves keep their points and sub-tier (banked progress is the player's real standing at the promotion gate). |
@@ -155,6 +155,7 @@ at a time, through the per-version step modules in
 | v23 → v24 | Adds `state.stable` (the stable, v24+): the pets the player owns that are not in the ranch. A v23 payload predates the stable, so it holds exactly one pet - the ranch pet - and the migration stamps an empty stable. Nothing is inferred and nothing is carried over: the active pet keeps its own age and its career, the lineage, the ladder, the settings and the live cup session all forward untouched. |
 | v24 → v25 | Generalizes the one-time `stormGiftClaimed: boolean` into the per-tier `claimedTiers` record and the single `pendingGift` into the `pendingRewards` queue (earth/wind species line, FR-8). The mapping is exact and lossless: `stormGiftClaimed: true` was precisely the Silver tier's claim, so it maps onto `claimedTiers` as `["silver"]`, and a pending Storm Gift egg becomes the head of the `pendingRewards` queue - a pending Silver reward the nursery hatches exactly as before. Everything else, including the stable and the live cup session, forwards untouched. |
 | v25 → v26 | Bakes the two multipliers that sat between the sheet and the fight into the stored numbers (stat fold, FR-2/FR-3): the HP stat absorbs the old 210% arena scale via `round(hp * 21 / 10)`, and the trained HP bonus folds the same way clamped to the scaled cap of 13 (`min(13, round(hp * 21 / 10))`), so a fully trained creature keeps the same effective pool (2 × 13 = 26 against the old 2 × 6 × 2.1 = 25.2). The fold applies to the active creature, every Hall of Fame record, every stabled creature, cup bracket slots, `finalRival`, `nextOpponent`, and every frozen verdict side. ATK/DEF/SPD, conditions, kits, settings, ladder, lineage counters, boss ledger and every other non-HP field forward untouched. Each frozen cup-session side also gains `doctrine` from the legacy `tactic` (`specials → kite`, `balanced → press`), while `tactic` stays readable for the frozen legacy path. Nothing else changes; `version` becomes `26`. |
+| v26 → v27 | Widens `settings.arenaCamera` from two modes to three (`"spectator" \| "cinematic" \| "broadcast"`) for the fixed wide Spectator arena camera (FR-3/FR-4). Existing saves keep their chosen `"cinematic"` or `"broadcast"` setting, and every other field — including the live cup session — forwards untouched. No field is added, rewritten, or dropped; `version` becomes `27`. Fresh saves start at `"spectator"` (`createInitialState`), so a new player gets the wide Spectator framing by default. |
 
 ### v18 → v19 branch mapping
 
@@ -272,6 +273,14 @@ the same predicate, so a v24 file with a malformed stable is refused with
 `"invalid"` and the live save is left untouched. A pet with an unknown
 species is refused in the stable exactly as it is refused in the ranch.
 
+At v27 `settings.arenaCamera` must be one of the three known camera modes:
+`"spectator"`, `"cinematic"`, or `"broadcast"`. A missing field, an unknown
+mode, or any other value fails the load (`"invalid v27 save: …"`);
+import validation runs the same predicate, so a file with a broken camera
+setting is refused with `"invalid"` and the live save is left untouched.
+The v26 → v27 migration preserves an existing `"cinematic"` or `"broadcast"`
+choice; only fresh saves default to `"spectator"`.
+
 ## Export and import
 
 The client can download the current state as a session-free `SaveData`
@@ -281,8 +290,9 @@ The client can download the current state as a session-free `SaveData`
 version newer than `SAVE_VERSION` is refused with a reason and the live save is
 never replaced. Accepted imports drop any live cup session and reload into the
 day phase. The two volume levels, the creature's earned branch, the drifted
-affinity, the pet's own age, the stable, and the league reward record
-(claimed tiers, pending eggs, and the reward-egg marker) travel with the save.
+affinity, the pet's own age, the stable, the league reward record
+(claimed tiers, pending eggs, and the reward-egg marker), and the chosen
+arena camera mode travel with the save.
 
 ## Adding a new field (recipe)
 

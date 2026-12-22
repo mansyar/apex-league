@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test"
 import {
+  type ArenaCameraMode,
   advanceDay,
   chooseStarter,
   createInitialState,
   type GameState,
+  loadGame,
   type SaveAdapter,
 } from "@apex/sim"
 import * as THREE from "three"
@@ -103,11 +105,16 @@ function startState(): GameState {
   return chooseStarter(createInitialState(), "fire_drake", 42)
 }
 
-/** A SceneHandle stub that only records the day latch (and nothing else). */
-function fakeScene(): SceneHandle & { days: number[] } {
+/** A SceneHandle stub that records the day latch and applied camera styles. */
+function fakeScene(): SceneHandle & {
+  days: number[]
+  cameraStyles: ArenaCameraMode[]
+} {
   const days: number[] = []
+  const cameraStyles: ArenaCameraMode[] = []
   return {
     days,
+    cameraStyles,
     sceneRoot: new THREE.Scene(),
     setCameraMode() {},
     setRanchBlend() {},
@@ -124,7 +131,9 @@ function fakeScene(): SceneHandle & { days: number[] } {
       return Promise.resolve()
     },
     shake() {},
-    setArenaCameraStyle() {},
+    setArenaCameraStyle(style) {
+      cameraStyles.push(style)
+    },
     applyDirectorIntent(_intent: CameraIntent) {},
     setMotionReduced() {},
     setRanchCreatureVisible() {},
@@ -225,5 +234,87 @@ describe("scene sync async sequencing (FR-2, FR-3, NFR-2)", () => {
     resolveWaiter(propWaiters, 0)
     await second
     expect(propsSeeds.length).toBe(1)
+  })
+})
+
+describe("arena camera scene sync (FR-3, FR-4, AC-3, AC-4)", () => {
+  test("cycles every mode, applies each live and persists each choice", () => {
+    const adapter = fakeAdapter()
+    const store = createGameStore(startState(), adapter, { now: () => 0 })
+    const scene = fakeScene()
+    const sync = createSceneSync(scene, store)
+
+    sync.applyCameraStyle()
+    expect(scene.cameraStyles).toEqual(["spectator"])
+
+    const transitions: ArenaCameraMode[] = [
+      "cinematic",
+      "broadcast",
+      "spectator",
+    ]
+    for (const mode of transitions) {
+      sync.toggleArenaCamera()
+      expect(store.get().settings.arenaCamera).toBe(mode)
+      expect(scene.cameraStyles.at(-1)).toBe(mode)
+      expect(loadGame(adapter)?.settings.arenaCamera).toBe(mode)
+    }
+    expect(scene.cameraStyles).toEqual([
+      "spectator",
+      "cinematic",
+      "broadcast",
+      "spectator",
+    ])
+  })
+
+  test("rapid cycling applies every transition but persists the final mode", () => {
+    const adapter = fakeAdapter()
+    const store = createGameStore(startState(), adapter, { now: () => 0 })
+    const scene = fakeScene()
+    const sync = createSceneSync(scene, store)
+    for (let press = 0; press < 4; press++) sync.toggleArenaCamera()
+    expect(scene.cameraStyles).toEqual([
+      "cinematic",
+      "broadcast",
+      "spectator",
+      "cinematic",
+    ])
+    expect(store.get().settings.arenaCamera).toBe("cinematic")
+    expect(loadGame(adapter)?.settings.arenaCamera).toBe("cinematic")
+  })
+
+  test("a reload applies the persisted camera mode to the live scene", () => {
+    const adapter = fakeAdapter()
+    const firstStore = createGameStore(startState(), adapter, { now: () => 0 })
+    const firstSync = createSceneSync(fakeScene(), firstStore)
+    firstSync.toggleArenaCamera()
+    firstSync.toggleArenaCamera()
+    expect(firstStore.get().settings.arenaCamera).toBe("broadcast")
+
+    const reloaded = loadGame(adapter)
+    expect(reloaded).not.toBeNull()
+    if (!reloaded) return
+    const scene = fakeScene()
+    const store = createGameStore(reloaded, adapter, { now: () => 0 })
+    const sync = createSceneSync(scene, store)
+    sync.applyCameraStyle()
+    expect(scene.cameraStyles).toEqual(["broadcast"])
+    expect(store.get().settings.arenaCamera).toBe("broadcast")
+  })
+
+  test("applyCameraStyle pushes each saved mode on boot", () => {
+    for (const mode of ["spectator", "cinematic", "broadcast"] as const) {
+      const store = createGameStore(startState(), fakeAdapter(), {
+        now: () => 0,
+      })
+      // Seed via a commit so the persisted-mode path is exercised.
+      store.commit({
+        ...store.get(),
+        settings: { ...store.get().settings, arenaCamera: mode },
+      })
+      const scene = fakeScene()
+      const sync = createSceneSync(scene, store)
+      sync.applyCameraStyle()
+      expect(scene.cameraStyles).toEqual([mode])
+    }
   })
 })

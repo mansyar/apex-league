@@ -5,7 +5,7 @@ layout, console noise, failed requests and touch behaviour. Each cell is one
 scenario in one viewport, in its own browser context, so no run can inherit a
 previous cell's state. Scenarios start from empty storage, except
 `mature-ranch` and `ranch-accordion`, which seed a fresh copy of a committed
-v26 fixture (see Seeding).
+v27 fixture (see Seeding).
 
 ## Run it
 
@@ -154,11 +154,12 @@ cell carries the violation `forced failure for evidence`.
 
 `mature-ranch` does not play a fresh save up to Silver through the UI. It
 seeds a committed, deterministic fixture — PII-free synthetic save data at
-schema v26, Silver-capable — into the cell's fresh browser context before the
+schema v27, Silver-capable — into the cell's fresh browser context before the
 app boots, through the same storage the real save loader reads:
 
-- Fixture: `fixtures/mature-ranch-v26.json` (1,434 bytes,
-  sha256 `3e4605c290eb081fdb31ae42b84ae7720d036dfc8073d83823a335fdc9b2adf4`).
+- Fixture: `fixtures/mature-ranch-v27.json` (1,434 bytes,
+  sha256 `b2acf27775dfd949f858b77010b60b7d20ba9635f822e07cd7e9c5793547b21d`).
+  It carries the fresh `arenaCamera: "spectator"` default.
 - Generator: `bun scripts/ui-regression/fixture.ts` rebuilds the fixture
   byte-identically (asserted by `fixture.test.ts`) and validates it through
   the real `loadSave` schema path before writing.
@@ -172,6 +173,32 @@ app boots, through the same storage the real save loader reads:
   `accordionSeedPayload`, adding one pending league reward and marking the two
   boss hints seen so the Gift, More and picker panels stay available across the
   panel-order matrix.
+
+### Arena camera evidence probe
+
+`bun scripts/ui-regression/spectator-evidence.ts` (after a client build) seeds
+the same v27 fixture, captures the always-visible Settings Arena camera control
+at desktop 1280×800 and phone 393×852, cycles Spectator -> Cinematic ->
+Broadcast -> Spectator, verifies each mode persists across reloads, and enters
+seeded Spar bouts in all three modes with idle/impact Spectator screenshots,
+rAF frame-time summaries, WebGL probes, console and failed-request counts. Mid-bout
+it opens Settings from the docked arena rail, asserts the 44 px Settings opener
+is visible, hit-testable and clear of both battle plates, cycles the camera while
+the modal stays open, proves the live arena behind the sheet changes by PNG
+pixel diff (masking the sheet, against a baseline of battle motion), saves
+`spectator-<viewport>-arena-settings.png`, and closes without new console errors.
+It repeats the mid-battle Settings pass inside a Cup bout (`cupArenaSettings`,
+saving `spectator-<viewport>-cup-arena-settings.png`) and checks that the Cup
+overlay is still battling (`.cup-overlay.cup-battling`) when the rail is
+measured.
+It writes `spectator-evidence.json` (`spectator-evidence/v1`) and PNGs under
+`.conductor/evidence/20261222-arena-spectator-view/`, then exits non-zero on
+any console error or failed request (an `ERR_ABORTED` range-request cancel on
+`/audio/music/` during reload/crossfade is media transport noise, not a failed
+asset, and is ignored). `spectator-evidence-model.ts` holds the
+pure labels/order/seed/report helpers, covered by `spectator-evidence.test.ts`;
+`spectator-evidence-arena.ts` drives the mid-bout Settings pass and
+`spectator-evidence-png.ts` compares screenshots.
 
 ## Espresso DOM seams
 
@@ -187,6 +214,7 @@ screen/primitive seams and guarded at 16 KB raw bytes by
 | Ranch shell | `.hud-identity`, `.hud-day-meter`, `.hud-rail`, `.compass-ribbon`, `.overflow-toggle` / `.hud-overflow` |
 | Partner folio | `.pet-segment` (toggle), `.pet-folio` (panel), `.rename-button`, `.folio-close` |
 | Training picker | `.ribbon-train` (trigger), `.picker` (panel) |
+| Settings modal | `.settings-chip` (open), `.settings-modal`, `.settings-camera-row`, `.camera-chip`, `.settings-close` |
 | Shared kit | `.kit-modal-box`, `.kit-tab`, `.kit-chip`, `.kit-button`, sheet header/footer classes |
 
 The `ranch-accordion` panel mapping keeps the three-panel six-order matrix:
@@ -288,7 +316,7 @@ in-process harness, seeded fixture): **15/15 cells in ~225 s wall-clock
 including the client build** (1,267 a11y pairs). Smoke is ~23 s, a PR shard
 ~32 s, and mature cells 54–100 s each. Before seeding, a mature cell took
 ~11 minutes because it played a fresh save to a Silver league through the
-in-game controls; the committed v26 fixture replaced that progression cost
+in-game controls; the committed v27 fixture replaced that progression cost
 without weakening any assertion.
 
 Targets: local smoke ≤ ~60 s, PR shard ≤ ~5 min, mature cell ≤ ~5 min — all

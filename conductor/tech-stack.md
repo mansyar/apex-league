@@ -198,6 +198,30 @@
   reduced-motion cells at idle/evolution beats into gitignored
   `.conductor/evidence/20261222-glsl-evolution-shimmer/` as
   `creature-fx-evidence/v1` JSON.)*
+  *(2026-12-23: Fixed wide Spectator arena camera landed
+  (`20261222-arena-spectator-view`) - `apps/client/src/scene-logic/framing.ts`
+  adds pure `spectatorFraming(aspect)` (the establishing angle plus
+  `arenaFramingAdjust` viewport-aspect compensation capped at 1.5x radius and
+  +12 deg FOV) and `camera/rig.ts` applies it as `ArenaStyle = "spectator"`
+  with no entry beat, director tracking, shake, or cuts, re-applying the pose
+  on update/resize and cutting straight to it on style switch. Save v27 widens
+  `settings.arenaCamera` to `"spectator" | "cinematic" | "broadcast"` with
+  fresh default `"spectator"`; `migrations/v26.ts` is a non-destructive
+  version-only step that preserves existing Cinematic/Broadcast choices and all
+  other fields, and the save validator accepts all three modes. Settings renders
+  the `.camera-chip` "Arena camera" row unconditionally whenever Settings opens
+  (the old arena-only hiding is removed) with visible and accessible
+  current/next labels cycling Spectator -> Cinematic -> Broadcast ->
+  Spectator; `scene-sync` commits the mode immediately to the live arena and
+  persists it. `scripts/ui-regression/spectator-evidence.ts` (with
+  `spectator-evidence-model.ts`, `spectator-evidence-browser.ts`,
+  `spectator-evidence-arena.ts`, and `spectator-evidence-png.ts`) captures
+  desktop 1280x800 and phone 393x852 Settings screenshots, three-mode cycles,
+  reload persistence, seeded Spectator/Cinematic/Broadcast bouts with rAF
+  frame-time/console reports, and mid-battle Settings proof for both Spar and
+  Cup bouts under gitignored
+  `.conductor/evidence/20261222-arena-spectator-view/` as
+  `spectator-evidence/v1` JSON.)*
 - **State**: central typed game-state store; deterministic sim core separated
   from rendering so battles can run headless (future PvP/ghosts depend on this).
   *2026-10-10: battle core landed in `@apex/sim/battle` — type chart, damage,

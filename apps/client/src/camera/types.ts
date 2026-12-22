@@ -5,7 +5,7 @@ import type { CameraIntent } from "../director"
 export type CameraMode = "ranch" | "arena"
 
 /** Arena camera presentation, chosen by the cup/spar shell (FR6). */
-export type ArenaStyle = "broadcast" | "cinematic"
+export type ArenaStyle = "broadcast" | "cinematic" | "spectator"
 
 export interface OrbitCameraRig {
   /** Current mode — the tick branches on ranch vs arena behavior. */

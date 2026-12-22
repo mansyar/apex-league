@@ -6,7 +6,7 @@ import { migrations } from "./migrations"
 import { SAVE_VERSION, type SaveData } from "./schema"
 
 describe("migration chain", () => {
-  test("has exactly one step per version, 0 through 25", () => {
+  test("has exactly one step per version, 0 through 26", () => {
     expect(Object.keys(migrations)).toEqual([
       "0",
       "1",
@@ -34,6 +34,7 @@ describe("migration chain", () => {
       "23",
       "24",
       "25",
+      "26",
     ])
   })
 

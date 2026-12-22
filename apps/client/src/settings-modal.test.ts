@@ -4,6 +4,13 @@
  * notice. A tiny DOM harness stands in for the browser.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+import {
+  type ArenaCameraMode,
+  createInitialState,
+  nextArenaCamera,
+} from "@apex/sim"
 import { capturePrefChips } from "./hud/settings"
 import { buildSettingsModal } from "./settings-modal"
 
@@ -197,6 +204,12 @@ describe("settings modal Espresso sheet", () => {
       "Motion, camera, sound, and save tools for this device.",
     )
     expect(byClass(root, "setting-row")).toHaveLength(5)
+    const cameraRow = byClass(root, "settings-camera-row")[0]
+    expect(cameraRow).not.toBeNull()
+    expect(
+      byClass(cameraRow as FakeElement, "setting-copy")[0]?.children[0]
+        ?.textContent,
+    ).toBe("Arena camera")
     expect(refs.motionChip.classList.contains("settings-seg")).toBe(true)
     expect(refs.cameraChip.classList.contains("settings-seg")).toBe(true)
     expect(refs.cameraChip.classList.contains("camera-chip")).toBe(true)
@@ -207,7 +220,7 @@ describe("settings modal Espresso sheet", () => {
     expect(chipWithLabel(root, "Download save")).not.toBeNull()
     expect(chipWithLabel(root, "Import save")).not.toBeNull()
     expect(byClass(root, "settings-save-meta")[0]?.textContent).toContain(
-      "schema v26",
+      "schema v27",
     )
     expect(byClass(root, "settings-newgame")).toHaveLength(1)
     expect(byClass(root, "settings-notice")[0]?.getAttribute("role")).toBe(
@@ -249,7 +262,10 @@ describe("settings modal Espresso sheet", () => {
       { reducedMotion: true, arenaCamera: "broadcast", muted: true },
     )
     expect(refs.motionChip.getAttribute("aria-pressed")).toBe("true")
-    expect(refs.cameraChip.getAttribute("aria-pressed")).toBe("false")
+    expect(refs.cameraChip.hasAttribute("aria-pressed")).toBe(false)
+    expect(refs.cameraChip.getAttribute("aria-label")).toBe(
+      "Arena camera: Broadcast. Next: Spectator.",
+    )
     expect(refs.soundChip.getAttribute("aria-pressed")).toBe("true")
 
     const sliders = byTag(root, "INPUT").filter(
@@ -295,5 +311,192 @@ describe("settings modal Espresso sheet", () => {
     refs.setImportBlocked(false)
     expect(importChip.disabled).toBe(false)
     expect(importChip.getAttribute("aria-disabled")).toBe("false")
+  })
+})
+
+describe("settings arena camera control (FR-4, AC-3, AC-4, NFR-3)", () => {
+  const visibleLabel = (chip: FakeElement): string | undefined =>
+    allIn(chip, (node) => node.classList.contains("kit-chip-label"))[0]
+      ?.textContent ?? undefined
+
+  test("fresh saves show the spectator camera and the next cycle step", () => {
+    const refs = buildSettingsModal()
+    const root = refs.root as unknown as FakeElement
+    const camera = refs.cameraChip as unknown as FakeElement
+    expect(root.classList.contains("app-in-arena")).toBe(false)
+    expect(byClass(root, "settings-camera-row")).toHaveLength(1)
+    expect(camera.tagName).toBe("BUTTON")
+    expect(camera.type).toBe("button")
+    expect(camera.disabled).toBe(false)
+    expect(visibleLabel(camera)).toBe("Arena camera: Spectator")
+    expect(camera.getAttribute("aria-label")).toBe(
+      "Arena camera: Spectator. Next: Cinematic.",
+    )
+    expect(camera.hasAttribute("aria-pressed")).toBe(false)
+    expect(createInitialState().settings.arenaCamera).toBe("spectator")
+  })
+
+  test("all three cycle transitions update the visible and accessible name", () => {
+    let mode: ArenaCameraMode = "spectator"
+    const seen: ArenaCameraMode[] = []
+    const refs = buildSettingsModal({
+      onToggleArenaCamera: () => {
+        mode = nextArenaCamera(mode)
+        seen.push(mode)
+        capturePrefChips(
+          {
+            motionChip: refs.motionChip,
+            cameraChip: refs.cameraChip,
+            soundChip: refs.soundChip,
+          },
+          { reducedMotion: false, arenaCamera: mode, muted: false },
+        )
+      },
+    })
+    const camera = refs.cameraChip as unknown as FakeElement
+    const expected: Array<[ArenaCameraMode, string, string]> = [
+      [
+        "cinematic",
+        "Arena camera: Cinematic",
+        "Arena camera: Cinematic. Next: Broadcast.",
+      ],
+      [
+        "broadcast",
+        "Arena camera: Broadcast",
+        "Arena camera: Broadcast. Next: Spectator.",
+      ],
+      [
+        "spectator",
+        "Arena camera: Spectator",
+        "Arena camera: Spectator. Next: Cinematic.",
+      ],
+    ]
+    for (const [next, label, aria] of expected) {
+      camera.click()
+      expect(seen.at(-1)).toBe(next)
+      expect(visibleLabel(camera)).toBe(label)
+      expect(camera.getAttribute("aria-label")).toBe(aria)
+      // WCAG 2.5.3: the accessible name contains the visible label.
+      expect(camera.getAttribute("aria-label")).toContain(label)
+      // Current mode is conveyed by text, not colour/pressed state alone.
+      expect(camera.hasAttribute("aria-pressed")).toBe(false)
+    }
+    expect(seen).toEqual(["cinematic", "broadcast", "spectator"])
+  })
+})
+
+describe("settings arena camera CSS is always visible and phone-safe (393px)", () => {
+  const base = readFileSync(join(import.meta.dir, "base.css"), "utf8")
+  const spar = readFileSync(join(import.meta.dir, "spar.css"), "utf8")
+  const sparScreen = readFileSync(join(import.meta.dir, "spar.ts"), "utf8")
+  const cupArena = readFileSync(join(import.meta.dir, "cup/arena.ts"), "utf8")
+  const cupEntry = readFileSync(join(import.meta.dir, "cup/entry.ts"), "utf8")
+  const arenaRail = readFileSync(
+    join(import.meta.dir, "ui/arena-rail.ts"),
+    "utf8",
+  )
+
+  test("neither the camera row nor the chip is restricted to the arena", () => {
+    expect(base).not.toContain(".settings-camera-row {\n  display: none;")
+    expect(base).not.toContain(".app-in-arena .settings-camera-row")
+    expect(spar).not.toContain(".camera-chip {\n  display: none;")
+    expect(spar).not.toContain(".app-in-arena .camera-chip")
+    expect(spar).toContain(".camera-chip {\n  display: inline-flex;")
+  })
+
+  test("arena keeps the Settings rail opener visible and hit-testable", () => {
+    // The arena hide-list must not hide the rail that holds Settings (AC-4/FR-4).
+    const hideList = spar.match(
+      /\.app-in-arena \.spar-button,[\s\S]*?display: none;\s*\}/,
+    )
+    expect(hideList).not.toBeNull()
+    expect(hideList?.[0]).not.toMatch(/\.app-in-arena \.hud-rail\b/)
+    const rail = spar.match(/\.app-in-arena \.hud-rail \{([^}]*)\}/)
+    expect(rail).not.toBeNull()
+    expect(rail?.[1]).toMatch(/display:\s*flex/)
+    expect(rail?.[1]).toContain("pointer-events: auto")
+    expect(rail?.[1]).toMatch(/top:\s*var\(--kit-safe-top\)/)
+    expect(rail?.[1]).toMatch(/left:\s*var\(--kit-safe-left\)/)
+    expect(rail?.[1]).toMatch(/z-index:\s*var\(--z-modal\)/)
+    expect(spar).toMatch(
+      /\.app-in-arena \.hud-rail > :not\(\.settings-chip\) \{\s*display: none;/,
+    )
+    const chip = spar.match(
+      /\.app-in-arena \.hud-rail > \.settings-chip \{([^}]*)\}/,
+    )
+    expect(chip).not.toBeNull()
+    expect(chip?.[1]).toMatch(/display:\s*grid/)
+    expect(chip?.[1]).toContain("box-sizing: border-box")
+    expect(chip?.[1]).toContain("width: 44px")
+    expect(chip?.[1]).toContain("height: 44px")
+    expect(chip?.[1]).toContain("pointer-events: auto")
+    expect(spar).not.toMatch(
+      /\.app-in-arena \.hud-rail\s*\{[^}]*display:\s*none/,
+    )
+  })
+
+  test("arena overlay docks the HUD rail inside the open dialog", () => {
+    // The overlay stays fully modal (all #app siblings inert), and the rail
+    // is moved onto the dialog surface for the bout so Settings stays
+    // clickable without weakening background isolation (modal-focus/AC-4).
+    expect(sparScreen).toContain("background: modalBackground(overlay),")
+    expect(sparScreen).not.toMatch(
+      /modalBackground\(overlay\)\.filter\([\s\S]*hud-rail/,
+    )
+    // Spar reuses the shared arena-rail helpers instead of inline closures.
+    expect(sparScreen).toContain('from "./ui/arena-rail"')
+    expect(sparScreen).not.toMatch(/const dockArenaRail = \(\)/)
+    expect(sparScreen).not.toMatch(/const restoreArenaRail = \(\)/)
+    expect(sparScreen).toMatch(
+      /const path = session\.begin\(fightNow, verdict, castingFor\(owned, setup\)\)\s*dockArenaRail\(overlay\)/,
+    )
+    expect(sparScreen).toMatch(
+      /stopBattle\(\)\s*pendingGhost = null\s*battleHud\.hide\(\)\s*restoreArenaRail\(overlay\)/,
+    )
+  })
+
+  test("cup arena docks the HUD rail for battle and restores on every exit", () => {
+    // The shared helper moves the rail onto the dialog surface and clears the
+    // inherited inert/aria-hidden state, then restores it after the overlay.
+    expect(arenaRail).toMatch(
+      /export function dockArenaRail\(overlay: HTMLElement\): void \{[\s\S]*?document\.querySelector<HTMLElement>\("\.hud-rail"\)[\s\S]*?overlay\.appendChild\(rail\)[\s\S]*?rail\.inert = false[\s\S]*?rail\.removeAttribute\("aria-hidden"\)/,
+    )
+    expect(arenaRail).toMatch(
+      /export function restoreArenaRail\([\s\S]*?":scope > \.hud-rail"[\s\S]*?overlay\.after\(rail\)[\s\S]*?keepIsolated[\s\S]*?rail\.inert = true[\s\S]*?rail\.setAttribute\("aria-hidden", "true"\)[\s\S]*?rail\.inert = false[\s\S]*?rail\.removeAttribute\("aria-hidden"\)/,
+    )
+    // Cup battle start docks the rail after entering arena mode; the stamp-hold
+    // finish and free close both restore it, and the overlay stays fully modal.
+    expect(cupArena).toContain('from "../ui/arena-rail"')
+    expect(cupArena).toMatch(
+      /overlay\.classList\.add\("cup-battling"\)\s*dockArenaRail\(shared\.overlay\)/,
+    )
+    expect(cupArena).toMatch(
+      /onFinish:[\s\S]*?restoreArenaRail\(overlay, \{ keepIsolated: true \}\)\s*handlers\.onArenaExit\(\)/,
+    )
+    expect(cupEntry).toContain('from "../ui/arena-rail"')
+    expect(cupEntry).toMatch(
+      /const closeFree = \(\): void => \{[\s\S]*?restoreArenaRail\(overlay\)\s*closeModal\(overlay, \{ returnFocus: false \}\)/,
+    )
+    expect(cupEntry).toContain("background: modalBackground(overlay),")
+    expect(cupEntry).not.toMatch(
+      /modalBackground\(overlay\)\.filter\([\s\S]*hud-rail/,
+    )
+  })
+
+  test("phone rows wrap and long camera labels may shrink instead of overflowing", () => {
+    expect(base).toMatch(
+      /@media \(max-width: 767\.98px\) \{[\s\S]*\.setting-row \{\s*flex-wrap: wrap;/,
+    )
+    const seg = base.match(
+      /\.settings-box \.kit-chip\.settings-seg \{([^}]*)\}/,
+    )
+    expect(seg?.[1]).toContain("max-width: 100%")
+    expect(seg?.[1]).toContain("white-space: normal")
+    // 393px viewport: sheet is 100vw - 24px (369px), body padding 30px,
+    // panel padding 24px -> 315px content; a wrapping chip fits that track.
+    const contentWidth = 393 - 24 - (16 + 14) - 12 * 2
+    expect(contentWidth).toBe(315)
+    const labelWidth = "Arena camera: Broadcast".length * 7
+    expect(labelWidth).toBeLessThan(contentWidth)
   })
 })

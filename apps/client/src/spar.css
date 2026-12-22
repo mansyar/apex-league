@@ -273,13 +273,9 @@
   pointer-events: auto;
 }
 
-/* Camera chip (save v9): a battle-presentation control, so it lives in
-   the settings row but only appears inside the arena. */
+/* Arena camera chip (save v9; three modes in v27): always visible in the
+   Settings row on both the ranch and the arena (FR-4). */
 .camera-chip {
-  display: none;
-}
-
-.app-in-arena .camera-chip {
   display: inline-flex;
 }
 
@@ -338,10 +334,51 @@
 .app-in-arena .new-game-chip,
 .app-in-arena .hud-identity,
 .app-in-arena .hud-day-meter,
-.app-in-arena .hud-rail,
 .app-in-arena .compass-wrap,
 .app-in-arena .handbook-chip {
   display: none;
+}
+
+/* Arena mode still needs the Settings opener (FR-4, AC-4): keep the rail
+   docked at the safe top-left corner as a 44px touch target with only its
+   Settings chip visible, above the arena canvas and clear of battle plates.
+   The spar overlay also sits at --z-modal; the HUD rail follows it in DOM
+   order and precedes the Settings modal, so both stack correctly. */
+.app-in-arena .hud-rail {
+  position: absolute;
+  top: var(--kit-safe-top);
+  right: auto;
+  left: var(--kit-safe-left);
+  z-index: var(--z-modal);
+  display: flex;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  pointer-events: auto;
+  animation: none;
+}
+
+.app-in-arena .hud-rail > :not(.settings-chip) {
+  display: none;
+}
+
+.app-in-arena .hud-rail > .settings-chip {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 50%;
+  background: var(--espresso-panel-solid);
+  box-shadow: var(--shadow-panel);
+  color: var(--espresso-ivory);
+  pointer-events: auto;
 }
 
 /* ---- Responsive tiers -------------------------------------------------- */

@@ -898,7 +898,7 @@ describe("mature fixture setup errors", () => {
       name: "a wrong-version fixture",
       mutate: (raw: string) =>
         JSON.stringify({ ...(JSON.parse(raw) as object), version: 25 }),
-      expected: /unsupported save version 25; expected 26/,
+      expected: /unsupported save version 25; expected 27/,
     },
     {
       name: "a corrupt fixture payload",
