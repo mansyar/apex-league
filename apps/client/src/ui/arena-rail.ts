@@ -1,3 +1,5 @@
+import { isModalOpen } from "./modal"
+
 /**
  * Arena Settings rail docking (FR-4, AC-4): modal overlays make every visible
  * sibling inert, including the HUD rail that holds the Settings opener. Move
@@ -13,10 +15,23 @@ export function dockArenaRail(overlay: HTMLElement): void {
   rail.removeAttribute("aria-hidden")
 }
 
-export function restoreArenaRail(overlay: HTMLElement): void {
+export function restoreArenaRail(
+  overlay: HTMLElement,
+  options: { keepIsolated?: boolean } = {},
+): void {
   const rail = overlay.querySelector<HTMLElement>(":scope > .hud-rail")
   if (!rail) return
   overlay.after(rail)
-  rail.inert = false
-  rail.removeAttribute("aria-hidden")
+  // An open modal still owns the background (Cup return-to-bracket, or
+  // Settings layered above it): keep the restored rail isolated. A closed
+  // overlay (Spar teardown, Cup free-close before closeModal restores the
+  // pre-open attributes) can safely clear the inherited state.
+  const keepIsolated = options.keepIsolated ?? isModalOpen(overlay)
+  if (keepIsolated) {
+    rail.inert = true
+    rail.setAttribute("aria-hidden", "true")
+  } else {
+    rail.inert = false
+    rail.removeAttribute("aria-hidden")
+  }
 }

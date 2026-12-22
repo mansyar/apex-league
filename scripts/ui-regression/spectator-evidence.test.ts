@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { SAVE_VERSION } from "../../packages/sim/src/index"
 import { loadMatureFixture, parseMatureFixture } from "./fixture"
 import {
@@ -70,6 +72,20 @@ describe("spectator evidence contract", () => {
     )
     expect(spectatorScreenshotName("phone", "arena-settings")).toBe(
       "spectator-phone-arena-settings.png",
+    )
+  })
+
+  test("arena rail mid-bout detection is kind-specific", () => {
+    const source = readFileSync(
+      join(import.meta.dir, "spectator-evidence-arena.ts"),
+      "utf8",
+    )
+    expect(source).toContain("readArenaRail(page, kind)")
+    expect(source).toContain(
+      'document.querySelector(".cup-overlay.cup-battling")',
+    )
+    expect(source).toMatch(
+      /captureKind === "cup-arena-settings" \? cupBoutLive : sparBoutLive/,
     )
   })
 

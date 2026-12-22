@@ -187,6 +187,10 @@ is visible, hit-testable and clear of both battle plates, cycles the camera whil
 the modal stays open, proves the live arena behind the sheet changes by PNG
 pixel diff (masking the sheet, against a baseline of battle motion), saves
 `spectator-<viewport>-arena-settings.png`, and closes without new console errors.
+It repeats the mid-battle Settings pass inside a Cup bout (`cupArenaSettings`,
+saving `spectator-<viewport>-cup-arena-settings.png`) and checks that the Cup
+overlay is still battling (`.cup-overlay.cup-battling`) when the rail is
+measured.
 It writes `spectator-evidence.json` (`spectator-evidence/v1`) and PNGs under
 `.conductor/evidence/20261222-arena-spectator-view/`, then exits non-zero on
 any console error or failed request (an `ERR_ABORTED` range-request cancel on

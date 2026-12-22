@@ -20,6 +20,19 @@ class FakeElement {
     return this.parent
   }
 
+  get classList() {
+    const classes = (): string[] =>
+      this.className.split(" ").filter((token) => token.length > 0)
+    return {
+      contains: (token: string): boolean => classes().includes(token),
+      add: (token: string): void => {
+        if (!classes().includes(token)) {
+          this.className = [...classes(), token].join(" ")
+        }
+      },
+    }
+  }
+
   get inert(): boolean {
     return "inert" in this.attributes
   }
@@ -104,12 +117,14 @@ afterAll(() => {
   globalThis.document = realDocument
 })
 
-function setup(): void {
+function setup(overlayOpen = false): void {
   app = new FakeElement("app")
   rail = new FakeElement("hud-rail rail")
   rail.inert = true
   rail.setAttribute("aria-hidden", "true")
-  overlay = new FakeElement("cup-overlay")
+  overlay = new FakeElement(
+    overlayOpen ? "cup-overlay" : "cup-overlay is-hidden",
+  )
   const other = new FakeElement("compass-wrap")
   app.appendChild(rail)
   app.appendChild(other)
@@ -146,6 +161,25 @@ describe("arena rail docking helper", () => {
     // No-op when the rail was never docked or is already restored.
     restoreArenaRail(asElement(overlay))
     expect(rail.parentElement).toBe(app)
+  })
+
+  test("restore onto a still-open overlay keeps the rail isolated", () => {
+    setup(true)
+    dockArenaRail(asElement(overlay))
+    expect(rail.inert).toBe(false)
+    restoreArenaRail(asElement(overlay))
+    expect(rail.parentElement).toBe(app)
+    expect(app.children.indexOf(rail)).toBe(app.children.indexOf(overlay) + 1)
+    expect(rail.inert).toBe(true)
+    expect(rail.getAttribute("aria-hidden")).toBe("true")
+  })
+
+  test("explicit keepIsolated override controls the restored state", () => {
+    setup(true)
+    dockArenaRail(asElement(overlay))
+    restoreArenaRail(asElement(overlay), { keepIsolated: false })
+    expect(rail.inert).toBe(false)
+    expect(rail.getAttribute("aria-hidden")).toBeNull()
   })
 
   test("restore leaves a rail that is merely elsewhere in the overlay alone", () => {

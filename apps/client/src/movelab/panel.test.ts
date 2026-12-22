@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import type { ArenaStyle } from "../camera/types"
 import { buildLabPanel, LAB_CAMERAS } from "./panel"
 
@@ -57,5 +59,17 @@ describe("Move Lab camera selector", () => {
       "Cinematic",
       "Spectator",
     ])
+    expect(refs.camera.value).toBe("broadcast")
+  })
+
+  test("driver applies the initial selection and every camera change", () => {
+    const lab = readFileSync(join(import.meta.dir, "lab.ts"), "utf8")
+    expect(lab).toMatch(
+      /scene\.setArenaCameraStyle\(\s*refs\.camera\.value as Parameters<SceneHandle\["setArenaCameraStyle"\]>\[0\],\s*\)/,
+    )
+    expect(lab).toContain(
+      'refs.camera.addEventListener("change", applyCameraStyle)',
+    )
+    expect(lab).toMatch(/applyCameraStyle\(\)\s*cast\(lastSeeds\)/)
   })
 })

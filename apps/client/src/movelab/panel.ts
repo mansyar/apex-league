@@ -144,12 +144,15 @@ export function buildLabPanel(
 
   const camera = document.createElement("select")
   camera.dataset.testid = "movelab-camera"
+  const initialCamera = LAB_CAMERAS[0]?.style ?? "broadcast"
   for (const { label, style } of LAB_CAMERAS) {
     const el = document.createElement("option")
     el.value = style
     el.textContent = label
+    if (style === initialCamera) el.selected = true
     camera.append(el)
   }
+  camera.value = initialCamera
   labeled(root, "movelab-camera", "Camera", camera)
 
   const seeded = document.createElement("input")

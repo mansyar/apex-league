@@ -99,8 +99,9 @@ export function createSceneSync(
     )
   }
 
-  // The camera style is a saved preference (v7, three modes in v27); reduced
-  // motion pins the broadcast camera inside the scene regardless.
+  // The camera style is a saved preference (v9, three modes in v27); reduced
+  // motion keeps Spectator fixed wide and pins non-Spectator modes to tracked
+  // broadcast action.
   const applyCameraStyle = (): void => {
     scene.setArenaCameraStyle(store.get().settings.arenaCamera)
   }

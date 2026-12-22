@@ -214,10 +214,12 @@
   current/next labels cycling Spectator -> Cinematic -> Broadcast ->
   Spectator; `scene-sync` commits the mode immediately to the live arena and
   persists it. `scripts/ui-regression/spectator-evidence.ts` (with
-  `spectator-evidence-model.ts` and `spectator-evidence-browser.ts`) captures
+  `spectator-evidence-model.ts`, `spectator-evidence-browser.ts`,
+  `spectator-evidence-arena.ts`, and `spectator-evidence-png.ts`) captures
   desktop 1280x800 and phone 393x852 Settings screenshots, three-mode cycles,
-  reload persistence, and seeded Spectator/Cinematic/Broadcast bouts with rAF
-  frame-time/console reports under gitignored
+  reload persistence, seeded Spectator/Cinematic/Broadcast bouts with rAF
+  frame-time/console reports, and mid-battle Settings proof for both Spar and
+  Cup bouts under gitignored
   `.conductor/evidence/20261222-arena-spectator-view/` as
   `spectator-evidence/v1` JSON.)*
 - **State**: central typed game-state store; deterministic sim core separated

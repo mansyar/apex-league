@@ -39,8 +39,9 @@ async function waitFrames(page: PageLike, count: number): Promise<void> {
 
 async function readArenaRail(
   page: PageLike,
+  kind: SpectatorScreenshotKind,
 ): Promise<SpectatorArenaRailObservation> {
-  return await page.evaluate(() => {
+  return await page.evaluate((captureKind) => {
     const app = document.querySelector("#app")
     const rail = document.querySelector<HTMLElement>(".hud-rail")
     const chip = document.querySelector<HTMLElement>(".hud-rail .settings-chip")
@@ -66,14 +67,20 @@ async function readArenaRail(
             rect.bottom > plate.top,
         ),
     )
-    const midBout = Boolean(
-      app?.classList.contains("app-in-arena") &&
-        document.querySelector(".battle-hud") &&
-        close &&
+    const sparBoutLive = Boolean(
+      close &&
         (closeRect?.width === 0 ||
           closeRect?.height === 0 ||
           closeStyle?.display === "none" ||
           closeStyle?.visibility === "hidden"),
+    )
+    const cupBoutLive = Boolean(
+      document.querySelector(".cup-overlay.cup-battling"),
+    )
+    const midBout = Boolean(
+      app?.classList.contains("app-in-arena") &&
+        document.querySelector(".battle-hud") &&
+        (captureKind === "cup-arena-settings" ? cupBoutLive : sparBoutLive),
     )
     return {
       visible: Boolean(
@@ -93,7 +100,7 @@ async function readArenaRail(
       overlapsBattlePlates,
       midBout,
     }
-  })
+  }, kind)
 }
 
 function assertRail(
@@ -281,7 +288,7 @@ export async function captureArenaSettings(
   } catch {
     // A hit landed continuously; the assertion below still checks the rects.
   }
-  const rail = await readArenaRail(page)
+  const rail = await readArenaRail(page, kind)
   assertRail(rail, viewport)
   const errorsBefore = consoleErrors()
   let stage = "open Settings"

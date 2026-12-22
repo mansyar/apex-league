@@ -443,17 +443,15 @@ describe("settings arena camera CSS is always visible and phone-safe (393px)", (
     expect(sparScreen).not.toMatch(
       /modalBackground\(overlay\)\.filter\([\s\S]*hud-rail/,
     )
+    // Spar reuses the shared arena-rail helpers instead of inline closures.
+    expect(sparScreen).toContain('from "./ui/arena-rail"')
+    expect(sparScreen).not.toMatch(/const dockArenaRail = \(\)/)
+    expect(sparScreen).not.toMatch(/const restoreArenaRail = \(\)/)
     expect(sparScreen).toMatch(
-      /const dockArenaRail = \(\): void => \{[\s\S]*?overlay\.appendChild\(rail\)[\s\S]*?rail\.inert = false[\s\S]*?rail\.removeAttribute\("aria-hidden"\)/,
+      /const path = session\.begin\(fightNow, verdict, castingFor\(owned, setup\)\)\s*dockArenaRail\(overlay\)/,
     )
     expect(sparScreen).toMatch(
-      /const path = session\.begin\(fightNow, verdict, castingFor\(owned, setup\)\)\s*dockArenaRail\(\)/,
-    )
-    expect(sparScreen).toMatch(
-      /const restoreArenaRail = \(\): void => \{[\s\S]*?overlay\.after\(rail\)/,
-    )
-    expect(sparScreen).toMatch(
-      /stopBattle\(\)\s*pendingGhost = null\s*battleHud\.hide\(\)\s*restoreArenaRail\(\)/,
+      /stopBattle\(\)\s*pendingGhost = null\s*battleHud\.hide\(\)\s*restoreArenaRail\(overlay\)/,
     )
   })
 
@@ -464,7 +462,7 @@ describe("settings arena camera CSS is always visible and phone-safe (393px)", (
       /export function dockArenaRail\(overlay: HTMLElement\): void \{[\s\S]*?document\.querySelector<HTMLElement>\("\.hud-rail"\)[\s\S]*?overlay\.appendChild\(rail\)[\s\S]*?rail\.inert = false[\s\S]*?rail\.removeAttribute\("aria-hidden"\)/,
     )
     expect(arenaRail).toMatch(
-      /export function restoreArenaRail\(overlay: HTMLElement\): void \{[\s\S]*?":scope > \.hud-rail"[\s\S]*?overlay\.after\(rail\)[\s\S]*?rail\.inert = false[\s\S]*?rail\.removeAttribute\("aria-hidden"\)/,
+      /export function restoreArenaRail\([\s\S]*?":scope > \.hud-rail"[\s\S]*?overlay\.after\(rail\)[\s\S]*?keepIsolated[\s\S]*?rail\.inert = true[\s\S]*?rail\.setAttribute\("aria-hidden", "true"\)[\s\S]*?rail\.inert = false[\s\S]*?rail\.removeAttribute\("aria-hidden"\)/,
     )
     // Cup battle start docks the rail after entering arena mode; the stamp-hold
     // finish and free close both restore it, and the overlay stays fully modal.
@@ -473,7 +471,7 @@ describe("settings arena camera CSS is always visible and phone-safe (393px)", (
       /overlay\.classList\.add\("cup-battling"\)\s*dockArenaRail\(shared\.overlay\)/,
     )
     expect(cupArena).toMatch(
-      /onFinish:[\s\S]*?restoreArenaRail\(overlay\)\s*handlers\.onArenaExit\(\)/,
+      /onFinish:[\s\S]*?restoreArenaRail\(overlay, \{ keepIsolated: true \}\)\s*handlers\.onArenaExit\(\)/,
     )
     expect(cupEntry).toContain('from "../ui/arena-rail"')
     expect(cupEntry).toMatch(

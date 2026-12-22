@@ -187,7 +187,8 @@ export function createArena(shared: CupShared): {
           mem.inBattle = false
           mem.fightNow = null
           bossIntro.classList.add("is-hidden")
-          restoreArenaRail(overlay)
+          // The Cup bracket overlay stays open under the restored rail.
+          restoreArenaRail(overlay, { keepIsolated: true })
           handlers.onArenaExit()
           battleHud.hide()
           overlay.classList.remove("cup-battling")
