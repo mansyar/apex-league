@@ -168,9 +168,14 @@
   atmosphere time in `scene/frame.ts` (frozen when reduced motion is on,
   invalid/negative time ignored, reset on frame dispose), and `material`
   injects via `onBeforeCompile` with distinct program keys
-  (`creature-fx-lambert-v1-gilded`, `creature-fx-dissolve-lambert-v1`),
-  per-rig dissolve/reconstruct uniforms, and disposal that restores hooks,
-  clears markers and bumps material version so cached programs refresh. The
+  (`creature-fx-lambert-v1-gilded`, `creature-fx-dissolve-lambert-v1`,
+  `creature-fx-depth-v1`), per-rig dissolve/reconstruct uniforms, and disposal
+  that restores hooks and previous `customDepthMaterial`, clears markers and
+  bumps material version so cached programs refresh. The vertex hook biases
+  the voxel-grid local position inward along the face normal by 0.01 so shared
+  voxel faces hash to one cell; a rig-shared `MeshDepthMaterial`
+  (`RGBADepthPacking`) receives the same erosion/discard so dissolved bodies
+  do not cast a solid silhouette shadow. The
   gilded look keeps shimmer plus dissolve; non-gilded creatures use the
   dissolve-only seam and otherwise keep the stock Lambert program, while
   preview/gallery hosts never attach FX. `ranch/evolution-fx.ts` is the pure
@@ -182,7 +187,12 @@
   keeps branch tint and hit-flash base restoration, and `disposeFighter`
   releases handles and materials on swap/clear/teardown. No new
   dependencies, textures, assets, or listeners; `creature-fx-evidence.ts`
-  (14,703 B) and the rest of the UI-regression suite stay under 16 KB.
+  (15,535 B), the extracted `creature-fx-capture.ts` helper (2,699 B) and the
+  rest of the UI-regression suite stay under 16 KB. `scene-sync` exposes
+  `onReadyChange`, which `main.ts` maps to `#app[data-ranch-ready="true"]`
+  only after the latest creature rig and async prop scatter settle, so probes
+  wait for a populated clearing instead of a fixed sleep; reduced-motion
+  arena-idle cells replay-then-pause to clear the instant Victory stamp.
   `scripts/ui-regression/creature-fx-evidence.ts` and
   `creature-fx-nongilded-evidence.ts` capture desktop/phone and both
   reduced-motion cells at idle/evolution beats into gitignored

@@ -4,32 +4,34 @@
 - **Type:** `feature`
 - **Branch:** `t3/glsl-evolution-shimmer` (tower-authorized T3 worktree branch; metadata retains `feat/20261222-glsl-evolution-shimmer`)
 - **Range:** `504d16cb90aa8c82b0617be97b4137ce3e82e15d..2e0cd082c41b02cb5497bff0ccb0e4e798a5a925`
-- **Date:** `2026-12-22T06:35:00Z`
-- **Verdict:** `PASS WITH FINDINGS`
+- **Date:** `2026-12-22T06:35:00Z` (round 1); delta re-review `2026-12-22T07:10:00Z`
+- **Verdict:** `PASS`
 
 ## Summary
 
-Large diff (32 non-conductor files, +4357/-20 across four phase checkpoints:
-`4fe5be2d`, `7f10bbf7`, `66c345ae`, `df31aa1b`) reviewed per phase plus
-cross-phase integration and after-evidence PNGs. Code architecture, shader
-injection, program cache keys, shared clock wiring, reduced-motion handling,
-lifecycle disposal, and unit/build/determinism checks are solid and clean. No
-Critical or High defects were found, but visual inspection of the actual
-after-evidence screenshots uncovered 2 Medium and 2 Low findings; under
-`review.strict = true`, all four must be resolved before PR.
+Large diff (32 non-conductor files at round 1, +4357/-20 across four phase
+checkpoints: `4fe5be2d`, `7f10bbf7`, `66c345ae`, `df31aa1b`) reviewed per phase
+plus cross-phase integration and after-evidence PNGs. Round 1 found 2 Medium
+and 2 Low defects (no Critical/High), all fixed at root cause in Phase R1
+(`9a035382`, evidence `verification/phase-R1.md`). Delta re-review round 2
+confirmed F1–F4 fixed with populated after-evidence captures, matching shadow
+erosion, inward-normal voxel bias, corrected guideline wording, and no new
+findings. Final verdict: `PASS`.
 
 ## Verification
 
-Freshness reuse confirmed: `git diff --name-only df31aa1b..HEAD -- . ':!conductor'`
-and `git diff --name-only 2e0cd082..HEAD -- . ':!conductor'` are both empty.
+Freshness reuse was confirmed for the round-1 review
+(`git diff --name-only df31aa1b..HEAD -- . ':!conductor'` and
+`2e0cd082..HEAD` were empty). After Phase R1 fixes (`9a035382`), the primary
+agent re-ran the full configured verification and recaptured after evidence.
 
 | Layer | Command | Result | Evidence |
 | --- | --- | --- | --- |
-| static | `bun run check` / `biome check` | pass | `verification/integrated.md`, types OK (2,077 files, 6 projects), Biome 0 errors (25 pre-existing warnings) |
-| unit | `bun test --parallel --timeout 120000` | pass | `verification/integrated.md`, 5,855 pass / 2 skip / 0 fail across 534 files (5,857 tests, 762,506 expects) |
-| determinism | `bun run gate:determinism` | pass | `verification/integrated.md`, 63 species/probe pairs + 5 props byte-identical |
-| build | `bun run build` | pass | `verification/integrated.md`, `@apex/client` 505 modules exit 0 |
-| visual | `creature-fx-evidence.ts` / `creature-fx-nongilded-evidence.ts` | partial | baseline/, after/, after-non-gilded/ each 25 files (JSON + 24 PNGs), WebGL present, 0 console errors, 0 failed requests; F1 affects after/ ranch-idle and reduced arena-idle |
+| static | `bun run check` / `biome check` | pass | `verification/phase-R1.md`, `integrated.md`: types OK (2,078 files, 6 projects), Biome 0 errors (25 pre-existing warnings) |
+| unit | `bun test --parallel --timeout 120000` | pass | 5,866 pass / 2 skip / 0 fail across 534 files (5,868 tests, 762,592 expects) |
+| determinism | `bun run gate:determinism` | pass | 63 species/probe pairs + 5 props byte-identical |
+| build | `bun run build` | pass | `@apex/client` 505 modules exit 0 |
+| visual | `creature-fx-evidence.ts` / `creature-fx-nongilded-evidence.ts` | pass | recaptured `after/` and `after-non-gilded/` each 25 files (JSON + 24 PNGs), WebGL present, 0 console errors, 0 failed requests; populated ranch, live reduced arena without Victory stamp, eroded shadow |
 
 ## Requirements
 
@@ -42,9 +44,9 @@ and `git diff --name-only 2e0cd082..HEAD -- . ':!conductor'` are both empty.
 | FR-5 | Phase 2 / P2.T1.1, P2.T2.1; Phase 3 / P3.T2.1 | `creature-fx/material.ts`, tests | covered |
 | FR-6 | Phase 2 / P2.T2.2; Phase 3 / P3.T1.2, P3.T2.2; Phase 4 / P4.T1.1 | `creature-fx/clock.ts`, `scene/frame.ts`, `ranch/api.ts`, tests | covered |
 | FR-7 | Phase 2 / P2.T1.1, P2.T2.1; Phase 3 / P3.T2.1, P3.T3.1; Phase 4 / P4.T1.1 | `creature-fx/material.ts`, `ranch/mount.ts`, `ranch/api.ts`, `roster.ts`, `scene/frame.ts`, tests | covered |
-| FR-8 | Phase 1 / P1.T1-T3; Phase 2 / P2.T3.2; Phase 4 / P4.T2-T3 | evidence scripts, `conductor/tech-stack.md`, `conductor/product-guidelines.md` | partial (F1, F4) |
+| FR-8 | Phase 1 / P1.T1-T3; Phase 2 / P2.T3.2; Phase 4 / P4.T2-T3; Phase R1 / R1.T1, R1.T4 | evidence scripts, `conductor/tech-stack.md`, `conductor/product-guidelines.md` | covered |
 | NFR-1 | Phase 2 / P2.T1-T2; Phase 3 / P3.T2; Phase 4 / P4.T1-T2 | no new deps/assets/textures; distinct program cache keys | covered |
-| NFR-2 | Phase 2 / P2.T1-T2; Phase 3 / P3.T1-T2 | visual checks; F2 shadow mismatch | partial |
+| NFR-2 | Phase 2 / P2.T1-T2; Phase 3 / P3.T1-T2; Phase R1 / R1.T2, R1.T3 | material/shadow tests; visual checks | covered |
 | NFR-3 | Phase 2 / P2.T2.2; Phase 3 / P3.T2.2; Phase 4 / P4.T1.1 | clock/frame/evolution tests | covered |
 | NFR-4 | Phase 2 / P2.T1.1-T1.2; Phase 3 / P3.T1.2 | `creature-fx/glsl.test.ts`, `ranch/evolution-fx.test.ts` | covered |
 | NFR-5 | Phase 1 / P1.T2.2; Phase 4 / P4.T1.2 | raw-byte scan: all 21 non-test changed/added modules <= 16,384 B | covered |
@@ -56,9 +58,15 @@ and `git diff --name-only 2e0cd082..HEAD -- . ':!conductor'` are both empty.
 | AC-5 | Phase 2 / P2.T1-T3; Phase 4 / P4.T1 | material/roster tests | covered |
 | AC-6 | Phase 2 / P2.T2-T3; Phase 3 / P3.T2-T3; Phase 4 / P4.T1 | clock/frame/evolution tests | covered |
 | AC-7 | Phase 2 / P2.T3; Phase 3 / P3.T3; Phase 4 / P4.T1 | ranch/roster/material/scene tests | covered |
-| AC-8 | Phase 1 / P1.T3; Phase 4 / P4.T2-T3 | evidence artifacts, verify/build, docs | partial (F1, F4) |
+| AC-8 | Phase 1 / P1.T3; Phase 4 / P4.T2-T3; Phase R1 / R1.T1, R1.T4 | evidence artifacts, verify/build, docs | covered |
 
 ## Findings
+
+Round 1 findings below were all resolved in Phase R1 (`9a035382`,
+`verification/phase-R1.md`); delta re-review round 2 confirmed each fixed with
+no new findings (focused tests 41 pass / 0 fail; primary full
+`bun run verify && bun run build` exit 0; evidence PNGs inspected; all touched
+non-test modules <= 16,384 B).
 
 ### Critical
 
@@ -122,10 +130,16 @@ All 4 phases (Phase 1..4) have Result=verified, Checkpoint SHAs (`4fe5be2d`, `7f
 
 ## Doc sync
 
-`pending` — post-review sync changes this after fixes and re-review.
+`updated` — `conductor/tech-stack.md` note refreshed after R1 to document the
+dissolve-aware custom depth shadow material, inward-normal voxel bias,
+`#app[data-ranch-ready="true"]` probe readiness signal, reduced-motion
+replay/pause capture helper, and current evidence module sizes.
+`conductor/product-guidelines.md` hit-stop wording was corrected in Phase R1
+(`9a035382`).
 
 ## History
 
 | Round | Verdict | Critical | High | Medium | Low | Fixed |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | PASS WITH FINDINGS | 0 | 0 | 2 | 2 | 0 |
+| 2 | PASS | 0 | 0 | 0 | 0 | 4 |
