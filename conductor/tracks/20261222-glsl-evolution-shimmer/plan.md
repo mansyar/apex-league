@@ -60,17 +60,21 @@
 - **Covers:** FR-1, FR-2, FR-6, FR-7, NFR-1, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, AC-1, AC-2, AC-6, AC-7
 - **Touches:** `apps/client/src/scene-logic/evolution.ts`, `apps/client/src/scene-logic/evolution.test.ts`, `apps/client/src/ranch/evolution-fx.ts`, `apps/client/src/ranch/evolution-fx.test.ts`, `apps/client/src/ranch/state.ts`, `apps/client/src/ranch/frame.ts`, `apps/client/src/ranch/frame.test.ts`, `apps/client/src/ranch/api.ts`, `apps/client/src/ranch/mount.ts`, `apps/client/src/app/hud-screen.ts`, `apps/client/src/app/screens.ts`, `apps/client/src/creature-fx/`, `conductor/tracks/20261222-glsl-evolution-shimmer/verification/phase-3.md`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P3.T1: Expose ceremony progress and add pure evolution FX helpers** - covers: FR-1, FR-2
-  - [ ] **P3.T1.1: Expose monotonic phase progress and an explicit growth-vs-send-off signal without changing timing** - preserve walk/glow/settle durations, swap frame, `onDone`, and reduced-motion instant swap; extend `scene-logic/evolution.test.ts` to pin unchanged behavior and new progress values.
-  - [ ] **P3.T1.2: Implement pure evolution dissolve/reconstruct envelope state** - drive dissolve-out across glow to the swap, reconstruct-in after incoming mount, and inert reset after settle/cancel/dispose; unit-test both baby-to-juvenile and juvenile-to-champion paths plus reduced motion.
-- [ ] **P3.T2: Wire dissolve/reconstruct into the ranch rig lifecycle** - covers: FR-1, FR-2, FR-6, FR-7
-  - [ ] **P3.T2.1: Integrate FX state with `RanchState`, `startEvolution`/`clearEvolution`, `ranch/frame.ts`, and mount** - attach dissolve capability to ranch rigs, drive uniforms from the frame loop with no per-frame allocations, reconstruct the incoming rig when it mounts, and keep graduation send-off on the unchanged path.
-  - [ ] **P3.T2.2: Handle async and interruption edges without stranding callbacks or uniforms** - cover late/superseded/failed rebuilds, `clearEvolution`, day straddle, hidden-tab resume, and reduced-motion toggles by resetting or completing FX state so the current rig remains visible or reveals cleanly and `onDone` still fires.
-- [ ] **P3.T3: Test the ceremony handoff and capture evolution evidence** - covers: FR-1, FR-2, FR-6, AC-1, AC-2, AC-6, AC-7
-  - [ ] **P3.T3.1: Add ranch state/frame tests for both growth transitions and recovery paths** - cover swap/mount handoff, send-off exclusion, rebuild failure/supersede/clear/day straddle, reduced motion, repeated ceremonies, and no stuck uniforms or test-double breakage.
-  - [ ] **P3.T3.2: Capture growth-evolution probe beats and record `verification/phase-3.md`** - run desktop/phone/reduced captures, record screenshots/results/paths, confirm no new assets/dependencies, and keep modules <=16 KB.
+- [x] **P3.T1: Expose ceremony progress and add pure evolution FX helpers** - covers: FR-1, FR-2
+  - [x] **P3.T1.1: Expose monotonic phase progress and an explicit growth-vs-send-off signal without changing timing** - preserve walk/glow/settle durations, swap frame, `onDone`, and reduced-motion instant swap; extend `scene-logic/evolution.test.ts` to pin unchanged behavior and new progress values.
+  - [x] **P3.T1.2: Implement pure evolution dissolve/reconstruct envelope state** - drive dissolve-out across glow to the swap, reconstruct-in after incoming mount, and inert reset after settle/cancel/dispose; unit-test both baby-to-juvenile and juvenile-to-champion paths plus reduced motion.
+- [x] **P3.T2: Wire dissolve/reconstruct into the ranch rig lifecycle** - covers: FR-1, FR-2, FR-6, FR-7
+  - [x] **P3.T2.1: Integrate FX state with `RanchState`, `startEvolution`/`clearEvolution`, `ranch/frame.ts`, and mount** - attach dissolve capability to ranch rigs, drive uniforms from the frame loop with no per-frame allocations, reconstruct the incoming rig when it mounts, and keep graduation send-off on the unchanged path.
+  - [x] **P3.T2.2: Handle async and interruption edges without stranding callbacks or uniforms** - cover late/superseded/failed rebuilds, `clearEvolution`, day straddle, hidden-tab resume, and reduced-motion toggles by resetting or completing FX state so the current rig remains visible or reveals cleanly and `onDone` still fires.
+- [x] **P3.T3: Test the ceremony handoff and capture evolution evidence** - covers: FR-1, FR-2, FR-6, AC-1, AC-2, AC-6, AC-7
+  - [x] **P3.T3.1: Add ranch state/frame tests for both growth transitions and recovery paths** - cover swap/mount handoff, send-off exclusion, rebuild failure/supersede/clear/day straddle, reduced motion, repeated ceremonies, and no stuck uniforms or test-double breakage.
+  - [x] **P3.T3.2: Capture growth-evolution probe beats and record `verification/phase-3.md`** - run desktop/phone/reduced captures, record screenshots/results/paths, confirm no new assets/dependencies, and keep modules <=16 KB.
+
+**Result:** verified
+**Checkpoint:** 66c345ae
+**Evidence:** conductor/tracks/20261222-glsl-evolution-shimmer/verification/phase-3.md
 
 ## Phase 4: Integration Audit, After Evidence, and Docs Sync
 
