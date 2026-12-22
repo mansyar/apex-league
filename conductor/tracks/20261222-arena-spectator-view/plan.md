@@ -91,9 +91,12 @@
 - **Covers:** F1, F2, F3, F4, F5, F6
 - **Touches:** `apps/client/src/ui/arena-rail.ts`, `apps/client/src/ui/arena-rail.test.ts`, `apps/client/src/cup/arena.ts`, `apps/client/src/cup/entry.ts`, `apps/client/src/spar.ts`, `apps/client/src/settings-modal.test.ts`, `apps/client/src/app/scene-sync.ts`, `apps/client/src/movelab/panel.ts`, `apps/client/src/movelab/panel.test.ts`, `apps/client/src/movelab/lab.ts`, `apps/client/src/main.ts`, `scripts/ui-regression/spectator-evidence-arena.ts`, `scripts/ui-regression/spectator-evidence.ts`, `scripts/ui-regression/spectator-evidence.test.ts`, `conductor/workflow.md`, `scripts/ui-regression/README.md`, `conductor/tech-stack.md`
 - **Verification:** `bun run verify && bun run build && bun scripts/ui-regression/spectator-evidence.ts && bun run test:ui:pr`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 668c924a
+- **Evidence:** conductor/tracks/20261222-arena-spectator-view/verification/phase-R1.md
 
-- [ ] **R1.T1: Fix modal isolation and dedupe arena rail** - covers: F1, F2
-- [ ] **R1.T2: Correct Cup probe mid-bout detection** - covers: F3
-- [ ] **R1.T3: Fix stale camera comment and Move Lab initial sync with tests** - covers: F4, F5
-- [ ] **R1.T4: Sync docs for save v27 and Cup evidence** - covers: F6
+- [x] **R1.T1: Fix modal isolation and dedupe arena rail** - covers: F1, F2
+- [x] **R1.T2: Correct Cup probe mid-bout detection** - covers: F3
+- [x] **R1.T3: Fix stale camera comment and Move Lab initial sync with tests** - covers: F4, F5
+- [x] **R1.T4: Sync docs for save v27 and Cup evidence** - covers: F6
