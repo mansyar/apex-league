@@ -37,17 +37,21 @@
 - **Covers:** FR-3, FR-4, FR-5, FR-6, FR-7, NFR-1, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, AC-3, AC-4, AC-5, AC-6, AC-7
 - **Touches:** `apps/client/src/creature-fx/`, `apps/client/src/ranch/state.ts`, `apps/client/src/ranch/mount.ts`, `apps/client/src/roster.ts`, `apps/client/src/scene/frame.ts`, `conductor/tracks/20261222-glsl-evolution-shimmer/verification/phase-2.md`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P2.T1: Implement deterministic shader primitives and rarity mapping** - covers: FR-3, FR-5, NFR-4
-  - [ ] **P2.T1.1: Add pure rarity-to-look mapping and procedural GLSL helpers** - map only `gilded` (unknown/non-gilded return null), define voxel-scale deterministic hash, glint, Fresnel sheen, and inert-by-default dissolve/reconstruct uniforms/GLSL chunks with no bitmap assets or randomness.
-  - [ ] **P2.T1.2: Add unit tests pinning mapping, determinism, and shader program identity** - verify `gilded` behavior, unknown/non-gilded isolation, repeatable seed/hash helpers, distinct program cache keys, and no wall-clock/`Math.random()` in shader progress.
-- [ ] **P2.T2: Inject creature Lambert materials and drive the shared clock** - covers: FR-4, FR-5, FR-6, FR-7
-  - [ ] **P2.T2.1: Add Lambert `onBeforeCompile` injection and opt-in attachment seams** - preserve vertex colors, branch tint, palette/emissive, hit-flash restore, lighting, shadows, and fog; attach shimmer to the active ranch rig and arena combatants on both sides only, leave stable/gallery/previews untouched, and expose a per-rig handle for later dissolve control without per-frame traversal.
-  - [ ] **P2.T2.2: Connect the shared clock and reduced-motion freeze in `scene/frame.ts`** - update shared shader time/reduced uniforms from the atmosphere clock, keep hidden-tab pause frozen, ensure reduced motion produces a static gilded sheen without twinkle, and keep non-gilded materials on their original program.
-- [ ] **P2.T3: Verify shimmer coverage, material preservation, and lifecycle** - covers: FR-3, FR-4, FR-5, FR-6, FR-7, AC-3, AC-4, AC-5, AC-6, AC-7
-  - [ ] **P2.T3.1: Add ranch/arena/material/clock tests** - cover both arena sides, non-gilded and preview/gallery non-attachment, branch tint and hit-flash color restore, shared-clock freeze/hidden-tab, disposal, and updated test doubles.
-  - [ ] **P2.T3.2: Capture interim shimmer evidence and record `verification/phase-2.md`** - run the probe for gilded and non-gilded desktop/phone/reduced cases, confirm no console/request/WebGL failures, and keep all new modules and the evidence probe <=16 KB.
+- [x] **P2.T1: Implement deterministic shader primitives and rarity mapping** - covers: FR-3, FR-5, NFR-4
+  - [x] **P2.T1.1: Add pure rarity-to-look mapping and procedural GLSL helpers** - map only `gilded` (unknown/non-gilded return null), define voxel-scale deterministic hash, glint, Fresnel sheen, and inert-by-default dissolve/reconstruct uniforms/GLSL chunks with no bitmap assets or randomness.
+  - [x] **P2.T1.2: Add unit tests pinning mapping, determinism, and shader program identity** - verify `gilded` behavior, unknown/non-gilded isolation, repeatable seed/hash helpers, distinct program cache keys, and no wall-clock/`Math.random()` in shader progress.
+- [x] **P2.T2: Inject creature Lambert materials and drive the shared clock** - covers: FR-4, FR-5, FR-6, FR-7
+  - [x] **P2.T2.1: Add Lambert `onBeforeCompile` injection and opt-in attachment seams** - preserve vertex colors, branch tint, palette/emissive, hit-flash restore, lighting, shadows, and fog; attach shimmer to the active ranch rig and arena combatants on both sides only, leave stable/gallery/previews untouched, and expose a per-rig handle for later dissolve control without per-frame traversal.
+  - [x] **P2.T2.2: Connect the shared clock and reduced-motion freeze in `scene/frame.ts`** - update shared shader time/reduced uniforms from the atmosphere clock, keep hidden-tab pause frozen, ensure reduced motion produces a static gilded sheen without twinkle, and keep non-gilded materials on their original program.
+- [x] **P2.T3: Verify shimmer coverage, material preservation, and lifecycle** - covers: FR-3, FR-4, FR-5, FR-6, FR-7, AC-3, AC-4, AC-5, AC-6, AC-7
+  - [x] **P2.T3.1: Add ranch/arena/material/clock tests** - cover both arena sides, non-gilded and preview/gallery non-attachment, branch tint and hit-flash color restore, shared-clock freeze/hidden-tab, disposal, and updated test doubles.
+  - [x] **P2.T3.2: Capture interim shimmer evidence and record `verification/phase-2.md`** - run the probe for gilded and non-gilded desktop/phone/reduced cases, confirm no console/request/WebGL failures, and keep all new modules and the evidence probe <=16 KB.
+
+**Result:** verified
+**Checkpoint:** 7f10bbf7
+**Evidence:** conductor/tracks/20261222-glsl-evolution-shimmer/verification/phase-2.md
 
 ## Phase 3: Growth Evolution Dissolve and Reconstruct
 
