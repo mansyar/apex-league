@@ -6,7 +6,7 @@
   "priority": "high",
   "depends_on": [],
   "created_at": "2026-12-22T14:16:24+11:00",
-  "updated_at": "2026-12-22T04:55:00Z",
+  "updated_at": "2026-12-22T05:50:00Z",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "feat/20261222-glsl-evolution-shimmer",
@@ -14,11 +14,11 @@
   "base_sha": "504d16cb90aa8c82b0617be97b4137ce3e82e15d",
   "progress": {
     "phases_total": 4,
-    "phases_verified": 3,
+    "phases_verified": 4,
     "tasks_total": 36,
-    "tasks_done": 27
+    "tasks_done": 36
   },
-  "last_checkpoint": "66c345ae",
+  "last_checkpoint": "df31aa1b",
   "review_verdict": null,
   "review_rounds": 0,
   "doc_sync": "pending",

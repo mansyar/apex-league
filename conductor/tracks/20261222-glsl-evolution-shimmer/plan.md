@@ -83,14 +83,18 @@
 - **Covers:** FR-6, FR-7, FR-8, NFR-1, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, AC-5, AC-6, AC-7, AC-8
 - **Touches:** `apps/client/src/creature-fx/`, `apps/client/src/ranch/`, `apps/client/src/roster.ts`, `apps/client/src/scene/frame.ts`, `scripts/ui-regression/creature-fx-evidence.ts`, `conductor/tech-stack.md`, `conductor/product-guidelines.md`, `conductor/tracks/20261222-glsl-evolution-shimmer/verification/phase-4.md`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P4.T1: Audit lifecycle, allocation, and structural budgets** - covers: FR-7, NFR-1, NFR-6
-  - [ ] **P4.T1.1: Audit all touched materials, rigs, uniforms, and failure paths** - cover disposal, program cache keys, shared time/reduced uniforms, per-frame allocations, arena clear/teardown, both-arena-sides gilded, hit-flash/branch-tint interaction, and repeated evolution cycles; fix any gaps and add regression tests.
-  - [ ] **P4.T1.2: Verify 16 KB module caps and dependency/asset constraints** - run module-size tests and confirm no new runtime dependencies, textures, bitmap assets, or per-frame scene-graph searches were introduced.
-- [ ] **P4.T2: Capture final after evidence and compare against baseline** - covers: FR-8, NFR-1, NFR-2, NFR-3, AC-8
-  - [ ] **P4.T2.1: Run the probe into `after/` for all desktop, phone, and reduced-motion cells** - capture gilded ranch/arena both sides and growth-evolution beats; compare screenshots and frame-time JSON against the phase-1 baseline and inspect readability, hue/tint preservation, and static reduced-motion sheen.
-  - [ ] **P4.T2.2: Record before/after results in `verification/phase-4.md`** - include frame-time summaries, artifact paths, console/WebGL/failed-request results, and any tuning outcome with no hard CI frame threshold.
-- [ ] **P4.T3: Sync docs and run final acceptance** - covers: FR-8, NFR-5, AC-8
-  - [ ] **P4.T3.1: Update `conductor/tech-stack.md` and `conductor/product-guidelines.md`** - document the creature FX material/shader seam, growth-evolution dissolve/reconstruct, gilded shimmer coverage, shared clock/freeze, reduced-motion behavior, and readability rules.
-  - [ ] **P4.T3.2: Run `bun run verify && bun run build` and confirm coverage** - record the final acceptance result, verify all FR/NFR/AC coverage, and confirm no out-of-scope changes.
+- [x] **P4.T1: Audit lifecycle, allocation, and structural budgets** - covers: FR-7, NFR-1, NFR-6
+  - [x] **P4.T1.1: Audit all touched materials, rigs, uniforms, and failure paths** - cover disposal, program cache keys, shared time/reduced uniforms, per-frame allocations, arena clear/teardown, both-arena-sides gilded, hit-flash/branch-tint interaction, and repeated evolution cycles; fix any gaps and add regression tests.
+  - [x] **P4.T1.2: Verify 16 KB module caps and dependency/asset constraints** - run module-size tests and confirm no new runtime dependencies, textures, bitmap assets, or per-frame scene-graph searches were introduced.
+- [x] **P4.T2: Capture final after evidence and compare against baseline** - covers: FR-8, NFR-1, NFR-2, NFR-3, AC-8
+  - [x] **P4.T2.1: Run the probe into `after/` for all desktop, phone, and reduced-motion cells** - capture gilded ranch/arena both sides and growth-evolution beats; compare screenshots and frame-time JSON against the phase-1 baseline and inspect readability, hue/tint preservation, and static reduced-motion sheen.
+  - [x] **P4.T2.2: Record before/after results in `verification/phase-4.md`** - include frame-time summaries, artifact paths, console/WebGL/failed-request results, and any tuning outcome with no hard CI frame threshold.
+- [x] **P4.T3: Sync docs and run final acceptance** - covers: FR-8, NFR-5, AC-8
+  - [x] **P4.T3.1: Update `conductor/tech-stack.md` and `conductor/product-guidelines.md`** - document the creature FX material/shader seam, growth-evolution dissolve/reconstruct, gilded shimmer coverage, shared clock/freeze, reduced-motion behavior, and readability rules.
+  - [x] **P4.T3.2: Run `bun run verify && bun run build` and confirm coverage** - record the final acceptance result, verify all FR/NFR/AC coverage, and confirm no out-of-scope changes.
+
+**Result:** verified
+**Checkpoint:** df31aa1b
+**Evidence:** conductor/tracks/20261222-glsl-evolution-shimmer/verification/phase-4.md
