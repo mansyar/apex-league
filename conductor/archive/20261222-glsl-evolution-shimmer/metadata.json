@@ -1,0 +1,31 @@
+{
+  "id": "20261222-glsl-evolution-shimmer",
+  "title": "Add GLSL evolution dissolve/reconstruct and rare-tier cosmetic shimmer overlays",
+  "type": "feature",
+  "status": "complete",
+  "priority": "high",
+  "depends_on": [],
+  "created_at": "2026-12-22T14:16:24+11:00",
+  "updated_at": "2026-12-22T07:25:00Z",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "feat/20261222-glsl-evolution-shimmer",
+  "base_branch": "main",
+  "base_sha": "504d16cb90aa8c82b0617be97b4137ce3e82e15d",
+  "progress": {
+    "phases_total": 4,
+    "phases_verified": 4,
+    "tasks_total": 36,
+    "tasks_done": 36
+  },
+  "last_checkpoint": "9a035382",
+  "review_verdict": "PASS",
+  "review_rounds": 2,
+  "doc_sync": "updated",
+  "pr_url": "https://github.com/mansyar/apex-league/pull/122",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-22T07:25:00Z",
+  "archive_path": "conductor/archive/20261222-glsl-evolution-shimmer"
+}

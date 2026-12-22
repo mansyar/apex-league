@@ -189,6 +189,7 @@ export function createGraduationScreen(
           else graduation.showEggScreen(state)
         },
         creature.branch,
+        "send-off",
       )
     },
     onPick: (choice) => {

@@ -6,6 +6,7 @@ import {
   buildCreatureGroupAsync,
   type CreatureGroupAsyncOptions,
 } from "./creature"
+import { attachCreatureFx, type CreatureFxHandle } from "./creature-fx"
 import { findEyes } from "./face-motion"
 import type { DriveFighter } from "./fighter-driver"
 import { disposeObject3D, lambertMaterialOf } from "./scene-utils"
@@ -27,6 +28,8 @@ export interface Combatant extends DriveFighter {
    * span. The broadcast camera uses it to keep both silhouettes apart and
    * the whole rendered footprint inside the frame. */
   bodyRadius: number
+  /** Per-fighter material FX handle (gilded only; null keeps stock shader). */
+  creatureFx: CreatureFxHandle | null
 }
 
 /** Casting entry: the sim-side description of one side of a fight. The
@@ -69,6 +72,9 @@ export async function buildSpot(
   // Accent wash before the palette is captured: a hit flash restores the
   // tinted base, and a legacy or branchless side stays exactly as built.
   applyBranchTint(inner, info.branch)
+  // Gilded shimmer attaches to existing Lambert materials on both arena
+  // sides; non-gilded fighters keep the stock shader program.
+  const creatureFx = attachCreatureFx(inner)
   inner.traverse((obj) => {
     if (obj instanceof THREE.Mesh) obj.castShadow = true
   })
@@ -115,6 +121,7 @@ export async function buildSpot(
     home: new THREE.Vector3(HOME_X * away, 0, 0),
     bodyHeight,
     bodyRadius,
+    creatureFx,
     away,
     down: false,
     baseColors: new Map(),
@@ -211,6 +218,7 @@ export function disposeFighter(
   arenaGroup: THREE.Group,
 ): void {
   if (!c) return
+  c.creatureFx?.dispose()
   disposeObject3D(c.group)
   arenaGroup.remove(c.group)
 }

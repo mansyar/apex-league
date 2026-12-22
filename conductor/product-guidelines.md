@@ -65,6 +65,22 @@
   keeps arena swaps instant; hidden-tab pause/resume holds the shared clock
   without a snap. Arena motion adds no camera shake or flash beyond the
   existing reduced-motion-gated presentation.
+- **Creature FX language (2026-12-22,
+  `20261222-glsl-evolution-shimmer`)**: creature cosmetics are procedural
+  GLSL injected into the existing Lambert material seam, with no textures,
+  standalone assets, or dependencies. Only the rare `gilded` look carries the
+  shimmer (glint/sheen plus dissolve edge); non-gilded creatures keep the
+  stock program except for the growth-evolution dissolve/reconstruct seam.
+  The ranch growth ceremony dissolves the outgoing creature through its glow,
+  swaps at the settle peak, and reconstructs the new form over 0.6s; the
+  graduation send-off reuses the ceremony with no dissolve. Both arena sides
+  gild gilded fighters, preserving branch tint, hit-flash base restoration,
+  vertex colors, shadows, and fog; previews and gallery hosts never attach
+  FX. Shader time is shared with the atmosphere clock and freezes with
+  reduced motion or hidden-tab pause; reduced motion also swaps
+  instantly, shows only the static sheen, and adds no camera shake or flash.
+  All modules stay within the 16 KB cap and frame timings are diagnostic
+  evidence only, never a CI gate.
 - **UI**: flat panels over the 3D scene; big touchable targets; rank/ladder
   visuals echo a field-guide scorebook as much as a sports league.
 - **UI amendment (2026-12-20, `20261220-espresso-trailkeeper-ui` — Espresso

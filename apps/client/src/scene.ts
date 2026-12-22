@@ -259,8 +259,22 @@ export function createScene(
       void pending.then(() => updateGroundingBlob())
       return pending
     },
-    startEvolutionCeremony(archetypeId, seed, targetStage, onDone, branch) {
-      motion.startEvolution(archetypeId, seed, targetStage, onDone, branch)
+    startEvolutionCeremony(
+      archetypeId,
+      seed,
+      targetStage,
+      onDone,
+      branch,
+      kind,
+    ) {
+      motion.startEvolution(
+        archetypeId,
+        seed,
+        targetStage,
+        onDone,
+        branch,
+        kind,
+      )
     },
     startMorningAfterCeremony(derivation) {
       motion.startMorningAfter(derivation)

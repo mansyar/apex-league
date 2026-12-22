@@ -158,8 +158,15 @@ const store = createGameStore(
   },
 )
 
-// Scene sync first: camera + creature rebuilds lean on it.
-const sceneSync = createSceneSync(scene, store)
+// Scene sync first: camera + creature rebuilds lean on it. The readiness flag
+// is a DOM signal for the regression probes: it clears while a sync is in
+// flight and turns true only after the latest creature + prop scatter settles.
+const sceneSync = createSceneSync(scene, store, {
+  onReadyChange: (ready) => {
+    if (ready) app.dataset.ranchReady = "true"
+    else delete app.dataset.ranchReady
+  },
+})
 sceneSync.applyCameraStyle()
 
 // Arena entry/exit choreography, shared by the spar and the cup; the beds

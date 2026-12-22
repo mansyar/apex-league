@@ -165,6 +165,7 @@ export function createHudScreen(deps: HudScreenDeps): Hud {
           creature.stage,
           undefined,
           creature.branch,
+          "growth",
         )
         hud.announceEvolution(creature)
       } else {
