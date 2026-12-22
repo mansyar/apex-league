@@ -83,3 +83,17 @@
 - [x] **P3.T3: Complete three-mode integration and regression coverage** - covers: FR-5, AC-5, AC-6
   - [x] Ensure UI regression save fixtures and settings/camera scripts load under save v27 and exercise Spectator, Cinematic, and Broadcast without console errors or broken selectors.
   - [x] Run the relevant UI regression smoke/checks, confirm Settings persistence across reload and ranch↔arena transitions, and record command results in the phase verification evidence.
+
+## Phase R1: Review Fixes
+
+- **Goal:** Resolve review findings F1–F6 from `review.md` round 1.
+- **Depends on:** Phase 3
+- **Covers:** F1, F2, F3, F4, F5, F6
+- **Touches:** `apps/client/src/ui/arena-rail.ts`, `apps/client/src/ui/arena-rail.test.ts`, `apps/client/src/cup/arena.ts`, `apps/client/src/cup/entry.ts`, `apps/client/src/spar.ts`, `apps/client/src/settings-modal.test.ts`, `apps/client/src/app/scene-sync.ts`, `apps/client/src/movelab/panel.ts`, `apps/client/src/movelab/panel.test.ts`, `apps/client/src/movelab/lab.ts`, `apps/client/src/main.ts`, `scripts/ui-regression/spectator-evidence-arena.ts`, `scripts/ui-regression/spectator-evidence.ts`, `scripts/ui-regression/spectator-evidence.test.ts`, `conductor/workflow.md`, `scripts/ui-regression/README.md`, `conductor/tech-stack.md`
+- **Verification:** `bun run verify && bun run build && bun scripts/ui-regression/spectator-evidence.ts && bun run test:ui:pr`
+- **Status:** pending
+
+- [ ] **R1.T1: Fix modal isolation and dedupe arena rail** - covers: F1, F2
+- [ ] **R1.T2: Correct Cup probe mid-bout detection** - covers: F3
+- [ ] **R1.T3: Fix stale camera comment and Move Lab initial sync with tests** - covers: F4, F5
+- [ ] **R1.T4: Sync docs for save v27 and Cup evidence** - covers: F6
