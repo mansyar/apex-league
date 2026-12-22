@@ -337,6 +337,7 @@ export {
 } from "./stable"
 export {
   ACTION_POINTS_PER_DAY,
+  type ArenaCameraMode,
   chooseStarter,
   createInitialState,
   type EvolutionKnowledge,
@@ -344,6 +345,7 @@ export {
   initialEvolutionKnowledge,
   markEvolutionKnown,
   markHintSeen,
+  nextArenaCamera,
   type Phase,
   setArenaCamera,
   setMusicVolume,

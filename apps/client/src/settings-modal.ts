@@ -1,11 +1,9 @@
 /**
  * Settings modal (coach_knowledge_20261016 Phase 5): the three floating
  * settings chips (motion / camera style / new game) consolidated into one
- * modal behind a single Settings chip. 1:1 relocation — same chips, same
- * labels, same handlers, zero new behavior. The chips keep their surface
- * classes, so the cross-surface rules stay honest: the camera row only
- * exists inside the arena (it is a battle-presentation control) and the
- * new game row only in the ranch, exactly as the floating chips did.
+ * modal behind a single Settings chip. The camera row is available on both the
+ * ranch and the arena (FR-4): players can choose the arena camera before a bout
+ * or mid-cup. The new game row only shows in the ranch, as before.
  */
 
 import { SAVE_VERSION } from "@apex/sim"
@@ -130,8 +128,8 @@ export function buildSettingsModal(
       motionChip,
     ),
     settingRow(
-      "Camera",
-      "Framing during cups and sparring bouts.",
+      "Arena camera",
+      "Choose Spectator, Cinematic, or Broadcast framing for arenas.",
       cameraChip,
       "settings-camera-row",
     ),

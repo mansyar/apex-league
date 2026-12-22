@@ -1,6 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import type { GameState } from "@apex/sim"
-import { buildResetModal, prefChipView, volumePercent } from "./settings"
+import {
+  arenaCameraAccessibleLabel,
+  arenaCameraLabel,
+  buildResetModal,
+  prefChipView,
+  volumePercent,
+} from "./settings"
 
 const settings = (
   reducedMotion: boolean,
@@ -9,12 +15,12 @@ const settings = (
 ) => ({ reducedMotion, arenaCamera, muted })
 
 describe("prefChipView", () => {
-  test("golden: full motion + cinematic camera (a fresh ranch)", () => {
-    expect(prefChipView(settings(false, "cinematic"))).toEqual({
+  test("golden: full motion + spectator camera (a fresh ranch)", () => {
+    expect(prefChipView(settings(false, "spectator"))).toEqual({
       motionLabel: "Motion: full",
       motionPressed: false,
-      cameraLabel: "Camera: cinematic",
-      cameraPressed: true,
+      cameraLabel: "Arena camera: Spectator",
+      cameraAccessibleLabel: "Arena camera: Spectator. Next: Cinematic.",
       soundLabel: "Sound: on",
       soundPressed: false,
     })
@@ -24,8 +30,8 @@ describe("prefChipView", () => {
     expect(prefChipView(settings(true, "broadcast"))).toEqual({
       motionLabel: "Motion: reduced",
       motionPressed: true,
-      cameraLabel: "Camera: broadcast",
-      cameraPressed: false,
+      cameraLabel: "Arena camera: Broadcast",
+      cameraAccessibleLabel: "Arena camera: Broadcast. Next: Spectator.",
       soundLabel: "Sound: on",
       soundPressed: false,
     })
@@ -35,22 +41,42 @@ describe("prefChipView", () => {
     expect(prefChipView(settings(true, "cinematic"))).toEqual({
       motionLabel: "Motion: reduced",
       motionPressed: true,
-      cameraLabel: "Camera: cinematic",
-      cameraPressed: true,
+      cameraLabel: "Arena camera: Cinematic",
+      cameraAccessibleLabel: "Arena camera: Cinematic. Next: Broadcast.",
       soundLabel: "Sound: on",
       soundPressed: false,
     })
   })
 
   test("golden: muted sound reads as the muted chip", () => {
-    expect(prefChipView(settings(false, "cinematic", true))).toEqual({
+    expect(prefChipView(settings(false, "spectator", true))).toEqual({
       motionLabel: "Motion: full",
       motionPressed: false,
-      cameraLabel: "Camera: cinematic",
-      cameraPressed: true,
+      cameraLabel: "Arena camera: Spectator",
+      cameraAccessibleLabel: "Arena camera: Spectator. Next: Cinematic.",
       soundLabel: "Sound: muted",
       soundPressed: true,
     })
+  })
+})
+
+describe("arena camera label contract", () => {
+  test("names all three modes in the cycle order", () => {
+    expect(arenaCameraLabel("spectator")).toBe("Arena camera: Spectator")
+    expect(arenaCameraLabel("cinematic")).toBe("Arena camera: Cinematic")
+    expect(arenaCameraLabel("broadcast")).toBe("Arena camera: Broadcast")
+  })
+
+  test("accessible text names the current and next mode for every step", () => {
+    expect(arenaCameraAccessibleLabel("spectator")).toBe(
+      "Arena camera: Spectator. Next: Cinematic.",
+    )
+    expect(arenaCameraAccessibleLabel("cinematic")).toBe(
+      "Arena camera: Cinematic. Next: Broadcast.",
+    )
+    expect(arenaCameraAccessibleLabel("broadcast")).toBe(
+      "Arena camera: Broadcast. Next: Spectator.",
+    )
   })
 })
 

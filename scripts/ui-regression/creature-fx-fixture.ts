@@ -24,7 +24,7 @@ import {
   seedStorageState,
 } from "./fixture"
 
-export const CREATURE_FX_FIXTURE_SAVE_VERSION = 26
+export const CREATURE_FX_FIXTURE_SAVE_VERSION = 27
 export const CREATURE_FX_FIXTURE_SAVED_AT = 1_750_000_000_000
 export const CREATURE_FX_FIXTURE_DAY = 54
 export const CREATURE_FX_SPECIES_ID = "fire_drake"

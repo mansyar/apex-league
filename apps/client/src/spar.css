@@ -273,13 +273,9 @@
   pointer-events: auto;
 }
 
-/* Camera chip (save v9): a battle-presentation control, so it lives in
-   the settings row but only appears inside the arena. */
+/* Arena camera chip (save v9; three modes in v27): always visible in the
+   Settings row on both the ranch and the arena (FR-4). */
 .camera-chip {
-  display: none;
-}
-
-.app-in-arena .camera-chip {
   display: inline-flex;
 }
 

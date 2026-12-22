@@ -151,7 +151,7 @@ describe("the legacy gift bookkeeping migrates into the reward record", () => {
 
 describe("save v21 — the gift bookkeeping defaults", () => {
   test("the schema version is 25", () => {
-    expect(SAVE_VERSION).toBe(26)
+    expect(SAVE_VERSION).toBe(27)
   })
 
   test("a v20 creature and state migrate with the reward defaults stamped", () => {
@@ -241,7 +241,7 @@ describe("save v25 — the per-tier league reward record (FR-8)", () => {
         pendingGift: { speciesId: "electric_hound", seed: 4242 },
       }),
     )
-    expect(migrated.version).toBe(26)
+    expect(migrated.version).toBe(27)
     expect(migrated.state.claimedTiers).toEqual(["silver"])
     // The pending Storm Gift becomes the head of the queue — a pending
     // Silver reward, lowest tier first.
@@ -513,7 +513,7 @@ describe("reward-record export and import", () => {
     const result = inspectSaveImport(exported.json)
     expect(result.ok).toBe(true)
     if (result.ok) {
-      expect(result.data.version).toBe(26)
+      expect(result.data.version).toBe(27)
       expect(result.data.state.claimedTiers).toEqual(["silver"])
       expect(result.data.state.creature?.giftEgg).toBe(true)
     }

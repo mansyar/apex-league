@@ -1,13 +1,38 @@
-import type { GameState } from "@apex/sim"
+import {
+  type ArenaCameraMode,
+  type GameState,
+  nextArenaCamera,
+} from "@apex/sim"
 import { chip } from "../ui/kit"
 import { closeModal, modalBackground, modalIcons, openModal } from "../ui/modal"
+
+/** Player-facing names for the three arena camera modes (save v27). */
+export const ARENA_CAMERA_LABELS: Record<ArenaCameraMode, string> = {
+  spectator: "Spectator",
+  cinematic: "Cinematic",
+  broadcast: "Broadcast",
+}
+
+/** The visible current-mode label shared by the Settings camera chip. */
+export function arenaCameraLabel(mode: ArenaCameraMode): string {
+  return `Arena camera: ${ARENA_CAMERA_LABELS[mode]}`
+}
+
+/**
+ * Accessible name: names the control, the current mode, and what the next
+ * press selects, without relying on colour or aria-pressed for a 3-way cycle.
+ */
+export function arenaCameraAccessibleLabel(mode: ArenaCameraMode): string {
+  const next = ARENA_CAMERA_LABELS[nextArenaCamera(mode)]
+  return `${arenaCameraLabel(mode)}. Next: ${next}.`
+}
 
 /** How the preference chips read for a given settings snapshot. */
 export interface PrefChipView {
   motionLabel: string
   motionPressed: boolean
   cameraLabel: string
-  cameraPressed: boolean
+  cameraAccessibleLabel: string
   /** The audio mute toggle (save v13): "Sound: on" until the player mutes. */
   soundLabel: string
   soundPressed: boolean
@@ -20,12 +45,11 @@ export function prefChipView(
     "reducedMotion" | "arenaCamera" | "muted"
   >,
 ): PrefChipView {
-  const cinematic = settings.arenaCamera === "cinematic"
   return {
     motionLabel: settings.reducedMotion ? "Motion: reduced" : "Motion: full",
     motionPressed: settings.reducedMotion,
-    cameraLabel: cinematic ? "Camera: cinematic" : "Camera: broadcast",
-    cameraPressed: cinematic,
+    cameraLabel: arenaCameraLabel(settings.arenaCamera),
+    cameraAccessibleLabel: arenaCameraAccessibleLabel(settings.arenaCamera),
     soundLabel: settings.muted ? "Sound: muted" : "Sound: on",
     soundPressed: settings.muted,
   }
@@ -50,10 +74,8 @@ export function capturePrefChips(
   )
   const label = chips.motionChip.querySelector<HTMLElement>(".kit-chip-label")
   if (label) label.textContent = view.motionLabel
-  chips.cameraChip.setAttribute(
-    "aria-pressed",
-    view.cameraPressed ? "true" : "false",
-  )
+  chips.cameraChip.removeAttribute("aria-pressed")
+  chips.cameraChip.setAttribute("aria-label", view.cameraAccessibleLabel)
   const cameraLabel =
     chips.cameraChip.querySelector<HTMLElement>(".kit-chip-label")
   if (cameraLabel) cameraLabel.textContent = view.cameraLabel

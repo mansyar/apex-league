@@ -225,14 +225,6 @@ body,
   border-bottom: 0;
 }
 
-.settings-camera-row {
-  display: none;
-}
-
-.app-in-arena .settings-camera-row {
-  display: flex;
-}
-
 .setting-copy {
   display: grid;
   gap: 2px;
@@ -252,10 +244,12 @@ body,
   line-height: 1.35;
 }
 
-/* Toggle chips wear the mockup's segmented-pill weight; the chip's own
-   display is left to kit.css/spar.css so arena scoping stays intact. */
+/* Preference chips wear the mockup's segmented-pill weight; the chip's own
+   display is left to kit.css/spar.css. Long labels (arena camera) may wrap
+   inside the row instead of overflowing at phone widths (393px). */
 .settings-box .kit-chip.settings-seg {
   flex: none;
+  max-width: 100%;
   padding: 7px 13px;
   border: 1px solid var(--espresso-line-soft);
   border-radius: var(--radius-pill);
@@ -263,6 +257,7 @@ body,
   color: var(--espresso-muted);
   font-size: 9.5px;
   letter-spacing: 0.09em;
+  white-space: normal;
 }
 
 .settings-box .kit-chip.settings-seg:hover {

@@ -8,12 +8,12 @@
  * starter chooser, pins the synthetic seed/name/date, serializes through the
  * real save writer (`saveGame`), validates through the real save reader
  * (`migrate` + `isValidSaveState` + `loadSave` + `loadBoot`), and writes
- * `fixtures/mature-ranch-v26.json` in deterministic canonical JSON. Re-running
+ * `fixtures/mature-ranch-v27.json` in deterministic canonical JSON. Re-running
  * it must yield identical bytes and SHA-256; `fixture.test.ts` asserts that
  * equality.
  *
  * What the fixture contains (PII-free, synthetic, Silver-capable):
- *   - v26 save (`SAVE_VERSION`) with fixed `savedAt` and `session: null`
+ *   - v27 save (`SAVE_VERSION`) with fixed `savedAt` and `session: null`
  *   - day 56, phase "cup" (56 is a cup day), full 3 action points
  *   - one active juvenile fire_drake named "Fixture Ember", age 28 days,
  *     partially trained on the Sprint program and healthy enough to care for
@@ -51,14 +51,14 @@ import {
 
 export const MATURE_FIXTURE_PATH = resolve(
   import.meta.dir,
-  "fixtures/mature-ranch-v26.json",
+  "fixtures/mature-ranch-v27.json",
 )
 export const MATURE_FIXTURE_SAVED_AT = 1_750_000_000_000
 export const MATURE_FIXTURE_DAY = 56
 export const MATURE_FIXTURE_CREATURE_SEED = 42_424
 export const MATURE_FIXTURE_CREATURE_NAME = "Fixture Ember"
 export const MATURE_FIXTURE_CREATURE_AGE_DAYS = 28
-export const MATURE_FIXTURE_SAVE_VERSION = 26
+export const MATURE_FIXTURE_SAVE_VERSION = 27
 
 export interface SeedStorageState {
   cookies: []

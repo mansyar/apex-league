@@ -5,7 +5,11 @@
  */
 
 import { shellIcons } from "./hud/icons"
-import { volumePercent } from "./hud/settings"
+import {
+  arenaCameraAccessibleLabel,
+  arenaCameraLabel,
+  volumePercent,
+} from "./hud/settings"
 import { chip } from "./ui/kit"
 
 /** The settings chip trio plus the cluster wrapper they float in. */
@@ -42,11 +46,12 @@ export function buildSettingsChips(
   motionWrap.append(motionChip)
 
   const cameraChip = chip({
-    label: "Camera: cinematic",
+    label: arenaCameraLabel("spectator"),
     variant: "dim",
     onClick: opts.onToggleArenaCamera,
   })
   cameraChip.classList.add("camera-chip")
+  cameraChip.setAttribute("aria-label", arenaCameraAccessibleLabel("spectator"))
   motionWrap.append(cameraChip)
   const soundChip = chip({
     label: "Sound: on",

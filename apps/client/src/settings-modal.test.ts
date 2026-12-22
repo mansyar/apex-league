@@ -4,6 +4,13 @@
  * notice. A tiny DOM harness stands in for the browser.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+import {
+  type ArenaCameraMode,
+  createInitialState,
+  nextArenaCamera,
+} from "@apex/sim"
 import { capturePrefChips } from "./hud/settings"
 import { buildSettingsModal } from "./settings-modal"
 
@@ -197,6 +204,12 @@ describe("settings modal Espresso sheet", () => {
       "Motion, camera, sound, and save tools for this device.",
     )
     expect(byClass(root, "setting-row")).toHaveLength(5)
+    const cameraRow = byClass(root, "settings-camera-row")[0]
+    expect(cameraRow).not.toBeNull()
+    expect(
+      byClass(cameraRow as FakeElement, "setting-copy")[0]?.children[0]
+        ?.textContent,
+    ).toBe("Arena camera")
     expect(refs.motionChip.classList.contains("settings-seg")).toBe(true)
     expect(refs.cameraChip.classList.contains("settings-seg")).toBe(true)
     expect(refs.cameraChip.classList.contains("camera-chip")).toBe(true)
@@ -207,7 +220,7 @@ describe("settings modal Espresso sheet", () => {
     expect(chipWithLabel(root, "Download save")).not.toBeNull()
     expect(chipWithLabel(root, "Import save")).not.toBeNull()
     expect(byClass(root, "settings-save-meta")[0]?.textContent).toContain(
-      "schema v26",
+      "schema v27",
     )
     expect(byClass(root, "settings-newgame")).toHaveLength(1)
     expect(byClass(root, "settings-notice")[0]?.getAttribute("role")).toBe(
@@ -249,7 +262,10 @@ describe("settings modal Espresso sheet", () => {
       { reducedMotion: true, arenaCamera: "broadcast", muted: true },
     )
     expect(refs.motionChip.getAttribute("aria-pressed")).toBe("true")
-    expect(refs.cameraChip.getAttribute("aria-pressed")).toBe("false")
+    expect(refs.cameraChip.hasAttribute("aria-pressed")).toBe(false)
+    expect(refs.cameraChip.getAttribute("aria-label")).toBe(
+      "Arena camera: Broadcast. Next: Spectator.",
+    )
     expect(refs.soundChip.getAttribute("aria-pressed")).toBe("true")
 
     const sliders = byTag(root, "INPUT").filter(
@@ -295,5 +311,106 @@ describe("settings modal Espresso sheet", () => {
     refs.setImportBlocked(false)
     expect(importChip.disabled).toBe(false)
     expect(importChip.getAttribute("aria-disabled")).toBe("false")
+  })
+})
+
+describe("settings arena camera control (FR-4, AC-3, AC-4, NFR-3)", () => {
+  const visibleLabel = (chip: FakeElement): string | undefined =>
+    allIn(chip, (node) => node.classList.contains("kit-chip-label"))[0]
+      ?.textContent ?? undefined
+
+  test("fresh saves show the spectator camera and the next cycle step", () => {
+    const refs = buildSettingsModal()
+    const root = refs.root as unknown as FakeElement
+    const camera = refs.cameraChip as unknown as FakeElement
+    expect(root.classList.contains("app-in-arena")).toBe(false)
+    expect(byClass(root, "settings-camera-row")).toHaveLength(1)
+    expect(camera.tagName).toBe("BUTTON")
+    expect(camera.type).toBe("button")
+    expect(camera.disabled).toBe(false)
+    expect(visibleLabel(camera)).toBe("Arena camera: Spectator")
+    expect(camera.getAttribute("aria-label")).toBe(
+      "Arena camera: Spectator. Next: Cinematic.",
+    )
+    expect(camera.hasAttribute("aria-pressed")).toBe(false)
+    expect(createInitialState().settings.arenaCamera).toBe("spectator")
+  })
+
+  test("all three cycle transitions update the visible and accessible name", () => {
+    let mode: ArenaCameraMode = "spectator"
+    const seen: ArenaCameraMode[] = []
+    const refs = buildSettingsModal({
+      onToggleArenaCamera: () => {
+        mode = nextArenaCamera(mode)
+        seen.push(mode)
+        capturePrefChips(
+          {
+            motionChip: refs.motionChip,
+            cameraChip: refs.cameraChip,
+            soundChip: refs.soundChip,
+          },
+          { reducedMotion: false, arenaCamera: mode, muted: false },
+        )
+      },
+    })
+    const camera = refs.cameraChip as unknown as FakeElement
+    const expected: Array<[ArenaCameraMode, string, string]> = [
+      [
+        "cinematic",
+        "Arena camera: Cinematic",
+        "Arena camera: Cinematic. Next: Broadcast.",
+      ],
+      [
+        "broadcast",
+        "Arena camera: Broadcast",
+        "Arena camera: Broadcast. Next: Spectator.",
+      ],
+      [
+        "spectator",
+        "Arena camera: Spectator",
+        "Arena camera: Spectator. Next: Cinematic.",
+      ],
+    ]
+    for (const [next, label, aria] of expected) {
+      camera.click()
+      expect(seen.at(-1)).toBe(next)
+      expect(visibleLabel(camera)).toBe(label)
+      expect(camera.getAttribute("aria-label")).toBe(aria)
+      // WCAG 2.5.3: the accessible name contains the visible label.
+      expect(camera.getAttribute("aria-label")).toContain(label)
+      // Current mode is conveyed by text, not colour/pressed state alone.
+      expect(camera.hasAttribute("aria-pressed")).toBe(false)
+    }
+    expect(seen).toEqual(["cinematic", "broadcast", "spectator"])
+  })
+})
+
+describe("settings arena camera CSS is always visible and phone-safe (393px)", () => {
+  const base = readFileSync(join(import.meta.dir, "base.css"), "utf8")
+  const spar = readFileSync(join(import.meta.dir, "spar.css"), "utf8")
+
+  test("neither the camera row nor the chip is restricted to the arena", () => {
+    expect(base).not.toContain(".settings-camera-row {\n  display: none;")
+    expect(base).not.toContain(".app-in-arena .settings-camera-row")
+    expect(spar).not.toContain(".camera-chip {\n  display: none;")
+    expect(spar).not.toContain(".app-in-arena .camera-chip")
+    expect(spar).toContain(".camera-chip {\n  display: inline-flex;")
+  })
+
+  test("phone rows wrap and long camera labels may shrink instead of overflowing", () => {
+    expect(base).toMatch(
+      /@media \(max-width: 767\.98px\) \{[\s\S]*\.setting-row \{\s*flex-wrap: wrap;/,
+    )
+    const seg = base.match(
+      /\.settings-box \.kit-chip\.settings-seg \{([^}]*)\}/,
+    )
+    expect(seg?.[1]).toContain("max-width: 100%")
+    expect(seg?.[1]).toContain("white-space: normal")
+    // 393px viewport: sheet is 100vw - 24px (369px), body padding 30px,
+    // panel padding 24px -> 315px content; a wrapping chip fits that track.
+    const contentWidth = 393 - 24 - (16 + 14) - 12 * 2
+    expect(contentWidth).toBe(315)
+    const labelWidth = "Arena camera: Broadcast".length * 7
+    expect(labelWidth).toBeLessThan(contentWidth)
   })
 })

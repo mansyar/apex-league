@@ -1,5 +1,5 @@
 {
-  "version": 26,
+  "version": 27,
   "state": {
     "day": 56,
     "phase": "cup",
@@ -36,7 +36,7 @@
     "settings": {
       "reducedMotion": false,
       "seenHints": [],
-      "arenaCamera": "cinematic",
+      "arenaCamera": "spectator",
       "muted": false,
       "musicVolume": 1,
       "sfxVolume": 1
