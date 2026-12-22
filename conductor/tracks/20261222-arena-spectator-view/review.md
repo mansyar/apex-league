@@ -136,7 +136,7 @@ All 3 phases plus Phase R1 in `plan.md` are marked `verified` with Result, Check
 
 ## Doc sync
 
-`updated` — `docs/save-schema.md`, `conductor/tech-stack.md`, `conductor/product-guidelines.md`, `conductor/workflow.md`, and `scripts/ui-regression/README.md` are synchronized for save v27, Spectator, and Spar/Cup mid-battle evidence (F6 completed in Phase R1). Post-review sync confirmed no additional doc changes were required.
+`updated` — `docs/save-schema.md`, `conductor/tech-stack.md`, `conductor/product-guidelines.md`, `conductor/workflow.md`, and `scripts/ui-regression/README.md` are synchronized for save v27, Spectator, and Spar/Cup mid-battle evidence (F6 completed in Phase R1). Post-review sync (2026-12-23) confirmed no additional doc changes were required; `metadata.doc_sync: updated`.
 
 ## Round 2 Delta Re-Review
 
