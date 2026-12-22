@@ -1,6 +1,7 @@
 import type { CreatureConditions } from "@apex/sim"
 import type { Stage } from "@apex/voxel"
 import type * as THREE from "three"
+import type { CreatureFxHandle } from "../creature-fx"
 import type { FaceEyes } from "../face-motion"
 import {
   createEvolutionCeremony,
@@ -45,6 +46,8 @@ export interface RanchState {
   readonly deps: RanchMotionDeps
   reducedMotion: boolean
   creatureGroup: THREE.Group | null
+  /** Per-rig material FX handle for the mounted gilded rig (null otherwise). */
+  creatureFx: CreatureFxHandle | null
   rigParts: RigParts
   /** Face idle seed — the creature's seed, so a blink survives a rebuild. */
   faceSeed: number
@@ -130,6 +133,7 @@ export function createRanchState(deps: RanchMotionDeps): RanchState {
     deps,
     reducedMotion: false,
     creatureGroup: null,
+    creatureFx: null,
     rigParts: { eyes: {} },
     faceSeed: 0,
     currentStage: "baby",

@@ -27,9 +27,11 @@ import {
   CREATURE_FX_SPECIES_ID,
   creatureFxActiveDna,
   creatureFxFixtureSummary,
+  creatureFxNonGildedFixtureSummary,
   creatureFxReducedMotionSeedPayload,
   creatureFxSeedStorageState,
   generateCreatureFxFixtureRaw,
+  generateCreatureFxNonGildedFixtureRaw,
   parseCreatureFxFixture,
 } from "./creature-fx-fixture"
 
@@ -134,6 +136,21 @@ describe("creature-fx fixture", () => {
     expect(reduced.state.settings.reducedMotion).toBe(true)
     expect(reduced.state.creature).toEqual(original.state.creature)
     expect(creatureFxActiveDna(reduced).rarity).toContain(CREATURE_FX_RARITY)
+  })
+
+  test("derives a deterministic non-gilded variant through the same loader", () => {
+    const raw = generateCreatureFxNonGildedFixtureRaw()
+    expect(raw).toBe(generateCreatureFxNonGildedFixtureRaw())
+    const data = parseCreatureFxFixture(raw, "plain")
+    expect(creatureFxActiveDna(data).rarity).not.toContain(CREATURE_FX_RARITY)
+    expect(() => parseCreatureFxFixture(raw)).toThrow(/not gilded/)
+    const reducedRaw = creatureFxReducedMotionSeedPayload(raw, "plain")
+    expect(
+      parseCreatureFxFixture(reducedRaw, "plain").state.settings.reducedMotion,
+    ).toBe(true)
+    const summary = creatureFxNonGildedFixtureSummary(raw)
+    expect(summary.seed).toBe(1)
+    expect(summary.rarity).not.toContain(CREATURE_FX_RARITY)
   })
 
   test("seeds the save key into storage state and rejects malformed saves", () => {

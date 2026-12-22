@@ -5,6 +5,7 @@ import {
   buildCreatureGroupAsync,
   type CreatureGroupAsyncOptions,
 } from "../creature"
+import { attachCreatureFx } from "../creature-fx"
 import { findEyes } from "../face-motion"
 import { createWander, stageScale } from "../scene-logic"
 import type { RanchState } from "./state"
@@ -60,6 +61,9 @@ function mountRig(
   // Accent wash (FR-10): one material colour per part, in place — no new
   // geometry, material, or mesh. Applied before the rig joins the scene.
   applyBranchTint(inner, branch)
+  // Gilded shimmer attaches in place to existing Lambert materials only;
+  // non-gilded rigs return null and keep the stock shader program.
+  const creatureFx = attachCreatureFx(inner)
   // The rig is built in voxel GRID units inside an inner group that
   // carries the tiny world scale — children positions are ~20× larger
   // than world units, so mutating them to re-anchor went wrong by that
@@ -76,11 +80,13 @@ function mountRig(
   const innerBox = new THREE.Box3().setFromObject(inner)
   const center = innerBox.getCenter(new THREE.Vector3())
   const previous = s.creatureGroup
+  const previousFx = s.creatureFx
   const rig = new THREE.Group()
   rig.add(inner)
   inner.position.set(-center.x, 0, -center.z)
   rig.scale.setScalar(stageScale(stage))
   s.creatureGroup = rig
+  s.creatureFx = creatureFx
   s.currentStage = stage
   // The archetype is the other half of the rig identity. Latch it here —
   // the single rebuild path used by both setCreature and the evolution
@@ -91,7 +97,10 @@ function mountRig(
     if (obj instanceof THREE.Mesh) obj.castShadow = true
   })
   s.deps.scene.add(rig)
-  if (previous) s.deps.disposeGroup(previous)
+  if (previous) {
+    previousFx?.dispose()
+    s.deps.disposeGroup(previous)
+  }
   // Cache the rig part refs once per build — the idle loop would
   // otherwise run five O(n) scene-graph searches every frame. The eyes
   // are found here too, so the face idle never searches per frame.

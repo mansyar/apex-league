@@ -150,6 +150,7 @@ export interface CreatureFxEvidenceReport {
 export interface CreatureFxReportOptions {
   readonly capturedAt: string
   readonly framesPerCell?: number
+  readonly approach?: string
 }
 
 /** Deterministic screenshot file name for a viewport/beat pair. */
@@ -179,9 +180,10 @@ export function buildCreatureFxEvidenceReport(
     schema: CREATURE_FX_EVIDENCE_SCHEMA,
     capturedAt: options.capturedAt,
     approach:
+      options.approach ??
       "deterministic gilded growth-ready save over the in-process build server; " +
-      "gilded ranch idle, real advance-day growth evolution, and spar arena idle " +
-      "at fixed viewports with WebGL, rAF frame, console, and failed-request evidence",
+        "gilded ranch idle, real advance-day growth evolution, and spar arena idle " +
+        "at fixed viewports with WebGL, rAF frame, console, and failed-request evidence",
     framesPerCell: options.framesPerCell ?? CREATURE_FX_FRAMES_TO_SAMPLE,
     fixture: { ...fixture, rarity: [...fixture.rarity] },
     beats: CREATURE_FX_EVOLUTION_BEATS.map((beat) => ({ ...beat })),
