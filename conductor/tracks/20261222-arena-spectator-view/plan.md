@@ -42,17 +42,20 @@
 
 **Verification:** `bun run verify && bun run build`
 
-**Status:** pending
+**Status:** verified
+**Result:** verified
+**Checkpoint:** 368d926f
+**Evidence:** conductor/tracks/20261222-arena-spectator-view/verification/phase-2.md
 
-- [ ] **P2.T1: Extend the save schema to three arena camera modes** - covers: FR-3, NFR-6, AC-3
-  - [ ] Widen the `arenaCamera` type/validator to `spectator | cinematic | broadcast`, set fresh `createInitialState()` to `spectator`, bump `SAVE_VERSION` to 27, and add a non-destructive v26→v27 migration that preserves the existing `arenaCamera` value and all other fields.
-  - [ ] Add/update sim tests for fresh defaults, all three round-trips, v26 cinematic/broadcast preservation, older migration chain validity, and rejection of invalid camera values; update version-pinned save tests.
-- [ ] **P2.T2: Add deterministic camera cycling and live scene sync** - covers: FR-4, AC-4
-  - [ ] Add a pure three-mode cycle/label contract (`spectator → cinematic → broadcast → spectator`) and wire `toggleArenaCamera` through it so the persisted setting, Settings label/accessible state, and live scene camera update together.
-  - [ ] Add scene-sync and settings-view unit tests for every cycle transition, immediate live application, persistence, and reload reflection.
-- [ ] **P2.T3: Make the Arena camera control always visible and accessible in Settings** - covers: FR-4, NFR-3, AC-4
-  - [ ] Show the camera row in Settings from both ranch and arena, rename/label it as the arena camera with clear current-mode and next-mode accessible text, and remove the arena-only visibility restriction without breaking mobile layout.
-  - [ ] Update settings-modal, HUD/settings, accessibility, and CSS tests for the always-visible control, three labels, keyboard/touch operation, accessible naming, and 393px no-overflow behavior.
+- [x] **P2.T1: Extend the save schema to three arena camera modes** - covers: FR-3, NFR-6, AC-3
+  - [x] Widen the `arenaCamera` type/validator to `spectator | cinematic | broadcast`, set fresh `createInitialState()` to `spectator`, bump `SAVE_VERSION` to 27, and add a non-destructive v26→v27 migration that preserves the existing `arenaCamera` value and all other fields.
+  - [x] Add/update sim tests for fresh defaults, all three round-trips, v26 cinematic/broadcast preservation, older migration chain validity, and rejection of invalid camera values; update version-pinned save tests.
+- [x] **P2.T2: Add deterministic camera cycling and live scene sync** - covers: FR-4, AC-4
+  - [x] Add a pure three-mode cycle/label contract (`spectator → cinematic → broadcast → spectator`) and wire `toggleArenaCamera` through it so the persisted setting, Settings label/accessible state, and live scene camera update together.
+  - [x] Add scene-sync and settings-view unit tests for every cycle transition, immediate live application, persistence, and reload reflection.
+- [x] **P2.T3: Make the Arena camera control always visible and accessible in Settings** - covers: FR-4, NFR-3, AC-4
+  - [x] Show the camera row in Settings from both ranch and arena, rename/label it as the arena camera with clear current-mode and next-mode accessible text, and remove the arena-only visibility restriction without breaking mobile layout.
+  - [x] Update settings-modal, HUD/settings, accessibility, and CSS tests for the always-visible control, three labels, keyboard/touch operation, accessible naming, and 393px no-overflow behavior.
 
 ## Phase 3: Integration, visual evidence, and docs
 
