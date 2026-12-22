@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test"
 import { advanceDay } from "../../packages/sim/src/index"
 import { summarizeFailedRequests } from "./arena-evidence"
+import type { PageLike } from "./browser"
+import {
+  pageRanchReady,
+  settleCreatureFxArenaIdle,
+  waitForRenderedFrames,
+} from "./creature-fx-capture"
 import {
   buildCreatureFxEvidenceReport,
   CREATURE_FX_EVIDENCE_SCHEMA,
@@ -12,6 +18,7 @@ import {
   creatureFxScreenshotName,
   parseCreatureFxOutDir,
   summarizeCreatureFxFrameDeltas,
+  waitForRanchBoot,
 } from "./creature-fx-evidence"
 import {
   buildCreatureFxFixture,
@@ -298,5 +305,171 @@ describe("creature-fx evidence constants and pure helpers", () => {
     expect(failures.join(" ")).toContain("WebGL")
     expect(failures.join(" ")).toContain("console error")
     expect(failures.join(" ")).toContain("failed request")
+  })
+})
+
+const shellProbe = {
+  bootPlate: false,
+  canvas: { width: 1280, height: 800 },
+  hudStack: true,
+}
+
+describe("creature-fx evidence readiness and arena waits", () => {
+  test("waits for data-ranch-ready after the shell is up", async () => {
+    const readySequence = [false, true]
+    let readyChecks = 0
+    const page = {
+      evaluate: async (fn: (arg?: unknown) => unknown) => {
+        if (fn === pageRanchReady) {
+          readyChecks += 1
+          return readySequence.shift() ?? true
+        }
+        return shellProbe
+      },
+    } as unknown as PageLike
+    await waitForRanchBoot(page, "desktop", { timeoutMs: 100, pollMs: 1 })
+    expect(readyChecks).toBe(2)
+  })
+
+  test("fails labelled boot wait when readiness never arrives", async () => {
+    const page = {
+      evaluate: async (fn: (arg?: unknown) => unknown) =>
+        fn === pageRanchReady ? false : shellProbe,
+    } as unknown as PageLike
+    await expect(
+      waitForRanchBoot(page, "phone", { timeoutMs: 0, pollMs: 0 }),
+    ).rejects.toThrow(/did not boot in phone/)
+  })
+
+  test("reads the readiness flag from #app and yields rendered frames", async () => {
+    const globals = globalThis as unknown as {
+      document?: { querySelector: (selector: string) => unknown }
+      requestAnimationFrame?: (cb: (time: number) => number) => number
+    }
+    const previousDocument = globals.document
+    const previousRaf = globals.requestAnimationFrame
+    let rafCalls = 0
+    try {
+      const setDocument = (node: unknown): void => {
+        globals.document = { querySelector: () => node }
+      }
+      setDocument({ dataset: { ranchReady: "true" } })
+      expect(pageRanchReady()).toBe(true)
+      setDocument({ dataset: { ranchReady: "false" } })
+      expect(pageRanchReady()).toBe(false)
+      setDocument({ dataset: {} })
+      expect(pageRanchReady()).toBe(false)
+      setDocument(null)
+      expect(pageRanchReady()).toBe(false)
+
+      globals.requestAnimationFrame = (cb) => {
+        rafCalls += 1
+        queueMicrotask(() => cb(0))
+        return rafCalls
+      }
+      const page = {
+        evaluate: async (fn: (arg: number) => unknown, arg: number) => fn(arg),
+      } as unknown as PageLike
+      await waitForRenderedFrames(page, 2)
+      expect(rafCalls).toBe(2)
+    } finally {
+      if (previousDocument === undefined) delete globals.document
+      else globals.document = previousDocument
+      if (previousRaf === undefined) delete globals.requestAnimationFrame
+      else globals.requestAnimationFrame = previousRaf
+    }
+  })
+
+  test("replays then pauses a reduced-motion arena to clear the verdict stamp", async () => {
+    type Stage = "victory" | "replay" | "paused"
+    let stage: Stage = "victory"
+    const calls: string[] = []
+    const globals = globalThis as unknown as {
+      document?: { querySelector: (selector: string) => unknown }
+      requestAnimationFrame?: (cb: (time: number) => number) => number
+    }
+    const previousDocument = globals.document
+    const previousRaf = globals.requestAnimationFrame
+    let rafCalls = 0
+    try {
+      const stampNode = {
+        classList: {
+          contains: (cls: string) =>
+            stage === "victory" && cls === "battle-stamp-show",
+        },
+      }
+      const pauseNode = {
+        get hidden() {
+          return stage === "victory"
+        },
+        disabled: false,
+        get textContent() {
+          return stage === "paused" ? "Resume" : "Pause"
+        },
+        getAttribute: (name: string) =>
+          name === "aria-pressed" ? String(stage === "paused") : null,
+      }
+      const replayNode = {
+        get disabled() {
+          return stage !== "victory"
+        },
+      }
+      const appNode = {
+        classList: {
+          contains: (cls: string) => cls === "app-in-arena",
+        },
+      }
+      globals.document = {
+        querySelector: (selector: string) => {
+          if (selector === "#app") return appNode
+          if (selector === ".battle-stamp") return stampNode
+          if (selector === ".spar-pause") return pauseNode
+          if (selector === ".spar-replay") return replayNode
+          return null
+        },
+      }
+      globals.requestAnimationFrame = (cb) => {
+        rafCalls += 1
+        queueMicrotask(() => cb(0))
+        return rafCalls
+      }
+      const page = {
+        waitForSelector: async (
+          selector: string,
+          options?: { state?: string },
+        ) => {
+          calls.push(`select:${selector}:${options?.state}`)
+        },
+        locator: (selector: string) => ({
+          click: async () => {
+            calls.push(`click:${selector}`)
+            if (selector === ".spar-replay") stage = "replay"
+            else if (selector === ".spar-pause") stage = "paused"
+          },
+        }),
+        waitForFunction: async (fn: (arg: unknown) => unknown) => {
+          calls.push("waitFn")
+          if (!fn(null)) throw new Error("arena wait predicate was false")
+        },
+        evaluate: async (fn: (arg: number) => unknown, arg: number) => fn(arg),
+      } as unknown as PageLike
+      await settleCreatureFxArenaIdle(page)
+      expect(stage as Stage).toBe("paused")
+      expect(stampNode.classList.contains("battle-stamp-show")).toBe(false)
+      expect(rafCalls).toBe(1)
+      expect(calls).toEqual([
+        "select:.spar-replay:visible",
+        "click:.spar-replay",
+        "waitFn",
+        "select:.spar-pause:visible",
+        "click:.spar-pause",
+        "waitFn",
+      ])
+    } finally {
+      if (previousDocument === undefined) delete globals.document
+      else globals.document = previousDocument
+      if (previousRaf === undefined) delete globals.requestAnimationFrame
+      else globals.requestAnimationFrame = previousRaf
+    }
   })
 })

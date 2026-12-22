@@ -10,6 +10,7 @@ import {
 import {
   attachCreatureDissolve,
   attachCreatureFx,
+  CREATURE_FX_DEPTH_PROGRAM_KEY,
   CREATURE_FX_DISSOLVE_KEY,
   CREATURE_FX_DISSOLVE_PROGRAM_KEY,
   CREATURE_FX_MATERIAL_LOOK_KEY,
@@ -51,6 +52,23 @@ function compile(material: THREE.MeshLambertMaterial) {
 function uniform(shader: ReturnType<typeof compile>, name: string) {
   const slot = shader.uniforms[name]
   if (!slot) throw new Error(`missing uniform ${name}`)
+  return slot
+}
+
+function compileDepth(material: THREE.MeshDepthMaterial) {
+  const shader = {
+    uniforms: {} as Record<string, { value: number }>,
+    vertexShader: THREE.ShaderLib.depth.vertexShader,
+    fragmentShader: THREE.ShaderLib.depth.fragmentShader,
+  }
+  const hook = material.onBeforeCompile as unknown as (value: unknown) => void
+  hook(shader)
+  return shader
+}
+
+function depthUniform(shader: ReturnType<typeof compileDepth>, name: string) {
+  const slot = shader.uniforms[name]
+  if (!slot) throw new Error(`missing depth uniform ${name}`)
   return slot
 }
 
@@ -109,7 +127,9 @@ describe("creature-fx Lambert injection (FR-3..FR-5, AC-4, AC-5)", () => {
     if (!handle) return
     const shader = compile(material)
     expect(shader.vertexShader).toContain("varying vec3 vCreatureFxLocal")
-    expect(shader.vertexShader).toContain("vCreatureFxLocal = transformed")
+    expect(shader.vertexShader).toContain(
+      "vCreatureFxLocal = transformed - objectNormal * 0.01",
+    )
     expect(shader.fragmentShader).toContain("atmosphereHash12")
     expect(shader.fragmentShader).toContain("#include <color_fragment>")
     expect(shader.fragmentShader).toContain(
@@ -277,13 +297,16 @@ describe("creature-fx Lambert injection (FR-3..FR-5, AC-4, AC-5)", () => {
   })
 
   test("attaching twice is a no-op and never stacks hooks", () => {
-    const { root, material } = gildedMeshRoot()
+    const { root, mesh, material } = gildedMeshRoot()
     const first = attachCreatureFx(root)
     expect(first).not.toBeNull()
     const hook = material.onBeforeCompile
+    const depth = mesh.customDepthMaterial
+    expect(depth).toBeInstanceOf(THREE.MeshDepthMaterial)
     const second = attachCreatureFx(root)
     expect(second).toBeNull()
     expect(material.onBeforeCompile).toBe(hook)
+    expect(mesh.customDepthMaterial).toBe(depth)
   })
 
   test("dissolve-only seam attaches to non-gilded rigs without shimmer", () => {
@@ -305,7 +328,9 @@ describe("creature-fx Lambert injection (FR-3..FR-5, AC-4, AC-5)", () => {
         .startsWith(CREATURE_FX_PROGRAM_CACHE_PREFIX),
     ).toBe(false)
     const shader = compile(material)
-    expect(shader.vertexShader).toContain("vCreatureFxLocal = transformed")
+    expect(shader.vertexShader).toContain(
+      "vCreatureFxLocal = transformed - objectNormal * 0.01",
+    )
     expect(shader.fragmentShader).toContain("discard")
     expect(shader.fragmentShader).toContain("creatureFxErosionCut")
     // No shimmer/glint is injected for non-gilded rigs.
@@ -349,5 +374,104 @@ describe("creature-fx Lambert injection (FR-3..FR-5, AC-4, AC-5)", () => {
       "gilded",
     )
     expect(gilded.material.userData[CREATURE_FX_DISSOLVE_KEY]).toBeUndefined()
+  })
+
+  test("attaches one rig-shared custom depth material synced to its uniforms", () => {
+    const material = new THREE.MeshLambertMaterial()
+    const root = new THREE.Group()
+    const first = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material)
+    const second = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material)
+    root.add(first, second)
+    stubDna(root, ["gilded"])
+    const handle = attachCreatureFx(root)
+    expect(handle).not.toBeNull()
+    if (!handle) return
+    const depth = first.customDepthMaterial
+    expect(depth).toBeInstanceOf(THREE.MeshDepthMaterial)
+    if (!(depth instanceof THREE.MeshDepthMaterial)) return
+    expect(second.customDepthMaterial).toBe(depth)
+    expect(depth.depthPacking).toBe(THREE.RGBADepthPacking)
+    expect(depth.customProgramCacheKey()).toBe(CREATURE_FX_DEPTH_PROGRAM_KEY)
+    expect(CREATURE_FX_DEPTH_PROGRAM_KEY).not.toBe(
+      creatureFxProgramCacheKey("gilded"),
+    )
+    const lambert = compile(material)
+    const depthShader = compileDepth(depth)
+    expect(depthShader.vertexShader).toContain("varying vec3 vCreatureFxLocal")
+    expect(depthShader.vertexShader).toContain(
+      "vCreatureFxLocal = transformed - normal * 0.01",
+    )
+    expect(depthShader.fragmentShader).toContain("creatureFxVoxelHash")
+    expect(depthShader.fragmentShader).toContain("discard")
+    expect(depthShader.fragmentShader).not.toContain("uCreatureFxTime")
+    expect(depthUniform(depthShader, "uCreatureFxDissolve")).toBe(
+      uniform(lambert, "uCreatureFxDissolve"),
+    )
+    expect(depthUniform(depthShader, "uCreatureFxReconstruct")).toBe(
+      uniform(lambert, "uCreatureFxReconstruct"),
+    )
+    handle.setDissolve(0.35)
+    handle.setReconstruct(0.6)
+    expect(depthUniform(depthShader, "uCreatureFxDissolve").value).toBe(0.35)
+    expect(depthUniform(depthShader, "uCreatureFxReconstruct").value).toBe(0.6)
+    handle.reset()
+    expect(depthUniform(depthShader, "uCreatureFxDissolve").value).toBe(0)
+    expect(depthUniform(depthShader, "uCreatureFxReconstruct").value).toBe(0)
+    handle.dispose()
+    expect(first.customDepthMaterial).toBeUndefined()
+    expect(second.customDepthMaterial).toBeUndefined()
+  })
+
+  test("restores previous custom depth material and disposes its own", () => {
+    const { root, mesh } = gildedMeshRoot()
+    const previous = new THREE.MeshDepthMaterial()
+    let previousDisposed = 0
+    previous.addEventListener("dispose", () => {
+      previousDisposed += 1
+    })
+    mesh.customDepthMaterial = previous
+    const handle = attachCreatureFx(root)
+    expect(handle).not.toBeNull()
+    if (!handle) return
+    const depth = mesh.customDepthMaterial
+    expect(depth).toBeInstanceOf(THREE.MeshDepthMaterial)
+    expect(depth).not.toBe(previous)
+    if (!(depth instanceof THREE.MeshDepthMaterial)) return
+    let depthDisposed = 0
+    depth.addEventListener("dispose", () => {
+      depthDisposed += 1
+    })
+    handle.dispose()
+    expect(mesh.customDepthMaterial).toBe(previous)
+    expect(depthDisposed).toBe(1)
+    expect(previousDisposed).toBe(0)
+    handle.dispose()
+    expect(depthDisposed).toBe(1)
+  })
+
+  test("dissolve-only seam attaches and cleans up shadow-pass erosion", () => {
+    const { root, mesh, material } = gildedMeshRoot()
+    stubDna(root, ["common"])
+    const handle = attachCreatureDissolve(root)
+    expect(handle).not.toBeNull()
+    if (!handle) return
+    const depth = mesh.customDepthMaterial
+    expect(depth).toBeInstanceOf(THREE.MeshDepthMaterial)
+    if (!(depth instanceof THREE.MeshDepthMaterial)) return
+    const lambert = compile(material)
+    const depthShader = compileDepth(depth)
+    expect(depthShader.fragmentShader).not.toContain("gl_FragColor.rgb +=")
+    expect(depthUniform(depthShader, "uCreatureFxDissolve")).toBe(
+      uniform(lambert, "uCreatureFxDissolve"),
+    )
+    handle.setDissolve(0.7)
+    expect(depthUniform(depthShader, "uCreatureFxDissolve").value).toBe(0.7)
+    let disposed = 0
+    depth.addEventListener("dispose", () => {
+      disposed += 1
+    })
+    handle.dispose()
+    expect(mesh.customDepthMaterial).toBeUndefined()
+    expect(disposed).toBe(1)
   })
 })

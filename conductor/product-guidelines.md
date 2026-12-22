@@ -77,7 +77,7 @@
   gild gilded fighters, preserving branch tint, hit-flash base restoration,
   vertex colors, shadows, and fog; previews and gallery hosts never attach
   FX. Shader time is shared with the atmosphere clock and freezes with
-  reduced motion, hit-stop, or hidden-tab pause; reduced motion also swaps
+  reduced motion or hidden-tab pause; reduced motion also swaps
   instantly, shows only the static sheen, and adds no camera shake or flash.
   All modules stay within the 16 KB cap and frame timings are diagnostic
   evidence only, never a CI gate.

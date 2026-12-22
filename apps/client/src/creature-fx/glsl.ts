@@ -9,9 +9,21 @@ import type { GildedLook, RgbTuple } from "./looks"
  */
 export const CREATURE_FX_VERTEX_DECLARATION = "varying vec3 vCreatureFxLocal;\n"
 
-/** Captures the voxel-grid local position (1 unit = 1 voxel) after begin_vertex. */
+/**
+ * Captures the voxel-grid local position (1 unit = 1 voxel) after begin_vertex.
+ * The inward normal bias keeps vertices sitting on integer cell faces off the
+ * floor() boundary so both sides of a voxel face hash to the same cell.
+ */
 export const CREATURE_FX_VERTEX_INJECTION =
-  "\n  vCreatureFxLocal = transformed;\n"
+  "\n  vCreatureFxLocal = transformed - objectNormal * 0.01;\n"
+
+/**
+ * Shadow-pass (MeshDepthMaterial) mirror of the vertex hook. The stock depth
+ * vertex shader has no beginnormal_vertex chunk, so it reads the same
+ * object-space `normal` attribute directly; the bias matches the Lambert hook.
+ */
+export const CREATURE_FX_DEPTH_VERTEX_INJECTION =
+  "\n  vCreatureFxLocal = transformed - normal * 0.01;\n"
 
 export const CREATURE_FX_DISSOLVE_UNIFORMS = `uniform float uCreatureFxDissolve;
 uniform float uCreatureFxReconstruct;
@@ -49,6 +61,14 @@ export const CREATURE_FX_DISSOLVE_INJECTION = `
 }
 `
 
+/** Discard low-hash voxels in the shadow pass, matching the Lambert dissolve. */
+export const CREATURE_FX_DEPTH_DISCARD_INJECTION = `
+{
+  float fxCut = creatureFxErosionCut(uCreatureFxDissolve, uCreatureFxReconstruct);
+  if (fxCut > 0.0001 && creatureFxVoxelHash(vCreatureFxLocal) <= fxCut) discard;
+}
+`
+
 export const CREATURE_FX_SHIMMER_FUNCTIONS = `float creatureFxGlint(vec3 localPos, float time, float reduced) {
   float h = creatureFxVoxelHash(localPos);
   float mask = smoothstep(creatureFxGlintThreshold, 1.0, h);
@@ -81,6 +101,16 @@ function floatLiteral(value: number): string {
   return formatGlslFloat(value)
 }
 
+const CREATURE_FX_VOXEL_HASH_GLSL = `
+${HASH_GLSL}
+float creatureFxVoxelHash(vec3 localPos) {
+  vec3 cell = floor(localPos);
+  vec2 p = cell.xy + vec2(cell.z * 17.0, cell.z * 31.0);
+  float a = atmosphereHash12(p);
+  float b = atmosphereHash12(p + vec2(41.0, 7.0));
+  return fract(a * 0.65 + b * 0.35 + cell.z * 0.137);
+}`
+
 /** Deterministic GLSL header + look constants for one mapped rarity look. */
 export function creatureFxFragmentHeader(look: GildedLook): string {
   return `// creature-fx ${look.id} v1 — procedural, no textures
@@ -96,16 +126,20 @@ const float creatureFxSheenPower = ${floatLiteral(look.sheenPower)};
 const float creatureFxEdgeStrength = ${floatLiteral(look.edgeStrength)};
 const float creatureFxEdgeWidth = ${floatLiteral(look.edgeWidth)};
 
-${HASH_GLSL}
+${CREATURE_FX_VOXEL_HASH_GLSL}
 ${FRESNEL_GLSL}
-float creatureFxVoxelHash(vec3 localPos) {
-  vec3 cell = floor(localPos);
-  vec2 p = cell.xy + vec2(cell.z * 17.0, cell.z * 31.0);
-  float a = atmosphereHash12(p);
-  float b = atmosphereHash12(p + vec2(41.0, 7.0));
-  return fract(a * 0.65 + b * 0.35 + cell.z * 0.137);
-}
 ${CREATURE_FX_DISSOLVE_FUNCTIONS}${CREATURE_FX_SHIMMER_FUNCTIONS}`
+}
+
+/**
+ * Minimal header for the depth-only shadow material: the same uniforms, voxel
+ * hash and erosion cut, with no colour/Fresnel/shimmer inputs.
+ */
+export function creatureFxDepthFragmentHeader(): string {
+  return `// creature-fx depth v1 — shadow-pass erosion, no textures
+${CREATURE_FX_DISSOLVE_UNIFORMS}${CREATURE_FX_VERTEX_DECLARATION}
+${CREATURE_FX_VOXEL_HASH_GLSL}
+${CREATURE_FX_DISSOLVE_FUNCTIONS}`
 }
 
 /** JS mirror of the GLSL hash for deterministic cell-level unit assertions. */

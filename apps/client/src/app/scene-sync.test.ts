@@ -13,6 +13,72 @@ import { visualSeedOf } from "../staging-seed"
 import { createGameStore } from "../store"
 import { createSceneSync } from "./scene-sync"
 
+test("reports readiness false while syncing and true only when the latest sync settles", async () => {
+  const store = createGameStore(startState(), fakeAdapter(), { now: () => 0 })
+  const base = fakeScene()
+  const creatureWaiters: Array<() => void> = []
+  const propWaiters: Array<() => void> = []
+  const scene: SceneHandle = {
+    ...base,
+    setCreature() {
+      return new Promise<void>((resolve) => {
+        creatureWaiters.push(resolve)
+      })
+    },
+    setProps() {
+      return new Promise<void>((resolve) => {
+        propWaiters.push(resolve)
+      })
+    },
+  }
+  const ready: boolean[] = []
+  const sync = createSceneSync(scene, store, {
+    onReadyChange: (value) => ready.push(value),
+  })
+  const first = sync.syncScene()
+  expect(ready).toEqual([false])
+  const second = sync.syncScene()
+  expect(ready).toEqual([false, false])
+
+  resolveWaiter(creatureWaiters, 0)
+  await first
+  expect(ready).toEqual([false, false])
+
+  resolveWaiter(creatureWaiters, 1)
+  await flushMicrotasks()
+  expect(ready).toEqual([false, false])
+
+  resolveWaiter(propWaiters, 0)
+  await second
+  expect(ready).toEqual([false, false, true])
+})
+
+test("reports ready on the no-creature path and swallowed mount failures", async () => {
+  const emptyStore = createGameStore(createInitialState(), fakeAdapter(), {
+    now: () => 0,
+  })
+  const emptyReady: boolean[] = []
+  const emptySync = createSceneSync(fakeScene(), emptyStore, {
+    onReadyChange: (value) => emptyReady.push(value),
+  })
+  await emptySync.syncScene()
+  expect(emptyReady).toEqual([false, true])
+
+  const store = createGameStore(startState(), fakeAdapter(), { now: () => 0 })
+  const failingScene: SceneHandle = {
+    ...fakeScene(),
+    setCreature() {
+      return Promise.reject(new Error("mount failed"))
+    },
+  }
+  const failedReady: boolean[] = []
+  const failingSync = createSceneSync(failingScene, store, {
+    onReadyChange: (value) => failedReady.push(value),
+  })
+  await failingSync.syncScene()
+  expect(failedReady).toEqual([false, true])
+})
+
 /**
  * The scene sync's morning-after day push (postcup_morning_after carry-over):
  * the ranch frame's night-settle retire reads the sim day it is handed, and

@@ -38,13 +38,18 @@ import {
   withTimeout,
 } from "./browser"
 import {
+  pageRanchReady,
+  settleCreatureFxArenaIdle,
+  waitForRenderedFrames,
+} from "./creature-fx-capture"
+import {
   type CreatureFxFixtureSummary,
   creatureFxFixtureSummary,
   creatureFxReducedMotionSeedPayload,
   creatureFxSeedStorageState,
   generateCreatureFxFixtureRaw,
 } from "./creature-fx-fixture"
-import { probePage } from "./probe"
+import { probePage, type UiProbe } from "./probe"
 import { startBuildServer } from "./server"
 import { runSparAction } from "./spar-actions"
 
@@ -223,15 +228,34 @@ function sleep(ms: number): Promise<void> {
   return new Promise((done) => setTimeout(done, ms))
 }
 
-async function waitForRanchBoot(page: PageLike, label: string): Promise<void> {
-  const deadline = Date.now() + BOOT_TIMEOUT_MS
+export interface CreatureFxBootWaitOptions {
+  readonly timeoutMs?: number
+  readonly pollMs?: number
+  readonly probe?: (page: PageLike) => Promise<UiProbe>
+}
+
+/**
+ * Wait for the ranch shell AND the post-syncScene readiness flag on #app.
+ * The old shell-only check returned before async rig/props were mounted.
+ */
+export async function waitForRanchBoot(
+  page: PageLike,
+  label: string,
+  options: CreatureFxBootWaitOptions = {},
+): Promise<void> {
+  const timeoutMs = options.timeoutMs ?? BOOT_TIMEOUT_MS
+  const pollMs = options.pollMs ?? POLL_INTERVAL_MS
+  const probe = options.probe ?? probePage
+  const deadline = Date.now() + timeoutMs
   for (;;) {
-    const state = await probePage(page)
-    if (!state.bootPlate && state.canvas !== null && state.hudStack) return
-    if (Date.now() > deadline) {
+    const state = await probe(page)
+    const shellReady =
+      !state.bootPlate && state.canvas !== null && state.hudStack
+    if (shellReady && (await page.evaluate(pageRanchReady))) return
+    if (Date.now() >= deadline) {
       throw new Error(`the ranch did not boot in ${label}`)
     }
-    await sleep(POLL_INTERVAL_MS)
+    await sleep(pollMs)
   }
 }
 
@@ -310,8 +334,8 @@ export async function captureCreatureFxCell(
     await runRanchAction(page, "dismiss-hints")
     const webgl = await webglProbePage(page)
 
-    // Gilded ranch idle: settle, screenshot, then sample rAF frame deltas.
-    await sleep(600)
+    // Gilded ranch idle: yield rendered frames, screenshot, then sample rAF.
+    await waitForRenderedFrames(page, 2)
     const ranchPath = resolve(
       outDir,
       creatureFxScreenshotName(spec.name, "ranch-idle"),
@@ -357,7 +381,11 @@ export async function captureCreatureFxCell(
       null,
       { timeout: 15_000 },
     )
-    await sleep(900)
+    if (spec.reducedMotion) {
+      await settleCreatureFxArenaIdle(page)
+    } else {
+      await sleep(900)
+    }
     const arenaPath = resolve(
       outDir,
       creatureFxScreenshotName(spec.name, "arena-idle"),

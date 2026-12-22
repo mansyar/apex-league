@@ -6,10 +6,13 @@ import {
   createCreatureFxRigUniforms,
 } from "./clock"
 import {
+  CREATURE_FX_DEPTH_DISCARD_INJECTION,
+  CREATURE_FX_DEPTH_VERTEX_INJECTION,
   CREATURE_FX_DISSOLVE_INJECTION,
   CREATURE_FX_SHIMMER_INJECTION,
   CREATURE_FX_VERTEX_DECLARATION,
   CREATURE_FX_VERTEX_INJECTION,
+  creatureFxDepthFragmentHeader,
   creatureFxFragmentHeader,
 } from "./glsl"
 import { creatureFxLookForDna, GILDED_LOOK, type GildedLook } from "./looks"
@@ -20,6 +23,8 @@ export const CREATURE_FX_PROGRAM_CACHE_PREFIX = "creature-fx-lambert-v1-"
 /** Dissolve-only program for non-gilded rigs: distinct from stock and gilded. */
 export const CREATURE_FX_DISSOLVE_PROGRAM_KEY =
   "creature-fx-dissolve-lambert-v1"
+/** Shadow-pass depth program: same voxel erosion, depth-only output. */
+export const CREATURE_FX_DEPTH_PROGRAM_KEY = "creature-fx-depth-v1"
 
 /** Stable program identity for one mapped look; distinct from stock Lambert. */
 export function creatureFxProgramCacheKey(lookId: string): string {
@@ -53,6 +58,21 @@ interface InjectionSpec {
   markerValue: string
   programKey: string
   shimmer: boolean
+}
+
+interface DepthBinding {
+  mesh: THREE.Mesh
+  previous: THREE.Material | undefined
+}
+
+interface DepthHandleParts {
+  material: THREE.MeshDepthMaterial
+  bindings: DepthBinding[]
+}
+
+interface AttachedParts {
+  materials: THREE.MeshLambertMaterial[]
+  depth: DepthHandleParts | null
 }
 
 const originalHooks = new WeakMap<THREE.MeshLambertMaterial, OriginalHooks>()
@@ -121,6 +141,72 @@ function injectLambertFx(
 }
 
 /**
+ * Shadow-pass companion: compile the depth material with the same dissolve /
+ * reconstruct uniforms and voxel-hash discard, so an eroded body stops casting
+ * its full silhouette shadow before the colour pass has finished fading.
+ */
+function createCreatureFxDepthMaterial(
+  uniforms: CreatureFxRigUniforms,
+): THREE.MeshDepthMaterial {
+  const depth = new THREE.MeshDepthMaterial({
+    depthPacking: THREE.RGBADepthPacking,
+  })
+  const header = creatureFxDepthFragmentHeader()
+  depth.onBeforeCompile = (shader: ShaderParameters): void => {
+    shader.uniforms.uCreatureFxDissolve = uniforms.dissolve
+    shader.uniforms.uCreatureFxReconstruct = uniforms.reconstruct
+    shader.vertexShader =
+      CREATURE_FX_VERTEX_DECLARATION +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>${CREATURE_FX_DEPTH_VERTEX_INJECTION}`,
+      )
+    shader.fragmentShader =
+      header +
+      shader.fragmentShader.replace(
+        "#include <clipping_planes_fragment>",
+        `#include <clipping_planes_fragment>${CREATURE_FX_DEPTH_DISCARD_INJECTION}`,
+      )
+  }
+  depth.customProgramCacheKey = () => CREATURE_FX_DEPTH_PROGRAM_KEY
+  depth.needsUpdate = true
+  return depth
+}
+
+/**
+ * Inject every mesh using a newly attached material and bind one rig-shared
+ * depth material to its shadow pass. Materials already marked by an earlier
+ * handle are skipped so attach stays a no-op on a second call.
+ */
+function attachToRig(
+  root: THREE.Object3D,
+  uniforms: CreatureFxRigUniforms,
+  inject: (material: THREE.MeshLambertMaterial) => boolean,
+): AttachedParts {
+  const materials: THREE.MeshLambertMaterial[] = []
+  const injected = new Set<THREE.MeshLambertMaterial>()
+  const bindings: DepthBinding[] = []
+  let depthMaterial: THREE.MeshDepthMaterial | null = null
+  root.traverse((object) => {
+    if (!object || !(object instanceof THREE.Mesh)) return
+    const material = object.material
+    if (!(material instanceof THREE.MeshLambertMaterial)) return
+    if (inject(material)) {
+      materials.push(material)
+      injected.add(material)
+    }
+    if (!injected.has(material)) return
+    depthMaterial ??= createCreatureFxDepthMaterial(uniforms)
+    bindings.push({ mesh: object, previous: object.customDepthMaterial })
+    object.customDepthMaterial = depthMaterial
+  })
+  if (materials.length === 0 || !depthMaterial) {
+    return { materials: [], depth: null }
+  }
+  return { materials, depth: { material: depthMaterial, bindings } }
+}
+
+/**
  * Inject the procedural rarity look into an existing Lambert material via
  * onBeforeCompile. Colour/palette/branch tint/emissive stay in `material.color`,
  * `material.emissive` and vertex colors; we only add additive sheen/glint and
@@ -161,6 +247,7 @@ export function injectCreatureDissolveMaterial(
 function createDissolveHandle(
   uniforms: CreatureFxRigUniforms,
   materials: THREE.MeshLambertMaterial[],
+  depth: DepthHandleParts | null,
 ): CreatureDissolveHandle {
   let disposed = false
   return {
@@ -201,6 +288,15 @@ function createDissolveHandle(
           material.needsUpdate = true
         }
       }
+      if (depth) {
+        for (const binding of depth.bindings) {
+          if (binding.mesh.customDepthMaterial === depth.material) {
+            binding.mesh.customDepthMaterial = binding.previous
+          }
+        }
+        depth.bindings.length = 0
+        depth.material.dispose()
+      }
       materials.length = 0
     },
   }
@@ -210,8 +306,9 @@ function createHandle(
   look: GildedLook,
   uniforms: CreatureFxRigUniforms,
   materials: THREE.MeshLambertMaterial[],
+  depth: DepthHandleParts | null,
 ): CreatureFxHandle {
-  const base = createDissolveHandle(uniforms, materials)
+  const base = createDissolveHandle(uniforms, materials, depth)
   return {
     get lookId(): string {
       return look.id
@@ -254,17 +351,11 @@ export function attachCreatureFx(
   const look = creatureFxLookForDna(root.userData.dna)
   if (!look) return null
   const uniforms = createCreatureFxRigUniforms()
-  const materials: THREE.MeshLambertMaterial[] = []
-  root.traverse((object) => {
-    if (!object || !(object instanceof THREE.Mesh)) return
-    const material = object.material
-    if (!(material instanceof THREE.MeshLambertMaterial)) return
-    if (injectCreatureFxMaterial(material, look, uniforms)) {
-      materials.push(material)
-    }
-  })
-  if (materials.length === 0) return null
-  return createHandle(look, uniforms, materials)
+  const attached = attachToRig(root, uniforms, (material) =>
+    injectCreatureFxMaterial(material, look, uniforms),
+  )
+  if (!attached.depth) return null
+  return createHandle(look, uniforms, attached.materials, attached.depth)
 }
 
 /**
@@ -277,15 +368,9 @@ export function attachCreatureDissolve(
   root: THREE.Object3D,
 ): CreatureDissolveHandle | null {
   const uniforms = createCreatureFxRigUniforms()
-  const materials: THREE.MeshLambertMaterial[] = []
-  root.traverse((object) => {
-    if (!object || !(object instanceof THREE.Mesh)) return
-    const material = object.material
-    if (!(material instanceof THREE.MeshLambertMaterial)) return
-    if (injectCreatureDissolveMaterial(material, uniforms)) {
-      materials.push(material)
-    }
-  })
-  if (materials.length === 0) return null
-  return createDissolveHandle(uniforms, materials)
+  const attached = attachToRig(root, uniforms, (material) =>
+    injectCreatureDissolveMaterial(material, uniforms),
+  )
+  if (!attached.depth) return null
+  return createDissolveHandle(uniforms, attached.materials, attached.depth)
 }

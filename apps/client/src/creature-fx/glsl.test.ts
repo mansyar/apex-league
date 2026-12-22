@@ -5,10 +5,13 @@ import * as THREE from "three"
 import { ShaderLib } from "three"
 import { createCreatureFxRigUniforms } from "./clock"
 import {
+  CREATURE_FX_DEPTH_DISCARD_INJECTION,
+  CREATURE_FX_DEPTH_VERTEX_INJECTION,
   CREATURE_FX_DISSOLVE_INJECTION,
   CREATURE_FX_SHIMMER_INJECTION,
   CREATURE_FX_VERTEX_DECLARATION,
   CREATURE_FX_VERTEX_INJECTION,
+  creatureFxDepthFragmentHeader,
   creatureFxFragmentHeader,
   creatureFxVoxelHashCpu,
 } from "./glsl"
@@ -44,10 +47,53 @@ describe("creature-fx procedural GLSL (FR-4, FR-6, NFR-2)", () => {
       "varying vec3 vCreatureFxLocal",
     )
     expect(CREATURE_FX_VERTEX_INJECTION).toContain(
-      "vCreatureFxLocal = transformed",
+      "vCreatureFxLocal = transformed - objectNormal * 0.01",
+    )
+    expect(CREATURE_FX_DEPTH_VERTEX_INJECTION).toContain(
+      "vCreatureFxLocal = transformed - normal * 0.01",
     )
     const lambert = ShaderLib.lambert.vertexShader
     expect(lambert).toContain("#include <begin_vertex>")
+    expect(lambert.indexOf("#include <beginnormal_vertex>")).toBeLessThan(
+      lambert.indexOf("#include <begin_vertex>"),
+    )
+    expect(ShaderLib.depth.vertexShader).toContain("#include <begin_vertex>")
+  })
+
+  test("inward-normal bias keeps integer face samples in the interior cell", () => {
+    // A +X voxel face at x = 1.0 belongs to cell 0 ([0, 1)); the inward bias
+    // moves the sample to 0.99 before floor() instead of landing on cell 1.
+    expect(creatureFxVoxelHashCpu(1 - 0.01, 0, 0)).toBe(
+      creatureFxVoxelHashCpu(0.5, 0, 0),
+    )
+    expect(creatureFxVoxelHashCpu(1, 0, 0)).not.toBe(
+      creatureFxVoxelHashCpu(0.99, 0, 0),
+    )
+    // A -X voxel face at x = 0.0 moves inward to 0.01, also cell 0.
+    expect(creatureFxVoxelHashCpu(0 - -1 * 0.01, 0, 0)).toBe(
+      creatureFxVoxelHashCpu(0.5, 0, 0),
+    )
+  })
+
+  test("shadow-pass depth GLSL mirrors the voxel erosion discard", () => {
+    const first = creatureFxDepthFragmentHeader()
+    const second = creatureFxDepthFragmentHeader()
+    expect(first).toBe(second)
+    expect(first).toContain("uCreatureFxDissolve")
+    expect(first).toContain("uCreatureFxReconstruct")
+    expect(first).toContain("creatureFxVoxelHash")
+    expect(first).toContain("creatureFxErosionCut")
+    expect(first).toContain("varying vec3 vCreatureFxLocal")
+    expect(first).not.toMatch(
+      /sampler|texture\s*\(|uCreatureFxTime|creatureFxGlint|Math\.random/,
+    )
+    expect(CREATURE_FX_DEPTH_DISCARD_INJECTION).toContain("discard")
+    expect(CREATURE_FX_DEPTH_DISCARD_INJECTION).toContain(
+      "creatureFxVoxelHash(vCreatureFxLocal)",
+    )
+    expect(ShaderLib.depth.fragmentShader).toContain(
+      "#include <clipping_planes_fragment>",
+    )
   })
 
   test("shimmer and inert dissolve chunks stay anchored to stock stages", () => {

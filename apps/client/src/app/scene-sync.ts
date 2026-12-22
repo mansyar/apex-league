@@ -22,12 +22,22 @@ export interface SceneSync {
   toggleArenaCamera(): void
 }
 
+export interface SceneSyncOptions {
+  /** Fires false when a sync starts and true once the latest sync settles,
+   * including the no-creature and swallowed-error paths. */
+  readonly onReadyChange?: (ready: boolean) => void
+}
+
 export function createSceneSync(
   scene: SceneHandle,
   store: GameStore,
+  options: SceneSyncOptions = {},
 ): SceneSync {
   /** Latest-wins token: an older sync's async continuation is ignored. */
   let syncToken = 0
+  const reportReady = (ready: boolean): void => {
+    options.onReadyChange?.(ready)
+  }
   /** Cheap scene reducers: pile visibility + mood idle. Fired after any
    * sim mutation — the scene no-ops internally when nothing changed. */
   const sceneVisuals = (): void => {
@@ -45,8 +55,12 @@ export function createSceneSync(
 
   const syncScene = (): Promise<void> => {
     const token = ++syncToken
+    reportReady(false)
     const creature = store.get().creature
-    if (!creature) return Promise.resolve()
+    if (!creature) {
+      reportReady(true)
+      return Promise.resolve()
+    }
     // Visual DNA seed: derived from the creature's rolled base so the look
     // is stable across sessions and days, yet varies per partner. Training
     // gains ride the `trained` counters and never touch the seed; the stage
@@ -71,11 +85,17 @@ export function createSceneSync(
       () => {
         if (token !== syncToken) return
         return scene.setProps(visualSeed).then(
-          () => {},
-          () => {},
+          () => {
+            if (token === syncToken) reportReady(true)
+          },
+          () => {
+            if (token === syncToken) reportReady(true)
+          },
         )
       },
-      () => {},
+      () => {
+        if (token === syncToken) reportReady(true)
+      },
     )
   }
 
