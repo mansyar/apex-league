@@ -1,3 +1,4 @@
+import type { ArenaStyle } from "../camera/types"
 import type { LabElementGroup } from "./catalog"
 import type { LabRange } from "./steps"
 
@@ -35,9 +36,10 @@ export const LAB_PACES: readonly { label: string; msPerStep: number }[] = [
   { label: "0.1×", msPerStep: 9000 },
 ]
 
-export const LAB_CAMERAS: readonly { label: string; style: string }[] = [
+export const LAB_CAMERAS: readonly { label: string; style: ArenaStyle }[] = [
   { label: "Broadcast", style: "broadcast" },
   { label: "Cinematic", style: "cinematic" },
+  { label: "Spectator", style: "spectator" },
 ]
 
 export interface LabPanelRefs {

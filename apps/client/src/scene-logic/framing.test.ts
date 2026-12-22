@@ -4,10 +4,13 @@ import { Group, PerspectiveCamera, Vector3 } from "three"
 import { ARENA_HALF_X, ARENA_HALF_Z } from "../arena-scale"
 import { ACTION_FRAMING } from "../camera/presets"
 import { createOrbitCamera } from "../camera/rig"
+import { nextShot } from "../director"
 import { buildSpot } from "../roster"
 import {
   arenaFramingAdjust,
   establishingFraming,
+  type SpectatorFraming,
+  spectatorFraming,
   type TrackedFraming,
   trackedActionFraming,
 } from "../scene-logic"
@@ -1270,5 +1273,288 @@ describe("R2 — hard-cut action and deterministic establishing beat", () => {
       }
       rig.dispose()
     }
+  })
+})
+
+describe("spectator framing — pure wide shot (FR-1, NFR-1, NFR-4)", () => {
+  test("resolves the establishing wide pose for desktop and phone aspects", () => {
+    for (const vp of VIEWPORTS) {
+      const aspect = vp.width / vp.height
+      const frame = spectatorFraming(aspect)
+      const wide = establishingFraming(aspect)
+      const adjust = arenaFramingAdjust(aspect)
+      expect(frame.targetX).toBe(0)
+      expect(frame.targetY).toBe(BASE.targetY)
+      expect(frame.targetZ).toBe(0)
+      expect(frame.azimuth).toBe(BASE.azimuth)
+      expect(frame.elevation).toBe(BASE.elevation)
+      expect(frame.radius).toBeCloseTo(BASE.radius * adjust.radiusMult, 9)
+      expect(frame.fov).toBeCloseTo(BASE_FOV + adjust.fovAdd, 9)
+      expect(frame.radius).toBeCloseTo(wide.radius, 9)
+      expect(frame.fov).toBeCloseTo(wide.fov, 9)
+      for (const corner of ARENA_CORNERS) {
+        const ndc = projectTracked(aspect, frame, corner)
+        expect(Math.abs(ndc.x)).toBeLessThanOrEqual(1 + 1e-6)
+        expect(Math.abs(ndc.y)).toBeLessThanOrEqual(1 + 1e-6)
+      }
+    }
+    const desktop = spectatorFraming(1440 / 900)
+    const portrait = spectatorFraming(393 / 852)
+    const landscape = spectatorFraming(852 / 393)
+    expect(portrait.radius).toBeGreaterThan(desktop.radius)
+    expect(portrait.fov).toBeGreaterThan(desktop.fov)
+    expect(landscape.radius).toBeGreaterThanOrEqual(desktop.radius)
+    expect(landscape.fov).toBeGreaterThanOrEqual(desktop.fov)
+  })
+
+  test("keeps FOV and distance finite and bounded for degenerate aspects", () => {
+    const aspects = [
+      0,
+      -1,
+      Number.NaN,
+      0.05,
+      0.5,
+      1.2,
+      3,
+      100,
+      Number.POSITIVE_INFINITY,
+    ]
+    for (const aspect of aspects) {
+      const frame = spectatorFraming(aspect)
+      for (const value of [
+        frame.targetX,
+        frame.targetY,
+        frame.targetZ,
+        frame.azimuth,
+        frame.elevation,
+        frame.radius,
+        frame.fov,
+      ]) {
+        expect(Number.isFinite(value)).toBe(true)
+      }
+      expect(frame.radius).toBeGreaterThanOrEqual(BASE.radius - 1e-9)
+      expect(frame.radius).toBeLessThanOrEqual(BASE.radius * 1.5 + 1e-9)
+      expect(frame.fov).toBeGreaterThanOrEqual(BASE_FOV - 1e-9)
+      expect(frame.fov).toBeLessThanOrEqual(BASE_FOV + 12 + 1e-9)
+    }
+  })
+
+  test("depends only on aspect, never on fighter positions or intents", () => {
+    for (const vp of VIEWPORTS) {
+      const aspect = vp.width / vp.height
+      const first = spectatorFraming(aspect)
+      const second = spectatorFraming(aspect)
+      expect(second).toEqual(first)
+    }
+  })
+})
+
+const spectatorPosition = (frame: SpectatorFraming): Vector3 =>
+  new Vector3(
+    frame.targetX +
+      frame.radius * Math.cos(frame.elevation) * Math.sin(frame.azimuth),
+    frame.targetY + frame.radius * Math.sin(frame.elevation),
+    frame.targetZ +
+      frame.radius * Math.cos(frame.elevation) * Math.cos(frame.azimuth),
+  )
+
+function expectSpectatorPose(
+  camera: PerspectiveCamera,
+  aspect: number,
+  pair?: { a: { x: number; z: number }; b: { x: number; z: number } },
+): void {
+  const frame = spectatorFraming(aspect)
+  expect(camera.fov).toBeCloseTo(frame.fov, 6)
+  expect(camera.position.distanceTo(spectatorPosition(frame))).toBeLessThan(
+    1e-6,
+  )
+  camera.updateMatrixWorld()
+  for (const corner of ARENA_CORNERS) {
+    const ndc = projectTracked(aspect, frame, corner)
+    expect(Math.abs(ndc.x)).toBeLessThanOrEqual(1 + 1e-6)
+    expect(Math.abs(ndc.y)).toBeLessThanOrEqual(1 + 1e-6)
+  }
+  if (pair) {
+    expectLiveContained(camera, pair.a, MEASURED_BODIES.ray)
+    expectLiveContained(camera, pair.b, MEASURED_BODIES.draconic)
+  }
+}
+
+describe("spectator camera rig — fixed wide lifecycle (FR-1/FR-2/AC-1/AC-2)", () => {
+  const ray = MEASURED_BODIES.ray
+  const drake = MEASURED_BODIES.draconic
+
+  const makeRig = (width: number, height: number) => {
+    const canvas = fakeCanvas(width, height)
+    const camera = new PerspectiveCamera(BASE_FOV, width / height, 0.1, 200)
+    const rig = createOrbitCamera(camera, canvas as unknown as HTMLElement)
+    return { canvas, camera, rig, aspect: width / height }
+  }
+
+  const shotContext = (
+    i: number,
+    kind: "melee" | "down",
+  ): Parameters<typeof nextShot>[0] => ({
+    step:
+      kind === "melee"
+        ? {
+            kind: "melee",
+            t: 0.35,
+            tick: i,
+            reaction: "knockback",
+            damage: 14,
+          }
+        : { kind: "down", t: 0.7, tick: i, reaction: "down", ko: true },
+    actor: { x: -1.6 + (i % 5) * 0.1, y: 0, z: -0.2 },
+    target: { x: 1.6 - (i % 5) * 0.1, y: 0, z: 0.2 },
+    projectile: null,
+    heightA: ray.height,
+    heightB: drake.height,
+    bodyRadiusA: ray.radius,
+    bodyRadiusB: drake.radius,
+  })
+
+  test("holds the fixed wide pose across frames, hits, KO intents and shake", () => {
+    for (const vp of VIEWPORTS) {
+      const { camera, rig, aspect } = makeRig(vp.width, vp.height)
+      rig.setArenaStyle("spectator")
+      rig.setMode("arena")
+      const a = { x: -1.6, z: 0 }
+      const b = { x: 1.6, z: 0 }
+      expectSpectatorPose(camera, aspect, { a, b })
+      const startPosition = camera.position.clone()
+      const startQuaternion = camera.quaternion.clone()
+      for (let i = 0; i < 8; i++) {
+        const kind = i % 2 === 0 ? "melee" : "down"
+        rig.applyDirectorIntent(nextShot(shotContext(i, kind)))
+        rig.shake(30)
+        rig.updateArena(0.1 + i / 60, 1 / 60, false)
+        const moved = i % 5
+        const pair = {
+          a: { x: -1.6 + moved * 0.1, z: -0.2 },
+          b: { x: 1.6 - moved * 0.1, z: 0.2 },
+        }
+        expectSpectatorPose(camera, aspect, pair)
+        expect(camera.position.distanceTo(startPosition)).toBeLessThan(1e-9)
+        expect(camera.quaternion.angleTo(startQuaternion)).toBeLessThan(1e-6)
+      }
+      rig.dispose()
+    }
+  })
+
+  test("switching to spectator mid-battle cuts to wide and cancels intent", () => {
+    for (const vp of VIEWPORTS) {
+      const { camera, rig, aspect } = makeRig(vp.width, vp.height)
+      rig.setMode("arena")
+      rig.updateArena(0, 1 / 60, false)
+      rig.updateArena(0.8, 1 / 60, false)
+      rig.setArenaStyle("cinematic")
+      rig.applyDirectorIntent(nextShot(shotContext(0, "melee")))
+      rig.updateArena(1, 1 / 60, false)
+      expect(
+        camera.position.distanceTo(spectatorPosition(spectatorFraming(aspect))),
+      ).toBeGreaterThan(1e-3)
+      rig.shake(25)
+      rig.setArenaStyle("spectator")
+      expectSpectatorPose(camera, aspect)
+      rig.applyDirectorIntent(nextShot(shotContext(1, "down")))
+      rig.shake(25)
+      rig.updateArena(1.1, 1 / 60, false)
+      expectSpectatorPose(camera, aspect)
+
+      rig.setArenaStyle("broadcast")
+      expect(
+        camera.position.distanceTo(spectatorPosition(spectatorFraming(aspect))),
+      ).toBeGreaterThan(1e-3)
+      rig.updateArena(1.2, 1 / 60, false)
+      const broadcastPos = camera.position.clone()
+      rig.updateArena(1.25, 1 / 60, false)
+      expect(camera.position.distanceTo(broadcastPos)).toBeLessThan(1e-6)
+      rig.setArenaStyle("spectator")
+      expectSpectatorPose(camera, aspect)
+      rig.dispose()
+    }
+  })
+
+  test("switching to spectator during the establishing beat never drifts", () => {
+    for (const vp of VIEWPORTS) {
+      const { camera, rig, aspect } = makeRig(vp.width, vp.height)
+      rig.setMode("arena")
+      rig.updateArena(0, 1 / 60, false)
+      rig.applyDirectorIntent(nextShot(shotContext(2, "melee")))
+      rig.setArenaStyle("spectator")
+      expectSpectatorPose(camera, aspect)
+      for (let i = 0; i < 5; i++) {
+        rig.shake(20)
+        rig.updateArena(0.1 + i / 60, 1 / 60, false)
+        expectSpectatorPose(camera, aspect)
+      }
+      rig.dispose()
+    }
+  })
+
+  test("resizes and rematches recompute the wide shot without drift", () => {
+    const { canvas, camera, rig } = makeRig(1440, 900)
+    rig.setArenaStyle("spectator")
+    rig.setMode("arena")
+    expectSpectatorPose(camera, 1440 / 900)
+    for (const vp of VIEWPORTS) {
+      canvas.clientWidth = vp.width
+      canvas.clientHeight = vp.height
+      rig.resize(vp.width, vp.height)
+      expectSpectatorPose(camera, vp.width / vp.height)
+      rig.updateArena(1 + vp.width / 1000, 1 / 60, false)
+      expectSpectatorPose(camera, vp.width / vp.height)
+    }
+    rig.setMode("ranch")
+    expect(camera.fov).toBeCloseTo(BASE_FOV, 6)
+    rig.setMode("arena")
+    expectSpectatorPose(camera, 852 / 393)
+    rig.dispose()
+  })
+
+  test("stays fixed wide under reduced motion", () => {
+    for (const vp of VIEWPORTS) {
+      const { camera, rig, aspect } = makeRig(vp.width, vp.height)
+      rig.setArenaStyle("spectator")
+      rig.setMode("arena")
+      rig.updateArena(0, 1 / 60, true)
+      expectSpectatorPose(camera, aspect)
+      rig.applyDirectorIntent(nextShot(shotContext(0, "melee")))
+      rig.shake(30)
+      rig.updateArena(0.05, 1 / 60, true)
+      expectSpectatorPose(camera, aspect)
+      rig.updateArena(0.1, 1 / 60, false)
+      expectSpectatorPose(camera, aspect)
+      rig.dispose()
+    }
+  })
+
+  test("round-trips the ranch orbit and lens with no stale camera state", () => {
+    const { camera, rig } = makeRig(1440, 900)
+    const initial = {
+      position: camera.position.clone(),
+      quaternion: camera.quaternion.clone(),
+      fov: camera.fov,
+    }
+    rig.setArenaStyle("spectator")
+    // Selecting a style on the ranch must not move the player's camera.
+    expect(camera.position.distanceTo(initial.position)).toBeLessThan(1e-9)
+    expect(camera.fov).toBe(initial.fov)
+    rig.setMode("arena")
+    expectSpectatorPose(camera, 1440 / 900)
+    rig.applyDirectorIntent(nextShot(shotContext(0, "down")))
+    rig.shake(30)
+    rig.updateArena(1, 1 / 60, false)
+    rig.setMode("ranch")
+    expect(camera.fov).toBe(initial.fov)
+    expect(camera.position.distanceTo(initial.position)).toBeLessThan(1e-9)
+    expect(camera.quaternion.angleTo(initial.quaternion)).toBeLessThan(1e-9)
+    rig.setMode("arena")
+    expectSpectatorPose(camera, 1440 / 900)
+    rig.setMode("ranch")
+    expect(camera.position.distanceTo(initial.position)).toBeLessThan(1e-9)
+    expect(camera.fov).toBe(initial.fov)
+    rig.dispose()
   })
 })

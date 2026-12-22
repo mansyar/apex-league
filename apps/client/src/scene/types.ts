@@ -1,7 +1,7 @@
 import type { CreatureConditions, LifeStage } from "@apex/sim"
 import type * as THREE from "three"
 import type { MorningAfterDerivation } from "../morning-after/derive"
-import type { CameraIntent } from "../orbit-camera"
+import type { ArenaStyle, CameraIntent } from "../orbit-camera"
 import type { EvolutionKind } from "../scene-logic"
 
 /** The ranch scene's HUD-facing contract (moved verbatim from `scene.ts`). */
@@ -54,8 +54,8 @@ export interface SceneHandle {
    * (arena mode only; reduced-motion callers pass 0). 0 ices it off.
    */
   shake(strength: number): void
-  /** Arena camera style (FR6): broadcast framing or the cinematic director. */
-  setArenaCameraStyle(style: "broadcast" | "cinematic"): void
+  /** Arena camera style (FR6): broadcast, cinematic director, or spectator. */
+  setArenaCameraStyle(style: ArenaStyle): void
   /** Feed the director's latest shot intent (stale intents expire). */
   applyDirectorIntent(intent: CameraIntent): void
   /**

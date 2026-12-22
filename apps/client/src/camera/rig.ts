@@ -3,6 +3,7 @@ import type { CameraIntent } from "../director"
 import {
   type ActionFramingPose,
   establishingFraming,
+  spectatorFraming,
   type TrackedFraming,
   trackedActionFraming,
 } from "../scene-logic"
@@ -153,6 +154,17 @@ export function createOrbitCamera(
     applyOrbit()
   }
 
+  /** Spectator holds the same wide venue shot for the whole battle. */
+  const applySpectator = (): void => {
+    const wide = spectatorFraming(viewAspect())
+    orbit.azimuth = wide.azimuth
+    orbit.elevation = wide.elevation
+    orbit.radius = wide.radius
+    target.set(wide.targetX, wide.targetY, wide.targetZ)
+    setFov(wide.fov)
+    applyOrbit()
+  }
+
   const setMode = (mode: CameraMode): void => {
     if (cameraMode === mode) return
     cameraMode = mode
@@ -161,10 +173,16 @@ export function createOrbitCamera(
     input.clearGesture()
     if (mode === "arena") {
       savedOrbit = { ...orbit }
-      // Wide establishing beat; the rig's clock is supplied by updateArena.
-      applyEstablishing()
       establishingStart = null
-      establishingDone = false
+      if (arenaStyle === "spectator") {
+        // Spectator has no entry beat: the fixed wide pose is already final.
+        establishingDone = true
+        applySpectator()
+      } else {
+        // Wide establishing beat; the rig's clock is supplied by updateArena.
+        applyEstablishing()
+        establishingDone = false
+      }
     } else {
       establishingDone = true
       Object.assign(orbit, savedOrbit)
@@ -178,6 +196,17 @@ export function createOrbitCamera(
   const setArenaStyle = (style: ArenaStyle): void => {
     if (style === arenaStyle) return
     arenaStyle = style
+    if (style === "spectator") {
+      // Drop any live director shot and cut straight to the fixed wide pose.
+      directorIntent = null
+      if (cameraMode === "arena") {
+        establishingStart = null
+        establishingDone = true
+        shake.reset()
+        applySpectator()
+      }
+      return
+    }
     // Style switch after the entry beat is a composition change: cut to a
     // measured pose. During the beat the wide shot stays undisturbed.
     if (cameraMode === "arena" && establishingDone)
@@ -220,6 +249,13 @@ export function createOrbitCamera(
     // Arena shake would break the whole-body containment invariant: suppress
     // it instead of letting an offset move the camera off the safe pose.
     shake.reset()
+    if (arenaStyle === "spectator") {
+      // Fixed wide shot for the whole battle: no beat, tracking or intent.
+      establishingStart = null
+      establishingDone = true
+      applySpectator()
+      return
+    }
     if (reducedMotion) {
       establishingStart = null
       establishingDone = true
@@ -263,8 +299,14 @@ export function createOrbitCamera(
     resize(width: number, height: number): void {
       viewportAspect = width / (height || 1)
       if (cameraMode === "arena") {
-        establishingDone = true
-        glide(actionFrame(), 1, true)
+        if (arenaStyle === "spectator") {
+          establishingStart = null
+          establishingDone = true
+          applySpectator()
+        } else {
+          establishingDone = true
+          glide(actionFrame(), 1, true)
+        }
       } else {
         setFov(BASE_FOV)
       }
