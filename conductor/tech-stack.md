@@ -158,6 +158,36 @@
   captures fixed 1280x800 desktop, 393x852 phone and both reduced-motion cells
   at idle/impact into gitignored `.conductor/evidence/` with
   `arena-evidence/v1` JSON.)*
+  *(2026-12-22: GLSL creature evolution dissolve/reconstruct and gilded
+  shimmer landed (`20261222-glsl-evolution-shimmer`) - `apps/client/src/creature-fx/`
+  owns the procedural shader seam: `looks` maps only the `gilded` rarity,
+  `glsl` holds texture-free GLSL chunks (local-position vertex varying,
+  dissolve erosion with discard and Fresnel edge, glint/sheen shimmer,
+  procedural hash/Fresnel), `clock` exposes the shared
+  `CREATURE_FX_TIME_UNIFORM`/`CREATURE_FX_REDUCED_UNIFORM` fed from the
+  atmosphere time in `scene/frame.ts` (frozen when reduced motion is on,
+  invalid/negative time ignored, reset on frame dispose), and `material`
+  injects via `onBeforeCompile` with distinct program keys
+  (`creature-fx-lambert-v1-gilded`, `creature-fx-dissolve-lambert-v1`),
+  per-rig dissolve/reconstruct uniforms, and disposal that restores hooks,
+  clears markers and bumps material version so cached programs refresh. The
+  gilded look keeps shimmer plus dissolve; non-gilded creatures use the
+  dissolve-only seam and otherwise keep the stock Lambert program, while
+  preview/gallery hosts never attach FX. `ranch/evolution-fx.ts` is the pure
+  envelope (glow-driven dissolve, swap hold, 0.6s reconstruct, dt clamped
+  0..0.1, reduced-motion instant swap and cancel/clear/day-straddle/failed
+  handoff restoring the visible rig); `ranch/mount.ts`, `ranch/frame.ts` and
+  `ranch/api.ts` mount and dispose the handles without per-frame allocations
+  or scene-graph searches. The arena attaches gilded shimmer on both sides,
+  keeps branch tint and hit-flash base restoration, and `disposeFighter`
+  releases handles and materials on swap/clear/teardown. No new
+  dependencies, textures, assets, or listeners; `creature-fx-evidence.ts`
+  (14,703 B) and the rest of the UI-regression suite stay under 16 KB.
+  `scripts/ui-regression/creature-fx-evidence.ts` and
+  `creature-fx-nongilded-evidence.ts` capture desktop/phone and both
+  reduced-motion cells at idle/evolution beats into gitignored
+  `.conductor/evidence/20261222-glsl-evolution-shimmer/` as
+  `creature-fx-evidence/v1` JSON.)*
 - **State**: central typed game-state store; deterministic sim core separated
   from rendering so battles can run headless (future PvP/ghosts depend on this).
   *2026-10-10: battle core landed in `@apex/sim/battle` — type chart, damage,

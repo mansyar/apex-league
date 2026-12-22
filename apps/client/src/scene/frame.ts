@@ -5,7 +5,7 @@ import type { AtmosphereController } from "../atmosphere/controller"
 import { setGrassTime } from "../atmosphere/grass"
 import { setPollenTime } from "../atmosphere/pollen"
 import { setSkyTime } from "../atmosphere/sky"
-import { setCreatureFxClock } from "../creature-fx/clock"
+import { resetCreatureFxClock, setCreatureFxClock } from "../creature-fx/clock"
 import type { OrbitCameraRig } from "../orbit-camera"
 import type { RanchMotion } from "../ranch/motion"
 import type { ArenaFrameSink, SceneHooks } from "./types"
@@ -216,6 +216,7 @@ export function createSceneFrame(host: SceneFrameHost): SceneFrame {
     dispose() {
       cancelAnimationFrame(raf)
       paused = true
+      resetCreatureFxClock()
       if (grade) {
         grade.current?.dispose()
         grade.current = null

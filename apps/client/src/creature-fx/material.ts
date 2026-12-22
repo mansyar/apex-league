@@ -116,6 +116,7 @@ function injectLambertFx(
   }
   material.customProgramCacheKey = () => spec.programKey
   material.userData[spec.markerKey] = spec.markerValue
+  material.needsUpdate = true
   return true
 }
 
@@ -197,6 +198,7 @@ function createDissolveHandle(
           material.customProgramCacheKey = original.customProgramCacheKey
           delete material.userData[original.markerKey]
           originalHooks.delete(material)
+          material.needsUpdate = true
         }
       }
       materials.length = 0

@@ -242,10 +242,11 @@ describe("creature-fx Lambert injection (FR-3..FR-5, AC-4, AC-5)", () => {
     }
   })
 
-  test("dispose restores hooks and is idempotent", () => {
+  test("dispose restores hooks, invalidates the program, and is idempotent", () => {
     const { root, material } = gildedMeshRoot()
     const beforeHook = material.onBeforeCompile
     const beforeKey = material.customProgramCacheKey
+    const versionBeforeAttach = material.version
     let disposedEvents = 0
     material.addEventListener("dispose", () => {
       disposedEvents += 1
@@ -253,6 +254,8 @@ describe("creature-fx Lambert injection (FR-3..FR-5, AC-4, AC-5)", () => {
     const handle = attachCreatureFx(root)
     expect(handle).not.toBeNull()
     if (!handle) return
+    expect(material.version).toBe(versionBeforeAttach + 1)
+    const versionBeforeDispose = material.version
     handle.setDissolve(0.5)
     handle.dispose()
     expect(handle.disposed).toBe(true)
@@ -261,9 +264,14 @@ describe("creature-fx Lambert injection (FR-3..FR-5, AC-4, AC-5)", () => {
     expect(material.onBeforeCompile).toBe(beforeHook)
     expect(material.customProgramCacheKey).toBe(beforeKey)
     expect(material.userData[CREATURE_FX_MATERIAL_LOOK_KEY]).toBeUndefined()
+    expect(material.version).toBe(versionBeforeDispose + 1)
+    expect(disposedEvents).toBe(0)
     handle.setDissolve(0.9)
     expect(handle.dissolve).toBe(0)
     handle.dispose()
+    const reattached = attachCreatureFx(root)
+    expect(reattached).not.toBeNull()
+    reattached?.dispose()
     disposeObject3D(root)
     expect(disposedEvents).toBe(1)
   })

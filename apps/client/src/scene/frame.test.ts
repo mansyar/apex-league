@@ -227,4 +227,23 @@ describe("scene frame shared creature FX clock (FR-6, AC-6)", () => {
     expect(CREATURE_FX_REDUCED_UNIFORM.value).toBe(0)
     expect(built.renders()).toBe(1)
   })
+
+  test("dispose resets the shared creature FX clock to inert defaults", () => {
+    const atmosphere = new AtmosphereController()
+    const now = { value: 0 }
+    raf = stubRaf(now)
+    win = stubWindow()
+    let reduced = false
+    const built = createHost({ atmosphere, reduced: () => reduced })
+    frames = createSceneFrame(built.host)
+    raf.runFrame(0.1)
+    expect(CREATURE_FX_TIME_UNIFORM.value).toBeGreaterThan(0)
+    reduced = true
+    raf.runFrame(0.2)
+    expect(CREATURE_FX_REDUCED_UNIFORM.value).toBe(1)
+    frames.dispose()
+    expect(CREATURE_FX_TIME_UNIFORM.value).toBe(0)
+    expect(CREATURE_FX_REDUCED_UNIFORM.value).toBe(0)
+    expect(raf.pending()).toBe(false)
+  })
 })
