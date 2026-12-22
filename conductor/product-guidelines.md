@@ -81,6 +81,21 @@
   instantly, shows only the static sheen, and adds no camera shake or flash.
   All modules stay within the 16 KB cap and frame timings are diagnostic
   evidence only, never a CI gate.
+- **Spectator arena camera (2026-12-23, `20261222-arena-spectator-view`)**:
+  new players start in Spectator, a fixed wide establishing shot of the full
+  arena with viewport-aspect compensation and no entry beat, tracking, cuts,
+  or camera shake. It must keep both fighters, their silhouettes, elemental FX,
+  floor markings, and decals readable on desktop and at the 393px phone bar.
+  Settings always renders the "Arena camera" control when opened (never gated
+  to an arena-only context), shows the current mode as visible text and names
+  the current and next mode in its accessible label
+  (Spectator -> Cinematic -> Broadcast -> Spectator), never relies on colour
+  or `aria-pressed` alone, applies the chosen mode immediately to the live
+  arena, and persists it across reloads and ranch<->arena transitions (save
+  v27). Cinematic and Broadcast remain available, and existing saves keep their
+  chosen mode; reduced motion keeps the fixed Spectator framing and adds no
+  camera shake or flash. Frame timings are diagnostic evidence only, never a CI
+  gate.
 - **UI**: flat panels over the 3D scene; big touchable targets; rank/ladder
   visuals echo a field-guide scorebook as much as a sports league.
 - **UI amendment (2026-12-20, `20261220-espresso-trailkeeper-ui` — Espresso
@@ -135,6 +150,9 @@
 - Color is never the only carrier of meaning (type icons + color).
 - Readable default font sizes; no essential info conveyed by tiny text.
 - Reduced-motion setting disables camera shake and flash effects.
+- The Arena camera control names its current and next mode in visible and
+  accessible text; camera mode is never conveyed by colour or
+  `aria-pressed` alone.
 - All gameplay achievable without precise timing (no dexterity gates).
 
 ## Content Boundaries

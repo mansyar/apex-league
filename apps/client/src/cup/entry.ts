@@ -6,6 +6,7 @@
  * in bracketHeader.
  */
 import { bossForCup, completeCup, prepareCup } from "@apex/sim"
+import { restoreArenaRail } from "../ui/arena-rail"
 import { closeModal, modalBackground, openModal } from "../ui/modal"
 import { WALK_SETTLE } from "./board"
 import type { CupShared } from "./shared"
@@ -68,6 +69,7 @@ export function createEntry(shared: CupShared): {
     mem.fightNow = null
     // The overlay and the give-up fold through the helper; the focus handoff
     // below stays manual (opener, else the chip) as before.
+    restoreArenaRail(overlay)
     closeModal(overlay, { returnFocus: false })
     battleHud.hide()
     champ.classList.remove("crowned")

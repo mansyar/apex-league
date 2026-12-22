@@ -21,6 +21,7 @@ import { castFighter } from "../battleUI"
 import type { FightCasting } from "../staging"
 import { visualSeedOf } from "../staging-seed"
 import { TIER_NAME } from "../tier-name"
+import { dockArenaRail, restoreArenaRail } from "../ui/arena-rail"
 import { closeModal } from "../ui/modal"
 import type { CupShared } from "./shared"
 
@@ -130,6 +131,7 @@ export function createArena(shared: CupShared): {
     shared.showScreen(null)
     closeModal(shared.giveup.root, { returnFocus: false })
     overlay.classList.add("cup-battling")
+    dockArenaRail(shared.overlay)
     battleChips.battleChips.classList.remove("is-hidden")
     // Boss final (FR11): the lower-third carries the registry intro.
     const boss = opponent.bossId ? getBoss(opponent.bossId) : undefined
@@ -185,6 +187,7 @@ export function createArena(shared: CupShared): {
           mem.inBattle = false
           mem.fightNow = null
           bossIntro.classList.add("is-hidden")
+          restoreArenaRail(overlay)
           handlers.onArenaExit()
           battleHud.hide()
           overlay.classList.remove("cup-battling")

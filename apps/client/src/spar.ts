@@ -151,6 +151,24 @@ export function createSpar(
   // it the announcer sentences.
   const logView = createLogView(log)
 
+  // The arena's docked Settings opener lives in the HUD rail. While the
+  // overlay is the open dialog, move that rail inside it so it stays part of
+  // the dialog surface (and clickable) instead of being inert background.
+  const dockArenaRail = (): void => {
+    const rail = document.querySelector<HTMLElement>(".hud-rail")
+    if (!rail || rail.parentElement === overlay) return
+    overlay.appendChild(rail)
+    rail.inert = false
+    rail.removeAttribute("aria-hidden")
+  }
+  const restoreArenaRail = (): void => {
+    const rail = overlay.querySelector<HTMLElement>(":scope > .hud-rail")
+    if (!rail) return
+    overlay.after(rail)
+    rail.inert = false
+    rail.removeAttribute("aria-hidden")
+  }
+
   // One teardown for every exit path (close buttons, Escape, scrim, and the
   // creature going away). The modal helper runs it before the focus handoff,
   // so the spar chip is visible again by the time focus lands back on it.
@@ -160,6 +178,7 @@ export function createSpar(
     stopBattle()
     pendingGhost = null
     battleHud.hide()
+    restoreArenaRail()
     sparButton.style.display = ""
     handlers.onClose?.()
   }
@@ -201,6 +220,7 @@ export function createSpar(
     // playback (honoring the reduced-motion preference), and arms the
     // fast-forward pill on the paced path only.
     const path = session.begin(fightNow, verdict, castingFor(owned, setup))
+    dockArenaRail()
     // An instant dump has nothing to pause; a paced run is pausable at once.
     pause.start(path === "instant")
   }
