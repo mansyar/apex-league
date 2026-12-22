@@ -106,9 +106,13 @@
 - **Covers:** F1, F2, F3, F4
 - **Touches:** `apps/client/src/creature-fx/`, `apps/client/src/ranch/`, `apps/client/src/main.ts`, `apps/client/src/scene-sync.ts`, `apps/client/src/app/`, `scripts/ui-regression/creature-fx-evidence.ts`, `scripts/ui-regression/creature-fx-evidence.test.ts`, `scripts/ui-regression/creature-fx-fixture.ts`, `scripts/ui-regression/creature-fx-nongilded-evidence.ts`, `conductor/product-guidelines.md`, `conductor/tracks/20261222-glsl-evolution-shimmer/verification/phase-R1.md`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **R1.T1: Resolve F1 evidence capture reliability** - covers: F1
-- [ ] **R1.T2: Resolve F2 mismatch between dissolve and shadow pass** - covers: F2
-- [ ] **R1.T3: Resolve F3 interior bias for voxel hash** - covers: F3
-- [ ] **R1.T4: Resolve F4 product guidelines hit-stop wording** - covers: F4
+- [x] **R1.T1: Resolve F1 evidence capture reliability** - covers: F1
+- [x] **R1.T2: Resolve F2 mismatch between dissolve and shadow pass** - covers: F2
+- [x] **R1.T3: Resolve F3 interior bias for voxel hash** - covers: F3
+- [x] **R1.T4: Resolve F4 product guidelines hit-stop wording** - covers: F4
+
+**Result:** verified
+**Checkpoint:** 9a035382
+**Evidence:** conductor/tracks/20261222-glsl-evolution-shimmer/verification/phase-R1.md
