@@ -93,4 +93,4 @@
 - [x] **Track: Add a GLSL elemental FX layer with Fresnel cores, flowing trails, impact rings, and procedural floor decals** - [20261221-glsl-elemental-fx](./archive/20261221-glsl-elemental-fx/index.md) - feature - high *(archived 2026-12-21)*
 - [x] **Track: Rebuild the broadcast arena as a full procedural stadium scene with a GLSL court floor, living crowd, venue haze, and cinematic grade** - [20261221-glsl-arena-pass](./archive/20261221-glsl-arena-pass/index.md) - feature - high *(archived 2026-12-21)*
 - [x] **Track: Add GLSL evolution dissolve/reconstruct and rare-tier cosmetic shimmer overlays** - [20261222-glsl-evolution-shimmer](./archive/20261222-glsl-evolution-shimmer/index.md) - feature - high
-- [ ] **Track: Add a fixed wide Spectator arena camera and make it the default for new players** - [20261222-arena-spectator-view](./tracks/20261222-arena-spectator-view/index.md) - feature - high
+- [~] **Track: Add a fixed wide Spectator arena camera and make it the default for new players** - [20261222-arena-spectator-view](./tracks/20261222-arena-spectator-view/index.md) - feature - high
