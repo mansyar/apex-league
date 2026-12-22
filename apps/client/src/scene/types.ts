@@ -2,6 +2,7 @@ import type { CreatureConditions, LifeStage } from "@apex/sim"
 import type * as THREE from "three"
 import type { MorningAfterDerivation } from "../morning-after/derive"
 import type { CameraIntent } from "../orbit-camera"
+import type { EvolutionKind } from "../scene-logic"
 
 /** The ranch scene's HUD-facing contract (moved verbatim from `scene.ts`). */
 export interface SceneHandle {
@@ -113,14 +114,16 @@ export interface SceneHandle {
    * walk. Reduced motion swaps in place with no travel or glow. `onDone`
    * fires when the machine settles, so callers can sequence off the
    * ceremony itself instead of guessing at its length. `branch` tints the
-   * swapped rig with the form the sim just earned.
-   */
+   * swapped rig with the form the sim just earned. `kind` separates a growth
+   * transition (dissolve-out/reconstruct-in) from the graduation send-off
+   * (same target stage, never dissolves); defaults to growth. */
   startEvolutionCeremony(
     archetypeId: string,
     seed: number,
     targetStage: LifeStage,
     onDone?: () => void,
     branch?: string | null,
+    kind?: EvolutionKind,
   ): void
   /**
    * Begin the postcup morning-after arrival ceremony (FR-2) from the

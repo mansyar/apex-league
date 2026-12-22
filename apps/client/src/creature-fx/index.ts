@@ -33,10 +33,15 @@ export {
   type RgbTuple,
 } from "./looks"
 export {
+  attachCreatureDissolve,
   attachCreatureFx,
+  CREATURE_FX_DISSOLVE_KEY,
+  CREATURE_FX_DISSOLVE_PROGRAM_KEY,
   CREATURE_FX_MATERIAL_LOOK_KEY,
   CREATURE_FX_PROGRAM_CACHE_PREFIX,
+  type CreatureDissolveHandle,
   type CreatureFxHandle,
   creatureFxProgramCacheKey,
+  injectCreatureDissolveMaterial,
   injectCreatureFxMaterial,
 } from "./material"

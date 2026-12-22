@@ -5,9 +5,14 @@ import {
   buildCreatureGroupAsync,
   type CreatureGroupAsyncOptions,
 } from "../creature"
-import { attachCreatureFx } from "../creature-fx"
+import { attachCreatureDissolve, attachCreatureFx } from "../creature-fx"
 import { findEyes } from "../face-motion"
 import { createWander, stageScale } from "../scene-logic"
+import {
+  failEvolutionFxHandoff,
+  mountEvolutionFxRig,
+  syncRanchEvolutionFx,
+} from "./evolution-fx"
 import type { RanchState } from "./state"
 
 /**
@@ -44,7 +49,11 @@ export function rebuild(
     })
     .catch(() => {
       // Cancelled/disposed or failed builds leave the current rig in place
-      // and never surface an unhandled rejection.
+      // and never surface an unhandled rejection. The latest failed handoff
+      // resets FX inert so a dissolved outgoing rig becomes visible again.
+      if (token !== s.rebuildToken) return
+      failEvolutionFxHandoff(s.evolutionFx)
+      syncRanchEvolutionFx(s)
     })
   s.pendingRebuild = pending
   return pending
@@ -61,9 +70,11 @@ function mountRig(
   // Accent wash (FR-10): one material colour per part, in place — no new
   // geometry, material, or mesh. Applied before the rig joins the scene.
   applyBranchTint(inner, branch)
-  // Gilded shimmer attaches in place to existing Lambert materials only;
-  // non-gilded rigs return null and keep the stock shader program.
+  // Gilded rigs attach the full shimmer + dissolve handle; every other rig
+  // gets the dissolve-only seam (no shimmer, stock look while inert). The
+  // gilded handle is reused for dissolve so both share one uniform pair.
   const creatureFx = attachCreatureFx(inner)
+  const creatureDissolve = creatureFx ?? attachCreatureDissolve(inner)
   // The rig is built in voxel GRID units inside an inner group that
   // carries the tiny world scale — children positions are ~20× larger
   // than world units, so mutating them to re-anchor went wrong by that
@@ -81,12 +92,14 @@ function mountRig(
   const center = innerBox.getCenter(new THREE.Vector3())
   const previous = s.creatureGroup
   const previousFx = s.creatureFx
+  const previousDissolve = s.creatureDissolve
   const rig = new THREE.Group()
   rig.add(inner)
   inner.position.set(-center.x, 0, -center.z)
   rig.scale.setScalar(stageScale(stage))
   s.creatureGroup = rig
   s.creatureFx = creatureFx
+  s.creatureDissolve = creatureDissolve
   s.currentStage = stage
   // The archetype is the other half of the rig identity. Latch it here —
   // the single rebuild path used by both setCreature and the evolution
@@ -96,9 +109,19 @@ function mountRig(
   rig.traverse((obj) => {
     if (obj instanceof THREE.Mesh) obj.castShadow = true
   })
+  if (mountEvolutionFxRig(s.evolutionFx, s.reducedMotion)) {
+    // Incoming growth rig starts fully eroded and reconstructs in.
+    creatureDissolve?.setDissolve(0)
+    creatureDissolve?.setReconstruct(1)
+  } else {
+    creatureDissolve?.reset()
+  }
   s.deps.scene.add(rig)
+  previousFx?.dispose()
+  if (previousDissolve && previousDissolve !== previousFx) {
+    previousDissolve.dispose()
+  }
   if (previous) {
-    previousFx?.dispose()
     s.deps.disposeGroup(previous)
   }
   // Cache the rig part refs once per build — the idle loop would

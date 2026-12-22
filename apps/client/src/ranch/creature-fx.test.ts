@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test"
 import * as THREE from "three"
 import { applyBranchTint, buildCreatureGroupAsync } from "../creature"
 import {
+  CREATURE_FX_DISSOLVE_KEY,
+  CREATURE_FX_DISSOLVE_PROGRAM_KEY,
   CREATURE_FX_MATERIAL_LOOK_KEY,
   CREATURE_FX_PROGRAM_CACHE_PREFIX,
 } from "../creature-fx"
@@ -84,6 +86,7 @@ describe("ranch gilded creature FX (FR-3, FR-5, AC-3, AC-4, AC-7)", () => {
     expect(s.creatureFx).not.toBeNull()
     if (!s.creatureFx) return
     expect(s.creatureFx.lookId).toBe("gilded")
+    expect(s.creatureDissolve).toBe(s.creatureFx)
     expect(s.creatureFx.dissolve).toBe(0)
     expect(s.creatureFx.reconstruct).toBe(0)
     const rig = s.creatureGroup
@@ -139,23 +142,44 @@ describe("ranch gilded creature FX (FR-3, FR-5, AC-3, AC-4, AC-7)", () => {
     expect(uniform(shader, "uCreatureFxReconstruct").value).toBe(0)
   })
 
-  test("non-gilded active rig stays on the stock shader program", async () => {
+  test("non-gilded active rig gets only the inert dissolve seam, no shimmer", async () => {
     const { deps } = testDeps()
     const s = createRanchState(deps)
     await rebuild(s, "draconic", 42, "juvenile")
     expect(s.creatureFx).toBeNull()
+    const dissolve = s.creatureDissolve
+    expect(dissolve).not.toBeNull()
+    if (!dissolve) return
+    expect(dissolve.dissolve).toBe(0)
+    expect(dissolve.reconstruct).toBe(0)
     const rig = s.creatureGroup
     if (!rig) throw new Error("missing rig")
     const materials = materialList(rig)
     expect(materials.length).toBeGreaterThan(0)
     for (const material of materials) {
       expect(material.userData[CREATURE_FX_MATERIAL_LOOK_KEY]).toBeUndefined()
+      expect(material.userData[CREATURE_FX_DISSOLVE_KEY]).toBe("dissolve")
+      expect(material.customProgramCacheKey()).toBe(
+        CREATURE_FX_DISSOLVE_PROGRAM_KEY,
+      )
       expect(
         material
           .customProgramCacheKey()
           .startsWith(CREATURE_FX_PROGRAM_CACHE_PREFIX),
       ).toBe(false)
+      // Inert uniforms bypass erosion; no additive shimmer injection.
+      const shader = compile(material)
+      expect(shader.fragmentShader).toContain("creatureFxErosionCut")
+      expect(shader.fragmentShader).toContain("discard")
+      expect(shader.fragmentShader).not.toContain("gl_FragColor.rgb +=")
+      expect(uniform(shader, "uCreatureFxDissolve").value).toBe(0)
+      expect(uniform(shader, "uCreatureFxReconstruct").value).toBe(0)
     }
+    dissolve.setDissolve(0.5)
+    const shader = compile(first(materials))
+    expect(uniform(shader, "uCreatureFxDissolve").value).toBe(0.5)
+    dissolve.reset()
+    expect(uniform(shader, "uCreatureFxDissolve").value).toBe(0)
   })
 
   test("rebuild replaces and disposes the previous rig handle and materials", async () => {
@@ -180,13 +204,17 @@ describe("ranch gilded creature FX (FR-3, FR-5, AC-3, AC-4, AC-7)", () => {
     expect(scene.children.length).toBe(1)
 
     const secondHandle = s.creatureFx
+    const secondDissolve = s.creatureDissolve
     await rebuild(s, "draconic", 42, "juvenile")
     expect(secondHandle?.disposed).toBe(true)
+    expect(secondDissolve?.disposed).toBe(true)
     expect(s.creatureFx).toBeNull()
+    expect(s.creatureDissolve).not.toBeNull()
     const thirdMaterials = s.creatureGroup ? materialList(s.creatureGroup) : []
     expect(thirdMaterials.length).toBeGreaterThan(0)
     for (const material of thirdMaterials) {
       expect(material.userData[CREATURE_FX_MATERIAL_LOOK_KEY]).toBeUndefined()
+      expect(material.userData[CREATURE_FX_DISSOLVE_KEY]).toBe("dissolve")
     }
   })
 
@@ -203,7 +231,11 @@ describe("ranch gilded creature FX (FR-3, FR-5, AC-3, AC-4, AC-7)", () => {
         disposedMaterials += 1
       })
     }
+    const handle = s.creatureDissolve
     api.dispose()
+    expect(handle?.disposed).toBe(true)
+    expect(s.creatureFx).toBeNull()
+    expect(s.creatureDissolve).toBeNull()
     expect(disposedMaterials).toBe(materialList(rig).length)
     expect(scene.children.length).toBe(0)
   })

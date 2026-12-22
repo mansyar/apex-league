@@ -2,7 +2,7 @@ import type { CreatureConditions } from "@apex/sim"
 import type { Stage } from "@apex/voxel"
 import type * as THREE from "three"
 import type { MorningAfterDerivation } from "../morning-after/derive"
-import type { PetVariant } from "../scene-logic"
+import type { EvolutionKind, PetVariant } from "../scene-logic"
 import type { GeometryBroker } from "../voxel/broker"
 
 /** Registered swayers: {group, baseAmp, phase} attached at scatter
@@ -74,13 +74,17 @@ export interface RanchMotion {
    * (the legacy send-off opens its egg screen on it, never on a timer, so
    * a long walk can't be cut short). It survives a ceremony that a plain
    * rebuild cancels, so a pending send-off still completes. `branch` tints
-   * the freshly swapped rig (FR-10). */
+   * the freshly swapped rig (FR-10). `kind` distinguishes a growth
+   * transition (baby→juvenile, juvenile→champion: dissolve/reconstruct FX)
+   * from the graduation send-off (same target stage: never dissolves);
+   * defaults to growth. */
   startEvolution(
     archetypeId: string,
     seed: number,
     targetStage: Stage,
     onDone?: () => void,
     branch?: string | null,
+    kind?: EvolutionKind,
   ): void
   /** A plain rebuild cancels an in-flight evolution ceremony. */
   clearEvolution(): void

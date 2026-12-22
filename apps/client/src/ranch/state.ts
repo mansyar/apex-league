@@ -1,7 +1,7 @@
 import type { CreatureConditions } from "@apex/sim"
 import type { Stage } from "@apex/voxel"
 import type * as THREE from "three"
-import type { CreatureFxHandle } from "../creature-fx"
+import type { CreatureDissolveHandle, CreatureFxHandle } from "../creature-fx"
 import type { FaceEyes } from "../face-motion"
 import {
   createEvolutionCeremony,
@@ -24,6 +24,7 @@ import {
   type WanderMachine,
 } from "../scene-logic"
 import type { SparkleBurst } from "./effects"
+import { createEvolutionFxState, type EvolutionFxState } from "./evolution-fx"
 import type { MoodMode } from "./mood"
 import type { RanchMotionDeps, Swayer } from "./types"
 
@@ -48,6 +49,8 @@ export interface RanchState {
   creatureGroup: THREE.Group | null
   /** Per-rig material FX handle for the mounted gilded rig (null otherwise). */
   creatureFx: CreatureFxHandle | null
+  /** Per-rig dissolve handle for every rig (same object as creatureFx when gilded). */
+  creatureDissolve: CreatureDissolveHandle | null
   rigParts: RigParts
   /** Face idle seed — the creature's seed, so a blink survives a rebuild. */
   faceSeed: number
@@ -75,6 +78,10 @@ export interface RanchState {
   evolutionDone: (() => void) | null
   /** True while the machine owns the creature — the settle edge ends it. */
   evolutionActive: boolean
+  /** Pure dissolve/reconstruct envelope for the running ceremony. */
+  evolutionFx: EvolutionFxState
+  /** Sim day the running ceremony belongs to (-1 when none) — day straddle guard. */
+  evolutionDay: number
   rest: RestMachine
   /** Whether the rest machine currently owns the creature (drives the
    * deep-sleep breathing override; cleared by preemption or settle). */
@@ -134,6 +141,7 @@ export function createRanchState(deps: RanchMotionDeps): RanchState {
     reducedMotion: false,
     creatureGroup: null,
     creatureFx: null,
+    creatureDissolve: null,
     rigParts: { eyes: {} },
     faceSeed: 0,
     currentStage: "baby",
@@ -149,6 +157,8 @@ export function createRanchState(deps: RanchMotionDeps): RanchState {
     evolutionSwap: null,
     evolutionDone: null,
     evolutionActive: false,
+    evolutionFx: createEvolutionFxState(),
+    evolutionDay: -1,
     rest: createRestCeremony(),
     restActive: false,
     treat: createTreatCeremony(),

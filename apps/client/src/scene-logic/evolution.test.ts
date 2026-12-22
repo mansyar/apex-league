@@ -4,6 +4,7 @@ import {
   CHAMPION_SCALE,
   createEvolutionCeremony,
   type EvolutionDrive,
+  type EvolutionKind,
   JUVENILE_SCALE,
   stageScale,
 } from "../scene-logic"
@@ -20,13 +21,19 @@ function run(
     maxSeconds?: number
     fromScale?: number
     toScale?: number
+    kind?: EvolutionKind
   } = {},
 ) {
   const dt = opts.dt ?? 1 / 60
-  machine.begin(from.yaw, opts.reduced ?? false, {
-    fromScale: opts.fromScale,
-    toScale: opts.toScale,
-  })
+  machine.begin(
+    from.yaw,
+    opts.reduced ?? false,
+    {
+      fromScale: opts.fromScale,
+      toScale: opts.toScale,
+    },
+    opts.kind,
+  )
   let x = from.x
   let z = from.z
   let yaw = from.yaw
@@ -174,5 +181,82 @@ describe("evolution ceremony machine", () => {
       expect(cur.scale).toBeGreaterThanOrEqual(prev.scale)
     }
     expect(Math.max(...glowFrames.map((f) => f.glow))).toBeGreaterThan(0.3)
+  })
+
+  test("progress is monotonic within each phase and idle reports 1", () => {
+    const m = createEvolutionCeremony()
+    const { frames } = run(m, { x: 3, z: -4, yaw: 0.7 })
+    for (const phase of ["walk", "glow", "settle"] as const) {
+      const phaseFrames = frames.filter((f) => f.phase === phase)
+      for (let i = 1; i < phaseFrames.length; i++) {
+        const prev = phaseFrames[i - 1]
+        const cur = phaseFrames[i]
+        if (!prev || !cur) continue
+        expect(cur.progress).toBeGreaterThanOrEqual(prev.progress)
+      }
+    }
+    for (const f of frames.filter((f) => f.phase === "walk")) {
+      expect(f.progress).toBe(0)
+    }
+    const glow = frames.filter((f) => f.phase === "glow")
+    expect(glow[0]?.progress).toBeGreaterThan(0)
+    expect(glow[glow.length - 1]?.progress).toBeCloseTo(1, 5)
+    const settle = frames.filter((f) => f.phase === "settle")
+    expect(settle[settle.length - 1]?.progress).toBeCloseTo(1, 5)
+    const idle = frames[frames.length - 1]
+    expect(idle?.phase).toBe("idle")
+    expect(idle?.progress).toBe(1)
+    // Every drive carries finite numbers (nothing NaN/Infinity leaks out).
+    for (const f of frames) {
+      expect(Number.isFinite(f.progress)).toBe(true)
+      expect(Number.isFinite(f.scale)).toBe(true)
+      expect(Number.isFinite(f.glow)).toBe(true)
+    }
+  })
+
+  test("glow and settle durations are unchanged at 60fps", () => {
+    const m = createEvolutionCeremony()
+    const { frames } = run(
+      m,
+      { x: 0, z: 0, yaw: 0 },
+      { dt: 1 / 60, reduced: false },
+    )
+    const glow = frames.filter((f) => f.phase === "glow")
+    const settle = frames.filter((f) => f.phase === "settle")
+    // 1.4s glow and 0.6s settle at 1/60s steps (84 + 36 frames).
+    expect(glow.length).toBe(84)
+    expect(settle.length).toBe(36)
+    const swaps = frames.filter((f) => f.swap)
+    expect(swaps.length).toBe(1)
+    expect(swaps[0]?.phase).toBe("settle")
+    // First settle frame is the swap frame.
+    expect(swaps[0]).toBe(settle[0])
+  })
+
+  test("reduced motion still swaps on the first frame with progress 1", () => {
+    const m = createEvolutionCeremony()
+    const { frames } = run(m, { x: 2.5, z: -1.5, yaw: 1.2 }, { reduced: true })
+    expect(frames[0]?.phase).toBe("settle")
+    expect(frames[0]?.swap).toBe(true)
+    expect(frames[0]?.progress).toBe(1)
+    expect(frames[1]?.phase).toBe("idle")
+    expect(frames[1]?.progress).toBe(1)
+  })
+
+  test("kind defaults to growth and send-off is latched through every drive", () => {
+    const growth = run(createEvolutionCeremony(), { x: 2, z: 2, yaw: 0 })
+    for (const f of growth.frames) expect(f.kind).toBe("growth")
+    const sendOff = run(
+      createEvolutionCeremony(),
+      { x: 2, z: 2, yaw: 0 },
+      { kind: "send-off", reduced: true },
+    )
+    for (const f of sendOff.frames) expect(f.kind).toBe("send-off")
+    const reducedGrowth = run(
+      createEvolutionCeremony(),
+      { x: 2, z: 2, yaw: 0 },
+      { kind: "growth", reduced: true },
+    )
+    for (const f of reducedGrowth.frames) expect(f.kind).toBe("growth")
   })
 })

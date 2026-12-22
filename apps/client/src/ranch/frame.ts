@@ -7,6 +7,13 @@ import {
   swayAngle,
 } from "../scene-logic"
 import { updateBall, updateSparkle } from "./effects"
+import {
+  advanceEvolutionFx,
+  cancelRanchEvolution,
+  dissolveEvolutionFx,
+  markEvolutionFxSwap,
+  syncRanchEvolutionFx,
+} from "./evolution-fx"
 import { updateIdle } from "./idle"
 import { MOOD_PROFILES, moodModeFrom } from "./mood"
 import { rebuild } from "./mount"
@@ -50,6 +57,11 @@ export function updateRanch(
   // machine is dismissed politely and the pet window closes with the day.
   // The settle edge below never latches a tint with a day the ceremony
   // does not belong to, so nothing survives the straddle into the new day.
+  // The evolution ceremony is cancelled the same way: its FX clamps inert
+  // so the mounted rig stays visible and the pending callback still fires.
+  if (s.evolutionDay !== -1 && s.evolutionDay !== s.day) {
+    cancelRanchEvolution(s)
+  }
   if (s.morningAfterDay !== s.day) {
     s.morningAfter.dismiss()
     s.morningAfterPetPending = false
@@ -93,12 +105,14 @@ export function updateRanch(
       dt,
     )
     const evoActive = evo.active
+    dissolveEvolutionFx(s.evolutionFx, evo.phase, evo.progress)
     // The ceremony hands control back exactly once, on the frame it
     // settles. Every phase — walk, glow, settle — reports active, and only
     // the idle fallthrough reports false, so the falling edge is a
     // reliable "the farewell is over" signal (the reduced-motion variant
     // reaches it one frame later).
     if (s.evolutionActive && !evoActive) {
+      s.evolutionDay = -1
       const done = s.evolutionDone
       s.evolutionDone = null
       done?.()
@@ -114,6 +128,9 @@ export function updateRanch(
       if (evo.swap && s.evolutionSwap) {
         const swap = s.evolutionSwap
         s.evolutionSwap = null
+        // Hold the outgoing rig fully eroded until the incoming rig mounts
+        // (or a failed/superseded build restores it visible).
+        markEvolutionFxSwap(s.evolutionFx)
         // Latch the target identity on the swap frame so the settle frames
         // and the stage scale read the new form while the replacement rig
         // builds; the previous rig stays mounted until the async swap lands.
@@ -123,6 +140,11 @@ export function updateRanch(
       }
       evoGait = evo.phase === "walk" && !evo.pivoting
     }
+    // Reconstruct-in advances on the clamped frame clock independently of
+    // the ceremony's falling edge (the async mount may land either side of
+    // it), then the current rig handle receives the live pair every frame.
+    advanceEvolutionFx(s.evolutionFx, dt, s.reducedMotion)
+    syncRanchEvolutionFx(s)
     // Position-driven walk: the machine strides toward its current
     // target (the pile stand spot, then the home anchor) at a constant
     // speed, so a paused tab or a long frame can never strand the body

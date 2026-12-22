@@ -17,11 +17,23 @@ import { strideStep } from "./walk"
 
 export type EvolutionPhase = "idle" | "walk" | "glow" | "settle"
 
+/**
+ * Explicit ceremony intent: growth transitions (baby → juvenile,
+ * juvenile → champion) play the dissolve/reconstruct FX; the graduation
+ * send-off reuses the ceremony timing and never dissolves.
+ */
+export type EvolutionKind = "growth" | "send-off"
+
 export interface EvolutionDrive {
   x: number
   z: number
   yaw: number
   phase: EvolutionPhase
+  /** Normalized progress of the current phase, monotonic within a phase:
+   * walk reports 0 (position-driven), glow/settle rise 0 → 1, idle 1. */
+  progress: number
+  /** Explicit growth-vs-send-off signal latched at begin. */
+  kind: EvolutionKind
   /** Holder scale to apply this frame. */
   scale: number
   /** Emissive pulse intensity 0..1 for the glow. */
@@ -53,6 +65,7 @@ export interface EvolutionMachine {
     fromYaw: number,
     reducedMotion: boolean,
     scales?: { fromScale?: number; toScale?: number },
+    kind?: EvolutionKind,
   ): void
   /** Advance one clamped-dt step from (x, z). */
   advance(x: number, z: number, dt: number): EvolutionDrive
@@ -65,16 +78,19 @@ export function createEvolutionCeremony(): EvolutionMachine {
   let swapPending = false
   let fromScale = BABY_SCALE
   let toScale = JUVENILE_SCALE
+  let kind: EvolutionKind = "growth"
 
   const begin = (
     fromYaw: number,
     reducedMotion: boolean,
     scales?: { fromScale?: number; toScale?: number },
+    nextKind: EvolutionKind = "growth",
   ): void => {
     yaw = fromYaw
     elapsed = 0
     fromScale = scales?.fromScale ?? BABY_SCALE
     toScale = scales?.toScale ?? JUVENILE_SCALE
+    kind = nextKind
     if (reducedMotion) {
       // Instant variant: swap where you stand — no travel, no glow.
       swapPending = true
@@ -99,6 +115,8 @@ export function createEvolutionCeremony(): EvolutionMachine {
         z: s.z,
         yaw,
         phase: "walk",
+        progress: 0,
+        kind,
         scale: fromScale,
         glow: 0,
         swap: false,
@@ -119,6 +137,8 @@ export function createEvolutionCeremony(): EvolutionMachine {
         z,
         yaw,
         phase: "glow",
+        progress: k,
+        kind,
         scale: fromScale + SWELL * k,
         glow: k * (0.6 + 0.4 * Math.sin(elapsed * 7)),
         swap: false,
@@ -137,6 +157,8 @@ export function createEvolutionCeremony(): EvolutionMachine {
         z,
         yaw,
         phase: "settle",
+        progress: k,
+        kind,
         scale: toScale + OVERSHOOT * (1 - k),
         glow: (1 - k) * 0.4,
         swap,
@@ -149,6 +171,8 @@ export function createEvolutionCeremony(): EvolutionMachine {
       z,
       yaw,
       phase: "idle",
+      progress: 1,
+      kind,
       scale: toScale,
       glow: 0,
       swap: false,

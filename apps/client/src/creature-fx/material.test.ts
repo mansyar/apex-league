@@ -8,7 +8,10 @@ import {
   resetCreatureFxClock,
 } from "./clock"
 import {
+  attachCreatureDissolve,
   attachCreatureFx,
+  CREATURE_FX_DISSOLVE_KEY,
+  CREATURE_FX_DISSOLVE_PROGRAM_KEY,
   CREATURE_FX_MATERIAL_LOOK_KEY,
   CREATURE_FX_PROGRAM_CACHE_PREFIX,
   creatureFxProgramCacheKey,
@@ -273,5 +276,70 @@ describe("creature-fx Lambert injection (FR-3..FR-5, AC-4, AC-5)", () => {
     const second = attachCreatureFx(root)
     expect(second).toBeNull()
     expect(material.onBeforeCompile).toBe(hook)
+  })
+
+  test("dissolve-only seam attaches to non-gilded rigs without shimmer", () => {
+    const { root, material } = gildedMeshRoot()
+    stubDna(root, ["common"])
+    expect(attachCreatureFx(root)).toBeNull()
+    const handle = attachCreatureDissolve(root)
+    expect(handle).not.toBeNull()
+    if (!handle) return
+    expect(handle.disposed).toBe(false)
+    expect(material.userData[CREATURE_FX_MATERIAL_LOOK_KEY]).toBeUndefined()
+    expect(material.userData[CREATURE_FX_DISSOLVE_KEY]).toBe("dissolve")
+    expect(material.customProgramCacheKey()).toBe(
+      CREATURE_FX_DISSOLVE_PROGRAM_KEY,
+    )
+    expect(
+      material
+        .customProgramCacheKey()
+        .startsWith(CREATURE_FX_PROGRAM_CACHE_PREFIX),
+    ).toBe(false)
+    const shader = compile(material)
+    expect(shader.vertexShader).toContain("vCreatureFxLocal = transformed")
+    expect(shader.fragmentShader).toContain("discard")
+    expect(shader.fragmentShader).toContain("creatureFxErosionCut")
+    // No shimmer/glint is injected for non-gilded rigs.
+    expect(shader.fragmentShader).not.toContain("gl_FragColor.rgb +=")
+    expect(shader.uniforms.uCreatureFxTime).toBe(CREATURE_FX_TIME_UNIFORM)
+    expect(shader.uniforms.uCreatureFxReduced).toBe(CREATURE_FX_REDUCED_UNIFORM)
+    expect(uniform(shader, "uCreatureFxDissolve").value).toBe(0)
+    expect(uniform(shader, "uCreatureFxReconstruct").value).toBe(0)
+    handle.setDissolve(1.5)
+    expect(handle.dissolve).toBe(1)
+    expect(uniform(shader, "uCreatureFxDissolve").value).toBe(1)
+    handle.setReconstruct(0.4)
+    expect(handle.reconstruct).toBe(0.4)
+    handle.reset()
+    expect(handle.dissolve).toBe(0)
+    expect(handle.reconstruct).toBe(0)
+    handle.dispose()
+    expect(handle.disposed).toBe(true)
+    expect(material.userData[CREATURE_FX_DISSOLVE_KEY]).toBeUndefined()
+    handle.setDissolve(0.5)
+    expect(handle.dissolve).toBe(0)
+  })
+
+  test("dissolve-only seam restores hooks and never stacks on a gilded rig", () => {
+    const plain = gildedMeshRoot()
+    stubDna(plain.root, ["common"])
+    const beforeHook = plain.material.onBeforeCompile
+    const beforeKey = plain.material.customProgramCacheKey
+    const handle = attachCreatureDissolve(plain.root)
+    expect(handle).not.toBeNull()
+    expect(attachCreatureDissolve(plain.root)).toBeNull()
+    handle?.dispose()
+    expect(plain.material.onBeforeCompile).toBe(beforeHook)
+    expect(plain.material.customProgramCacheKey).toBe(beforeKey)
+    expect(plain.material.userData[CREATURE_FX_DISSOLVE_KEY]).toBeUndefined()
+
+    const gilded = gildedMeshRoot()
+    expect(attachCreatureFx(gilded.root)).not.toBeNull()
+    expect(attachCreatureDissolve(gilded.root)).toBeNull()
+    expect(gilded.material.userData[CREATURE_FX_MATERIAL_LOOK_KEY]).toBe(
+      "gilded",
+    )
+    expect(gilded.material.userData[CREATURE_FX_DISSOLVE_KEY]).toBeUndefined()
   })
 })

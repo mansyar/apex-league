@@ -1,12 +1,12 @@
 import { SICK_HEALTH } from "@apex/sim"
 import { makeRng } from "@apex/voxel"
 import {
-  createEvolutionCeremony,
   createPlayCeremony,
   createRestCeremony,
   createTreatCeremony,
   createWalk,
   createWander,
+  type EvolutionKind,
   MORNING_AFTER_PET_VARIANT,
   type PetVariant,
   phaseHash,
@@ -18,6 +18,12 @@ import {
   windBaseAmp,
 } from "../scene-logic"
 import { buildBall, buildSparkle, disposeBall, disposeSparkle } from "./effects"
+import {
+  beginEvolutionFx,
+  cancelRanchEvolution,
+  resetEvolutionFx,
+  syncRanchEvolutionFx,
+} from "./evolution-fx"
 import { updateRanch } from "./frame"
 import { moodModeFrom } from "./mood"
 import { rebuild } from "./mount"
@@ -194,7 +200,14 @@ export function createApi(s: RanchState): RanchMotion {
       s.petTime = 0
       return variant
     },
-    startEvolution(archetypeId, seed, targetStage, onDone, branch) {
+    startEvolution(
+      archetypeId,
+      seed,
+      targetStage,
+      onDone,
+      branch,
+      kind: EvolutionKind = "growth",
+    ) {
       if (!s.creatureGroup) return
       // Preempt an in-flight feed walk (the growth moment takes over) and
       // abandon any wander trip, then begin from the current pose. The
@@ -214,14 +227,21 @@ export function createApi(s: RanchState): RanchMotion {
         stage: targetStage,
         branch: branch ?? null,
       }
-      s.evolution.begin(s.creatureGroup.rotation.y, s.reducedMotion, {
-        fromScale: stageScale(s.currentStage),
-        toScale: stageScale(targetStage),
-      })
+      s.evolutionDay = s.day
+      s.evolution.begin(
+        s.creatureGroup.rotation.y,
+        s.reducedMotion,
+        {
+          fromScale: stageScale(s.currentStage),
+          toScale: stageScale(targetStage),
+        },
+        kind,
+      )
+      beginEvolutionFx(s.evolutionFx, kind, s.reducedMotion)
+      syncRanchEvolutionFx(s)
     },
     clearEvolution() {
-      s.evolutionSwap = null
-      s.evolution = createEvolutionCeremony()
+      cancelRanchEvolution(s)
     },
     startMorningAfter(derivation) {
       if (!s.creatureGroup) return
@@ -255,6 +275,7 @@ export function createApi(s: RanchState): RanchMotion {
       s.wander?.setCandidates(s.wanderCandidates)
     },
     setReducedMotion(reduced) {
+      const changed = s.reducedMotion !== reduced
       s.reducedMotion = reduced
       // The idle machines captured the previous flag at creation; rebuild
       // them so the new motion mode applies immediately (the wanderer
@@ -265,6 +286,12 @@ export function createApi(s: RanchState): RanchMotion {
         s.wander.pause()
         s.wander = createWander(reduced, s.wanderSeed)
       }
+      // Any motion flip clamps the evolution FX inert: reduced prefers the
+      // instant swap, and a later flip must not resume a stale dissolve.
+      if (changed) {
+        resetEvolutionFx(s.evolutionFx)
+        syncRanchEvolutionFx(s)
+      }
     },
     update(t, dt, ranchActive) {
       updateRanch(s, t, dt, ranchActive)
@@ -273,10 +300,20 @@ export function createApi(s: RanchState): RanchMotion {
       // Invalidate every in-flight rebuild so a late result disposes itself
       // instead of mounting into a torn-down scene.
       s.rebuildToken += 1
+      s.evolutionSwap = null
+      s.evolutionDay = -1
+      resetEvolutionFx(s.evolutionFx)
+      syncRanchEvolutionFx(s)
       disposeSparkle(s.sparkle)
       s.sparkle = null
       disposeBall(s.ball, s.deps.scene)
       s.ball = null
+      s.creatureFx?.dispose()
+      if (s.creatureDissolve && s.creatureDissolve !== s.creatureFx) {
+        s.creatureDissolve.dispose()
+      }
+      s.creatureFx = null
+      s.creatureDissolve = null
       if (s.creatureGroup) s.deps.disposeGroup(s.creatureGroup)
     },
   }
