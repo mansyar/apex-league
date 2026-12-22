@@ -14,17 +14,21 @@
 - **Covers:** FR-8, NFR-5, AC-8
 - **Touches:** `scripts/ui-regression/creature-fx-fixture.ts`, `scripts/ui-regression/creature-fx-evidence.ts`, `scripts/ui-regression/creature-fx-evidence.test.ts`, `conductor/tracks/20261222-glsl-evolution-shimmer/verification/phase-1.md`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Build deterministic evolution/shimmer fixture helper** - covers: FR-8
-  - [ ] **P1.T1.1: Derive a deterministic gilded growth-ready save variant through the real save writer/loader** - the fixture must expose a gilded active creature with a pending growth evolution (baby or juvenile near the age/mood/cup gate) and remain PII-free, validated, and byte-stable when regenerated.
-  - [ ] **P1.T1.2: Pin fixture validity and probe constants in unit tests** - assert gilded DNA presence, loader acceptance, deterministic output, and stable schema/viewport/beat constants without launching a browser.
-- [ ] **P1.T2: Implement the dedicated creature FX evidence probe** - covers: FR-8, NFR-5
-  - [ ] **P1.T2.1: Capture desktop, phone, and reduced-motion screenshots and frame-time summaries** - cover gilded ranch/arena idle and growth-evolution beats, including WebGL presence, console errors, and failed requests in versioned JSON under gitignored `.conductor/evidence/20261222-glsl-evolution-shimmer/`.
-  - [ ] **P1.T2.2: Validate the probe on the unmodified production build and keep modules within 16 KB** - confirm baseline artifacts land only in the configured output directory and that the probe works against current behavior before shader changes.
-- [ ] **P1.T3: Record the baseline and probe runbook** - covers: AC-8
-  - [ ] **P1.T3.1: Run the probe into `baseline/` and write `verification/phase-1.md`** - record command, base commit, viewport/beat summary, frame-time summary, console/WebGL/request results, and artifact paths.
-  - [ ] **P1.T3.2: Confirm the baseline captures the existing glow/swap and gilded palette** - verify future after-evidence can meaningfully compare silhouette, color, and timing without treating the baseline as a hard CI threshold.
+- [x] **P1.T1: Build deterministic evolution/shimmer fixture helper** - covers: FR-8
+  - [x] **P1.T1.1: Derive a deterministic gilded growth-ready save variant through the real save writer/loader** - the fixture must expose a gilded active creature with a pending growth evolution (baby or juvenile near the age/mood/cup gate) and remain PII-free, validated, and byte-stable when regenerated.
+  - [x] **P1.T1.2: Pin fixture validity and probe constants in unit tests** - assert gilded DNA presence, loader acceptance, deterministic output, and stable schema/viewport/beat constants without launching a browser.
+- [x] **P1.T2: Implement the dedicated creature FX evidence probe** - covers: FR-8, NFR-5
+  - [x] **P1.T2.1: Capture desktop, phone, and reduced-motion screenshots and frame-time summaries** - cover gilded ranch/arena idle and growth-evolution beats, including WebGL presence, console errors, and failed requests in versioned JSON under gitignored `.conductor/evidence/20261222-glsl-evolution-shimmer/`.
+  - [x] **P1.T2.2: Validate the probe on the unmodified production build and keep modules within 16 KB** - confirm baseline artifacts land only in the configured output directory and that the probe works against current behavior before shader changes.
+- [x] **P1.T3: Record the baseline and probe runbook** - covers: AC-8
+  - [x] **P1.T3.1: Run the probe into `baseline/` and write `verification/phase-1.md`** - record command, base commit, viewport/beat summary, frame-time summary, console/WebGL/request results, and artifact paths.
+  - [x] **P1.T3.2: Confirm the baseline captures the existing glow/swap and gilded palette** - verify future after-evidence can meaningfully compare silhouette, color, and timing without treating the baseline as a hard CI threshold.
+
+**Result:** verified
+**Checkpoint:** 4fe5be2d
+**Evidence:** conductor/tracks/20261222-glsl-evolution-shimmer/verification/phase-1.md
 
 ## Phase 2: Creature Shader Foundation and Gilded Shimmer
 
