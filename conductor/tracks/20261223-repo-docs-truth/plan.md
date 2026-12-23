@@ -74,3 +74,16 @@
 - [x] **P3.T3: Final living-document cross-reference audit** — covers: FR-4, FR-5, FR-6, FR-8
   - [x] Audit edited README/workflow/tech-stack/local-cleanup/save-schema cross-links and stale fixed counts or citations against the current tree; fix remaining contradictions or broken relative links.
   - [x] Verify archived/historical docs stayed untouched except the drift metadata repair, and confirm removed-media scope and cleanup guidance are reflected accurately in the phase evidence summary.
+
+## Phase R1: Review Fixes
+
+- **Goal:** Resolve review findings F1, F2, F3.
+- **Depends on:** Phase 3
+- **Covers:** F1, F2, F3
+- **Touches:** `conductor/archive/20261020-detail-modal-tabs/metadata.json`, `docs/local-cleanup.md`, `scripts/doc-truth.test.ts`
+- **Verification:** `bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **R1.T1: Resolve F1 — restore archived track progress counts** — covers: F1
+- [ ] **R1.T2: Resolve F2 — make cleanup doctor command portable** — covers: F2
+- [ ] **R1.T3: Resolve F3 — harden workflow Bun-pin parsing and drift tests** — covers: F3
