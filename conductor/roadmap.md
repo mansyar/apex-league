@@ -21,7 +21,7 @@
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
 | RM-31 | Rework the 12 KB module-size cap and split oversized CSS and harness modules | chore | medium | RM-28 | — | user |
-| RM-24 | Clean repo and documentation truth: untrack verification screenshots, condense tech-stack.md, and test README constants | chore | medium | — | — | user |
+| RM-24 | Clean repo and documentation truth: untrack verification screenshots, condense tech-stack.md, and test README constants | chore | medium | - | 20261223-repo-docs-truth | user |
 
 ## Later
 
