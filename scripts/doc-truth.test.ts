@@ -56,7 +56,7 @@ export function parseWorkflowBunPins(
   for (const [name, source] of Object.entries(workflows)) {
     pins[name] = [
       ...new Set(
-        [...source.matchAll(/bun-version:\s*([\d.]+)/g)].map(
+        [...source.matchAll(/bun-version:\s*["']?([\d.]+)["']?/g)].map(
           (match) => match[1] ?? "",
         ),
       ),
@@ -81,6 +81,12 @@ export function checkBunPins(
   pins: Record<string, string[]>,
 ): string | null {
   const entries = Object.entries(pins)
+  const missing = entries
+    .filter(([, versions]) => versions.length === 0)
+    .map(([file]) => file)
+  if (missing.length > 0) {
+    return `Workflow(s) missing a bun-version pin: ${missing.join(", ")} (.github/workflows/*.yml)`
+  }
   const pinned = entries.flatMap(([, versions]) => versions)
   if (pinned.length === 0) {
     return "No bun-version pin found in .github/workflows/*.yml"
@@ -389,6 +395,37 @@ describe("drift fixtures fail clearly and name the responsible files", () => {
     expect(report).not.toBeNull()
     expect(report).toContain("ci.yml")
     expect(report).toContain("deploy.yml")
+  })
+
+  test("quoted bun-version pins are parsed and match README", () => {
+    const pins = parseWorkflowBunPins({
+      "ci.yml": 'bun-version: "1.4.4"',
+      "deploy.yml": "bun-version: '1.4.4'",
+    })
+    expect(pins).toEqual({ "ci.yml": ["1.4.4"], "deploy.yml": ["1.4.4"] })
+    expect(checkBunPins(read("README.md"), pins)).toBeNull()
+  })
+
+  test("a workflow missing its bun-version pin is reported by name", () => {
+    const pins = parseWorkflowBunPins({
+      "ci.yml": "bun-version: 1.4.4",
+      "deploy.yml": "runs-on: ubuntu-latest",
+    })
+    expect(pins["deploy.yml"]).toEqual([])
+    const report = checkBunPins(read("README.md"), pins)
+    expect(report).not.toBeNull()
+    expect(report).toContain("deploy.yml")
+  })
+
+  test("a quoted workflow pin still detects README drift", () => {
+    const pins = parseWorkflowBunPins({ "ci.yml": 'bun-version: "1.4.4"' })
+    const report = checkBunPins(
+      read("README.md").replace(/Bun \d+(?:\.\d+)+/, "Bun 1.3+"),
+      pins,
+    )
+    expect(report).not.toBeNull()
+    expect(report).toContain("README.md")
+    expect(report).toContain("1.3+")
   })
 
   test("species count drift is reported", () => {

@@ -103,8 +103,9 @@ that is not merged), leave the worktree in place and report it. **Never** use
 Run the repository doctor from the repository root and a final status check:
 
 ```bash
-python C:\Users\Ansyar\.config\opencode\skills\conductor-status\scripts\status.py --doctor
-# or, where installed: conductor-status --doctor
+conductor-status --doctor
+# or, if the helper is not on PATH:
+python <conductor-status-skill>/scripts/status.py --doctor
 git status --short
 git worktree list
 ```
