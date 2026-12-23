@@ -54,3 +54,11 @@ None. All edited files are within Phase 3 Touches or the permitted evidence file
 - Phase 1 removed generated archived verification media (379 archived PNG/GIF, 7 `.conductor/` showcase images, 25 stray `artifacts/*.png`) as recorded in `phase-1.md`; non-PNG determinism artifacts, curated `docs/mockups/` media, and archived markdown prose remain. `.gitignore` covers generated evidence. Phase 3 confirmed archived markdown was untouched other than the single drift metadata repair (`conductor/archive/20261020-detail-modal-tabs/metadata.json`).
 - `conductor-status --doctor` was run via `python C:\Users\Ansyar\.config\opencode\skills\conductor-status\scripts\status.py --doctor` from the repository root; pre-commit it reported only the expected dirty working tree warning, and post-commit it reported 0 errors and 0 warnings.
 - No network calls, no new runtime dependencies, no runtime/save-schema behavior changes, and no non-test TS module additions.
+
+## Primary verification
+
+- **Date:** 2026-12-23
+- **Verifier:** primary conductor session (independent of the Phase 3 delegate)
+- **Commands:** `bun test scripts/doc-truth.test.ts` (after making the negative fixtures derive wrong versions from `SAVE_VERSION` and match the README Bun literal by regex) → 13 pass / 0 fail / 39 expect() calls; `bun run verify && bun run build` → exit 0: 2,095 typecheck files clean, 5,925 pass / 2 skip / 0 fail across 539 files (764,244 expects), Biome 1,326 files with 25 pre-existing warnings and 0 errors, determinism gate 63 creature GLBs + 5 prop digests byte-identical, Vite client build 507 modules exit 0.
+- **Guard:** `phase_guard.py --phase 3` reported a clean working tree, `squash_guard.can_squash: true`, no outside-Touches files, and no secret violations. The two state-ownership flags are `conductor/tech-stack.md` and `conductor/workflow.md`, both explicit Phase 3 Touches deliverables.
+- **Result:** accepted and squashed to a single phase commit; primary also hardened the drift fixtures so they keep failing when README/workflow/schema values are bumped legitimately.

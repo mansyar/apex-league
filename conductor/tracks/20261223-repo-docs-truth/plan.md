@@ -58,16 +58,19 @@
 - **Covers:** FR-7, FR-8, NFR-1, NFR-2, NFR-4, NFR-6, AC-5, AC-7, AC-8, AC-9
 - **Touches:** `scripts/doc-truth.test.ts`, `docs/local-cleanup.md`, `conductor/workflow.md`, `README.md`, `conductor/tech-stack.md`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 3295606e
+- **Evidence:** conductor/tracks/20261223-repo-docs-truth/verification/phase-3.md
 
-- [ ] **P3.T1: Add deterministic doc-truth tests** — covers: FR-7
-  - [ ] Create `scripts/doc-truth.test.ts` that reads constants/files with no network: README Bun pin vs workflow pins, README species count vs `ALL_SPECIES.length`, README save version vs `SAVE_VERSION`/`docs/save-schema.md`, documented module caps vs module-size test constants, and workflow verification-command/cap claims.
-  - [ ] Add negative/fixture tests proving each parser/assertion fails on deliberate drift and reports the responsible files clearly.
+- [x] **P3.T1: Add deterministic doc-truth tests** — covers: FR-7
+  - [x] Create `scripts/doc-truth.test.ts` that reads constants/files with no network: README Bun pin vs workflow pins, README species count vs `ALL_SPECIES.length`, README save version vs `SAVE_VERSION`/`docs/save-schema.md`, documented module caps vs module-size test constants, and workflow verification-command/cap claims.
+  - [x] Add negative/fixture tests proving each parser/assertion fails on deliberate drift and reports the responsible files clearly.
 
-- [ ] **P3.T2: Document safe local cleanup procedure** — covers: FR-8
-  - [ ] Add `docs/local-cleanup.md` covering stale `.conductor/runs` files, merged-branch pruning with ancestor checks, clean inactive worktree removal, and `status.py --doctor` verification; prohibit force-deleting active/unmerged branches or worktrees.
-  - [ ] Link the procedure from the workflow docs and state that the tower runs it after merge while parked/detached/unmerged work is preserved.
+- [x] **P3.T2: Document safe local cleanup procedure** — covers: FR-8
+  - [x] Add `docs/local-cleanup.md` covering stale `.conductor/runs` files, merged-branch pruning with ancestor checks, clean inactive worktree removal, and `status.py --doctor` verification; prohibit force-deleting active/unmerged branches or worktrees.
+  - [x] Link the procedure from the workflow docs and state that the tower runs it after merge while parked/detached/unmerged work is preserved.
 
-- [ ] **P3.T3: Final living-document cross-reference audit** — covers: FR-4, FR-5, FR-6, FR-8
-  - [ ] Audit edited README/workflow/tech-stack/local-cleanup/save-schema cross-links and stale fixed counts or citations against the current tree; fix remaining contradictions or broken relative links.
-  - [ ] Verify archived/historical docs stayed untouched except the drift metadata repair, and confirm removed-media scope and cleanup guidance are reflected accurately in the phase evidence summary.
+- [x] **P3.T3: Final living-document cross-reference audit** — covers: FR-4, FR-5, FR-6, FR-8
+  - [x] Audit edited README/workflow/tech-stack/local-cleanup/save-schema cross-links and stale fixed counts or citations against the current tree; fix remaining contradictions or broken relative links.
+  - [x] Verify archived/historical docs stayed untouched except the drift metadata repair, and confirm removed-media scope and cleanup guidance are reflected accurately in the phase evidence summary.
