@@ -1,7 +1,7 @@
 /**
  * The Partner details Stats page's row builders (stat cards and context
  * rows), split out of `creature-detail.ts` so that module keeps headroom
- * under the 12 KB cap. Pure DOM stamping — the values come from the sim's
+ * under the 16 KB cap. Pure DOM stamping — the values come from the sim's
  * `statBreakdown` and the caller's state reads.
  */
 import type { StatKey, statBreakdown } from "@apex/sim"

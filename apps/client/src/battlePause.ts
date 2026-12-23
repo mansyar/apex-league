@@ -1,7 +1,7 @@
 /**
  * The shared pause/replay controls (2026-12-03): one pill view and one
  * presenter both battle chromes bind to the single battle session. Split out
- * of battleUI (and re-exported there) so no module crosses the 12 KB cap.
+ * of battleUI (and re-exported there) so no module crosses the 16 KB cap.
  */
 
 /** A chrome pill: type, class and starting label in one place. */

@@ -13,7 +13,7 @@ const MODULE_FILES = [
 ]
 
 describe("voxel worker module cap", () => {
-  test("every voxel worker module stays within the 12 KB client cap", () => {
+  test("every voxel worker module stays within the 12 KB worker sub-cap", () => {
     const dir = import.meta.dir
     const names = readdirSync(dir).filter(
       (name) => name.endsWith(".ts") && !name.includes(".test."),

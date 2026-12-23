@@ -6,8 +6,8 @@
  * is both real — its authored reach covers this body, the shot is on its line —
  * and still escapable: a burst takes one decision window, so a shot that
  * arrives sooner cannot be stepped out of, and one still most of the arena away
- * is a waste of stamina. Extracted from ./controller when the dodge burst
- * pushed that module past the 12 KB cap.
+ * is a waste of stamina. Extracted from ./controller to keep both modules
+ * under the 16 KB cap.
  */
 
 import { getFrameData } from "../frames"

@@ -11,10 +11,11 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 /**
- * The same 12 KB cap `packages/sim` holds itself to: a module that grows past
- * it has stopped owning one concern. The server is small today, but identity
- * and save handling arrive as folders under `src/`, and this guard walks the
- * whole tree so a module anywhere under it fails on the run that adds it.
+ * The 12 KB server cap: a module that grows past it has stopped owning one
+ * concern. Server modules get 12 KB (client/sim/UI-harness/CSS modules get
+ * 16 KB, voxel modules 24 KB). Identity and save handling arrive as folders
+ * under `src/`, and this guard walks the whole tree so a module anywhere under
+ * it fails on the run that adds it.
  *
  * The rule is byte size, not line count. Only co-located test suites
  * (`*.test.ts`, `*.test.tsx`) are exempt. There is no allowlist by name and no

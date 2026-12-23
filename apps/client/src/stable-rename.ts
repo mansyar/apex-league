@@ -12,7 +12,7 @@
  * to the species' name and a long one is clamped.
  *
  * Its own module: the stable modal already sits near the client module cap
- * (12 KB), and the editor is a seam of its own.
+ * (16 KB), and the editor is a seam of its own.
  */
 
 import {

@@ -70,14 +70,14 @@ Ribbon for care, training and Advance Day.
 
 | Layer | Choice |
 |---|---|
-| Runtime & package manager | Bun 1.3+ |
+| Runtime & package manager | Bun 1.4.4 |
 | Language | TypeScript, strict mode, single language across the stack |
 | Client | Vite + Three.js, DOM/CSS overlay (no UI framework at MVP) |
 | Simulation | Pure, deterministic, DOM-free TypeScript (`@apex/sim`) |
 | Creatures | Deterministic pure-TS voxel pipeline (`@apex/voxel`): archetype + seed → SDF → voxel grid → greedy mesh → GLB. At runtime the client runs that pipeline in a Web Worker behind an LRU geometry cache (default 64 entries, in-flight coalescing, latest-wins stale disposal, one-warning synchronous fallback); committed GLBs remain determinism baselines, not runtime assets |
 | Lint & format | Biome |
 | Tests | `bun test` (bun:test) |
-| Hosting | Cloudflare Pages — static client, deployed by GitHub Actions (see [Deploying](#deploying)) |
+| Hosting | Cloudflare Pages — static client, deployed by GitHub Actions, live at `https://apex-league.pages.dev/` (see [Deploying](#deploying)) |
 | Server *(live since 2026-10-27)* | ElysiaJS on Bun, SQLite via `bun:sqlite` + Drizzle ORM — a non-root container on Coolify at `https://apex-api.ansyar-world.top` (see [The API container](#the-api-container-coolify)) |
 
 The simulation core is deliberately headless and seeded: the same inputs
@@ -93,15 +93,15 @@ apps/
 packages/
   sim/           @apex/sim    — headless deterministic simulation core
   voxel/         @apex/voxel  — deterministic creature generator and GLB exporter
-scripts/         smoke check for the deployed build, plus a local static server
-artifacts/       committed generated GLBs + sha256 manifests (CI-gated, not runtime)
+scripts/         dev launchers, UI regression harness, deploy tests, smoke check, DB backup
+artifacts/       committed seed-42 GLBs + manifests and prop digest (determinism baselines, not runtime)
 .github/         CI, the nightly sweep, and the deploy workflow
 conductor/       spec-driven planning: product definition, tech stack, workflow, tracks
 ```
 
 ## Getting started
 
-**Prerequisites:** [Bun](https://bun.sh) 1.3 or newer.
+**Prerequisites:** [Bun](https://bun.sh) 1.4.4 or newer.
 
 ```bash
 git clone https://github.com/mansyar/apex-league.git
@@ -160,9 +160,9 @@ reproduced exactly from source.
 
 ## Deploying
 
-Apex League's **API is live** at `https://apex-api.ansyar-world.top` (Coolify).
-The client deploy is configured and ready, but it has never run, so the URL
-below does not resolve today.
+Apex League's **client is live** at `https://apex-league.pages.dev/`
+(Cloudflare Pages) and its **API is live** at
+`https://apex-api.ansyar-world.top` (Coolify).
 
 - **What deploys, and when.** `.github/workflows/deploy.yml` runs on every push
   to `main`, and can be re-run from the Actions tab with **Run workflow**
@@ -171,9 +171,8 @@ below does not resolve today.
   uploads `apps/client/dist`, and then smoke-checks the deployed URL. A newer
   push cancels a run still in flight, so production never lands on a stale
   build.
-- **The URL.** `https://apex-league.pages.dev/` — the production address the
-  Pages project will be served at. This is the URL the first deploy will
-  create, not one that is up now.
+- **The URL.** `https://apex-league.pages.dev/` — the live production address
+  the Pages project serves, smoke-checked after each upload.
 - **The API origin.** Production builds inject
   `VITE_API_ORIGIN=https://apex-api.ansyar-world.top` from the
   `APEX_API_ORIGIN` repository variable (Settings → Secrets and variables →
@@ -328,9 +327,9 @@ Before tagging a build, walk this list on a clean browser profile:
       that file into a fresh profile and confirm day, partner, Hall, ladder, AP,
       volumes, and reduced-motion state match.
 - [ ] **Older saves** — import a v23 (or older) export and confirm it migrates
-      to v25 with an empty stable, a valid age on the active pet (a v23 export
+      to v27 with an empty stable, a valid age on the active pet (a v23 export
       keeps its own age; an older one takes the world day it already played),
-      and everything else unchanged.
+      and everything else unchanged (see [save schema](docs/save-schema.md)).
 - [ ] **Bad saves** — newer-version and malformed files are refused with a calm
       notice and the live save is unchanged.
 - [ ] **Corrupt boot** — the recovery dialog downloads the exact broken bytes
@@ -374,7 +373,7 @@ device, OS, and screenshots when it runs.
 | 0 — Foundation | Workspaces, sim core, day ticker, versioned save/load, app shell | Done |
 | 1 — Vertical slice | Care loop, training, one lineage, battle system, one cup, Bronze ladder | Done — care loop, four training programs with breakthrough nights, derived form (ATK) in the arena, baby→juvenile→champion evolution with two champion forms per starter earned from training, arena battles, live cups, the Bronze ladder, and the minimal legacy loop (graduation → inherited next egg) playable |
 | 2 — League depth | Full ladder, rivals and bosses, breeding, evolution discovery | In progress — the full Bronze→Legend climb, six authored bosses, dual-parent breeding with trait inheritance, earned evolution branches, type affinity drift, the prestige 7/9 perks, and six reward lineages are playable; what remains is Phase 3's wider roster |
-| 3 — Content & meta | 20–40 species, ElysiaJS backend, cloud saves, leaderboards | In progress — the roster is fifteen species: the three starters, six reward lines the ladder pays out (Silver pays a Storm Hound and a Whistlefern; Gold a Zephyr Falcon and a Coral Claw; Legend a Basalt Tortoise and a Moor Cinder), and six breeding-discovery lines (Voltfox, Galeheron, Shalemole, Embercub, Mossboar, Mistkit), each hatching from the nursery into your collection while the stable holds the rest. The backend now exists: anonymous trainer identity and cloud save sync, containerised on Coolify. The wider roster, leaderboards and ghost data remain |
+| 3 — Content & meta | 20–40 species, ElysiaJS backend, cloud saves, leaderboards | In progress — the roster is 21 species: the three starters, six reward lines the ladder pays out (Silver pays a Storm Hound and a Whistlefern; Gold a Zephyr Falcon and a Coral Claw; Legend a Basalt Tortoise and a Moor Cinder), and twelve breeding-discovery lines (Voltfox, Galeheron, Shalemole, Embercub, Mossboar, Mistkit, Dune Jerboa, Spark Ray, Gale Moth, Thornvolt, Siltback, Emberwing), each hatching from the nursery into your collection while the stable holds the rest. The backend is live: anonymous trainer identity, cloud save sync, leaderboards, ghost data, and opt-in Live PvP scaffolding are containerised on Coolify. The wider roster toward 40 species and the finished Live PvP flow remain |
 | 4 — Post-MVP | Async ghost PvP, live PvP, mobile hardware pass, audio expansion | Planned |
 
 ## Contributing

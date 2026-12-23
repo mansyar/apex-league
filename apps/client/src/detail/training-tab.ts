@@ -3,7 +3,7 @@
  * blurb, trained nights, the next breakthrough, the form tier with the ATK
  * delta it applies, and the four-program table.
  *
- * Split out of `creature-detail.ts` so that module stays under the 12 KB cap
+ * Split out of `creature-detail.ts` so that module stays under the 16 KB cap
  * (NFR-4). The reading is a pure `trainingView(creature)`, so the breakthrough
  * arithmetic and the copy are testable without a DOM; the host only stamps
  * that reading into nodes, using the modal's existing row and chip styles.

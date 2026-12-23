@@ -4,7 +4,7 @@
  * seam that repaints in place, so a gate unlocked while the panel is open
  * refreshes without a reopen (FR-7) and a closed panel costs nothing (AC-7).
  *
- * Split out of `creature-detail.ts` so both modules stay under the 12 KB cap
+ * Split out of `creature-detail.ts` so both modules stay under the 16 KB cap
  * (NFR-2), and shaped so the repaint contract is testable without a DOM: the
  * host only ever touches the node it is handed.
  */

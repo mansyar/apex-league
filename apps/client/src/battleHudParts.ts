@@ -1,6 +1,6 @@
 /**
  * Battle HUD pure model + small DOM seam (split from battleHud.ts to keep
- * both modules under the 12 KB client cap). The helpers stay re-exported
+ * both modules under the 16 KB client cap). The helpers stay re-exported
  * from battleHud.ts; this module is imported only by its DOM driver.
  */
 import {

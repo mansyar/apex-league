@@ -1,6 +1,6 @@
 /**
  * The Nursery's DOM builders (dynasty_breeding_20261018), split out of
- * `nursery.ts` so both modules stay under the 12 KB cap. The views come from
+ * `nursery.ts` so both modules stay under the 16 KB cap. The views come from
  * `nursery-vm.ts`; these builders only stamp the Espresso cards, species
  * chips and seeded hatch preview — no state, no handlers beyond the click
  * callback the caller passes in.
