@@ -38,3 +38,13 @@
 
 - Doctor run before committing the three Touches files reported one warning (`Working tree has 3 dirty path(s)`); after committing, the same command reported 0 errors / 0 warnings.
 - No files outside Touches and this evidence file were modified. No subagents, web, or background commands were used.
+
+## Primary verification
+
+- **Date:** `2026-12-23`
+- **Checkpoint:** `ca6a951b` (Phase R1 squash: `5463089e` + evidence `a97acc79`)
+- **Command:** `bun run verify && bun run build`
+- **Exit code:** 0
+- **Summary:** `bun run check` clean (2,095 files across 6 projects); `bun test` 5,928 pass / 2 skip / 0 fail (764,252 expect calls, 5,930 tests across 539 files); Biome check 1,326 files, 25 pre-existing warnings / 0 errors; determinism gate 63 creature GLBs + 5 prop digests byte-identical; Vite client build 507 modules succeeded (exit 0).
+- **Finding confirmation:** F1 archive metadata progress now `3/3` phases and `11/11` tasks; F2 `docs/local-cleanup.md` uses portable `conductor-status --doctor` with generic fallback and no user-specific path; F3 quoted pins parse, missing per-workflow pins are reported by workflow filename, and targeted `scripts/doc-truth.test.ts` has 16 passing tests.
+- **Guard note:** `phase_guard.py --phase R1 --reported-commits 5463089e,a97acc79` reported a clean tree, no outside-Touches changes, no secret violations, and `can_squash: true`; its single state-ownership blocker on `conductor/archive/20261020-detail-modal-tabs/metadata.json` is an explicit Phase R1 Touches deliverable (accepted plan-authorized exception).

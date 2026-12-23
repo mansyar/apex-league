@@ -82,8 +82,11 @@
 - **Covers:** F1, F2, F3
 - **Touches:** `conductor/archive/20261020-detail-modal-tabs/metadata.json`, `docs/local-cleanup.md`, `scripts/doc-truth.test.ts`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** ca6a951b
+- **Evidence:** conductor/tracks/20261223-repo-docs-truth/verification/phase-R1.md
 
-- [ ] **R1.T1: Resolve F1 — restore archived track progress counts** — covers: F1
-- [ ] **R1.T2: Resolve F2 — make cleanup doctor command portable** — covers: F2
-- [ ] **R1.T3: Resolve F3 — harden workflow Bun-pin parsing and drift tests** — covers: F3
+- [x] **R1.T1: Resolve F1 - restore archived track progress counts** - covers: F1
+- [x] **R1.T2: Resolve F2 - make cleanup doctor command portable** - covers: F2
+- [x] **R1.T3: Resolve F3 - harden workflow Bun-pin parsing and drift tests** - covers: F3
