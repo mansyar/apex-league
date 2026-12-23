@@ -1,9 +1,9 @@
 /**
  * Which move a fighter commits to, given the gap it is standing at.
  *
- * Continuous Arena Battle FR-11. Extracted from ./controller when the dodge
- * burst pushed that module past the 12 KB cap; the chooser is a pure read of
- * the kit, the authored reach, and the pool, so it moves without ceremony.
+ * Continuous Arena Battle FR-11. Extracted from ./controller to keep both
+ * modules under the 16 KB cap; the chooser is a pure read of the kit, the
+ * authored reach, and the pool, so it moves without ceremony.
  */
 
 import { type FrameData, getFrameData } from "../frames"

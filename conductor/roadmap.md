@@ -20,8 +20,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-31 | Rework the 12 KB module-size cap and split oversized CSS and harness modules | chore | medium | RM-28 | — | user |
-| RM-24 | Clean repo and documentation truth: untrack verification screenshots, condense tech-stack.md, and test README constants | chore | medium | — | — | user |
 
 ## Later
 
@@ -38,3 +36,4 @@
 | id | title | reason |
 | --- | --- | --- |
 | RM-1 | Decide whether to tolerate cadence resonance or authorize a controller-family change | resolved: owner accepts O0 tolerate under AC-11; no controller change authorized |
+| RM-31 | Rework the 12 KB module-size cap and split oversized CSS and harness modules | resolved: caps reconciled to 16 KB client/sim/UI-harness/CSS, 12 KB server, 24 KB voxel and oversized CSS/harness modules split in track 20261221-ui-harness-structure |

@@ -3,9 +3,9 @@
  *
  * Continuous Arena Battle FR-11 and FR-20. Every intent is built from the
  * arena's one integer unit vector (`shotDirection`), so a step is a comparison
- * and never a root. Extracted from ./controller when the dodge burst pushed
- * that module past the 12 KB cap; ./controller re-exports nothing from here,
- * because these are its private vocabulary.
+ * and never a root. Extracted from ./controller to keep both modules under
+ * the 16 KB cap; ./controller re-exports nothing from here, because these are
+ * its private vocabulary.
  */
 
 import type { ProjectileState } from "./projectile"

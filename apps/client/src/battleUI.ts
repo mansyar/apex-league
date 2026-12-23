@@ -303,7 +303,7 @@ export function renderSpeedButton(
   button.setAttribute("aria-pressed", fast ? "true" : "false")
 }
 
-/** Pause/replay controls: split into battlePause.ts for the 12 KB module cap,
+/** Pause/replay controls: split into battlePause.ts for the 16 KB module cap,
  * re-exported here so both battle chromes keep one import surface. */
 export {
   buildPlaybackPill,

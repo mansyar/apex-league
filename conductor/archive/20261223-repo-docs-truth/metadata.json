@@ -1,0 +1,31 @@
+{
+  "id": "20261223-repo-docs-truth",
+  "title": "Clean repo and documentation truth: untrack verification screenshots, condense tech-stack.md, and test README constants",
+  "type": "chore",
+  "status": "complete",
+  "priority": "medium",
+  "depends_on": [],
+  "created_at": "2026-12-23T11:50:52+11:00",
+  "updated_at": "2026-12-23T13:16:00+11:00",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "chore/20261223-repo-docs-truth",
+  "base_branch": "main",
+  "base_sha": "72ee49794d70c9cf84296c8216e2f5e8f4ede643",
+  "progress": {
+    "phases_total": 3,
+    "phases_verified": 3,
+    "tasks_total": 9,
+    "tasks_done": 9
+  },
+  "last_checkpoint": "ca6a951b",
+  "review_verdict": "PASS",
+  "review_rounds": 2,
+  "doc_sync": "none",
+  "pr_url": "https://github.com/mansyar/apex-league/pull/124",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-23T13:16:00+11:00",
+  "archive_path": "conductor/archive/20261223-repo-docs-truth"
+}

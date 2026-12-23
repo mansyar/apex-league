@@ -9,7 +9,7 @@ import { branchPath, SIGNATURE_WITH_FORM } from "../hud/copy-branch"
  * reinforces it.
  *
  * Lives beside the panel's other sections rather than inside
- * `creature-detail.ts` so that module stays under the 12 KB cap (NFR-2).
+ * `creature-detail.ts` so that module stays under the 16 KB cap (NFR-2).
  */
 
 /** One "label — value" reading. */

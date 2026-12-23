@@ -1,7 +1,7 @@
 /**
  * Settings modal parts: the preference chips, the volume/setting rows, and the
  * rail entries. Split from `settings-modal.ts` to keep both modules under the
- * 12 KB client cap; the public surface stays on `settings-modal.ts`.
+ * 16 KB client cap; the public surface stays on `settings-modal.ts`.
  */
 
 import { shellIcons } from "./hud/icons"

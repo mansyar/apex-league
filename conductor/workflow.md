@@ -5,7 +5,7 @@
 1. **The plan is the source of truth.** Every phase, task, result, checkpoint,
    and evidence link lives in `plan.md`.
 2. **The tech stack is deliberate.** A change to the stack is recorded in
-   `tech-stack.md` with a dated note before the implementation depends on it.
+   `tech-stack.md` before the implementation depends on it.
 3. **Verification is agent-executed.** The phase subagent runs the configured
    checks and writes evidence. Routine work is never handed back to the user to
    verify.
@@ -182,20 +182,22 @@ it accepts the phase.
 
 - **Module size:** every non-test module stays at or under **16 KB raw bytes**
   in `apps/client`, `packages/sim`, the `scripts/ui-regression` harness, and
-  client CSS; `packages/voxel` keeps **24 KB** (a voxel module is one
-  hand-authored creature model, so it needs more room). The caps are enforced
-  by `apps/client/src/module-size.test.ts`,
+  client CSS; `apps/server` stays at or under **12 KB**; `packages/voxel` keeps
+  **24 KB** (a voxel module is one hand-authored creature model, so it needs
+  more room). The caps are enforced by
+  `apps/client/src/module-size.test.ts`,
   `packages/sim/src/module-size.test.ts`,
-  `packages/voxel/src/module-size.test.ts`,
-  `scripts/ui-regression/module-size.test.ts` and
-  `apps/client/src/css-size.test.ts`. Co-located `*.test.*` files and the
-  client's `vite-env.d.ts` are exempt; a decomposition that quietly re-bloats fails
-  `bun test`.
+  `scripts/ui-regression/module-size.test.ts`,
+  `apps/client/src/css-size.test.ts`,
+  `apps/server/src/module-size.test.ts` and
+  `packages/voxel/src/module-size.test.ts`. Co-located `*.test.*` files and the
+  client's `vite-env.d.ts` are exempt; a decomposition that quietly re-bloats
+  fails `bun test`.
 - **Save schema:** any change to the persisted shape bumps the version, adds a
   migration, and updates `docs/save-schema.md` in the same phase.
 - **Single-sourced contracts:** element hues/glyphs live in
-  `apps/client/src/ui/element.ts`; tier names in `tier-name.ts`. Do not add a
-  second source of truth.
+  `apps/client/src/element.ts`; tier names in `apps/client/src/tier-name.ts`.
+  Do not add a second source of truth.
 - **No new dependency** without a recorded stack decision. Prefer the existing
   Bun + TypeScript + Three.js + Biome surface.
 
@@ -226,8 +228,8 @@ Four layers run for this project. Nothing else is required.
 - **Unit** — `bun:test` suites for logic-bearing modules, co-located as
   `*.test.ts`; typechecking runs through the single root `bun run check`
   step inside `verify`, not inline with `bun:test`.
-- **Determinism** — the voxel artifact gate: all eighteen creature GLBs and the prop
-  digest manifest must hash identically to the committed artifacts. Runtime
+- **Determinism** — the voxel artifact gate: every committed creature GLB and
+  the prop digest manifest must hash identically to the committed artifacts. Runtime
   voxelization/meshing runs in a Web Worker with an LRU geometry cache behind
   the async creature/prop builders; worker-vs-sync byte parity, cache/LRU,
   coalescing, stale-race disposal, and fallback behavior are covered by the
@@ -421,7 +423,7 @@ Before a phase is accepted:
       slower than the previous run; `bun run test:fast` covers the in-phase loop
 - [ ] `bun run gate:determinism` passes
 - [ ] Logic-bearing code has success and failure tests
-- [ ] Modules stay at or under their cap (16 KB client/sim/harness/CSS, 24 KB voxel)
+- [ ] Modules stay at or under their cap (16 KB client/sim/UI-harness/CSS, 12 KB server, 24 KB voxel)
 - [ ] Save-schema changes bump the version, migrate, and update `docs/save-schema.md`
 - [ ] User-facing changes have desktop and phone visual evidence
 - [ ] Code follows `conductor/code_styleguides/`
@@ -470,12 +472,18 @@ The plan update is a separate Conductor state commit.
   `metadata.json`, and is the last commit on the branch.
 - Merging uses a merge commit (`gh pr merge --merge`) and requires explicit user
   confirmation plus a `PASS` or `PASS WITH FINDINGS` review verdict.
-- **After a merge there is nothing to commit.** The merge commit on `main`
+- **After a merge there is nothing to commit.** (Tower-run local cleanup is
+  documented in [`docs/local-cleanup.md`](../docs/local-cleanup.md) and never
+  deletes active, unmerged, or parked work.) The merge commit on `main`
   (`Merge pull request #<pr> from <branch>`) IS the merge record. Do not create a
   post-merge `chore(conductor): Record merge` commit, and never leave
   uncommitted Conductor state when switching branches — commit or restore it
-  first, then change branches. Post-merge cleanup is limited to:
-  `git checkout main`, pull, delete the branch locally and remotely.
+  first, then change branches. Post-merge local cleanup follows
+  [`docs/local-cleanup.md`](../docs/local-cleanup.md): the tower removes stale
+  `.conductor/runs` files and prunes only merged branches and clean inactive
+  worktrees (ancestor-checked), while parked, detached, and unmerged work is
+  preserved. Beyond that, the core steps are `git checkout main`, pull, and
+  delete the merged branch locally and remotely.
 - Merge proof for dependency checks and status: the merge commit matching the
   track branch on `main`, or `gh pr view <pr> --json state` returning `MERGED`.
   The `metadata.json` merge fields (`pr_state`, `merged_at`, `merge_commit`)
@@ -486,8 +494,8 @@ The plan update is a separate Conductor state commit.
 
 Before a track PR is opened:
 
-- `conductor/tech-stack.md` gets a dated note when a system, module boundary, or
-  save version changed.
+- `conductor/tech-stack.md` is updated when a system, module boundary, or save
+  version changes.
 - `docs/save-schema.md` matches the current persisted shape and migrations.
 - `conductor/product.md` roadmap status is updated when a roadmap item lands.
 - `conductor/product-guidelines.md` is updated when a visual, tone, or UX rule
@@ -495,7 +503,7 @@ Before a track PR is opened:
 
 ## Release & Deployment
 
-The client has a hosting path and the server is live.
+The client and server are live.
 `.github/workflows/deploy.yml` publishes the built client to Cloudflare Pages
 when a push to `main` touches the client build/deploy/smoke inputs, and
 `.github/workflows/server-image.yml` publishes the API image to GHCR for

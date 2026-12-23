@@ -11,6 +11,23 @@ dist/
 .wrangler/
 # Verification screenshots land in the repo root; don't track them.
 /*.png
+/*.jpg
+/*.jpeg
+/*.gif
+/*.webp
+/*.mp4
+/*.webm
 .playwright/
 # Generated UI-regression reports and screenshots (phase evidence is tracked separately).
 .conductor/evidence/20261130-responsive-ui-regression/
+# Archived-track verification media is evidence, not tracked source.
+conductor/archive/**/*.png
+conductor/archive/**/*.jpg
+conductor/archive/**/*.jpeg
+conductor/archive/**/*.gif
+conductor/archive/**/*.webp
+conductor/archive/**/*.mp4
+conductor/archive/**/*.webm
+conductor/archive/**/*.mov
+# Stray artifact screenshots (committed artifacts/*.glb and manifests are determinism baselines).
+artifacts/*.png
