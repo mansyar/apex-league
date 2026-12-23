@@ -10,19 +10,22 @@
 - **Covers:** FR-1, FR-2, FR-3, NFR-3, NFR-5, AC-1, AC-2, AC-3
 - **Touches:** `conductor/archive/**`, `.conductor/**`, `artifacts/**`, `.gitignore`, `conductor/archive/20261020-detail-modal-tabs/metadata.json`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** f354aac9
+- **Evidence:** conductor/tracks/20261223-repo-docs-truth/verification/phase-1.md
 
-- [ ] **P1.T1: Audit references and remove stale tracked media** — covers: FR-1
-  - [ ] Search living docs, indexes, styles, scripts, and tests for references to archived verification media, `.conductor/` showcase files, and `artifacts/*.png`; relink or keep anything genuinely required.
-  - [ ] Remove the 379 archived-track media files, 7 tracked `.conductor/` showcase files, and stray `artifacts/*.png` files with `git rm`; drop the empty `artifacts/` directory; keep curated `docs/mockups/` intact.
+- [x] **P1.T1: Audit references and remove stale tracked media** — covers: FR-1
+  - [x] Search living docs, indexes, styles, scripts, and tests for references to archived verification media, `.conductor/` showcase files, and `artifacts/*.png`; relink or keep anything genuinely required.
+  - [x] Remove the 379 archived-track media files, 7 tracked `.conductor/` showcase files, and stray `artifacts/*.png` files with `git rm`; drop the empty `artifacts/` directory; keep curated `docs/mockups/` intact.
 
-- [ ] **P1.T2: Tighten ignore and runtime hygiene rules** — covers: FR-2
-  - [ ] Review `.gitignore` and cover generated verification/evidence/artifact outputs that could be re-tracked while retaining `.conductor/` and curated docs/mockups behavior.
-  - [ ] Confirm removed `.conductor/` paths resolve as ignored and intentional UI-regression fixture files are not accidentally ignored.
+- [x] **P1.T2: Tighten ignore and runtime hygiene rules** — covers: FR-2
+  - [x] Review `.gitignore` and cover generated verification/evidence/artifact outputs that could be re-tracked while retaining `.conductor/` and curated docs/mockups behavior.
+  - [x] Confirm removed `.conductor/` paths resolve as ignored and intentional UI-regression fixture files are not accidentally ignored.
 
-- [ ] **P1.T3: Reconcile archived drift-track metadata** — covers: FR-3
-  - [ ] Update `conductor/archive/20261020-detail-modal-tabs/metadata.json` completed/merged/archive fields to agree with `conductor/tracks.md`, archive contents, and PR #41 state without changing historical spec/plan/review prose.
-  - [ ] Run the Conductor doctor check and confirm no tracked-`.conductor` or drift errors remain for the repaired archived track.
+- [x] **P1.T3: Reconcile archived drift-track metadata** — covers: FR-3
+  - [x] Update `conductor/archive/20261020-detail-modal-tabs/metadata.json` completed/merged/archive fields to agree with `conductor/tracks.md`, archive contents, and PR #41 state without changing historical spec/plan/review prose.
+  - [x] Run the Conductor doctor check and confirm no tracked-`.conductor` or drift errors remain for the repaired archived track.
 
 ## Phase 2: Documentation truth and module-cap reconciliation
 

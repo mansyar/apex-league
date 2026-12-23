@@ -45,3 +45,11 @@
 - Initial `bun run verify && bun run build` attempt failed because `node_modules` was absent in the worktree; ran `bun install --frozen-lockfile` and retried.
 - Archived drift reconciliation used PR #41 merge commit `dde88d1bd2cc4413adc23505327fac5b72b0cae5` and archive commit timestamp `2026-10-20T14:07:51+11:00`; historical spec/plan/review prose was not modified.
 - `conductor-status` is not on PATH; doctor was invoked directly via the Python helper from the repository root as instructed.
+
+## Primary verification
+
+- **Verified by:** primary orchestrator, 2026-12-23
+- **Command:** `bun run verify && bun run build`
+- **Exit code:** 0
+- **Result:** `bun check` clean for 2,094 files across 6 projects; `bun test` 5,912 pass, 2 skip, 0 fail (764,205 expects across 538 files); `biome check` 25 warnings, 0 errors; `determinism gate OK` (all species/props); `@apex/client` production build succeeded.
+- **Notes:** Confirmed working tree clean and all four reported phase commits present before acceptance; the `can_squash` guard was true and the phase was squashed to a single commit.
