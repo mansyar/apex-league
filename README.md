@@ -158,6 +158,11 @@ lands. The suite is deliberately fast (seconds, no I/O, seeded randomness)
 and the determinism gate guarantees that committed creature assets can be
 reproduced exactly from source.
 
+Post-merge local hygiene (stale runtime run files, merged branches, clean
+inactive worktrees) follows the safe procedure in
+[docs/local-cleanup.md](docs/local-cleanup.md); unmerged and parked work is
+preserved.
+
 ## Deploying
 
 Apex League's **client is live** at `https://apex-league.pages.dev/`

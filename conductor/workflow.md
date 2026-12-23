@@ -472,12 +472,18 @@ The plan update is a separate Conductor state commit.
   `metadata.json`, and is the last commit on the branch.
 - Merging uses a merge commit (`gh pr merge --merge`) and requires explicit user
   confirmation plus a `PASS` or `PASS WITH FINDINGS` review verdict.
-- **After a merge there is nothing to commit.** The merge commit on `main`
+- **After a merge there is nothing to commit.** (Tower-run local cleanup is
+  documented in [`docs/local-cleanup.md`](../docs/local-cleanup.md) and never
+  deletes active, unmerged, or parked work.) The merge commit on `main`
   (`Merge pull request #<pr> from <branch>`) IS the merge record. Do not create a
   post-merge `chore(conductor): Record merge` commit, and never leave
   uncommitted Conductor state when switching branches — commit or restore it
-  first, then change branches. Post-merge cleanup is limited to:
-  `git checkout main`, pull, delete the branch locally and remotely.
+  first, then change branches. Post-merge local cleanup follows
+  [`docs/local-cleanup.md`](../docs/local-cleanup.md): the tower removes stale
+  `.conductor/runs` files and prunes only merged branches and clean inactive
+  worktrees (ancestor-checked), while parked, detached, and unmerged work is
+  preserved. Beyond that, the core steps are `git checkout main`, pull, and
+  delete the merged branch locally and remotely.
 - Merge proof for dependency checks and status: the merge commit matching the
   track branch on `main`, or `gh pr view <pr> --json state` returning `MERGED`.
   The `metadata.json` merge fields (`pr_state`, `merged_at`, `merge_commit`)

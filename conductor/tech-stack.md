@@ -32,7 +32,7 @@ packages/
   voxel/    @apex/voxel  — deterministic creature/prop generator and GLB exporter
 scripts/    dev launchers, deploy contract tests, UI regression harness, smoke, backup
 artifacts/  committed seed-42 GLBs + manifests and prop digest (determinism baselines only)
-docs/       save schema, SQLite backup runbook, reviews, curated mockups
+docs/       save schema, SQLite backup runbook, local cleanup guide, reviews, curated mockups
 conductor/  product definition, this reference, workflow, roadmap, tracks
 .github/    CI, nightly sweep, Pages deploy, server image publish
 ```
