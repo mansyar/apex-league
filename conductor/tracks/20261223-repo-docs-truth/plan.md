@@ -34,19 +34,22 @@
 - **Covers:** FR-4, FR-5, FR-6, NFR-1, NFR-4, NFR-5, AC-4, AC-5, AC-6
 - **Touches:** `conductor/tech-stack.md`, `README.md`, `conductor/workflow.md`, `conductor/roadmap.md`, `docs/save-schema.md`, `apps/server/src/module-size.test.ts`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 43c8ede4
+- **Evidence:** conductor/tracks/20261223-repo-docs-truth/verification/phase-2.md
 
-- [ ] **P2.T1: Rewrite `tech-stack.md` as a current-state reference** — covers: FR-4
-  - [ ] Replace the 1,285-line narrative with roughly 200–250 lines covering runtime/tooling, monorepo layout and commands, sim/save contracts, client/rendering/audio/camera/FX architecture, shared cloud/server API, voxel pipeline, and quality gates/deployment.
-  - [ ] Remove duplicated dated history without creating an archive copy; retain non-obvious current constraints (procedural assets, canonical hues, module caps, reduced motion, save validation, determinism).
+- [x] **P2.T1: Rewrite `tech-stack.md` as a current-state reference** — covers: FR-4
+  - [x] Replace the 1,285-line narrative with roughly 200–250 lines covering runtime/tooling, monorepo layout and commands, sim/save contracts, client/rendering/audio/camera/FX architecture, shared cloud/server API, voxel pipeline, and quality gates/deployment.
+  - [x] Remove duplicated dated history without creating an archive copy; retain non-obvious current constraints (procedural assets, canonical hues, module caps, reduced motion, save validation, determinism).
 
-- [ ] **P2.T2: Correct README current facts** — covers: FR-5
-  - [ ] Update Bun version pin to match CI (`1.4.4`), roster count to match `ALL_SPECIES.length` (`21`), and client deployment wording/URL to the live `https://apex-league.pages.dev/` state.
-  - [ ] Update save schema/version references to current `SAVE_VERSION` (`27`) or link to `docs/save-schema.md`, and fix remaining in-scope stale counts/cap/status claims without unrelated prose rewrites.
+- [x] **P2.T2: Correct README current facts** — covers: FR-5
+  - [x] Update Bun version pin to match CI (`1.4.4`), roster count to match `ALL_SPECIES.length` (`21`), and client deployment wording/URL to the live `https://apex-league.pages.dev/` state.
+  - [x] Update save schema/version references to current `SAVE_VERSION` (`27`) or link to `docs/save-schema.md`, and fix remaining in-scope stale counts/cap/status claims without unrelated prose rewrites.
 
-- [ ] **P2.T3: Reconcile module caps and retire RM-31** — covers: FR-6
-  - [ ] Update `conductor/workflow.md` rules/checklist/citations and relevant comments so the actual caps are explicit everywhere: 16 KB client/sim/UI-harness/CSS, 12 KB server, 24 KB voxel; keep cap constants unchanged.
-  - [ ] Retire the stale RM-31 roadmap row using the roadmap format, and verify `docs/save-schema.md` and other edited living docs do not contradict current save/cap truth.
+- [x] **P2.T3: Reconcile module caps and retire RM-31** — covers: FR-6
+  - [x] Update `conductor/workflow.md` rules/checklist/citations and relevant comments so the actual caps are explicit everywhere: 16 KB client/sim/UI-harness/CSS, 12 KB server, 24 KB voxel; keep cap constants unchanged.
+  - [x] Retire the stale RM-31 roadmap row using the roadmap format, and verify `docs/save-schema.md` and other edited living docs do not contradict current save/cap truth.
 
 ## Phase 3: Doc-truth guard and safe cleanup guidance
 
