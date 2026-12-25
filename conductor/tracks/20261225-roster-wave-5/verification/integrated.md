@@ -27,3 +27,4 @@ All four configured layers (`static`, `unit`, `determinism`, `visual`) plus `bal
 - `ALL_SPECIES.length === 24` (4 per element), `RECIPES.length === 15` (15/15 cross-element pairs), `48/48` globally unique branch signatures (with owner-approved Option A swaps recorded in `spec.md`).
 - All 63 pre-existing seed-42 artifact pairs + 5 prop digests remain byte-identical; 9 new `{badger,frog,pangolin}-42*` pairs added.
 - Phase checkpoints: Phase 1 `064f2e30`, Phase 2 `f76ab683`.
+- Post-review comment/test-name fixes (`b5b08237`, `verification/phase-R1.md`, zero runtime changes): `bun run check` (0 errors), `bun run lint` (exit 0), 235 affected tests pass (0 fail), `bun run build` (510 modules, 403 ms).
