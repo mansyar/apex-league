@@ -14,14 +14,17 @@
 - **Covers:** FR-1, FR-2, NFR-1, NFR-2, NFR-3, AC-1, AC-2
 - **Touches:** `packages/sim/src/live/types.ts`, `packages/sim/src/live/parse.ts`, `packages/sim/src/live/roster.ts`, `packages/sim/src/live/index.ts`, `packages/sim/src/live/*.test.ts`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 68844afb
+- **Evidence:** conductor/tracks/20261225-live-pvp-rosters-tick/verification/phase-1.md
 
-- [ ] **P1.T1: Bump live protocol to v2 with `start` frame and save error codes** — covers: FR-1, AC-1
-  - [ ] **P1.T1.1:** Write failing protocol tests for `LIVE_PROTOCOL_VERSION = 2`, v1 rejection (`bad_version`), valid/malformed `start` frames, and `no_save` / `invalid_save` error codes.
-  - [ ] **P1.T1.2:** Update `types.ts` and `parse.ts` to define `LiveFighterCast`, `StartMessage`, `LIVE_KIND.start`, and the new error codes, passing all tests.
-- [ ] **P1.T2: Add pure sim fighter builder from `Creature`** — covers: FR-2, AC-2
-  - [ ] **P1.T2.1:** Write failing unit tests covering starters, evolved branches, affinity drift, wave-5 species, legal `loadout`, and fallback to `defaultLoadout` on empty/illegal moves.
-  - [ ] **P1.T2.2:** Implement `packages/sim/src/live/roster.ts` reusing `effectiveStats`, `knownMoves`, `defaultLoadout`, and `getSpecies`, and export through `packages/sim/src/live/index.ts`.
+- [x] **P1.T1: Bump live protocol to v2 with `start` frame and save error codes** — covers: FR-1, AC-1
+  - [x] **P1.T1.1:** Write failing protocol tests for `LIVE_PROTOCOL_VERSION = 2`, v1 rejection (`bad_version`), valid/malformed `start` frames, and `no_save` / `invalid_save` error codes.
+  - [x] **P1.T1.2:** Update `types.ts` and `parse.ts` to define `LiveFighterCast`, `StartMessage`, `LIVE_KIND.start`, and the new error codes, passing all tests.
+- [x] **P1.T2: Add pure sim fighter builder from `Creature`** — covers: FR-2, AC-2
+  - [x] **P1.T2.1:** Write failing unit tests covering starters, evolved branches, affinity drift, wave-5 species, legal `loadout`, and fallback to `defaultLoadout` on empty/illegal moves.
+  - [x] **P1.T2.2:** Implement `packages/sim/src/live/roster.ts` reusing `effectiveStats`, `knownMoves`, `defaultLoadout`, and `getSpecies`, and export through `packages/sim/src/live/index.ts`.
 
 ## Phase 2: Server roster lookup, match-start sequencing, and production tick ticker
 
