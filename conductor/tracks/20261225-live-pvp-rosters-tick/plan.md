@@ -55,14 +55,17 @@
 - **Covers:** FR-6, NFR-3, NFR-4, AC-6, AC-7
 - **Touches:** `apps/client/src/live/protocol.ts`, `apps/client/src/live/state.ts`, `apps/client/src/live/invite.ts`, `apps/client/src/live/panel.ts`, `apps/client/src/live/*.test.ts`, `apps/client/src/battleUI.ts`, `conductor/tech-stack.md`, `conductor/workflow.md`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 4e8c83d8
+- **Evidence:** conductor/tracks/20261225-live-pvp-rosters-tick/verification/phase-3.md
 
-- [ ] **P3.T1: Decode v2 `start` frames and add save-error copy** — covers: FR-6, AC-6
-  - [ ] **P3.T1.1:** Write failing client tests for `decodeServerEvent` on `start` (valid/malformed/v1) and `errorCopy` for `no_save` / `invalid_save`.
-  - [ ] **P3.T1.2:** Update `apps/client/src/live/protocol.ts` and `state.ts` (keeping modules ≤ 16 KB).
-- [ ] **P3.T2: Cast arena fighters from `start.fighters`** — covers: FR-6, AC-6
-  - [ ] **P3.T2.1:** Write failing tests confirming `castingFor` uses `start.fighters` (archetype, stage, branch, seed, name — zero hardcoded `fire_drake`/`water_axolotl`) and ignores/buffers snapshots before `start`.
-  - [ ] **P3.T2.2:** Update `apps/client/src/live/invite.ts` (and `panel.ts` / `battleUI.ts` as needed) to pass real `LiveFighterCast` metadata into `castFighter` / `arena.enterArena`.
-- [ ] **P3.T3: Visual verification and documentation sync** — covers: NFR-4, AC-7
-  - [ ] **P3.T3.1:** Run UI smoke / desktop + phone visual verification with clean console (default flag-off build plus local live-panel smoke if feasible; confirm `scripts/deploy/workflow.test.ts` stays green).
-  - [ ] **P3.T3.2:** Update `conductor/tech-stack.md` (and `conductor/workflow.md` if Live protocol details appear) to document Live PvP v2, server-authoritative cloud-save rosters, and the 20 Hz ticker (still behind `VITE_ENABLE_LIVE_PVP`).
+- [x] **P3.T1: Decode v2 `start` frames and add save-error copy** — covers: FR-6, AC-6
+  - [x] **P3.T1.1:** Write failing client tests for `decodeServerEvent` on `start` (valid/malformed/v1) and `errorCopy` for `no_save` / `invalid_save`.
+  - [x] **P3.T1.2:** Update `apps/client/src/live/protocol.ts` and `state.ts` (keeping modules ≤ 16 KB).
+- [x] **P3.T2: Cast arena fighters from `start.fighters`** — covers: FR-6, AC-6
+  - [x] **P3.T2.1:** Write failing tests confirming `castingFor` uses `start.fighters` (archetype, stage, branch, seed, name — zero hardcoded `fire_drake`/`water_axolotl`) and ignores/buffers snapshots before `start`.
+  - [x] **P3.T2.2:** Update `apps/client/src/live/invite.ts` (and `panel.ts` / `battleUI.ts` as needed) to pass real `LiveFighterCast` metadata into `castFighter` / `arena.enterArena`.
+- [x] **P3.T3: Visual verification and documentation sync** — covers: NFR-4, AC-7
+  - [x] **P3.T3.1:** Run UI smoke / desktop + phone visual verification with clean console (default flag-off build plus local live-panel smoke if feasible; confirm `scripts/deploy/workflow.test.ts` stays green).
+  - [x] **P3.T3.2:** Update `conductor/tech-stack.md` (and `conductor/workflow.md` if Live protocol details appear) to document Live PvP v2, server-authoritative cloud-save rosters, and the 20 Hz ticker (still behind `VITE_ENABLE_LIVE_PVP`).
