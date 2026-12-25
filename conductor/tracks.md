@@ -95,3 +95,4 @@
 - [x] **Track: Add GLSL evolution dissolve/reconstruct and rare-tier cosmetic shimmer overlays** - [20261222-glsl-evolution-shimmer](./archive/20261222-glsl-evolution-shimmer/index.md) - feature - high
 - [x] **Track: Add a fixed wide Spectator arena camera and make it the default for new players** - [20261222-arena-spectator-view](./archive/20261222-arena-spectator-view/index.md) - feature - high
 - [x] **Track: Clean repo and documentation truth: untrack verification screenshots, condense tech-stack.md, and test README constants** - [20261223-repo-docs-truth](./archive/20261223-repo-docs-truth/index.md) - chore - medium
+- [ ] **Track: Roster Wave 5 (Plant/Electric/Earth Discovery)** — [20261225-roster-wave-5](./tracks/20261225-roster-wave-5/index.md) — feature — medium
