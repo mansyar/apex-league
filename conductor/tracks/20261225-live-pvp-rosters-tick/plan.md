@@ -77,9 +77,12 @@
 - **Covers:** F1, F2, F3, F4, F5, F6
 - **Touches:** `packages/sim/src/live/roster.ts`, `packages/sim/src/live/roster.test.ts`, `apps/server/src/live/route.ts`, `apps/server/src/live/route.test.ts`, `apps/server/src/live/ticker.ts`, `apps/client/src/live/invite.ts`, `apps/client/src/live/invite.test.ts`, `apps/client/src/live/state.ts`, `apps/client/src/live/state.test.ts`
 - **Verification:** `bun run check && bun test packages/sim/src/live/ apps/server/src/live/ apps/client/src/live/ apps/server/src/module-size.test.ts apps/client/src/module-size.test.ts packages/sim/src/module-size.test.ts scripts/deploy/workflow.test.ts && bunx biome check && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** ef9e9185
+- **Evidence:** conductor/tracks/20261225-live-pvp-rosters-tick/verification/phase-R1.md
 
-- [ ] **R1.T1: Resolve F1 (`resolveLiveLoadout` `undefined` crash)** — covers: F1
-- [ ] **R1.T2: Resolve F2 (unknown `speciesId` in `start` frame)** — covers: F2
-- [ ] **R1.T3: Resolve F3, F4, F5 (server fail-closed `!fighters`, standalone `liveRoutes` `onStop`, `createRoomTicker` overloads)** — covers: F3, F4, F5
-- [ ] **R1.T4: Resolve F6 (`verdictCopy` when `selfSeat === null`)** — covers: F6
+- [x] **R1.T1: Resolve F1 (`resolveLiveLoadout` `undefined` crash)** — covers: F1
+- [x] **R1.T2: Resolve F2 (unknown `speciesId` in `start` frame)** — covers: F2
+- [x] **R1.T3: Resolve F3, F4, F5 (server fail-closed `!fighters`, standalone `liveRoutes` `onStop`, `createRoomTicker` overloads)** — covers: F3, F4, F5
+- [x] **R1.T4: Resolve F6 (`verdictCopy` when `selfSeat === null`)** — covers: F6
