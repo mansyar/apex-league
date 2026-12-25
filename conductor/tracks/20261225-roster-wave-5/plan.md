@@ -14,18 +14,21 @@
 - **Covers:** FR-1, FR-2, FR-3, FR-4, FR-5, FR-6, FR-9, NFR-1, NFR-2, NFR-3, NFR-4, AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-9, AC-10
 - **Touches:** `packages/sim/src/species/**`, `packages/sim/src/species.ts`, `packages/sim/src/breeding/discovery.ts`, `packages/sim/src/breeding/discovery.test.ts`, `packages/sim/src/branch-catalog/**`, `packages/sim/src/branches.test.ts`, `packages/sim/src/bosses.test.ts`, `packages/sim/src/battle/**`, `packages/sim/src/cup/**`, `packages/sim/src/roster-wave-*.test.ts`, `packages/sim/scripts/battle-telemetry.ts`, `packages/voxel/src/**`, `artifacts/{badger,frog,pangolin}-42*`, `apps/client/src/choreo.ts`, `apps/client/src/choreo.test.ts`, `README.md`, `conductor/tracks/20261225-roster-wave-5/verification/phase-1.md`
 - **Verification:** `bun run verify && bun run build && bun run balance && bun run gate:determinism && bun run test:fuzz`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 064f2e30
+- **Evidence:** conductor/tracks/20261225-roster-wave-5/verification/phase-1.md
 
-- [ ] **P1.T1: Add sim species, recipes, and branch forms** — covers: FR-1, FR-2, FR-3
-  - [ ] **P1.T1.1: Add `loam_badger` (`plant`), `surge_frog` (`electric`), and `flint_pangolin` (`earth`) to `DISCOVERY_SPECIES` with fixed kits, temperaments, and authored stat envelopes (`available: false`, no `rewardFromTier`)**
-  - [ ] **P1.T1.2: Add `plant+earth`, `water+electric`, and `electric+earth` to frozen `RECIPES` and pin 15/15 cross-element coverage, order-independence, and no same-element/duplicate matches**
-  - [ ] **P1.T1.3: Add six branch forms (11/22 budget) claiming the final six signatures (`thorn_volley`/`vine_lash`, `static_jolt`/`volt_dash`, `pebble_shot`/`dust_devil`), keeping `branch-catalog/` modules under 16 KB and pinning 48/48 uniqueness**
-- [ ] **P1.T2: Author voxel archetypes and fuzz coverage** — covers: FR-4, NFR-2
-  - [ ] **P1.T2.1: Add `badger`, `frog`, and `pangolin` templates, grids, builds, proportion budgets, `BODY_PROFILES` rows, and choreography entries (keeping voxel files <= 24 KB and client files <= 16 KB)**
-  - [ ] **P1.T2.2: Add archetype unit tests and boundary/budget/determinism fuzz shards**
-- [ ] **P1.T3: Generate artifacts, sync README count, and clear balance gate** — covers: FR-5, FR-6, FR-9, NFR-1, NFR-3, NFR-4
-  - [ ] **P1.T3.1: Generate nine seed-42 artifact pairs (`{badger,frog,pangolin}-42*`) through the determinism writer and confirm all 63 existing pairs and prop digests are byte-identical**
-  - [ ] **P1.T3.2: Update `README.md` roster count (`21 → 24`) for `scripts/doc-truth.test.ts`; tune the three new species (plus minimum evidence-demonstrated stat-bound-only existing-row tweak only if required) while keeping gates, thresholds, fences, assertions, `SIM_VERSION`, `SAVE_VERSION = 27`, and the baseline-15 pacing debt pin unchanged; run the full Phase 1 verification chain**
+- [x] **P1.T1: Add sim species, recipes, and branch forms** — covers: FR-1, FR-2, FR-3
+  - [x] **P1.T1.1: Add `loam_badger` (`plant`), `surge_frog` (`electric`), and `flint_pangolin` (`earth`) to `DISCOVERY_SPECIES` with fixed kits, temperaments, and authored stat envelopes (`available: false`, no `rewardFromTier`)**
+  - [x] **P1.T1.2: Add `plant+earth`, `water+electric`, and `electric+earth` to frozen `RECIPES` and pin 15/15 cross-element coverage, order-independence, and no same-element/duplicate matches**
+  - [x] **P1.T1.3: Add six branch forms (11/22 budget) claiming the final six signatures (`thorn_volley`/`vine_lash`, `static_jolt`/`volt_dash`, `pebble_shot`/`dust_devil`), keeping `branch-catalog/` modules under 16 KB and pinning 48/48 uniqueness**
+- [x] **P1.T2: Author voxel archetypes and fuzz coverage** — covers: FR-4, NFR-2
+  - [x] **P1.T2.1: Add `badger`, `frog`, and `pangolin` templates, grids, builds, proportion budgets, `BODY_PROFILES` rows, and choreography entries (keeping voxel files <= 24 KB and client files <= 16 KB)**
+  - [x] **P1.T2.2: Add archetype unit tests and boundary/budget/determinism fuzz shards**
+- [x] **P1.T3: Generate artifacts, sync README count, and clear balance gate** — covers: FR-5, FR-6, FR-9, NFR-1, NFR-3, NFR-4
+  - [x] **P1.T3.1: Generate nine seed-42 artifact pairs (`{badger,frog,pangolin}-42*`) through the determinism writer and confirm all 63 existing pairs and prop digests are byte-identical**
+  - [x] **P1.T3.2: Update `README.md` roster count (`21 → 24`) for `scripts/doc-truth.test.ts`; tune the three new species (plus minimum evidence-demonstrated stat-bound-only existing-row tweak only if required) while keeping gates, thresholds, fences, assertions, `SIM_VERSION`, `SAVE_VERSION = 27`, and the baseline-15 pacing debt pin unchanged; run the full Phase 1 verification chain**
 
 <!--
 The primary appends after acceptance:
