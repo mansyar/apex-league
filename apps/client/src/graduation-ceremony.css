@@ -225,6 +225,8 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
   padding: var(--space-3) var(--space-4);
+  border-style: dashed;
+  border-radius: var(--radius-sm);
   background: transparent;
 }
 

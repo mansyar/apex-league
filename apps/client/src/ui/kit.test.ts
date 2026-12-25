@@ -153,6 +153,28 @@ describe("badge and emptyState primitives", () => {
     expect(css).not.toMatch(/\.kit-badge\s*\{[^}]*transition\s*:/)
   })
 
+  test("surface overrides keep .kit-empty dashed frame and .kit-badge specificity", () => {
+    const hallCss = readFileSync(
+      join(import.meta.dir, "..", "graduation-ceremony.css"),
+      "utf8",
+    )
+    const hallEmpty = hallCss.match(/\.hall-entry\.is-empty\s*\{([^}]*)\}/)
+    expect(hallEmpty?.[1]).toContain("border-style: dashed;")
+    expect(hallEmpty?.[1]).toContain("border-radius: var(--radius-sm);")
+
+    const nurseryCss = readFileSync(
+      join(import.meta.dir, "..", "nursery.css"),
+      "utf8",
+    )
+    expect(nurseryCss).not.toMatch(/(?:^|\n)\.nursery-trait\s*\{/)
+    const traitRule = nurseryCss.match(
+      /\.kit-badge\.is-outline\.nursery-trait\s*\{([^}]*)\}/,
+    )
+    expect(traitRule?.[1]).toContain("border-color: var(--espresso-line-soft);")
+    expect(traitRule?.[1]).toContain("background: var(--espresso-wash);")
+    expect(traitRule?.[1]).toContain("color: var(--espresso-mist);")
+  })
+
   test("no static read-only badge uses kit-tab or tab() outside mock/", () => {
     const clientSrc = join(import.meta.dir, "..")
     const hits: string[] = []

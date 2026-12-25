@@ -228,7 +228,8 @@
   color: var(--espresso-mist);
 }
 
-.day-sub .phase-tab:not(.is-outline) {
+/* Retain --espresso-gold (over --espresso-gold-bright) for top-bar sky legibility. */
+.day-sub .phase-tab.is-gold {
   color: var(--espresso-gold);
 }
 
