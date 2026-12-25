@@ -16,7 +16,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-21 | Polish sparse empty states, badge consistency, and technical-metadata presentation | feature | low | — | 20261225-ui-empty-badges-meta | user |
 
 ## Next
 

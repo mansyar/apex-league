@@ -2,11 +2,11 @@
   "id": "20261225-ui-empty-badges-meta",
   "title": "Empty States, Badge Consistency & Technical Metadata Polish",
   "type": "feature",
-  "status": "in_progress",
+  "status": "complete",
   "priority": "low",
   "depends_on": [],
   "created_at": "2026-12-25T09:55:35.928Z",
-  "updated_at": "2026-12-25T10:40:45.000Z",
+  "updated_at": "2026-12-25T10:42:00.000Z",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "feat/20261225-ui-empty-badges-meta",
@@ -22,10 +22,10 @@
   "review_verdict": "PASS",
   "review_rounds": 2,
   "doc_sync": "none",
-  "pr_url": null,
+  "pr_url": "https://github.com/mansyar/apex-league/pull/126",
   "reverted_at": null,
   "revert_commit": null,
   "revert_pr_url": null,
-  "archived_at": null,
-  "archive_path": null
+  "archived_at": "2026-12-25T10:42:00.000Z",
+  "archive_path": "conductor/archive/20261225-ui-empty-badges-meta"
 }

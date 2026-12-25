@@ -96,4 +96,4 @@
 - [x] **Track: Add a fixed wide Spectator arena camera and make it the default for new players** - [20261222-arena-spectator-view](./archive/20261222-arena-spectator-view/index.md) - feature - high
 - [x] **Track: Clean repo and documentation truth: untrack verification screenshots, condense tech-stack.md, and test README constants** - [20261223-repo-docs-truth](./archive/20261223-repo-docs-truth/index.md) - chore - medium
 - [x] **Track: Roster Wave 5 (Plant/Electric/Earth Discovery)** — [20261225-roster-wave-5](./archive/20261225-roster-wave-5/index.md) — feature — medium
-- [~] **Track: Empty States, Badge Consistency & Technical Metadata Polish** — [20261225-ui-empty-badges-meta](./tracks/20261225-ui-empty-badges-meta/index.md) — feature — low
+- [x] **Track: Empty States, Badge Consistency & Technical Metadata Polish** — [20261225-ui-empty-badges-meta](./archive/20261225-ui-empty-badges-meta/index.md) — feature — low
