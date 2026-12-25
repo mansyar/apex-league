@@ -16,7 +16,7 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-9 | Continue roster expansion toward the 20–40 species vision | feature | medium | — | 20261225-roster-wave-5 | user |
+
 ## Next
 
 | id | title | type | priority | depends_on | track | origin |
