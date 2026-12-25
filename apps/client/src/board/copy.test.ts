@@ -76,16 +76,31 @@ describe("board copy", () => {
   })
 
   test("ghost rows read team then score, and missing stamps read shorter", () => {
-    expect(ghostPreviewLine("Ember", 12, 3)).toBe("Ember · day 12 · round 3")
-    expect(ghostPreviewLine("Ember", null, 3)).toBe("Ember · round 3")
+    expect(ghostPreviewLine("Ember", 12, 3)).toBe("Ember · Day 12 · Round 3")
+    expect(ghostPreviewLine("Ember", null, 3)).toBe("Ember · Round 3")
     expect(ghostPreviewLine("Ember", null, null)).toBe("Ember")
   })
 
-  test("the preview lists the kit the bout borrows, or nothing when bare", () => {
+  test("the preview resolves move ids, humanizes unknown future ids, and omits blank entries", () => {
     expect(ghostPreviewLine("Ember", 12, 3, ["Spark", "Charge"])).toBe(
-      "Ember · day 12 · round 3 · kit: Spark, Charge",
+      "Ember · Day 12 · Round 3 · Moves: Spark, Charge",
     )
+    expect(
+      ghostPreviewLine("Ember", 12, 3, [
+        "basic",
+        "spark",
+        "future_solar_lance",
+      ]),
+    ).toBe(
+      "Ember · Day 12 · Round 3 · Moves: Strike, Spark, Future Solar Lance",
+    )
+    expect(
+      ghostPreviewLine("Ember", 12, 3, ["future_solar_lance"]),
+    ).not.toContain("_")
     expect(ghostPreviewLine("Ember", null, null, [])).toBe("Ember")
+    expect(ghostPreviewLine("Ember", null, null, ["", "   ", "___"])).toBe(
+      "Ember",
+    )
   })
 
   test("a snapshot says how old last is, in the same quiet voice", () => {

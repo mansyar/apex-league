@@ -11,7 +11,7 @@
  */
 
 import { breedingPool, type GameState } from "@apex/sim"
-import { chip, cta, tab } from "../ui/kit"
+import { badge, chip, cta } from "../ui/kit"
 import { closeModal, modalBackground, openModal } from "../ui/modal"
 import { HALL_OF_FAME } from "./copy"
 import {
@@ -81,7 +81,7 @@ export function createNursery(handlers: NurseryHandlers): NurserySurface {
   head.className = "starter-head nursery-head"
   const heading = span("starter-heading", "Pair the line")
   const summary = span("lineage-meta", "")
-  head.append(tab("Nursery", "accent"), heading, summary)
+  head.append(badge("Nursery", "accent"), heading, summary)
 
   const grid = document.createElement("div")
   grid.className = "nursery-grid"

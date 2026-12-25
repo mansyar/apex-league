@@ -24,6 +24,7 @@ import {
   buildStableModal,
   STABLE_ACTION_LABEL,
   STABLE_EMPTY_COPY,
+  STABLE_EMPTY_HINT,
   STABLE_INTRO,
   type StableModalOptions,
   stableActionAriaLabel,
@@ -342,8 +343,12 @@ describe("the modal with an empty stable", () => {
     modal.open(stateWith([]))
     const root = fakeOf(modal.root)
     const empty = byClass(root, "stable-empty")
+    expect(empty.classList.contains("kit-empty")).toBe(true)
     expect(empty.hidden).toBe(false)
-    expect(empty.textContent).toBe(STABLE_EMPTY_COPY)
+    expect(byClass(empty, "kit-empty-message").textContent).toBe(
+      STABLE_EMPTY_COPY,
+    )
+    expect(byClass(empty, "kit-empty-hint").textContent).toBe(STABLE_EMPTY_HINT)
     expect(byClass(root, "stable-note").attributes.role).toBe("status")
     expect(classNamed(root, "stable-pet")).toHaveLength(0)
   })

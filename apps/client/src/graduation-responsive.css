@@ -129,7 +129,7 @@
   }
 
   .stable-empty {
-    padding: 14px 16px 10px;
+    margin: 14px 16px 10px;
   }
 
   .stable-note {
@@ -256,8 +256,8 @@
     width: min(420px, 100%);
   }
 
-  .graduation-overlay > .kit-tab.is-outline,
-  .graduation-overlay .graduation-stable > .kit-tab.is-outline {
+  .graduation-overlay > .kit-badge.is-outline,
+  .graduation-overlay .graduation-stable > .kit-badge.is-outline {
     font-size: 18px;
   }
 }

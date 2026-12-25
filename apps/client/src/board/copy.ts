@@ -6,6 +6,7 @@
  * so the wording stays testable without a DOM.
  */
 import type { ScoreCategory } from "../cloud/api"
+import { moveDisplayName } from "../ui/labels"
 
 /** The boards in spec order (FR-5): cup wins, ladder, AP, collection. */
 export const BOARD_CATEGORIES: readonly ScoreCategory[] = [
@@ -39,8 +40,11 @@ export function boardCategoryLabel(category: ScoreCategory): string {
 }
 
 /** A board with no entries says so in words, never a blank panel. */
-export const BOARD_EMPTY_COPY =
-  "Nobody is on this board yet — your next result puts you on it."
+export const BOARD_EMPTY_COPY = "Nobody is on this board yet."
+
+/** Warm next-step hint shown under an empty board message. */
+export const BOARD_EMPTY_HINT =
+  "Your next cup result or rank climb puts you right on it."
 
 /**
  * The quiet offline note (AC-5): the last snapshot shows, and one sentence
@@ -63,8 +67,11 @@ export const GHOST_BADGE_LABEL = "Ghost"
 export const GHOST_FIGHT_LABEL = "Fight Ghost"
 
 /** No champions recorded yet: words, never a blank section. */
-export const GHOST_EMPTY_COPY =
-  "No ghost rivals yet — cup champions appear here after they sync."
+export const GHOST_EMPTY_COPY = "No ghost rivals on the board yet."
+
+/** Warm next-step hint shown under an empty ghost board message. */
+export const GHOST_EMPTY_HINT =
+  "Cup champions appear here after they sync their run."
 
 /**
  * The quiet stale note (AC-6): the last ghost board shows, and one sentence
@@ -83,14 +90,14 @@ export const GHOST_ERROR_COPY =
  * Version-neutral on purpose — the skew may be older or newer.
  */
 export const GHOST_VERSION_COPY =
-  "Recorded on a different build — kept for the board, not for bouts."
+  "Recorded on another version — kept for the board, not for bouts."
 
 /**
  * One ghost row's preview (FR-4/FR-13): the champion's team name, the cup
- * score it was recorded at, and the kit the Fight bout borrows — the same
- * kit `readGhostContender` hands the spar, so the preview never shows a
- * move the bout will not use. A missing stamp reads as a bare final, and
- * an empty kit reads with no kit line. The row still lists either way.
+ * score it was recorded at, and the kit the Fight bout borrows — resolved to
+ * display names via `@apex/sim`'s `getMove()` with a graceful title-cased
+ * fallback for unknown future ids. Missing stamps and empty/blank moves omit
+ * cleanly without dangling separators.
  */
 export function ghostPreviewLine(
   champion: string,
@@ -99,9 +106,12 @@ export function ghostPreviewLine(
   kit: readonly string[] = [],
 ): string {
   const parts = [champion]
-  if (day !== null) parts.push(`day ${day}`)
-  if (round !== null) parts.push(`round ${round}`)
-  if (kit.length > 0) parts.push(`kit: ${kit.join(", ")}`)
+  if (day !== null) parts.push(`Day ${day}`)
+  if (round !== null) parts.push(`Round ${round}`)
+  const moves = kit
+    .map((id) => moveDisplayName(id))
+    .filter((name) => name.length > 0)
+  if (moves.length > 0) parts.push(`Moves: ${moves.join(", ")}`)
   return parts.join(" · ")
 }
 

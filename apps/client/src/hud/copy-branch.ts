@@ -3,11 +3,11 @@ import {
   type Creature,
   EVOLUTION_HINT_DAY,
   getBranch,
-  getMove,
   getSpecies,
   LEGACY_BRANCH,
   type StatKey,
 } from "@apex/sim"
+import { moveDisplayName } from "../ui/labels"
 
 /**
  * Branch copy (branching_evolution_champion_forms_20261020). The form label,
@@ -35,7 +35,7 @@ function favoredText(favors: readonly StatKey[]): string {
 }
 
 function signatureName(id: string | null): string {
-  return id === null ? "No signature move" : (getMove(id)?.displayName ?? id)
+  return id === null ? "No signature move" : moveDisplayName(id)
 }
 
 /** The section title before the gate steals the word "Form" for itself. */

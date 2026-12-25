@@ -27,7 +27,6 @@
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
 | RM-2 | Complete the hardware device-lab verification pass | chore | medium | — | — | user |
-| RM-21 | Polish sparse empty states, badge consistency, and technical-metadata presentation | feature | low | — | — | user |
 | RM-3 | Harden thin species band margins only if relative-matrix drift breaks a row | chore | low | — | — | user |
 | RM-36 | Prototype screen-space outlines, SSAO, depth of field, and floor reflections behind art and frame-time gates | chore | low | — | — | user |
 

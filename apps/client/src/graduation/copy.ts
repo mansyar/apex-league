@@ -78,9 +78,9 @@ export function perkLabels(state: GameState): string[] {
   return out
 }
 
-/** A Hall of Fame entry label, e.g. "Ember Drake · Champion · gen 0 · day 60". */
+/** A Hall of Fame entry label, e.g. "Ember Drake · Champion · Gen 0 · Day 60". */
 export function hallEntryLabel(record: RetiredRecord): string {
-  return `${record.name} · Champion · gen ${record.generation} · day ${record.retiredOnDay}`
+  return `${record.name} · Champion · Gen ${record.generation} · Day ${record.retiredOnDay}`
 }
 
 /**

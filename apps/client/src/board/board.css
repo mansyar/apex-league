@@ -214,17 +214,6 @@
   text-align: right;
 }
 
-.board-empty {
-  margin: 0;
-  padding: 10px 13px;
-  border: 1px dashed var(--espresso-line-soft);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--espresso-surface) 42%, transparent);
-  color: var(--espresso-muted);
-  font-size: 12px;
-  line-height: 1.45;
-}
-
 .board-empty[hidden] {
   display: none;
 }
@@ -303,8 +292,8 @@
 }
 
 .board-ghost-badge {
-  padding: 2px 8px;
-  font-size: 8px;
+  padding: 1px 8px;
+  font-size: 9px;
 }
 
 .board-ghost-preview {

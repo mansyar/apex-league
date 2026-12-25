@@ -8,8 +8,9 @@
  * then the early-read / signature / old-lines notes.
  */
 
-import { BRANCHES, type BranchDef, getMove } from "@apex/sim"
+import { BRANCHES, type BranchDef } from "@apex/sim"
 import { statLabel } from "../hud/copy-care"
+import { moveDisplayName } from "../ui/labels"
 import { card, ruleRow, tip } from "./common"
 
 /** The catalog's offense lean (atk + spd) and defense lean (hp + def). */
@@ -25,7 +26,7 @@ function leanLabel(branch: BranchDef | undefined): string {
 /** The signature's display name, or the honest legacy answer. */
 function signatureLabel(branch: BranchDef): string {
   if (!branch.signatureMove) return "No signature move"
-  return getMove(branch.signatureMove)?.displayName ?? branch.signatureMove
+  return moveDisplayName(branch.signatureMove)
 }
 
 export function buildPaths(panel: HTMLElement): void {

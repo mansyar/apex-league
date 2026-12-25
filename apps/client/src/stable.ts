@@ -16,6 +16,7 @@ export {
   ageLabel,
   STABLE_ACTION_LABEL,
   STABLE_EMPTY_COPY,
+  STABLE_EMPTY_HINT,
   STABLE_INTRO,
   type StablePetRow,
   stableActionAriaLabel,

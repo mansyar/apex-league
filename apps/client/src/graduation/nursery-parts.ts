@@ -9,7 +9,7 @@
 import { getSpecies } from "@apex/sim"
 import { elementHue } from "../element"
 import { ELEMENT_LABELS } from "../handbook/common"
-import { crest, tab } from "../ui/kit"
+import { badge, crest, emptyState } from "../ui/kit"
 import type {
   HatchPreview,
   NurseryParentView,
@@ -57,11 +57,11 @@ export function buildParentCard(
   nameRow.className = "nursery-parent-head"
   nameRow.append(span("nursery-parent-name", record.name))
   // The retiree is the last pool record (breedingPool appends it).
-  if (retiring) nameRow.append(tab("Retiring", "stage"))
+  if (retiring) nameRow.append(badge("Retiring", "gold"))
   const traits = document.createElement("span")
   traits.className = "nursery-traits"
   for (const label of parent.traitLabels) {
-    traits.append(span("kit-tab is-outline nursery-trait", label))
+    traits.append(badge(label, "outline", { className: "nursery-trait" }))
   }
   card.append(
     crest(record.element),
@@ -113,10 +113,11 @@ export function buildPreviewContent(
 ): HTMLElement[] {
   if (!preview) {
     return [
-      span(
-        "nursery-preview-empty",
-        "The egg's guaranteed floor and seeded hatch appear here.",
-      ),
+      emptyState("Ready for a pairing.", {
+        eyebrow: "Hatch preview",
+        hint: "Pick two parents and a species to see the guaranteed floor and exact hatch.",
+        className: "nursery-preview-empty",
+      }),
     ]
   }
   const species = getSpecies(preview.speciesId)
@@ -144,11 +145,11 @@ export function buildPreviewContent(
     line.className = "nursery-stat"
     line.append(
       span("nursery-stat-label", row.label),
-      span("nursery-stat-floor", `floor ${row.floor}`),
-      span("nursery-stat-value", `hatch ${row.value}`),
+      span("nursery-stat-floor", `Floor ${row.floor}`),
+      span("nursery-stat-value", `Hatch ${row.value}`),
       span(
         "nursery-stat-best",
-        `best ${row.bestParent.name} ${row.bestParent.value}`,
+        `Best: ${row.bestParent.name} ${row.bestParent.value}`,
       ),
     )
     rows.append(line)
@@ -160,19 +161,24 @@ export function buildPreviewContent(
     traits.append(span("nursery-hint", "No lineage trait carried."))
   } else {
     for (const trait of preview.traits) {
-      const badge = span("kit-tab is-outline nursery-trait", trait.label)
-      badge.title = trait.description
-      traits.append(badge)
+      traits.append(
+        badge(trait.label, "outline", {
+          className: "nursery-trait",
+          title: trait.description,
+        }),
+      )
     }
   }
   // FR-6: the preview names the rolled secondary — the exact hatch roll.
   if (preview.affinity) {
     const label = ELEMENT_LABELS[preview.affinity] ?? preview.affinity
-    const badge = span("kit-tab is-outline nursery-trait", `${label} affinity`)
-    badge.style.color = `hsl(${elementHue(preview.affinity)} 70% 62%)`
-    badge.title =
-      "A hit strong into the primary lands even when this type resists it."
-    traits.append(badge)
+    const affinityBadge = badge(`${label} affinity`, "outline", {
+      className: "nursery-trait",
+      title:
+        "A hit strong into the primary lands even when this type resists it.",
+    })
+    affinityBadge.style.color = `hsl(${elementHue(preview.affinity)} 70% 62%)`
+    traits.append(affinityBadge)
   }
 
   const note = document.createElement("p")

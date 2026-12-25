@@ -254,7 +254,10 @@ export async function ranchProbePage(page: PageLike): Promise<RanchProbe> {
             !node.classList.contains("graduation-overlay") && visible(node),
         ),
         day: /^\d+$/.test(dayText) ? Number(dayText) : null,
-        stage: one(".kit-tab.is-stage")?.textContent?.trim() ?? null,
+        stage:
+          one(
+            ".pet-folio .creature-chips > .kit-badge:not(.creature-form)",
+          )?.textContent?.trim() ?? null,
         generation: generationMatch ? Number(generationMatch[1]) : 0,
         lineageVisible: all(".lineage-meta").some((node) => visible(node)),
         hudNodes,

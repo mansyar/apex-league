@@ -106,7 +106,7 @@ describe("hallEntryLabel", () => {
       giftEgg: false,
     }
     expect(hallEntryLabel(record)).toBe(
-      "Ember Drake · Champion · gen 0 · day 60",
+      "Ember Drake · Champion · Gen 0 · Day 60",
     )
   })
 

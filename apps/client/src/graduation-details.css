@@ -42,7 +42,7 @@
   color: var(--espresso-mist);
 }
 
-.creature-detail-head .kit-tab {
+.creature-detail-head .kit-badge {
   flex: none;
   align-self: center;
 }

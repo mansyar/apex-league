@@ -15,6 +15,7 @@ import type { GhostBoardLoad } from "../cloud/ghosts"
 import {
   BOARD_CATEGORIES,
   BOARD_EMPTY_COPY,
+  BOARD_EMPTY_HINT,
   BOARD_ERROR_COPY,
   BOARD_LOADING_COPY,
 } from "./copy"
@@ -246,7 +247,13 @@ describe("board panel", () => {
         true,
         true,
       ])
-      expect(empties[1]?.textContent).toBe(BOARD_EMPTY_COPY)
+      expect(empties[1]?.classList.contains("kit-empty")).toBe(true)
+      expect(nodesIn(empties[1], "kit-empty-message")[0]?.textContent).toBe(
+        BOARD_EMPTY_COPY,
+      )
+      expect(nodesIn(empties[1], "kit-empty-hint")[0]?.textContent).toBe(
+        BOARD_EMPTY_HINT,
+      )
       expect(status?.textContent).toBe("")
     })
   })

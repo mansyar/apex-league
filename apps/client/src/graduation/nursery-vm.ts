@@ -20,6 +20,8 @@ import {
   TRAITS,
 } from "@apex/sim"
 
+import { speciesDisplayName } from "../ui/labels"
+
 export interface NurseryParentView {
   record: RetiredRecord
   selected: boolean
@@ -121,7 +123,6 @@ function buildState(
   const options = pairOptions(selected)
   return {
     parents: pool.map((record) => {
-      const species = getSpecies(record.speciesId)
       const traits =
         record.traits.length > 0 ? record.traits : effectiveTraits(record)
       return {
@@ -129,7 +130,7 @@ function buildState(
         selected: selected.some(
           (parent) => parent.generation === record.generation,
         ),
-        speciesName: species?.displayName ?? record.speciesId,
+        speciesName: speciesDisplayName(record.speciesId),
         traitLabels: traits.map((id) => traitCopy(id).label),
       }
     }),

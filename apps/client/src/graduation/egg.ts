@@ -15,7 +15,7 @@ import {
 } from "@apex/sim"
 import { paintCrest } from "../hud/plates-creature"
 import { type StablePetRow, stableMeta, stableRow } from "../stable"
-import { crest, tab } from "../ui/kit"
+import { badge, crest } from "../ui/kit"
 import { floorSummary, lineageSummary, perkLabels } from "./copy"
 import type { EggChoice } from "./types"
 
@@ -64,7 +64,7 @@ function stableCard(row: StablePetRow): HTMLButtonElement {
   detail.className = "starter-flavor"
   // The same line the stable modal reads, decided once in the pure layer.
   detail.textContent = stableMeta(row)
-  card.append(crestEl, name, detail, tab("In the stable", "outline"))
+  card.append(crestEl, name, detail, badge("In the stable", "outline"))
   return card
 }
 
@@ -75,7 +75,7 @@ export function buildEgg(onPick: (choice: EggChoice) => void): EggView {
   root.style.display = "none"
   const head = document.createElement("div")
   head.className = "starter-head"
-  head.append(tab("Legacy", "accent"))
+  head.append(badge("Legacy", "accent"))
   const heading = document.createElement("span")
   heading.className = "starter-heading"
   heading.textContent = "Choose the next creature"
@@ -101,11 +101,11 @@ export function buildEgg(onPick: (choice: EggChoice) => void): EggView {
     if (!creatureId) return
     onPick(stableChoice(creatureId))
   })
-  stableGroup.append(tab("From your stable", "outline"), stableGrid)
+  stableGroup.append(badge("From your stable", "outline"), stableGrid)
 
   // The heading over the starter grid: it only appears when the stable
   // offers a choice, so the two kinds of successor never read as one row.
-  const starterHead = tab("A new hatch", "outline")
+  const starterHead = badge("A new hatch", "outline")
   starterHead.hidden = true
 
   const grid = document.createElement("div")
@@ -174,12 +174,9 @@ export function renderEgg(
   view.summary.textContent = lineageSummary(state)
   const perks = perkLabels(state)
   view.perkRow.replaceChildren(
-    ...perks.map((label) => {
-      const badge = document.createElement("span")
-      badge.className = "kit-tab is-outline graduation-perk"
-      badge.textContent = label
-      return badge
-    }),
+    ...perks.map((label) =>
+      badge(label, "outline", { className: "graduation-perk" }),
+    ),
   )
 
   // The pets waiting in the stable: the graduation can hand the ranch to

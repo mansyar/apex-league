@@ -12,13 +12,14 @@ import type { BoardEntry, GhostBoardEntry } from "../cloud/api"
 import type { GhostBoardLoad } from "../cloud/ghosts"
 import { sheetFoot, sheetHead } from "../detail/sheet"
 import { icons } from "../ui/icons"
-import { chip } from "../ui/kit"
+import { chip, emptyState } from "../ui/kit"
 import { closeModal, modalBackground, openModal } from "../ui/modal"
 import { createTabs } from "../ui/tabs"
 import {
   BOARD_CATEGORIES,
   BOARD_CHIP_LABEL,
   BOARD_EMPTY_COPY,
+  BOARD_EMPTY_HINT,
   BOARD_ERROR_COPY,
   BOARD_LOADING_COPY,
   BOARD_TITLE,
@@ -127,9 +128,11 @@ export function buildBoardPanel(opts: {
         panel.className = "board-category"
         const list = document.createElement("ul")
         list.className = "board-list"
-        const empty = document.createElement("p")
-        empty.className = "board-empty"
-        empty.textContent = BOARD_EMPTY_COPY
+        const empty = emptyState(BOARD_EMPTY_COPY, {
+          eyebrow: "Open board",
+          hint: BOARD_EMPTY_HINT,
+          className: "board-empty",
+        })
         empty.hidden = true
         panel.append(list, empty)
         sections.push({ list, empty })
@@ -147,7 +150,7 @@ export function buildBoardPanel(opts: {
   // per champion. Without a cloud the score boards stand alone.
   if (ghost) body.append(ghost.element)
 
-  const foot = sheetFoot({ micro: "4 boards · ghost rivals" })
+  const foot = sheetFoot({ micro: "4 boards · Ghost rivals" })
   const closeButton = document.createElement("button")
   closeButton.className = "kit-button"
   closeButton.type = "button"

@@ -9,6 +9,7 @@ import { getMove, SIM_VERSION } from "@apex/sim"
 import type { GhostBoardEntry, GhostPreview } from "../cloud/api"
 import {
   GHOST_EMPTY_COPY,
+  GHOST_EMPTY_HINT,
   GHOST_ERROR_COPY,
   GHOST_SECTION_TITLE,
   GHOST_STALE_COPY,
@@ -33,9 +34,32 @@ class FakeElement {
   }
   attributes: Record<string, string> = {}
   listeners: Record<string, Listener[]> = {}
+  hidden = false
+  title = ""
+  classList: {
+    add: (...tokens: string[]) => void
+    remove: (...tokens: string[]) => void
+    contains: (token: string) => boolean
+  }
 
   constructor(tag = "div") {
     this.tagName = tag.toUpperCase()
+    const parts = (): string[] =>
+      this.className.split(" ").filter((part) => part.length > 0)
+    this.classList = {
+      add: (...tokens: string[]): void => {
+        const seen = new Set(parts())
+        for (const token of tokens) seen.add(token)
+        this.className = [...seen].join(" ")
+      },
+      remove: (...tokens: string[]): void => {
+        const gone = new Set(tokens)
+        this.className = parts()
+          .filter((part) => !gone.has(part))
+          .join(" ")
+      },
+      contains: (token: string): boolean => parts().includes(token),
+    }
   }
 
   setAttribute(name: string, value: string): void {
@@ -147,8 +171,14 @@ describe("ghost board section", () => {
       ["Ada", ghostPreviewLine("Ember", 12, 3, kitNames)],
       ["Bea", ghostPreviewLine("Ember", 12, 3, kitNames)],
     ])
-    // the badge and preview keep their own nodes.
-    expect(nodesIn(section.element, "board-ghost-badge").length).toBe(2)
+    // the badge and preview keep their own nodes, and the static badge uses kit-badge (not kit-tab).
+    const badges = nodesIn(section.element, "board-ghost-badge")
+    expect(badges.length).toBe(2)
+    for (const badge of badges) {
+      expect(badge.classList.contains("kit-badge")).toBe(true)
+      expect(badge.classList.contains("kit-tab")).toBe(false)
+      expect(badge.attributes["aria-label"]).toBe("Ghost rival")
+    }
     expect(nodesIn(section.element, "board-ghost-crest").length).toBe(2)
     expect(nodesIn(section.element, "board-fight").length).toBe(2)
   })
@@ -206,8 +236,14 @@ describe("ghost board section", () => {
     )
 
     section.paint({ kind: "live", entries: [] })
-    expect(nodesIn(section.element, "board-empty")[0]?.textContent).toBe(
+    const empty = nodesIn(section.element, "board-empty")[0]
+    expect(empty?.classList.contains("kit-empty")).toBe(true)
+    expect(empty?.hidden).toBe(false)
+    expect(nodesIn(empty, "kit-empty-message")[0]?.textContent).toBe(
       GHOST_EMPTY_COPY,
+    )
+    expect(nodesIn(empty, "kit-empty-hint")[0]?.textContent).toBe(
+      GHOST_EMPTY_HINT,
     )
     // A repaint clears the rows wholesale: no stale ghost buttons linger.
     expect(nodesIn(section.element, "board-fight").length).toBe(0)

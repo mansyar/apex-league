@@ -208,8 +208,7 @@
   color: var(--espresso-muted);
 }
 
-.hall-entry-cups,
-.hall-entry-side {
+.hall-entry-cups {
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -218,14 +217,17 @@
   color: var(--espresso-gold-bright);
 }
 
+.hall-entry-side {
+  justify-self: end;
+}
+
 .hall-entry.is-empty {
-  display: block;
-  padding: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
   border-style: dashed;
+  border-radius: var(--radius-sm);
   background: transparent;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--espresso-mist);
 }
 
 .hall-box > .kit-modal-actions {
@@ -400,16 +402,15 @@
 }
 
 .graduation-overlay .graduation-perk {
-  padding: 6px 11px;
-  border: 1px solid var(--espresso-line-soft);
-  border-radius: var(--radius-pill);
+  padding: 5px 11px;
+  border-color: var(--espresso-line-soft);
   background: color-mix(in srgb, var(--espresso-surface) 50%, transparent);
-  box-shadow: none;
+  color: var(--espresso-mist);
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: none;
-  color: var(--espresso-mist);
+  white-space: normal;
 }
 
 .graduation-overlay .graduation-stable {
@@ -425,8 +426,8 @@
   display: none;
 }
 
-.graduation-overlay > .kit-tab.is-outline,
-.graduation-overlay .graduation-stable > .kit-tab.is-outline {
+.graduation-overlay > .kit-badge.is-outline,
+.graduation-overlay .graduation-stable > .kit-badge.is-outline {
   display: inline-flex;
   align-self: center;
   width: fit-content;
@@ -517,8 +518,8 @@
   color: var(--espresso-mist);
 }
 
-.graduation-overlay .starter-card > .kit-tab {
+.graduation-overlay .starter-card > .kit-badge {
   grid-column: 1 / -1;
   justify-self: start;
-  font-size: 8.5px;
+  font-size: 9px;
 }

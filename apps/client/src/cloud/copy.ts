@@ -19,7 +19,7 @@ import type { CloudStatus } from "./sync"
  * names the thing that cannot be recovered.
  */
 export const PASSPHRASE_NOTICE =
-  "Pick a passphrase you'll remember — there's no reset, so your local save and an export file are the way back. Your trainer id is the credential, so keep it somewhere safe: without it and without the passphrase, the cloud copy can't be reached."
+  "Pick a passphrase you'll remember — there's no reset, so your local save and an export file are the way back. Your trainer ID is the credential, so keep it somewhere safe: without it and without the passphrase, the cloud copy can't be reached."
 
 /** The title of the trainer surface. */
 export const CLOUD_TITLE = "Trainer cloud"
@@ -63,15 +63,15 @@ export function cloudQueueLine(queued: number): string | null {
 export function signInFailureLine(reason: string): string {
   switch (reason) {
     case "wrong-passphrase":
-      return "That passphrase didn't match this trainer id."
+      return "That passphrase didn't match this trainer ID."
     case "unknown-trainer":
-      return "No trainer with that id — check it, or create a new trainer."
+      return "No trainer with that ID — check it, or create a new trainer."
     case "no-passphrase":
       return "That trainer has no passphrase yet — create a new trainer here instead."
     case "offline":
       return "Can't reach the cloud right now — you can sign in again later."
     case "invalid":
-      return "Fill in the trainer id and a passphrase first."
+      return "Fill in the trainer ID and a passphrase first."
     default:
       return "The cloud turned that down — nothing changed on this device."
   }

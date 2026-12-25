@@ -7,7 +7,6 @@ import {
   type GameState,
   GRADUATION_HINT_DAY,
   getBranch,
-  getMove,
   getSpecies,
   hatchDayOf,
   LEGACY_BRANCH,
@@ -41,7 +40,7 @@ export function unlockCallout(creature: Creature): string {
   if (!species) return ""
   const names = species.kit.flatMap((id, index) =>
     requiredTierDays(index, creature.stage) === days
-      ? [getMove(id)?.displayName ?? id]
+      ? [moveDisplayName(id)]
       : [],
   )
   if (names.length === 0) return ""
@@ -53,7 +52,7 @@ export function unlockCallout(creature: Creature): string {
   return `${lead}: ${names.join(", ")}.${tail}`
 }
 
-import { romanNumeral, stageLabel } from "../ui/labels"
+import { moveDisplayName, romanNumeral, stageLabel } from "../ui/labels"
 import { branchRevealLine } from "./copy-branch"
 
 /**

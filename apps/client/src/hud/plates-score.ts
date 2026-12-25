@@ -1,6 +1,6 @@
 import { ACTION_POINTS_PER_DAY, type GameState } from "@apex/sim"
 import { icons } from "../ui/icons"
-import { meter, plate, replay } from "../ui/kit"
+import { badge, meter, plate, replay } from "../ui/kit"
 import { apPipPlan, climbAnnouncement, ladderRead } from "./ladder-read"
 
 /** The day/AP sun-path meter elements the daily update writes into. */
@@ -38,9 +38,9 @@ export function buildScoreBug(): ScoreBugRefs {
 
   const daySub = document.createElement("span")
   daySub.className = "day-sub score-day-sub"
-  const phaseTab = document.createElement("span")
-  phaseTab.className = "phase-tab kit-tab is-outline score-phase"
-  phaseTab.textContent = "Day phase"
+  const phaseTab = badge("Day phase", "outline", {
+    className: "phase-tab score-phase",
+  })
   const dot = document.createElement("i")
   dot.className = "day-dot"
   dot.setAttribute("aria-hidden", "true")
@@ -137,8 +137,8 @@ export function paintScoreBug(
   const phaseText = cupDay ? "Cup day" : "Day phase"
   phaseTab.textContent = phaseText
   phaseTab.className = cupDay
-    ? "phase-tab kit-tab score-phase"
-    : "phase-tab kit-tab is-outline score-phase"
+    ? "phase-tab kit-badge is-gold score-phase"
+    : "phase-tab kit-badge is-outline score-phase"
   dayNum.textContent = String(state.day)
   apCount.textContent = `${state.actionPoints} AP left`
 

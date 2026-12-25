@@ -3,7 +3,7 @@ import { FORM_COPY, formTier, getSpecies } from "@apex/sim"
 import { crestGlyph, elementHue } from "../element"
 import { ELEMENT_LABELS } from "../handbook/common"
 import { icons } from "../ui/icons"
-import { bar, crest, tab, ticker } from "../ui/kit"
+import { badge, bar, crest, ticker } from "../ui/kit"
 import { branchPath } from "./copy-branch"
 import { formDeltaLine, STATS } from "./copy-care"
 
@@ -109,9 +109,10 @@ export function buildCreaturePlate(): CreaturePlateRefs {
   creatureName.className = "pet-name creature-name"
   const petSub = document.createElement("span")
   petSub.className = "pet-sub creature-chips"
-  const stageTab = tab("Baby", "stage")
-  const formChip = tab(FORM_COPY.steady.label, "stage")
-  formChip.classList.add("creature-form", "is-outline")
+  const stageTab = badge("Baby", "neutral")
+  const formChip = badge(FORM_COPY.steady.label, "outline", {
+    className: "creature-form",
+  })
   const dot = document.createElement("i")
   dot.setAttribute("aria-hidden", "true")
   petSub.append(stageTab, dot, formChip)
