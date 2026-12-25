@@ -61,9 +61,11 @@ conductor/  product definition, this reference, workflow, roadmap, tracks
   training) and night settlement; weekly optional 8-bracket cups with
   spectator verdicts for rival matches; ladder from Bronze through Silver and
   Gold to Legend with promotion gatekeepers and authored bosses.
-- **Creatures:** 21 species — 3 starters, 6 ladder-reward lines (Silver pays
+- **Creatures:** 24 species — 3 starters, 6 ladder-reward lines (Silver pays
   Storm Hound and Whistlefern, Gold Zephyr Falcon and Coral Claw, Legend
-  Basalt Tortoise and Moor Cinder), and 12 breeding-discovery lines. Six
+  Basalt Tortoise and Moor Cinder), and 15 breeding-discovery lines (4 per
+  element, 15/15 cross-element recipes, 48/48 unique branch signatures as of
+  2026-12-25 `20261225-roster-wave-5`). Six
   elements; baby → juvenile → champion evolution with two champion forms per
   species earned from training; four training programs (power, endurance,
   sprint, ring) paying a primary and a third-night trickle stat up to the cap.
