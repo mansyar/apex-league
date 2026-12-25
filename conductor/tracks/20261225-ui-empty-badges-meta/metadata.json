@@ -6,7 +6,7 @@
   "priority": "low",
   "depends_on": [],
   "created_at": "2026-12-25T09:55:35.928Z",
-  "updated_at": "2026-12-25T10:01:00.000Z",
+  "updated_at": "2026-12-25T10:12:00.000Z",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "feat/20261225-ui-empty-badges-meta",
@@ -14,11 +14,11 @@
   "base_sha": "95c609739a70364337295a73fb191f6dede8b84c",
   "progress": {
     "phases_total": 2,
-    "phases_verified": 0,
+    "phases_verified": 1,
     "tasks_total": 6,
-    "tasks_done": 0
+    "tasks_done": 3
   },
-  "last_checkpoint": null,
+  "last_checkpoint": "7ba09197",
   "review_verdict": null,
   "review_rounds": 0,
   "doc_sync": "pending",

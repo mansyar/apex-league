@@ -134,3 +134,16 @@ All non-test `.ts` and `.css` files in `apps/client/src/` pass `module-size.test
 - During Phase 1's selector audit, `scripts/ui-regression/` had one selector tied to the migrated stage badge class: `.kit-tab.is-stage` (line 257 of a regression helper — update to `.kit-badge` / exact stage selector in Phase 2 when aligning UI regression checks).
 - Fresh worktree had no `node_modules`; ran `bun install --frozen-lockfile` to run `bun run verify && bun run build` (no manifest or lockfile changes).
 - Visual verification (`1440×900`, `393×852`, `852×393`) and UI regression suites are assigned to Phase 2.
+
+## Primary verification
+
+- **Squashed checkpoint:** `7ba09197` (`7ba09197697d0054e30a8e8aa314ead7c5f11776`)
+- **Command:** `bun run verify && bun run build`
+- **Exit code:** `0` (duration `1m36s`)
+- **Results:**
+  - `bun check --no-script`: `0` type errors in `2,129` files across `6` projects (`560.20ms`)
+  - `bun test --parallel --timeout 120000`: `6003 pass`, `2 skip`, `0 fail` (`Ran 6005 tests across 561 files. [83.17s]`)
+  - `biome check`: `Checked 1353 files in 919ms. No fixes applied.`
+  - `bun run gate:determinism`: `5 props seed 42 regeneration digests match` (all creature GLBs byte-identical)
+  - `vite build`: `built in 402ms`
+- **Checks:** working tree clean; zero state/secret violations; zero raw hex additions outside `apps/client/src/ui/tokens.css`; accepted 2-line deviation in `apps/client/src/creature-detail.ts` (static header stage badge moved from `tab()` to `badge()` to satisfy AC-3 across `apps/client/src/` excluding `mock/`).
