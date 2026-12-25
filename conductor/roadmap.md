@@ -16,7 +16,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-37 | Real Live PvP: Player-raised rosters, server tick timer, and match-ready casting | feature | high | — | 20261225-live-pvp-rosters-tick | user |
 
 ## Next
 
