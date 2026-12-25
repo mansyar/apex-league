@@ -156,7 +156,12 @@ simulation or save contract.
 
 ## Open Questions & Assumptions
 
-- **Assumption:** owner approved display names, slugs, archetypes, temperaments, exact 6-move kits/signatures, balance-tuning exception, and standard Wave 2 contract during the spec interview.
+- **Owner decision (2026-12-25, Option A — sustained-score blocker resolution):** Because all three originally assigned Wave 5 kits scored strictly below the unchanged shipped sustained-score floor (`29.0167`) while keeping 48/48 unique signatures and own-kit exclusion (`loam_badger: 27.8267`, `surge_frog: 28.7667`, `flint_pangolin: 28.7667`), the owner approved reassigning one branch signature per element with an existing non-boss line so the unchanged `[29.0167, 32.6967]` gate, 48/48 global signature uniqueness, 4 species per element, 15/15 recipes, move stats, `plant_ox`, and bosses `hesse`/`thessa` all remain intact (without renumbering any FR/NFR/AC IDs, matching Wave 2 precedent):
+  1. **Plant (`loam_badger` ↔ `fernstag`):** `loam_badger` claims `thorn_volley` + `root_quake` (excludes them; sustained score **`29.0167`**; kit swaps `vine_lash` in and `root_quake` out); `fernstag` swaps `root_quake` in and `vine_lash` out (excludes `vine_lash` + `spore_burst`; sustained score **`30.0633`**).
+  2. **Electric (`surge_frog` ↔ `spark_ray`):** `surge_frog` claims `volt_dash` + `arc_shot` (excludes them; sustained score **`29.0733`**; kit swaps `static_jolt` in and `arc_shot` out); `spark_ray` swaps `arc_shot` in and `static_jolt` out (excludes `static_jolt` + `ion_dart`; sustained score **`29.7567`**).
+  3. **Earth (`flint_pangolin` ↔ `dune_jerboa`):** `flint_pangolin` claims `dust_devil` + `clay_burst` (excludes them; sustained score **`29.0733`**; kit swaps `pebble_shot` in and `clay_burst` out); `dune_jerboa` swaps `clay_burst` in and `pebble_shot` out (excludes `pebble_shot` + `sand_blast`; sustained score **`29.7567`**).
+  Affected species/branch/bosses expected `sharedSignatures` tests may be updated accordingly.
+- **Assumption:** owner approved display names, slugs, archetypes, temperaments, exact 6-move kits/signatures (superseded only by the Option A swaps above), balance-tuning exception, and standard Wave 2 contract during the spec interview.
 - **Assumption:** exact numeric stat spreads within each species' niche role are finalized during Phase 1 against the balance probe.
 - **Assumption:** `RM-2` hardware device-lab verification remains a separate, human-only track.
 

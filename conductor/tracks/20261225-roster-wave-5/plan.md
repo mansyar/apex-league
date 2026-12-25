@@ -14,9 +14,7 @@
 - **Covers:** FR-1, FR-2, FR-3, FR-4, FR-5, FR-6, FR-9, NFR-1, NFR-2, NFR-3, NFR-4, AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-9, AC-10
 - **Touches:** `packages/sim/src/species/**`, `packages/sim/src/species.ts`, `packages/sim/src/breeding/discovery.ts`, `packages/sim/src/breeding/discovery.test.ts`, `packages/sim/src/branch-catalog/**`, `packages/sim/src/branches.test.ts`, `packages/sim/src/bosses.test.ts`, `packages/sim/src/battle/**`, `packages/sim/src/cup/**`, `packages/sim/src/roster-wave-*.test.ts`, `packages/sim/scripts/battle-telemetry.ts`, `packages/voxel/src/**`, `artifacts/{badger,frog,pangolin}-42*`, `apps/client/src/choreo.ts`, `apps/client/src/choreo.test.ts`, `README.md`, `conductor/tracks/20261225-roster-wave-5/verification/phase-1.md`
 - **Verification:** `bun run verify && bun run build && bun run balance && bun run gate:determinism && bun run test:fuzz`
-- **Status:** blocked
-- **Result:** blocked — spec-level contradiction between FR-1/FR-3 (fixed elements, fixed kits, 48/48 globally unique signatures, own-kit exclusion) and NFR-3/NFR-4 (unchanged shipped sustained-score floor `29.0167`). All three forced kits score below floor (`loam_badger: 27.8267`, `surge_frog: 28.7667`, `flint_pangolin: 28.7667`). See [phase-1.md](./verification/phase-1.md) for proof and Options A/B/C.
-- **Evidence:** conductor/tracks/20261225-roster-wave-5/verification/phase-1.md
+- **Status:** pending
 
 - [ ] **P1.T1: Add sim species, recipes, and branch forms** — covers: FR-1, FR-2, FR-3
   - [ ] **P1.T1.1: Add `loam_badger` (`plant`), `surge_frog` (`electric`), and `flint_pangolin` (`earth`) to `DISCOVERY_SPECIES` with fixed kits, temperaments, and authored stat envelopes (`available: false`, no `rewardFromTier`)**
