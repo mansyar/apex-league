@@ -69,3 +69,17 @@
 - [x] **P3.T3: Visual verification and documentation sync** — covers: NFR-4, AC-7
   - [x] **P3.T3.1:** Run UI smoke / desktop + phone visual verification with clean console (default flag-off build plus local live-panel smoke if feasible; confirm `scripts/deploy/workflow.test.ts` stays green).
   - [x] **P3.T3.2:** Update `conductor/tech-stack.md` (and `conductor/workflow.md` if Live protocol details appear) to document Live PvP v2, server-authoritative cloud-save rosters, and the 20 Hz ticker (still behind `VITE_ENABLE_LIVE_PVP`).
+
+## Phase R1: Review Fixes
+
+- **Goal:** Resolve review findings F1, F2, F3, F4, F5, and F6.
+- **Depends on:** Phase 3
+- **Covers:** F1, F2, F3, F4, F5, F6
+- **Touches:** `packages/sim/src/live/roster.ts`, `packages/sim/src/live/roster.test.ts`, `apps/server/src/live/route.ts`, `apps/server/src/live/route.test.ts`, `apps/server/src/live/ticker.ts`, `apps/client/src/live/invite.ts`, `apps/client/src/live/invite.test.ts`, `apps/client/src/live/state.ts`, `apps/client/src/live/state.test.ts`
+- **Verification:** `bun run check && bun test packages/sim/src/live/ apps/server/src/live/ apps/client/src/live/ apps/server/src/module-size.test.ts apps/client/src/module-size.test.ts packages/sim/src/module-size.test.ts scripts/deploy/workflow.test.ts && bunx biome check && bun run build`
+- **Status:** pending
+
+- [ ] **R1.T1: Resolve F1 (`resolveLiveLoadout` `undefined` crash)** — covers: F1
+- [ ] **R1.T2: Resolve F2 (unknown `speciesId` in `start` frame)** — covers: F2
+- [ ] **R1.T3: Resolve F3, F4, F5 (server fail-closed `!fighters`, standalone `liveRoutes` `onStop`, `createRoomTicker` overloads)** — covers: F3, F4, F5
+- [ ] **R1.T4: Resolve F6 (`verdictCopy` when `selfSeat === null`)** — covers: F6
