@@ -24,8 +24,8 @@ interface DiscoveryRecipe {
 }
 
 /**
- * The twelve fixed recipes. The table is the whole seam — adding a line is
- * adding a row, never touching the breeding flow.
+ * The fifteen fixed recipes (all cross-element pairs). The table is the whole
+ * seam — adding a line is adding a row, never touching the breeding flow.
  */
 const RECIPES: readonly DiscoveryRecipe[] = Object.freeze([
   { parents: ["electric", "wind"], speciesId: "voltfox" },
@@ -40,6 +40,9 @@ const RECIPES: readonly DiscoveryRecipe[] = Object.freeze([
   { parents: ["plant", "electric"], speciesId: "thornvolt" },
   { parents: ["water", "earth"], speciesId: "siltback" },
   { parents: ["fire", "wind"], speciesId: "emberwing" },
+  { parents: ["plant", "earth"], speciesId: "loam_badger" },
+  { parents: ["water", "electric"], speciesId: "surge_frog" },
+  { parents: ["electric", "earth"], speciesId: "flint_pangolin" },
 ])
 
 /** The order-independent recipe key: the sorted element pair. */

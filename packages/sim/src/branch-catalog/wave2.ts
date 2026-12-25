@@ -18,7 +18,7 @@ export const WAVE2_BRANCHES: readonly BranchDef[] = Object.freeze([
     favors: ["atk", "spd"],
     juvenileBoost: { hp: 2, atk: 4, def: 1, spd: 2 },
     championBoost: { hp: 4, atk: 6, def: 3, spd: 5 },
-    signatureMove: "root_quake",
+    signatureMove: "vine_lash",
     accentHue: 140,
   }),
   branchDef({

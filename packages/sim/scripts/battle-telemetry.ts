@@ -244,59 +244,40 @@ const SEEDS_PER_PAIRING = 1
 export const SAMPLE_SIZE = PAIRINGS * SEEDS_PER_PAIRING
 
 /**
- * The sample's matchups: 42 distinct pairings over the full 420-pair
- * enumeration (21 species x 20 opponents), one seed each, no mirrors.
+ * The sample's matchups: 42 distinct pairings over the full 552-pair
+ * enumeration (24 species x 23 opponents), one seed each, no mirrors.
  *
  * The pairing is drawn by a written rule, not a hand-picked list:
  *
  *     home = roster[i % roster.length]
  *     lap  = floor(i / roster.length)
- *     away = roster[(i * 11 + lap) % roster.length]        // gcd(11, 21) = 1
+ *     away = roster[(i * 13 + lap + 3) % roster.length]    // gcd(13, 24) = 1
  *
- * **Distinctness.** `home` is fixed by `i % 21` and `lap` by `floor(i / 21)`,
+ * **Distinctness.** `home` is fixed by `i % 24` and `lap` by `floor(i / 24)`,
  * so the pair (home index, lap) is unique for every `i` below 42. For a fixed
- * home, `away = (11 * home + lap) mod 21` differs between laps, and different
- * homes are different pairings, so no pairing can repeat.
+ * home, `away = (13 * home + lap + 3) mod 24` differs between laps, and
+ * different homes are different pairings, so no pairing can repeat.
  *
  * **Coverage.** The stride is coprime to the roster, so lap 0 puts each of the
- * 21 species on the away side exactly once; lap 1 does it again. Home cycles
- * through the roster, so every species is home 2-3 times and away at least
- * twice. The old 15-species walk's stride of 5 (`gcd(5, 15) = 5`) only ever
- * put three species on the away side, which is why its caps were a reading of
- * its own composition.
+ * 24 species on the away side once and lap 1 covers the next 18. Because
+ * `42 < 2 * 24`, every species appears 1–2 times on both home and away sides.
  *
- * **No mirrors.** With stride 11 and 21 species the two mirrors sit at home
- * indices 0 and 2. Hopping past a mirror cannot restore away coverage at 21
- * (the hop always lands on an already-covered species), so the two mirror
- * slots exchange their away targets. The walk stays mirror-free, distinct,
- * and every species still appears away at least twice in the 42-fight sample.
+ * **No mirrors.** With stride 13 and offset 3 on 24 species, the walk produces
+ * zero mirrors naturally without swapping away targets.
  *
  * **Seeds.** One contiguous seed per pairing from 20261108, so parity
  * alternates and each doctrine takes 21 of the 42 fights.
  */
 export function matchups(): Matchup[] {
   const roster = ALL_SPECIES
-  const natural: Matchup[] = []
+  const out: Matchup[] = []
   for (let i = 0; i < PAIRINGS; i++) {
     const home = roster[i % roster.length]
     const lap = Math.floor(i / roster.length)
-    const away = roster[(i * 11 + lap) % roster.length]
+    const away = roster[(i * 13 + lap + 3) % roster.length]
     if (!home || !away) throw new Error("the roster shrank")
-    natural.push({ home, away, seed: 20261108 + i })
+    out.push({ home, away, seed: 20261108 + i })
   }
-  // Exchange the away targets of the mirror slots: a single hop cannot keep
-  // both displaced species covered on a 21-species roster, but the exchange
-  // keeps the walk's full coverage (and its 42 distinct pairings) intact.
-  const mirrors = natural
-    .map((pair, index) => (pair.home.id === pair.away.id ? index : -1))
-    .filter((index) => index >= 0)
-  const targets = mirrors.map((index) => natural[index]?.away)
-  const out: Matchup[] = natural.map((pair, index) => {
-    const slot = mirrors.indexOf(index)
-    if (slot < 0) return pair
-    const away = targets[(slot + 1) % targets.length] ?? pair.away
-    return { home: pair.home, away, seed: pair.seed }
-  })
   return out
 }
 

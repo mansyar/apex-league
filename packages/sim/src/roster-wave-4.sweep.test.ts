@@ -33,8 +33,8 @@ const WAVE4_IDS: readonly string[] = ["embercub", "mossboar", "mistkit"]
 const TIERS: readonly LadderTier[] = ["bronze", "silver", "gold", "legend"]
 
 describe("roster wave 4 integrated sweep", () => {
-  test("all twenty-one species enter play through exactly one seam (AC-1)", () => {
-    expect(ALL_SPECIES).toHaveLength(21)
+  test("all twenty-four species enter play through exactly one seam (AC-1)", () => {
+    expect(ALL_SPECIES).toHaveLength(24)
     // The discovery seam is breeding-only at every gate...
     for (const tier of TIERS) {
       const obtainable = new Set(
@@ -49,12 +49,12 @@ describe("roster wave 4 integrated sweep", () => {
       obtainableSpecies("legend").map((species) => species.id),
     )
     expect(legend.size).toBe(9)
-    expect(DISCOVERY_SPECIES.map((species) => species.id)).toHaveLength(12)
+    expect(DISCOVERY_SPECIES.map((species) => species.id)).toHaveLength(15)
     const covered = new Set([
       ...legend,
       ...DISCOVERY_SPECIES.map((species) => species.id),
     ])
-    expect(covered.size).toBe(21)
+    expect(covered.size).toBe(24)
     for (const species of ALL_SPECIES) {
       expect(covered.has(species.id), species.id).toBe(true)
     }
@@ -77,6 +77,9 @@ describe("roster wave 4 integrated sweep", () => {
       thornvolt: ["plant", "electric"],
       siltback: ["water", "earth"],
       emberwing: ["fire", "wind"],
+      loam_badger: ["plant", "earth"],
+      surge_frog: ["water", "electric"],
+      flint_pangolin: ["electric", "earth"],
     }
     expect(DISCOVERY_SPECIES.map((species) => species.id).sort()).toEqual(
       Object.keys(expected).sort(),
@@ -126,17 +129,17 @@ describe("roster wave 4 integrated sweep", () => {
     expect(signatures.size).toBe(6)
   })
 
-  test("rival pools widen per tier to the twenty-one-species roster (AC-6 sim half)", () => {
+  test("rival pools widen per tier to the twenty-four-species roster (AC-6 sim half)", () => {
     // Pool construction mirrors production `prepareCup`: Bronze draws the
     // default three-starter pool, every higher tier the reward-gated pool
-    // plus all twelve discovery lines. Draw coverage lives in
+    // plus all fifteen discovery lines. Draw coverage lives in
     // `cup/rival-roster.test.ts`; this pins the composition.
     expect(STARTER_SPECIES.map((species) => species.id)).toHaveLength(3)
     const sizes: Readonly<Record<LadderTier, number>> = {
       bronze: 3,
-      silver: 17,
-      gold: 19,
-      legend: 21,
+      silver: 20,
+      gold: 22,
+      legend: 24,
     }
     for (const tier of TIERS) {
       const pool =

@@ -169,7 +169,7 @@ const CONTRACT: readonly BranchContract[] = [
     favors: ["atk", "spd"],
     juvenileBoost: { hp: 2, atk: 4, def: 1, spd: 2 },
     championBoost: { hp: 4, atk: 6, def: 3, spd: 5 },
-    signatureMove: "root_quake",
+    signatureMove: "vine_lash",
     accentHue: 140,
   },
   {
@@ -359,7 +359,7 @@ const CONTRACT: readonly BranchContract[] = [
     favors: ["hp", "def"],
     juvenileBoost: { hp: 3, atk: 2, def: 3, spd: 0 },
     championBoost: { hp: 7, atk: 2, def: 6, spd: 0 },
-    signatureMove: "clay_burst",
+    signatureMove: "pebble_shot",
     accentHue: 28,
   },
   {
@@ -379,7 +379,7 @@ const CONTRACT: readonly BranchContract[] = [
     favors: ["hp", "def"],
     juvenileBoost: { hp: 3, atk: 2, def: 3, spd: 0 },
     championBoost: { hp: 6, atk: 3, def: 7, spd: 0 },
-    signatureMove: "arc_shot",
+    signatureMove: "static_jolt",
     accentHue: 42,
   },
   {
@@ -462,11 +462,71 @@ const CONTRACT: readonly BranchContract[] = [
     signatureMove: "flare_dart",
     accentHue: 12,
   },
+  {
+    id: "loam_mauler",
+    speciesId: "loam_badger",
+    label: "Loam Mauler",
+    favors: ["atk", "spd"],
+    juvenileBoost: { hp: 2, atk: 4, def: 1, spd: 2 },
+    championBoost: { hp: 6, atk: 6, def: 3, spd: 1 },
+    signatureMove: "thorn_volley",
+    accentHue: 120,
+  },
+  {
+    id: "loam_bulwark",
+    speciesId: "loam_badger",
+    label: "Loam Bulwark",
+    favors: ["hp", "def"],
+    juvenileBoost: { hp: 3, atk: 2, def: 3, spd: 0 },
+    championBoost: { hp: 7, atk: 2, def: 6, spd: 0 },
+    signatureMove: "root_quake",
+    accentHue: 100,
+  },
+  {
+    id: "surge_leaper",
+    speciesId: "surge_frog",
+    label: "Surge Leaper",
+    favors: ["atk", "spd"],
+    juvenileBoost: { hp: 2, atk: 4, def: 1, spd: 2 },
+    championBoost: { hp: 4, atk: 7, def: 3, spd: 4 },
+    signatureMove: "volt_dash",
+    accentHue: 58,
+  },
+  {
+    id: "surge_coil",
+    speciesId: "surge_frog",
+    label: "Surge Coil",
+    favors: ["hp", "def"],
+    juvenileBoost: { hp: 3, atk: 2, def: 3, spd: 0 },
+    championBoost: { hp: 6, atk: 3, def: 7, spd: 0 },
+    signatureMove: "arc_shot",
+    accentHue: 44,
+  },
+  {
+    id: "flint_roller",
+    speciesId: "flint_pangolin",
+    label: "Flint Roller",
+    favors: ["atk", "spd"],
+    juvenileBoost: { hp: 2, atk: 4, def: 1, spd: 2 },
+    championBoost: { hp: 4, atk: 7, def: 4, spd: 3 },
+    signatureMove: "dust_devil",
+    accentHue: 36,
+  },
+  {
+    id: "flint_shell",
+    speciesId: "flint_pangolin",
+    label: "Flint Shell",
+    favors: ["hp", "def"],
+    juvenileBoost: { hp: 3, atk: 2, def: 3, spd: 0 },
+    championBoost: { hp: 7, atk: 2, def: 6, spd: 0 },
+    signatureMove: "clay_burst",
+    accentHue: 22,
+  },
 ]
 
 describe("branch catalog", () => {
-  test("holds exactly the forty-two contracted branches", () => {
-    expect(BRANCHES.length).toBe(42)
+  test("holds exactly the forty-eight contracted branches", () => {
+    expect(BRANCHES.length).toBe(48)
     expect(BRANCHES.map((branch) => branch.id)).toEqual(
       CONTRACT.map((row) => row.id),
     )

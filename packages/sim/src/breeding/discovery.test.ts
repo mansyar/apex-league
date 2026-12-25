@@ -92,6 +92,16 @@ describe("discoverySpeciesForElements", () => {
     expect(discoverySpeciesForElements("earth", "water")).toBe("siltback")
     expect(discoverySpeciesForElements("fire", "wind")).toBe("emberwing")
     expect(discoverySpeciesForElements("wind", "fire")).toBe("emberwing")
+    expect(discoverySpeciesForElements("plant", "earth")).toBe("loam_badger")
+    expect(discoverySpeciesForElements("earth", "plant")).toBe("loam_badger")
+    expect(discoverySpeciesForElements("water", "electric")).toBe("surge_frog")
+    expect(discoverySpeciesForElements("electric", "water")).toBe("surge_frog")
+    expect(discoverySpeciesForElements("electric", "earth")).toBe(
+      "flint_pangolin",
+    )
+    expect(discoverySpeciesForElements("earth", "electric")).toBe(
+      "flint_pangolin",
+    )
   })
 
   test("same-element pairs inherit — no recipe lists a pair with itself", () => {
@@ -107,23 +117,33 @@ describe("discoverySpeciesForElements", () => {
     }
   })
 
-  test("unlisted cross-element pairs inherit exactly as before", () => {
-    // Six more pairs (plant+electric, water+earth, fire+wind and their
-    // reversals) are listed in this wave, so they are deliberately absent here;
-    // every pair below still inherits.
-    const unlisted: Array<[Element, Element]> = [
-      ["electric", "water"],
-      ["electric", "earth"],
-      ["earth", "plant"],
+  test("all fifteen unordered cross-element pairs are covered", () => {
+    const elements: readonly Element[] = [
+      "fire",
+      "water",
+      "plant",
+      "electric",
+      "earth",
+      "wind",
     ]
-    for (const [a, b] of unlisted) {
-      expect(discoverySpeciesForElements(a, b), `${a}+${b}`).toBeNull()
+    const matches = new Set<string>()
+    for (let i = 0; i < elements.length; i++) {
+      for (let j = i + 1; j < elements.length; j++) {
+        const a = elements[i]
+        const b = elements[j]
+        if (!a || !b) continue
+        const found = discoverySpeciesForElements(a, b)
+        expect(found, `${a}+${b}`).not.toBeNull()
+        expect(discoverySpeciesForElements(b, a), `${b}+${a}`).toBe(found)
+        if (found) matches.add(found)
+      }
     }
+    expect(matches.size).toBe(15)
   })
 
   test("no two recipes share an order-independent key", () => {
     // A key collision would silently overwrite one line in RECIPE_INDEX. The
-    // twelve parent pairs must stay distinct once sorted.
+    // fifteen parent pairs must stay distinct once sorted.
     const pairs: Array<[Element, Element]> = [
       ["electric", "wind"],
       ["wind", "water"],
@@ -137,6 +157,9 @@ describe("discoverySpeciesForElements", () => {
       ["plant", "electric"],
       ["water", "earth"],
       ["fire", "wind"],
+      ["plant", "earth"],
+      ["water", "electric"],
+      ["electric", "earth"],
     ]
     const keys = pairs.map(([a, b]) => [a, b].sort().join("+"))
     expect(new Set(keys).size).toBe(keys.length)
@@ -156,10 +179,10 @@ describe("discoverySpeciesForParents", () => {
     expect(discoverySpeciesForParents([hound])).toBeNull()
     expect(discoverySpeciesForParents([])).toBeNull()
     expect(discoverySpeciesForParents([hound, hound])).toBeNull()
-    // electric + water is unlisted, unlike electric + fire (spark_ray).
+    // All 15 cross-element pairs now have a recipe; same-element pairs do not.
     expect(
       discoverySpeciesForParents([hound, record("water_axolotl", 1)]),
-    ).toBeNull()
+    ).toBe("surge_frog")
   })
 })
 
@@ -170,11 +193,19 @@ describe("speciesOptions with discovery", () => {
     ).toEqual(["electric_hound", "wind_falcon", "voltfox"])
   })
 
-  test("an unlisted pair reads exactly the parents, as before", () => {
-    // electric + water has no recipe; electric + fire now discovers spark_ray.
+  test("a Wave 5 cross-element pair appends its line once", () => {
     expect(
       speciesOptions([record("electric_hound", 0), record("water_axolotl", 1)]),
-    ).toEqual(["electric_hound", "water_axolotl"])
+    ).toEqual(["electric_hound", "water_axolotl", "surge_frog"])
+    expect(
+      speciesOptions([record("plant_ox", 0), record("earth_tortoise", 1)]),
+    ).toEqual(["plant_ox", "earth_tortoise", "loam_badger"])
+    expect(
+      speciesOptions([
+        record("electric_hound", 0),
+        record("earth_tortoise", 1),
+      ]),
+    ).toEqual(["electric_hound", "earth_tortoise", "flint_pangolin"])
   })
 
   test("each fire-triangle recipe appends its line after the parents", () => {
@@ -206,6 +237,12 @@ describe("speciesOptions with discovery", () => {
       ["earth_tortoise", "water_axolotl", "siltback"],
       ["fire_drake", "wind_falcon", "emberwing"],
       ["wind_falcon", "fire_drake", "emberwing"],
+      ["plant_ox", "earth_tortoise", "loam_badger"],
+      ["earth_tortoise", "plant_ox", "loam_badger"],
+      ["water_axolotl", "electric_hound", "surge_frog"],
+      ["electric_hound", "water_axolotl", "surge_frog"],
+      ["electric_hound", "earth_tortoise", "flint_pangolin"],
+      ["earth_tortoise", "electric_hound", "flint_pangolin"],
     ]
     for (const [a, b, discovered] of cases) {
       expect(speciesOptions([record(a, 3), record(b, 4)])).toEqual([
@@ -270,6 +307,22 @@ describe("speciesOptions with discovery", () => {
     expect(
       speciesOptions([record("emberwing", 2), record("fire_drake", 0)]),
     ).toEqual(["emberwing", "fire_drake"])
+    expect(
+      speciesOptions([record("loam_badger", 2), record("earth_tortoise", 0)]),
+    ).toEqual(["loam_badger", "earth_tortoise"])
+    expect(
+      speciesOptions([record("surge_frog", 2), record("water_axolotl", 0)]),
+    ).toEqual(["surge_frog", "water_axolotl"])
+    expect(
+      speciesOptions([
+        record("flint_pangolin", 2),
+        record("electric_hound", 0),
+      ]),
+    ).toEqual(["flint_pangolin", "electric_hound"])
+    // New x new cross: loam_badger (plant) x surge_frog (electric) -> thornvolt
+    expect(
+      speciesOptions([record("loam_badger", 2), record("surge_frog", 3)]),
+    ).toEqual(["loam_badger", "surge_frog", "thornvolt"])
   })
 })
 

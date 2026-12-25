@@ -87,12 +87,12 @@ describe("balance report — one deterministic command (FR-7, AC-7)", () => {
     const measured = sample()
     console.log(report(measured).join("\n"))
     expect(measured.matrix.species.length).toBe(ALL_SPECIES.length)
-    expect(measured.matrix.fights).toBe(1680)
+    expect(measured.matrix.fights).toBe(2208)
     expect(measured.doctrines.length).toBe(4)
     for (const row of measured.doctrines) expect(row.fights).toBe(6)
     expect(measured.bosses.length).toBe(6)
     for (const row of measured.bosses) {
-      expect(row.fights).toBe(42)
+      expect(row.fights).toBe(48)
       expect(row.stage.length).toBeGreaterThan(0)
     }
     expect(measured.damage.rows.length).toBe(49)
@@ -100,10 +100,10 @@ describe("balance report — one deterministic command (FR-7, AC-7)", () => {
 
   test("states the sample size in the output", () => {
     const lines = report(sample()).join("\n")
-    expect(lines).toContain("420 ordered pairings x 4 seeds = 1680 fights")
-    expect(lines).toContain("160 games per species")
+    expect(lines).toContain("552 ordered pairings x 4 seeds = 2208 fights")
+    expect(lines).toContain("184 games per species")
     expect(lines).toContain("24 doctrine fights")
-    expect(lines).toContain("252 boss fights")
+    expect(lines).toContain("288 boss fights")
   }, 240000)
 
   test("reports distinct fights and a binomial error per row (FR-21, P10.T2.1)", () => {
@@ -150,10 +150,10 @@ describe("balance report — one deterministic command (FR-7, AC-7)", () => {
     // land 106 distinct; the tortoise stays at 106. DISTINCT_FLOOR is untouched.
     const measured = sample()
     const byId = new Map(measured.matrix.species.map((row) => [row.id, row]))
-    // 20261120 re-tune + 45 s cap: the tortoise reads 153 distinct (reefclaw
-    // holds 154). DISTINCT_FLOOR stays 12 and no gate moved.
-    expect(byId.get("earth_tortoise")?.distinct).toBe(153)
-    expect(byId.get("reefclaw")?.distinct).toBe(154)
+    // Roster Wave 5 (24 species): the tortoise reads 174 distinct (reefclaw
+    // holds 177). DISTINCT_FLOOR stays 12 and no gate moved.
+    expect(byId.get("earth_tortoise")?.distinct).toBe(174)
+    expect(byId.get("reefclaw")?.distinct).toBe(177)
     // The one-species replay reads the same key, so it must agree.
     for (const id of ["earth_tortoise", "reefclaw"]) {
       expect(measureSpecies(id).distinct).toBe(byId.get(id)?.distinct ?? -1)
@@ -318,7 +318,7 @@ describe("balance report — one deterministic command (FR-7, AC-7)", () => {
       false,
     )
     const text = report(allCaps).join("\n")
-    expect(text).toContain("knockout band:     0/1680 (0.0%")
+    expect(text).toContain("knockout band:     0/2208 (0.0%")
     expect(text).toContain("diagnostic only")
   })
 
@@ -470,10 +470,14 @@ describe("balance report — one deterministic command (FR-7, AC-7)", () => {
     // 20261120 re-tune: water_axolotl (51.2%) and dune_jerboa (53.8%) are back
     // inside 45-55%, leaving three unchanged species outside the printed band.
     // All sit inside their statistical bounds; no band or gate moved.
+    // Roster Wave 5 (24 species, Option A swaps + minimal existing-row
+    // stat-bound tweaks): all four rows below remain inside their statistical
+    // bounds; no band or gate moved.
     const DESIGN_BAND_MISSES = [
-      "electric_hound",
-      "spark_ray",
-      "emberwing",
+      "fire_drake",
+      "plant_ox",
+      "voltfox",
+      "shalemole",
     ] as const
     const measured = sample()
     expect(designBandMisses(measured).map((row) => row.id)).toEqual([
@@ -503,9 +507,11 @@ describe("balance report — one deterministic command (FR-7, AC-7)", () => {
     // Roster Wave 2 rework: galeheron cooled to 45.3%, inside the band but
     // outside this inset, so cindermoor (46.3%) takes its slot. The assertion
     // form, band constants and diagnostic-only intent are unchanged.
+    // Roster Wave 5 (24 species): cindermoor (50.0%) and wind_falcon (53.8%)
+    // keep at least a point of design-band margin.
     const measured = sample()
     const byId = new Map(measured.matrix.species.map((row) => [row.id, row]))
-    for (const id of ["cindermoor", "fire_drake"]) {
+    for (const id of ["cindermoor", "wind_falcon"]) {
       const rate = byId.get(id)?.rate ?? -1
       expect(rate).toBeGreaterThanOrEqual(SPECIES_MIN + 0.01)
       expect(rate).toBeLessThanOrEqual(SPECIES_MAX - 0.01)
@@ -519,10 +525,10 @@ describe("balance report — one deterministic command (FR-7, AC-7)", () => {
     // embercub are outside the printed band (each still inside its statistical
     // bound), so the inside-only margin pin moves to dune_jerboa (53.7%, 1.3
     // points below the ceiling).
-    // Roster Wave 2 rework: dune_jerboa moved to 56.9%, outside the printed
-    // band, so shalemole (53.8%, 1.2 points below the ceiling) takes the
-    // inside-band diagnostic slot. No bound or gate moved.
-    const thin = byId.get("shalemole")?.rate ?? -1
+    // Roster Wave 5 (24 species): shalemole moved to 42.9% (still inside its
+    // statistical bound), so fernstag (46.2%) takes the inside-band diagnostic
+    // slot. No bound or gate moved.
+    const thin = byId.get("fernstag")?.rate ?? -1
     expect(thin).toBeGreaterThanOrEqual(SPECIES_MIN)
     expect(thin).toBeLessThanOrEqual(SPECIES_MAX)
   })

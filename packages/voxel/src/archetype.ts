@@ -5,6 +5,7 @@
  */
 
 import { AXOLOTL_GRID, axolotlTemplate, buildAxolotl } from "./axolotl"
+import { BADGER_GRID, badgerTemplate, buildBadger } from "./badger"
 import { BOAR_GRID, boarTemplate, buildBoar } from "./boar"
 import { BOVINE_GRID, bovineTemplate, buildBovine } from "./bovine"
 import type { CreatureBuild } from "./build"
@@ -13,6 +14,7 @@ import { buildCub, CUB_GRID, cubTemplate } from "./cub"
 import { buildDrake, DRAKE_GRID, drakeTemplate } from "./drake"
 import { buildFalcon, FALCON_GRID, falconTemplate } from "./falcon"
 import { buildFox, FOX_GRID, foxTemplate } from "./fox"
+import { buildFrog, FROG_GRID, frogTemplate } from "./frog"
 import { buildFrond, FROND_GRID, frondTemplate } from "./frond"
 import { buildGolem, GOLEM_GRID, golemTemplate } from "./golem"
 import { buildHeron, HERON_GRID, heronTemplate } from "./heron"
@@ -20,6 +22,7 @@ import { buildJerboa, JERBOA_GRID, jerboaTemplate } from "./jerboa"
 import { buildMole, MOLE_GRID, moleTemplate } from "./mole"
 import { buildMoth, MOTH_GRID, mothTemplate } from "./moth"
 import { buildOtter, OTTER_GRID, otterTemplate } from "./otter"
+import { buildPangolin, PANGOLIN_GRID, pangolinTemplate } from "./pangolin"
 import { buildRay, RAY_GRID, rayTemplate } from "./ray"
 import { sampleDna } from "./sample"
 import type { Dna, Template } from "./schema"
@@ -169,6 +172,24 @@ export const archetypes: Record<string, ArchetypeDef> = {
     template: wingTemplate,
     grid: WING_GRID,
     build: buildWing,
+  },
+  badger: {
+    id: "badger",
+    template: badgerTemplate,
+    grid: BADGER_GRID,
+    build: buildBadger,
+  },
+  frog: {
+    id: "frog",
+    template: frogTemplate,
+    grid: FROG_GRID,
+    build: buildFrog,
+  },
+  pangolin: {
+    id: "pangolin",
+    template: pangolinTemplate,
+    grid: PANGOLIN_GRID,
+    build: buildPangolin,
   },
 }
 

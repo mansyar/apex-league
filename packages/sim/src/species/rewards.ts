@@ -30,7 +30,7 @@ export const REWARD_SPECIES: readonly SpeciesDef[] = Object.freeze([
       "gigavolt",
     ],
     temperament: "rush",
-    statBounds: { hp: [165, 177], atk: [10, 16], def: [4, 10], spd: [12, 16] },
+    statBounds: { hp: [159, 171], atk: [10, 16], def: [4, 10], spd: [12, 16] },
   },
   {
     id: "fernstag",
@@ -44,13 +44,13 @@ export const REWARD_SPECIES: readonly SpeciesDef[] = Object.freeze([
     kit: [
       "seed_shot",
       "thorn_volley",
-      "vine_lash",
+      "root_quake",
       "thorn_charge",
       "bramble_dart",
       "bramble_guard",
     ],
     temperament: "obedient",
-    statBounds: { hp: [161, 190], atk: [8, 12], def: [8, 11], spd: [11, 15] },
+    statBounds: { hp: [161, 190], atk: [10, 14], def: [8, 11], spd: [11, 15] },
   },
   {
     id: "wind_falcon",
@@ -89,7 +89,7 @@ export const REWARD_SPECIES: readonly SpeciesDef[] = Object.freeze([
       "tide_aegis",
     ],
     temperament: "slow",
-    statBounds: { hp: [157, 186], atk: [8, 11], def: [8, 12], spd: [4, 7] },
+    statBounds: { hp: [157, 186], atk: [9, 12], def: [8, 12], spd: [4, 7] },
   },
   {
     id: "earth_tortoise",

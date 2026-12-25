@@ -30,7 +30,7 @@ import { creaturePalette, type SurfaceBounds, surfaceClass } from "./surface"
 import type { PartField } from "./voxelizer"
 
 export interface WaveBodySpec {
-  readonly id: "sprite" | "golem" | "wing"
+  readonly id: "sprite" | "golem" | "wing" | "badger" | "frog" | "pangolin"
   readonly grid: number
   readonly hue: number
   readonly saturation: number

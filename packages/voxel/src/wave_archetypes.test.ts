@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test"
+import { BADGER_GRID, badgerTemplate, buildBadger } from "./badger"
 import type { CreatureBuild } from "./build"
+import { buildFrog, FROG_GRID, frogTemplate } from "./frog"
 import { buildGolem, GOLEM_GRID, golemTemplate } from "./golem"
+import { buildPangolin, PANGOLIN_GRID, pangolinTemplate } from "./pangolin"
 import { sampleDna } from "./sample"
 import {
   assertDnaInBounds,
@@ -65,6 +68,39 @@ const CASES: WaveCase[] = [
     wings: ["emberWingLeft", "emberWingRight"],
     juvenile: ["cinderTuftLeft", "cinderTuftRight"],
     champion: ["flameCrestLeft", "flameCrestRight"],
+  },
+  {
+    id: "badger",
+    grid: BADGER_GRID,
+    template: badgerTemplate,
+    build: buildBadger,
+    sample: (seed) => sampleDna(badgerTemplate, seed),
+    hue: 110,
+    wings: ["loamMantleLeft", "loamMantleRight"],
+    juvenile: ["rootTuftLeft", "rootTuftRight"],
+    champion: ["thornCrownLeft", "thornCrownRight"],
+  },
+  {
+    id: "frog",
+    grid: FROG_GRID,
+    template: frogTemplate,
+    build: buildFrog,
+    sample: (seed) => sampleDna(frogTemplate, seed),
+    hue: 50,
+    wings: ["surgeFinLeft", "surgeFinRight"],
+    juvenile: ["voltBudLeft", "voltBudRight"],
+    champion: ["arcCrestLeft", "arcCrestRight"],
+  },
+  {
+    id: "pangolin",
+    grid: PANGOLIN_GRID,
+    template: pangolinTemplate,
+    build: buildPangolin,
+    sample: (seed) => sampleDna(pangolinTemplate, seed),
+    hue: 28,
+    wings: ["flintPlateLeft", "flintPlateRight"],
+    juvenile: ["shaleScaleLeft", "shaleScaleRight"],
+    champion: ["ridgeCrownLeft", "ridgeCrownRight"],
   },
 ]
 

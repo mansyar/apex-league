@@ -21,6 +21,13 @@ export {
   sampleAxolotlDna,
 } from "./axolotl"
 export {
+  BADGER_GRID,
+  type BadgerBuild,
+  badgerTemplate,
+  buildBadger,
+  sampleBadgerDna,
+} from "./badger"
+export {
   BOAR_GRID,
   type BoarBuild,
   boarTemplate,
@@ -62,6 +69,13 @@ export {
   foxTemplate,
   sampleFoxDna,
 } from "./fox"
+export {
+  buildFrog,
+  FROG_GRID,
+  type FrogBuild,
+  frogTemplate,
+  sampleFrogDna,
+} from "./frog"
 export {
   buildFrond,
   FROND_GRID,
@@ -119,6 +133,13 @@ export {
   otterTemplate,
   sampleOtterDna,
 } from "./otter"
+export {
+  buildPangolin,
+  PANGOLIN_GRID,
+  type PangolinBuild,
+  pangolinTemplate,
+  samplePangolinDna,
+} from "./pangolin"
 export {
   generateProp,
   type PropBuild,

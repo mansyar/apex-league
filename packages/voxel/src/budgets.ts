@@ -279,6 +279,35 @@ export const PROPORTION_BUDGETS: Record<string, ProportionBudget> = {
       "bodyLength/bodyHeight": { min: 0.5, max: 3.4 },
     },
   },
+  // Roster Wave 5: badger, frog, and pangolin calibrated on the 200-seed
+  // audit-lattice sweep across baby/juvenile/champion with slack:
+  // badger legs 0.64-1.29, neck 0.06-0.23, head 0.27-0.56, body 1.36-1.89;
+  // frog legs 0.43-1.40, neck 0.07-0.56, head 0.11-1.00, body 1.29-2.60;
+  // pangolin legs 0.64-1.29, neck 0.06-0.23, head 0.09-0.71, body 1.18-2.14.
+  badger: {
+    ratios: {
+      "legLength/bodyHeight": { min: 0.5, max: 1.5 },
+      "neckLength/bodyLength": { min: 0.0, max: 0.4 },
+      "headHeight/bodyHeight": { min: 0.15, max: 0.75 },
+      "bodyLength/bodyHeight": { min: 1.15, max: 2.15 },
+    },
+  },
+  frog: {
+    ratios: {
+      "legLength/bodyHeight": { min: 0.25, max: 1.65 },
+      "neckLength/bodyLength": { min: 0.0, max: 0.75 },
+      "headHeight/bodyHeight": { min: 0.05, max: 1.15 },
+      "bodyLength/bodyHeight": { min: 1.05, max: 2.9 },
+    },
+  },
+  pangolin: {
+    ratios: {
+      "legLength/bodyHeight": { min: 0.5, max: 1.5 },
+      "neckLength/bodyLength": { min: 0.0, max: 0.4 },
+      "headHeight/bodyHeight": { min: 0.05, max: 0.9 },
+      "bodyLength/bodyHeight": { min: 1.0, max: 2.4 },
+    },
+  },
 }
 
 /** Inclusive check: a measured ratio inside its budget range. */

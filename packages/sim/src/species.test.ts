@@ -174,9 +174,9 @@ describe("electric_hound species record", () => {
   })
 
   test("flows through breeding speciesOptions naturally", () => {
-    // electric + water is an unlisted pair, so only the parents are offered.
+    // electric + water now discovers surge_frog (Wave 5).
     const pair = [record(HOUND, 1), record("water_axolotl", 2)]
-    expect(speciesOptions(pair)).toEqual([HOUND, "water_axolotl"])
+    expect(speciesOptions(pair)).toEqual([HOUND, "water_axolotl", "surge_frog"])
     expect(speciesOptions([record(HOUND, 1), record(HOUND, 2)])).toEqual([
       HOUND,
     ])
@@ -464,7 +464,7 @@ describe("fernstag species record", () => {
     expect(fernstag.kit).toEqual([
       "seed_shot",
       "thorn_volley",
-      "vine_lash",
+      "root_quake",
       "thorn_charge",
       "bramble_dart",
       "bramble_guard",
@@ -510,7 +510,7 @@ describe("fernstag species record", () => {
     expect(fernstag.kit.slice(0, 4)).toEqual([
       "seed_shot",
       "thorn_volley",
-      "vine_lash",
+      "root_quake",
       "thorn_charge",
     ])
   })
@@ -540,7 +540,7 @@ describe("fernstag species record", () => {
   test("each branch learns a plant signature outside the kit", () => {
     const kit = speciesOf(FERNSTAG).kit
     const signatures = branchesForSpecies(FERNSTAG).map((b) => b.signatureMove)
-    expect(signatures).toEqual(["root_quake", "spore_burst"])
+    expect(signatures).toEqual(["vine_lash", "spore_burst"])
     for (const signature of signatures) {
       if (!signature) throw new Error("branch has no signature")
       expect(getMove(signature)?.element).toBe("plant")
@@ -815,6 +815,9 @@ describe("breeding-discovery species records (roster_wave_3 + roster_wave_4)", (
   const THORNVOLT = "thornvolt"
   const SILTBACK = "siltback"
   const EMBERWING = "emberwing"
+  const LOAM_BADGER = "loam_badger"
+  const SURGE_FROG = "surge_frog"
+  const FLINT_PANGOLIN = "flint_pangolin"
 
   const DISCOVERY_LINES = [
     {
@@ -925,7 +928,7 @@ describe("breeding-discovery species records (roster_wave_3 + roster_wave_4)", (
         "boulder_toss",
         "quake_stomp",
         "basalt_guard",
-        "pebble_shot",
+        "clay_burst",
         "dust_devil",
       ],
     },
@@ -941,7 +944,7 @@ describe("breeding-discovery species records (roster_wave_3 + roster_wave_4)", (
         "ion_wall",
         "gigavolt",
         "storm_bolt",
-        "static_jolt",
+        "arc_shot",
         "volt_dash",
       ],
     },
@@ -1009,6 +1012,54 @@ describe("breeding-discovery species records (roster_wave_3 + roster_wave_4)", (
         "pyre_wall",
       ],
     },
+    {
+      id: LOAM_BADGER,
+      displayName: "Loam Badger",
+      element: "plant",
+      archetypeId: "badger",
+      temperament: "slow",
+      sibling: "plant_ox",
+      kit: [
+        "seed_shot",
+        "spore_burst",
+        "bramble_dart",
+        "vine_lash",
+        "thorn_charge",
+        "bramble_guard",
+      ],
+    },
+    {
+      id: SURGE_FROG,
+      displayName: "Surge Frog",
+      element: "electric",
+      archetypeId: "frog",
+      temperament: "obedient",
+      sibling: HOUND,
+      kit: [
+        "static_jolt",
+        "storm_bolt",
+        "ion_dart",
+        "gigavolt",
+        "storm_surge",
+        "ion_wall",
+      ],
+    },
+    {
+      id: FLINT_PANGOLIN,
+      displayName: "Flint Pangolin",
+      element: "earth",
+      archetypeId: "pangolin",
+      temperament: "rush",
+      sibling: TORTOISE,
+      kit: [
+        "pebble_shot",
+        "boulder_toss",
+        "sand_blast",
+        "tectonic_slam",
+        "quake_stomp",
+        "basalt_guard",
+      ],
+    },
   ] as const
 
   /** Each discovery line's element siblings: every other line plus the reward line. */
@@ -1022,10 +1073,26 @@ describe("breeding-discovery species records (roster_wave_3 + roster_wave_4)", (
     [THORNVOLT]: [GALE_MOTH, GALEHERON, FALCON],
     [SILTBACK]: [MISTKIT, "water_axolotl", REEFCLAW],
     [EMBERWING]: [EMBERCUB, "fire_drake", CINDERMOOR],
+    [LOAM_BADGER]: [MOSSBOAR, "plant_ox", FERNSTAG],
+    [SURGE_FROG]: [SPARK_RAY, VOLTFOX, HOUND],
+    [FLINT_PANGOLIN]: [DUNE_JERBOA, SHALEMOLE, TORTOISE],
   }
 
-  test("ALL_SPECIES holds 21 species: starters, rewards, discovery", () => {
-    expect(ALL_SPECIES).toHaveLength(21)
+  test("ALL_SPECIES holds 24 species (4 per element): starters, rewards, discovery", () => {
+    expect(ALL_SPECIES).toHaveLength(24)
+    for (const element of [
+      "fire",
+      "water",
+      "plant",
+      "electric",
+      "earth",
+      "wind",
+    ] as const) {
+      expect(
+        ALL_SPECIES.filter((s) => s.element === element),
+        element,
+      ).toHaveLength(4)
+    }
     expect(STARTER_SPECIES).toHaveLength(3)
     expect(REWARD_SPECIES.map((s) => s.id)).toEqual([
       HOUND,
@@ -1048,6 +1115,9 @@ describe("breeding-discovery species records (roster_wave_3 + roster_wave_4)", (
       THORNVOLT,
       SILTBACK,
       EMBERWING,
+      LOAM_BADGER,
+      SURGE_FROG,
+      FLINT_PANGOLIN,
     ])
     expect(ALL_SPECIES.map((s) => s.id)).toEqual([
       ...STARTER_SPECIES.map((s) => s.id),

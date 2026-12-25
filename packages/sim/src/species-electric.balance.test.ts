@@ -263,7 +263,9 @@ describe("electric_hound boss probe", () => {
   // from 23.2%, and an untrained hound now steals Verdant Dame Hesse 13.9% of
   // the time. Blocking it needs a defence the water_axolotl cannot grind at
   // cap (it is resisted 2/3 by plant), so the two targets cannot both hold.
-  test.failing("a fresh hound never beats an even-element boss", () => {
+  // Roster Wave 5: electric_hound HP [159, 171] closes the fresh Hesse leak,
+  // so the strict assertion holds again and the marker is removed.
+  test("a fresh hound never beats an even-element boss", () => {
     for (const boss of EVEN_BOSSES) {
       const tally = duelBoss(boss, 0)
       expect(winRate(tally), `${boss.name} at trained+0`).toBe(0)
