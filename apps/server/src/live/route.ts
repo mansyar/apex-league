@@ -6,7 +6,6 @@
 
 import type { Database } from "bun:sqlite"
 import {
-  type BattleSide,
   LIVE_ERROR_CODES,
   LIVE_PROTOCOL_VERSION,
   type LiveErrorCode,
@@ -23,12 +22,9 @@ import {
   type MatchLoop,
   type MatchTransport,
 } from "./loop"
-import {
-  type Authenticate,
-  type Claim,
-  createRoomRegistry,
-  type TrainerIdentity,
-} from "./room"
+import { type Authenticate, type Claim, createRoomRegistry } from "./room"
+import { dbRosterLoader, type RosterLoader } from "./roster"
+import { createRoomTicker, type RoomTicker } from "./ticker"
 
 /** Socket surface the core needs; `ElysiaWS` satisfies it through a bridge. */
 export interface LiveSocket {
@@ -36,15 +32,11 @@ export interface LiveSocket {
   close(): void
 }
 
-/** Builds the two sim sides from seated trainers — pure and deterministic. */
-export type SidesForMatch = (
-  identities: readonly [TrainerIdentity, TrainerIdentity],
-) => readonly [BattleSide, BattleSide]
-
 export interface LiveServerOptions {
   readonly authenticate: Authenticate
+  readonly loadFighter: RosterLoader
   readonly clock?: LiveClock
-  readonly sides?: SidesForMatch
+  readonly ticker?: RoomTicker
   readonly maxRooms?: number
 }
 
@@ -62,25 +54,6 @@ export function dbAuthenticate(db: Database): Authenticate {
     const trainer = findTrainer(db, claim.trainerId)
     return trainer ? { trainerId: trainer.id, name: trainer.name } : undefined
   }
-}
-
-/** Fixed, deterministic sides so two identities can drive the sim. */
-export function sidesForMatch(
-  identities: readonly [TrainerIdentity, TrainerIdentity],
-): readonly [BattleSide, BattleSide] {
-  function side(seat: SeatIndex): BattleSide {
-    const trainer = identities[seat]
-    return {
-      name: trainer?.name || trainer?.trainerId || "Trainer",
-      id: trainer?.trainerId,
-      element: seat === 0 ? "fire" : "water",
-      stats: { hp: 80, atk: 10, def: 8, spd: 10 },
-      kit: ["basic", "spark", "flare_dart"],
-      tactic: "balanced",
-      temperament: "rush",
-    }
-  }
-  return [side(0), side(1)]
 }
 
 interface Binding {
@@ -101,6 +74,10 @@ function errorCodeFor(reason: string): LiveErrorCode {
       return LIVE_ERROR_CODES.roomFull
     case "duplicate_join":
       return LIVE_ERROR_CODES.duplicateJoin
+    case "no_save":
+      return LIVE_ERROR_CODES.noSave
+    case "invalid_save":
+      return LIVE_ERROR_CODES.invalidSave
     default:
       return LIVE_ERROR_CODES.malformed
   }
@@ -109,17 +86,16 @@ function errorCodeFor(reason: string): LiveErrorCode {
 /** One registry, one loop per room, one binding and audience per socket. */
 export function createLiveServer(options: LiveServerOptions): LiveServer {
   const clock = options.clock ?? { now: () => Date.now() }
-  const sides = options.sides ?? sidesForMatch
+  const ticker = options.ticker
   const rooms = createRoomRegistry({
     authenticate: options.authenticate,
+    loadFighter: options.loadFighter,
     maxRooms: options.maxRooms,
   })
   const loops = new Map<string, MatchLoop>()
   const bindings = new WeakMap<LiveSocket, Binding>()
-  // Sockets that closed, and sockets with a create/join still awaiting auth.
-  // `disconnect` cannot clean up a binding that does not exist yet, so the
-  // closed set lets the awaited path release a room it just opened instead
-  // of binding it to a dead socket forever.
+  // Closed/pending sets prevent a socket that dropped during auth from binding
+  // a room forever; see disconnect cleanup in create/join.
   const closedSockets = new WeakSet<LiveSocket>()
   const pendingSockets = new WeakSet<LiveSocket>()
   const audience = new Map<string, Set<LiveSocket>>()
@@ -128,12 +104,12 @@ export function createLiveServer(options: LiveServerOptions): LiveServer {
     socket.send({ v: LIVE_PROTOCOL_VERSION, kind: "error", code, detail })
   }
 
+  function broadcast(code: string, message: LiveServerMessage): void {
+    for (const peer of audience.get(code) ?? []) peer.send(message)
+  }
+
   function transportFor(code: string): MatchTransport {
-    return {
-      send(message) {
-        for (const peer of audience.get(code) ?? []) peer.send(message)
-      },
-    }
+    return { send: (message) => broadcast(code, message) }
   }
 
   function subscribe(code: string, socket: LiveSocket): void {
@@ -149,7 +125,10 @@ export function createLiveServer(options: LiveServerOptions): LiveServer {
     const loop = loops.get(code)
     if (!loop) return
     loop.pump()
-    if (loop.finished) loops.delete(code)
+    if (loop.finished) {
+      loops.delete(code)
+      ticker?.stop(code)
+    }
   }
 
   return {
@@ -239,17 +218,30 @@ export function createLiveServer(options: LiveServerOptions): LiveServer {
             return
           }
           if (outcome.start) {
+            const fighters = outcome.start.fighters
+            if (!fighters) {
+              fail(socket, LIVE_ERROR_CODES.invalidSave, "roster unavailable")
+              return
+            }
+            broadcast(message.code, {
+              v: LIVE_PROTOCOL_VERSION,
+              kind: "start",
+              code: outcome.start.code,
+              seed: outcome.start.seed,
+              fighters: [fighters[0].cast, fighters[1].cast],
+            })
             loops.set(
               message.code,
               createMatchLoop({
                 code: outcome.start.code,
                 seed: outcome.start.seed,
-                sides: sides(outcome.start.identities),
+                sides: [fighters[0].side, fighters[1].side],
                 identities: outcome.start.identities,
                 clock,
                 transport: transportFor(message.code),
               }),
             )
+            ticker?.start(message.code, () => pump(message.code))
           }
           pump(message.code)
           return
@@ -288,6 +280,7 @@ export function createLiveServer(options: LiveServerOptions): LiveServer {
       const outcome = rooms.disconnect(binding.code, binding.trainerId)
       if (!outcome.ok) return
       if (outcome.room === null) {
+        ticker?.stop(binding.code)
         if (outcome.forfeitWinner !== null) loop?.forfeit(binding.seat)
         loops.delete(binding.code)
         audience.delete(binding.code)
@@ -343,14 +336,16 @@ export function createLiveAdapter(options: LiveServerOptions): LiveAdapter {
 export function liveRoutes(options: {
   readonly db: Database
   readonly clock?: LiveClock
-  readonly sides?: SidesForMatch
+  readonly loadFighter?: RosterLoader
+  readonly ticker?: RoomTicker
   readonly maxRooms?: number
   readonly allowedOrigin?: string
 }) {
   const adapter = createLiveAdapter({
     authenticate: dbAuthenticate(options.db),
+    loadFighter: options.loadFighter ?? dbRosterLoader(options.db),
     clock: options.clock,
-    sides: options.sides,
+    ticker: options.ticker ?? createRoomTicker(),
     maxRooms: options.maxRooms,
   })
   return new Elysia()

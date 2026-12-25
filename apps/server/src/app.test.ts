@@ -79,4 +79,26 @@ describe("GET /health", () => {
 
     expect(response.status).toBe(200)
   })
+
+  test("registers an onStop hook that calls liveTicker.stopAll()", async () => {
+    let stopped = 0
+    const app = createApp({
+      db: openDatabase(":memory:"),
+      liveTicker: {
+        start: () => {},
+        stop: () => {},
+        stopAll: () => {
+          stopped++
+        },
+        activeCount: 0,
+      },
+    })
+
+    const hooks = app.event.stop ?? []
+    expect(hooks.length).toBeGreaterThan(0)
+    for (const hook of hooks) {
+      await hook.fn(app)
+    }
+    expect(stopped).toBe(1)
+  })
 })

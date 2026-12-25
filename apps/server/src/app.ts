@@ -10,6 +10,7 @@ import {
 import { identityRoutes } from "./identity/routes"
 import { leaderboardRoutes } from "./leaderboard/routes"
 import { liveRoutes } from "./live/route"
+import { createRoomTicker, type RoomTicker } from "./live/ticker"
 import { schemaVersion } from "./migrate"
 import { saveRoutes } from "./saves/routes"
 
@@ -21,6 +22,8 @@ export type AppOptions = {
   /** Cap on simultaneously open Live rooms, from `LIVE_MAX_ROOMS`. Unset uses
    * the registry default in `live/room.ts`. */
   maxRooms?: number
+  /** Injectable room ticker for `/live` matches; defaults to a 20 Hz ticker. */
+  liveTicker?: RoomTicker
   /** Per-client request cap from `RATE_LIMIT_MAX`. Unset uses the limiter default. */
   rateLimitMax?: number
   /** Window length in milliseconds from `RATE_LIMIT_WINDOW_MS`. */
@@ -43,6 +46,7 @@ export function createApp({
   db,
   allowedOrigin,
   maxRooms,
+  liveTicker = createRoomTicker(),
   rateLimitMax,
   rateLimitWindowMs,
   rateLimitNow,
@@ -55,13 +59,16 @@ export function createApp({
     clientKey: rateLimitClientKey,
   })
   return new Elysia()
+    .onStop(() => {
+      liveTicker.stopAll()
+    })
     .use(cors({ allowedOrigin }))
     .use(rateLimitGuard({ limiter }))
     .use(identityRoutes({ db }))
     .use(saveRoutes({ db }))
     .use(leaderboardRoutes({ db }))
     .use(ghostRoutes({ db }))
-    .use(liveRoutes({ db, allowedOrigin, maxRooms }))
+    .use(liveRoutes({ db, allowedOrigin, maxRooms, ticker: liveTicker }))
     .get("/health", () => ({
       status: "ok",
       schemaVersion: schemaVersion(db),

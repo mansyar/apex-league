@@ -7,11 +7,18 @@
 
 import { describe, expect, test } from "bun:test"
 import {
+  buildLiveFighter,
+  createCreature,
+  LIVE_ERROR_CODES,
+  liveFighterSeed,
+} from "@apex/sim"
+import {
   type Claim,
   createRoomRegistry,
   seedForCode,
   type TrainerIdentity,
 } from "./room"
+import type { RosterLoader } from "./roster"
 
 const GOOD = "correct horse battery"
 const HOST: Claim = { trainerId: "host", passphrase: GOOD }
@@ -498,5 +505,113 @@ describe("disconnect and teardown", () => {
     const missing = rooms.disconnect("NOPE", "host")
     expect(missing.ok).toBe(false)
     if (!missing.ok) expect(missing.reason).toBe("room_not_found")
+  })
+})
+
+describe("roster snapshotting", () => {
+  test("rejects no_save and invalid_save before creating or joining a room", async () => {
+    const loadFighter: RosterLoader = (trainerId, ctx) => {
+      if (trainerId === "host")
+        return { ok: false, code: LIVE_ERROR_CODES.noSave }
+      if (trainerId === "guest") {
+        return { ok: false, code: LIVE_ERROR_CODES.invalidSave }
+      }
+      const creature = { ...createCreature("fire_drake", 7), name: "Cinder" }
+      return {
+        ok: true,
+        fighter: buildLiveFighter(
+          creature,
+          trainerId,
+          liveFighterSeed(trainerId, creature.speciesId, ctx.code, ctx.seat),
+        ),
+      }
+    }
+    const rooms = createRoomRegistry({
+      authenticate: (claim) =>
+        claim.passphrase === GOOD && NAMES[claim.trainerId]
+          ? { trainerId: claim.trainerId, name: NAMES[claim.trainerId] ?? "" }
+          : undefined,
+      maxRooms: 1,
+      loadFighter,
+    })
+
+    const noSave = await rooms.create("APEX19", HOST)
+    expect(noSave).toEqual({ ok: false, reason: LIVE_ERROR_CODES.noSave })
+    expect(rooms.codes()).toEqual([])
+
+    const opened = await rooms.create("APEX19", {
+      trainerId: "third",
+      passphrase: GOOD,
+    })
+    expect(opened.ok).toBe(true)
+
+    const invalid = await rooms.join("APEX19", GUEST)
+    expect(invalid).toEqual({ ok: false, reason: LIVE_ERROR_CODES.invalidSave })
+    expect(rooms.get("APEX19")?.seats.map((s) => s.trainerId)).toEqual([
+      "third",
+    ])
+  })
+
+  test("snapshots fighters at seat claim in seat-index order so later roster changes cannot drift", async () => {
+    let hostSpecies: "fire_drake" | "water_axolotl" = "fire_drake"
+    const loadFighter: RosterLoader = (trainerId, ctx) => {
+      const speciesId =
+        trainerId === "host"
+          ? hostSpecies
+          : trainerId === "third"
+            ? "plant_ox"
+            : "water_axolotl"
+      const creature = {
+        ...createCreature(speciesId, 42),
+        name: NAMES[trainerId] ?? trainerId,
+      }
+      return {
+        ok: true,
+        fighter: buildLiveFighter(
+          creature,
+          trainerId,
+          liveFighterSeed(trainerId, creature.speciesId, ctx.code, ctx.seat),
+        ),
+      }
+    }
+    const rooms = createRoomRegistry({
+      authenticate: (claim) =>
+        claim.passphrase === GOOD && NAMES[claim.trainerId]
+          ? { trainerId: claim.trainerId, name: NAMES[claim.trainerId] ?? "" }
+          : undefined,
+      loadFighter,
+    })
+
+    await rooms.create("APEX19", HOST)
+    // Simulate a concurrent save push before the match starts.
+    hostSpecies = "water_axolotl"
+    await rooms.join("APEX19", GUEST)
+    // Host leaves, freeing seat 0; third takes seat 0 after guest (seat 1).
+    rooms.disconnect("APEX19", "host")
+    await rooms.join("APEX19", { trainerId: "third", passphrase: GOOD })
+
+    rooms.ready("APEX19", "guest")
+    const started = rooms.ready("APEX19", "third")
+    expect(started.ok).toBe(true)
+    if (!started.ok || !started.start) return
+    expect(started.start.fighters?.map((f) => f.cast.trainerId)).toEqual([
+      "third",
+      "guest",
+    ])
+    expect(started.start.fighters?.map((f) => f.cast.speciesId)).toEqual([
+      "plant_ox",
+      "water_axolotl",
+    ])
+
+    // Fresh room checks the host snapshot stays pinned to fire_drake.
+    await rooms.create("APEX20", GUEST)
+    hostSpecies = "fire_drake"
+    await rooms.join("APEX20", HOST)
+    hostSpecies = "water_axolotl"
+    rooms.ready("APEX20", "guest")
+    const started2 = rooms.ready("APEX20", "host")
+    expect(started2.ok).toBe(true)
+    if (!started2.ok || !started2.start) return
+    expect(started2.start.fighters?.[1].cast.speciesId).toBe("fire_drake")
   })
 })
