@@ -202,7 +202,8 @@ describe("telemetry — the fight is not turn-based (FR-14, AC-14)", () => {
   // stalled pairings, each replayed three times. This track re-composed the
   // sample to 42 distinct pairings with one seed each (FR-3). On that same walk
   // the historical reference + split sample measures 20/42 (47.6%), while the
-  // representative midpoint + press sample gated here measures 5/42 (11.9%).
+  // representative midpoint + press sample gated here measures 6/42 (14.3%)
+  // at 24 species (was 5/42 at 21 species).
   // The ceiling is untouched at 3/5 and the one-in-three pin below is the
   // gate's own assertion, not the matrix's D-1 fence.
   test("the cap share stays inside its re-derived smoke ceiling (AC-24)", () => {

@@ -1,5 +1,5 @@
 /**
- * Boss probe for the nine discovery lines without an authored-boss matrix.
+ * Boss probe for the twelve discovery lines without an authored-boss matrix.
  * Starters, the six reward lines, and the three wave-4 lines keep their
  * existing probes; this suite freezes only the remaining discovery roster.
  *

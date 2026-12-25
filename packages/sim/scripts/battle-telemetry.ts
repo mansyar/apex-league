@@ -646,7 +646,7 @@ export function pool(fights: readonly FightTelemetry[]): SampleTelemetry {
 }
 
 /**
- * Play the gated representative sample: the same 42 distinct stride-11
+ * Play the gated representative sample: the same 42 distinct stride-13/offset-3
  * pairings, one seed each, with midpoint stats and press doctrine (2026-11-24
  * D-4). The historical reference + split composition is preserved separately
  * by `measureSmoke()`.

@@ -802,7 +802,7 @@ describe("cindermoor species record", () => {
   })
 })
 
-describe("breeding-discovery species records (roster_wave_3 + roster_wave_4)", () => {
+describe("breeding-discovery species records (roster_wave_3 + roster_wave_4 + wave_5)", () => {
   const VOLTFOX = "voltfox"
   const GALEHERON = "galeheron"
   const SHALEMOLE = "shalemole"

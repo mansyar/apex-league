@@ -1,5 +1,6 @@
 /**
- * Breeding discovery (`roster_wave_3` FR-4, `roster_wave_4` FR-3): fixed
+ * Breeding discovery (`roster_wave_3`, `roster_wave_4`,
+ * `20261225-roster-wave-5`): fixed
  * parent-element recipes evaluated as a pure breed-time lookup. Two retired
  * parents whose primary elements match a recipe reveal the discovery line;
  * every other pairing — same-element pairs and unlisted cross-element pairs

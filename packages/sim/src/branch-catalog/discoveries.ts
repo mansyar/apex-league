@@ -1,5 +1,6 @@
 /**
- * The branch catalog's breeding-discovery table (roster_wave_3): two
+ * The branch catalog's breeding-discovery table (`roster_wave_3`,
+ * `roster_wave_4`, `20261225-roster-wave-5`): two
  * champion forms per discovery line, one offense and one defense, on the
  * same effective-stat budget as every earlier line (11 juvenile, 22
  * champion). Each signature is a catalog special of the line's own element

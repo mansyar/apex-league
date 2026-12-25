@@ -1,7 +1,7 @@
 /**
- * Roster Wave 2 motion profiles, split out of choreo.ts to keep that module
- * inside the 16 KB client cap. The three body-language identities follow the
- * same 12-knob contract as the arena's original profiles.
+ * Roster Wave 2 and Wave 5 motion profiles, split out of choreo.ts to keep
+ * that module inside the 16 KB client cap. The body-language identities follow
+ * the same 12-knob contract as the arena's original profiles.
  */
 import type { BodyProfile } from "./choreo"
 

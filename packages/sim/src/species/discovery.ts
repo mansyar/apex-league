@@ -1,8 +1,8 @@
 /**
- * The breeding-discovery lines (`roster_wave_3` FR-1, `roster_wave_4` FR-1):
- * six locked species that enter play only through the breed-time recipe
- * lookup (`breeding/discovery`). They carry no `rewardFromTier`, so the
- * league grant seam never queues them and `obtainableSpecies` never lists
+ * The breeding-discovery lines (`roster_wave_3`, `roster_wave_4`,
+ * `20261225-roster-wave-5`): fifteen locked species that enter play only
+ * through the breed-time recipe lookup (`breeding/discovery`). They carry no
+ * `rewardFromTier`, so the league grant seam never queues them and `obtainableSpecies` never lists
  * them — the nursery egg is their only way in.
  *
  * Each kit recomposes its element's existing vocabulary into a distinct

@@ -366,7 +366,7 @@ describe("graduateWithPair to a discovered line", () => {
     })
   })
 
-  test("persists nothing new: the save stays at v25 and round-trips", () => {
+  test("persists nothing new: the save stays at v27 and round-trips", () => {
     const before = recipeState()
     expect(SAVE_VERSION).toBe(27)
     const res = graduateWithPair(before, [0, 1], "voltfox", 77)
