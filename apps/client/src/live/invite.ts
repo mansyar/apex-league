@@ -1,9 +1,10 @@
 /**
- * The arena hand-off and clean return for live bouts (FR-7, FR-8, AC-6).
+ * The arena hand-off and clean return for live bouts (FR-6, FR-7, FR-8, AC-6).
  * This is the only place that knows both the invite surface and the arena;
  * the transport stays ignorant of rendering, and the arena stays ignorant of
  * sockets. A verdict or an unexpected close always runs the same exit path.
  */
+import type { FightStream, LiveFighterCast, StartMessage } from "@apex/sim"
 import type { Arena } from "../app/arena"
 import { castFighter } from "../battleUI"
 import { readCredentials, type TrainerCredentials } from "../cloud/credentials"
@@ -17,10 +18,13 @@ import {
   type ServerEvent,
   socketUrl,
 } from "./protocol"
+import type { LiveStatus } from "./state"
 import { createLiveTransport, type LiveTransport } from "./transport"
 import "./live.css"
 
 const INTENT_INTERVAL_MS = 50
+const MAX_PENDING_FRAMES = 60
+const DEFAULT_NAMES: readonly [string, string] = ["Trainer 1", "Trainer 2"]
 
 export interface LiveInviteDeps {
   app: HTMLElement
@@ -32,42 +36,157 @@ export interface LiveInviteDeps {
   livePvpFlag: string | null | undefined
 }
 
-/** FNV-1a over the room code: both clients derive the same visual seed. */
-function seedOf(code: string): number {
-  let hash = 2166136261
-  for (let i = 0; i < code.length; i++) {
-    hash ^= code.charCodeAt(i)
-    hash = Math.imul(hash, 16777619)
+interface PendingFrame {
+  readonly stream: FightStream
+  readonly step: number
+}
+
+export interface LiveFrameHooks {
+  enterArena(casting: FightCasting): void
+  exitArena(): void
+  applyFrame(stream: FightStream, step: number): void
+  status(next: LiveStatus): void
+  error(code: string): void
+  verdict(
+    verdict: LiveVerdict,
+    selfSeat: 0 | 1 | null,
+    names: readonly [string, string],
+  ): void
+  startIntents(): void
+  stopIntents(): void
+  closeTransport(): void
+}
+
+export interface LiveFrameController {
+  begin(claimedId: string): void
+  onEvent(event: ServerEvent): void
+  leave(): void
+  onClosed(): void
+}
+
+function fighterCast(fighter: LiveFighterCast): FightCasting["owned"] {
+  return {
+    ...castFighter({
+      speciesId: fighter.speciesId,
+      name: fighter.name,
+      seed: fighter.seed,
+      key: fighter.trainerId,
+      stage: fighter.stage,
+      branch: fighter.branch,
+      context: "the live arena",
+    }),
+    archetypeId: fighter.archetypeId,
   }
-  return hash >>> 0
 }
 
 /**
  * The dense stream is positional: side 0 is always the host (`owned`) and
- * side 1 the guest (`rival`). Both clients must cast the same sides or the
- * frames land on the wrong fighters. Only the visual seed varies by seat.
+ * side 1 the guest (`rival`). Both clients cast from the server's `start`
+ * payload so real species, stage, branch, seed, and name match identically.
  */
 export function castingFor(
-  seat: 0 | 1,
-  code: string,
-  keys: readonly [string, string],
+  start: Pick<StartMessage, "fighters">,
 ): FightCasting {
-  const seed = seedOf(code) + seat
   return {
-    owned: castFighter({
-      speciesId: "fire_drake",
-      name: keys[0] || "Fire trainer",
-      seed,
-      key: keys[0],
-      context: "the live arena",
-    }),
-    rival: castFighter({
-      speciesId: "water_axolotl",
-      name: keys[1] || "Water trainer",
-      seed: seed + 1,
-      key: keys[1],
-      context: "the live arena",
-    }),
+    owned: fighterCast(start.fighters[0]),
+    rival: fighterCast(start.fighters[1]),
+  }
+}
+
+/**
+ * Pure frame sequencer: buffers snapshots arriving before `start`, enters the
+ * arena exactly once on `start`, and tears down cleanly on verdict, leave, or
+ * unexpected socket close.
+ */
+export function createLiveFrameController(
+  hooks: LiveFrameHooks,
+): LiveFrameController {
+  let selfId = ""
+  let selfSeat: 0 | 1 | null = null
+  let names: readonly [string, string] = DEFAULT_NAMES
+  let started = false
+  let inArena = false
+  let finished = false
+  let pendingFrames: PendingFrame[] = []
+
+  function reset(): void {
+    started = false
+    finished = false
+    selfSeat = null
+    names = DEFAULT_NAMES
+    pendingFrames = []
+  }
+
+  function exitIfInArena(): void {
+    if (!inArena) return
+    hooks.exitArena()
+    inArena = false
+  }
+
+  return {
+    begin(claimedId) {
+      selfId = claimedId
+      reset()
+    },
+
+    onEvent(event) {
+      if (event.kind === "error") {
+        hooks.error(event.code)
+        return
+      }
+
+      if (event.kind === "verdict") {
+        if (finished) return
+        finished = true
+        pendingFrames = []
+        hooks.stopIntents()
+        exitIfInArena()
+        hooks.verdict(event.verdict, selfSeat, names)
+        hooks.status("verdict")
+        hooks.closeTransport()
+        return
+      }
+
+      if (event.kind === "start") {
+        if (finished || started) return
+        started = true
+        selfSeat = event.fighters[1].trainerId === selfId ? 1 : 0
+        names = [event.fighters[0].name, event.fighters[1].name]
+        hooks.enterArena(castingFor(event))
+        inArena = true
+        hooks.status("fighting")
+        hooks.startIntents()
+        const buffered = pendingFrames
+        pendingFrames = []
+        for (const frame of buffered) {
+          hooks.applyFrame(frame.stream, frame.step)
+        }
+        return
+      }
+
+      if (finished) return
+      if (!started) {
+        if (pendingFrames.length >= MAX_PENDING_FRAMES) {
+          pendingFrames.shift()
+        }
+        pendingFrames.push({ stream: event.stream, step: event.step })
+        return
+      }
+      hooks.applyFrame(event.stream, event.step)
+    },
+
+    leave() {
+      hooks.stopIntents()
+      exitIfInArena()
+      hooks.closeTransport()
+      reset()
+    },
+
+    onClosed() {
+      hooks.stopIntents()
+      exitIfInArena()
+      reset()
+    },
   }
 }
 
@@ -81,12 +200,6 @@ export function createLiveInvite(
 
   const url = socketUrl(origin)
   let transport: LiveTransport | null = null
-  let code = ""
-  let claimedId = ""
-  let selfSeat: 0 | 1 | null = null
-  let names: readonly [string, string] = ["Fire trainer", "Water trainer"]
-  let inArena = false
-  let finished = false
   let intentTimer: number | null = null
   let seq = 0
 
@@ -97,62 +210,46 @@ export function createLiveInvite(
     }
   }
 
-  function exitArena(): void {
-    if (!inArena) return
-    deps.arena.exitArena()
-    inArena = false
-  }
-
-  function leave(): void {
-    stopIntents()
-    exitArena()
-    transport?.close()
-    transport = null
-    finished = false
-    selfSeat = null
-    panel.status("idle")
-    panel.close()
-    panel.reset()
-  }
-
-  function finish(verdict: LiveVerdict): void {
-    if (finished) return
-    finished = true
-    stopIntents()
-    exitArena()
-    panel.verdict(verdict, selfSeat, names)
-    panel.status("verdict")
+  function closeTransport(): void {
     transport?.close()
     transport = null
   }
 
-  function onEvent(event: ServerEvent): void {
-    if (event.kind === "error") {
-      panel.error(event.code)
-      return
-    }
-    if (event.kind === "verdict") {
-      finish(event.verdict)
-      return
-    }
-
-    if (!inArena) {
-      const found = event.stream.keys.indexOf(claimedId)
-      selfSeat = found === 1 ? 1 : 0
-      names = [
-        event.stream.keys[0] || names[0],
-        event.stream.keys[1] || names[1],
-      ]
-      deps.arena.enterArena(castingFor(selfSeat, code, names))
-      inArena = true
-      panel.status("fighting")
+  const controller = createLiveFrameController({
+    enterArena(casting) {
+      deps.arena.enterArena(casting)
+    },
+    exitArena() {
+      deps.arena.exitArena()
+    },
+    applyFrame(stream, step) {
+      deps.staging.applyFrame(stream, step)
+    },
+    status(next) {
+      panel.status(next)
+    },
+    error(code) {
+      panel.error(code)
+    },
+    verdict(verdict, selfSeat, names) {
+      panel.verdict(verdict, selfSeat, names)
+    },
+    startIntents() {
       stopIntents()
       intentTimer = window.setInterval(() => {
         seq += 1
         transport?.intent(seq)
       }, INTENT_INTERVAL_MS)
-    }
-    deps.staging.applyFrame(event.stream, event.step)
+    },
+    stopIntents,
+    closeTransport,
+  })
+
+  function leave(): void {
+    controller.leave()
+    panel.status("idle")
+    panel.close()
+    panel.reset()
   }
 
   function start(action: "create" | "join", roomCode: string): void {
@@ -161,12 +258,9 @@ export function createLiveInvite(
       panel.error("bad_passphrase")
       return
     }
-    code = roomCode
-    claimedId = credentials.id
-    selfSeat = null
-    finished = false
     seq = 0
-    panel.room(code)
+    controller.begin(credentials.id)
+    panel.room(roomCode)
     panel.status("connecting")
     transport = createLiveTransport({
       url,
@@ -174,15 +268,14 @@ export function createLiveInvite(
         status(next) {
           panel.status(next)
           if (next === "closed") {
-            stopIntents()
-            exitArena()
+            controller.onClosed()
             transport = null
           }
         },
-        event: onEvent,
+        event: controller.onEvent,
       },
     })
-    transport.connect(action, code, credentials)
+    transport.connect(action, roomCode, credentials)
   }
 
   const panel: LivePanel = createLivePanel({

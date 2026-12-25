@@ -57,6 +57,7 @@ export function castFighter(input: {
   seed: number
   key?: string
   stage?: LifeStage
+  branch?: string | null
   context: string
 }): CastFighter {
   const species = getSpecies(input.speciesId)
@@ -69,6 +70,7 @@ export function castFighter(input: {
     name: input.name,
     key: input.key,
     stage: input.stage,
+    ...(input.branch !== undefined ? { branch: input.branch } : {}),
   }
 }
 

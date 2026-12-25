@@ -1,8 +1,9 @@
 /**
- * The live cast must follow the dense stream's positional mapping (FR-6):
+ * The live cast must follow the server's `start.fighters` payload (FR-6):
  * side 0 is always the host (`owned`) and side 1 the guest (`rival`), on both
- * clients. Only the visual seed may vary by seat. This pins the regression
- * where a joiner rendered the host's frame on its own fighter.
+ * clients, using real species, archetype, stage, branch, seed, and name — never
+ * hardcoded dummy species. Snapshots arriving before `start` are buffered until
+ * `start` arrives so nothing ever casts a fallback fighter.
  *
  * Gating (FR-5, NFR-4, AC-6): the Live chip exists only when both a non-empty
  * `VITE_API_ORIGIN` and an explicit truthy `VITE_ENABLE_LIVE_PVP` are present;
@@ -16,20 +17,279 @@ import {
   expect,
   test,
 } from "bun:test"
-import { castingFor, createLiveInvite, type LiveInviteDeps } from "./invite"
+import {
+  type FightStream,
+  LIVE_PROTOCOL_VERSION,
+  type StartMessage,
+} from "@apex/sim"
+import type { FightCasting } from "../staging"
+import {
+  castingFor,
+  createLiveFrameController,
+  createLiveInvite,
+  type LiveFrameHooks,
+  type LiveInviteDeps,
+} from "./invite"
+import type { LiveVerdict } from "./protocol"
+import type { LiveStatus } from "./state"
 
-const KEYS: readonly [string, string] = ["host-trainer", "guest-trainer"]
+const START_EVENT: StartMessage = {
+  v: LIVE_PROTOCOL_VERSION,
+  kind: "start",
+  code: "APEX19",
+  seed: 9001,
+  fighters: [
+    {
+      trainerId: "host-trainer",
+      name: "Bolt",
+      speciesId: "electric_hound",
+      archetypeId: "storm_hound",
+      element: "electric",
+      stage: "champion",
+      branch: "storm_courser",
+      seed: 1234,
+      affinity: "wind",
+    },
+    {
+      trainerId: "guest-trainer",
+      name: "Gale",
+      speciesId: "wind_falcon",
+      archetypeId: "falcon",
+      element: "wind",
+      stage: "juvenile",
+      branch: null,
+      seed: 5678,
+      affinity: null,
+    },
+  ],
+}
+
+function makeStream(step: number): FightStream {
+  return {
+    steps: 1,
+    stepMs: 20,
+    bounds: { minX: -4000, maxX: 4000, minZ: -3000, maxZ: 3000 },
+    keys: ["host-trainer", "guest-trainer"],
+    data: new Int16Array([step, 0]),
+  }
+}
 
 describe("castingFor", () => {
-  for (const seat of [0, 1] as const) {
-    test(`seat ${seat} maps owned to stream side 0 and rival to side 1`, () => {
-      const cast = castingFor(seat, "APEX19", KEYS)
-      expect(cast.owned.key).toBe(KEYS[0])
-      expect(cast.owned.name).toBe(KEYS[0])
-      expect(cast.rival.key).toBe(KEYS[1])
-      expect(cast.rival.name).toBe(KEYS[1])
+  test("maps owned to start.fighters[0] and rival to start.fighters[1] with real metadata", () => {
+    const cast = castingFor(START_EVENT)
+    expect(cast.owned).toEqual({
+      archetypeId: "storm_hound",
+      seed: 1234,
+      name: "Bolt",
+      key: "host-trainer",
+      stage: "champion",
+      branch: "storm_courser",
     })
+    expect(cast.rival).toEqual({
+      archetypeId: "falcon",
+      seed: 5678,
+      name: "Gale",
+      key: "guest-trainer",
+      stage: "juvenile",
+      branch: null,
+    })
+  })
+
+  test("preserves archetypeId from start.fighters and never falls back to dummy species", () => {
+    const custom: StartMessage = {
+      ...START_EVENT,
+      fighters: [
+        { ...START_EVENT.fighters[0], archetypeId: "storm_hound_alt" },
+        START_EVENT.fighters[1],
+      ],
+    }
+    const cast = castingFor(custom)
+    expect(cast.owned.archetypeId).toBe("storm_hound_alt")
+    expect(cast.owned.archetypeId).not.toBe("draconic")
+    expect(cast.rival.archetypeId).not.toBe("axolotl")
+  })
+})
+
+function recordHooks(): {
+  hooks: LiveFrameHooks
+  readonly entered: FightCasting[]
+  readonly applied: number[]
+  readonly statuses: LiveStatus[]
+  readonly errors: string[]
+  readonly verdicts: Array<{
+    verdict: LiveVerdict
+    seat: 0 | 1 | null
+    names: readonly [string, string]
+  }>
+  readonly exited: number
+  readonly intentsStarted: number
+  readonly intentsStopped: number
+  readonly closed: number
+} {
+  const state = {
+    entered: [] as FightCasting[],
+    applied: [] as number[],
+    statuses: [] as LiveStatus[],
+    errors: [] as string[],
+    verdicts: [] as Array<{
+      verdict: LiveVerdict
+      seat: 0 | 1 | null
+      names: readonly [string, string]
+    }>,
+    exited: 0,
+    intentsStarted: 0,
+    intentsStopped: 0,
+    closed: 0,
   }
+  const hooks: LiveFrameHooks = {
+    enterArena(casting) {
+      state.entered.push(casting)
+    },
+    exitArena() {
+      state.exited += 1
+    },
+    applyFrame(_stream, step) {
+      state.applied.push(step)
+    },
+    status(next) {
+      state.statuses.push(next)
+    },
+    error(code) {
+      state.errors.push(code)
+    },
+    verdict(verdict, seat, names) {
+      state.verdicts.push({ verdict, seat, names })
+    },
+    startIntents() {
+      state.intentsStarted += 1
+    },
+    stopIntents() {
+      state.intentsStopped += 1
+    },
+    closeTransport() {
+      state.closed += 1
+    },
+  }
+  return {
+    hooks,
+    entered: state.entered,
+    applied: state.applied,
+    statuses: state.statuses,
+    errors: state.errors,
+    verdicts: state.verdicts,
+    get exited() {
+      return state.exited
+    },
+    get intentsStarted() {
+      return state.intentsStarted
+    },
+    get intentsStopped() {
+      return state.intentsStopped
+    },
+    get closed() {
+      return state.closed
+    },
+  }
+}
+
+describe("createLiveFrameController", () => {
+  test("buffers snapshots before start, enters once on start, and flushes in order", () => {
+    const rec = recordHooks()
+    const ctrl = createLiveFrameController(rec.hooks)
+    ctrl.begin("guest-trainer")
+
+    ctrl.onEvent({ kind: "snapshot", stream: makeStream(0), step: 0 })
+    ctrl.onEvent({ kind: "snapshot", stream: makeStream(1), step: 1 })
+    expect(rec.entered).toHaveLength(0)
+    expect(rec.applied).toHaveLength(0)
+    expect(rec.intentsStarted).toBe(0)
+
+    const { v: _v, ...startEvent } = START_EVENT
+    ctrl.onEvent(startEvent)
+    expect(rec.entered).toHaveLength(1)
+    expect(rec.entered[0]).toEqual(castingFor(START_EVENT))
+    expect(rec.statuses).toEqual(["fighting"])
+    expect(rec.intentsStarted).toBe(1)
+    expect(rec.applied).toEqual([0, 1])
+
+    // Duplicate start is ignored; subsequent snapshots apply live.
+    ctrl.onEvent(startEvent)
+    expect(rec.entered).toHaveLength(1)
+    expect(rec.intentsStarted).toBe(1)
+
+    ctrl.onEvent({ kind: "snapshot", stream: makeStream(2), step: 2 })
+    expect(rec.applied).toEqual([0, 1, 2])
+
+    ctrl.onEvent({
+      kind: "verdict",
+      verdict: { code: "APEX19", reason: "ko", winnerSeat: 1 },
+    })
+    expect(rec.verdicts).toEqual([
+      {
+        verdict: { code: "APEX19", reason: "ko", winnerSeat: 1 },
+        seat: 1,
+        names: ["Bolt", "Gale"],
+      },
+    ])
+    expect(rec.exited).toBe(1)
+    expect(rec.intentsStopped).toBe(1)
+    expect(rec.closed).toBe(1)
+    expect(rec.statuses).toEqual(["fighting", "verdict"])
+  })
+
+  test("caps pending pre-start snapshots by dropping oldest frames", () => {
+    const rec = recordHooks()
+    const ctrl = createLiveFrameController(rec.hooks)
+    ctrl.begin("host-trainer")
+
+    for (let step = 0; step < 70; step++) {
+      ctrl.onEvent({ kind: "snapshot", stream: makeStream(step), step })
+    }
+    const { v: _v, ...startEvent } = START_EVENT
+    ctrl.onEvent(startEvent)
+
+    expect(rec.applied).toHaveLength(60)
+    expect(rec.applied[0]).toBe(10)
+    expect(rec.applied[59]).toBe(69)
+  })
+
+  test("verdict before start exits cleanly with neutral names and never enters arena", () => {
+    const rec = recordHooks()
+    const ctrl = createLiveFrameController(rec.hooks)
+    ctrl.begin("host-trainer")
+    ctrl.onEvent({ kind: "snapshot", stream: makeStream(0), step: 0 })
+    ctrl.onEvent({
+      kind: "verdict",
+      verdict: { code: "APEX19", reason: "forfeit", winnerSeat: 0 },
+    })
+    expect(rec.entered).toHaveLength(0)
+    expect(rec.applied).toHaveLength(0)
+    expect(rec.exited).toBe(0)
+    expect(rec.verdicts).toEqual([
+      {
+        verdict: { code: "APEX19", reason: "forfeit", winnerSeat: 0 },
+        seat: null,
+        names: ["Trainer 1", "Trainer 2"],
+      },
+    ])
+    expect(rec.closed).toBe(1)
+  })
+
+  test("error forwards code and leave clears buffered frames for the next room", () => {
+    const rec = recordHooks()
+    const ctrl = createLiveFrameController(rec.hooks)
+    ctrl.begin("host-trainer")
+    ctrl.onEvent({ kind: "error", code: "no_save", detail: "raw detail" })
+    expect(rec.errors).toEqual(["no_save"])
+
+    ctrl.onEvent({ kind: "snapshot", stream: makeStream(99), step: 99 })
+    ctrl.leave()
+    ctrl.begin("host-trainer")
+    const { v: _v, ...startEvent } = START_EVENT
+    ctrl.onEvent(startEvent)
+    expect(rec.applied).toEqual([])
+    expect(rec.entered).toHaveLength(1)
+  })
 })
 
 type Listener = (event: Record<string, unknown>) => void

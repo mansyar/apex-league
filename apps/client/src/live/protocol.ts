@@ -8,8 +8,10 @@
 import {
   type FightStream,
   LIVE_PROTOCOL_VERSION,
+  type LiveFighterCast,
   type LiveIntent,
   STREAM_FIELDS,
+  validateMessage,
 } from "@apex/sim"
 
 type ArenaBounds = FightStream["bounds"]
@@ -23,6 +25,12 @@ export interface TrainerClaim {
 
 /** The only server frames the client cares about. */
 export type ServerEvent =
+  | {
+      readonly kind: "start"
+      readonly code: string
+      readonly seed: number
+      readonly fighters: readonly [LiveFighterCast, LiveFighterCast]
+    }
   | {
       readonly kind: "snapshot"
       readonly stream: FightStream
@@ -186,6 +194,13 @@ export function decodeStream(value: unknown): FightStream | null {
 export function decodeServerEvent(raw: unknown): ServerEvent | null {
   const frame = objectOf(raw)
   if (!frame || frame.v !== LIVE_PROTOCOL_VERSION) return null
+
+  if (frame.kind === "start") {
+    const outcome = validateMessage(frame)
+    if (!outcome.ok || outcome.message.kind !== "start") return null
+    const { code, seed, fighters } = outcome.message
+    return { kind: "start", code, seed, fighters }
+  }
 
   if (frame.kind === "snapshot") {
     const stream = decodeStream(frame.stream)
