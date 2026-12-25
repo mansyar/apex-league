@@ -7,6 +7,7 @@
 import { describe, expect, test } from "bun:test"
 import {
   type BattleSide,
+  LIVE_PROTOCOL_VERSION,
   type LiveIntent,
   type SnapshotMessage,
   streamOf,
@@ -108,7 +109,7 @@ describe("authoritative loop cadence", () => {
     expect(frames[1]?.step).toBe(2)
     expect(frames[1]?.elapsedMs).toBe(40)
     expect(frames[1]?.stream.steps).toBe(1)
-    expect(frames[1]?.v).toBe(1)
+    expect(frames[1]?.v).toBe(LIVE_PROTOCOL_VERSION)
   })
 
   test("100 ms emits the bootstrap plus two snapshots at the 20 Hz cadence", () => {

@@ -7,6 +7,7 @@ export {
   type LiveFightOutcome,
 } from "./fight"
 export { type ParseOutcome, parseMessage, validateMessage } from "./parse"
+export { buildLiveFighter, type LiveFighter, liveFighterSeed } from "./roster"
 export {
   type CreateMessage,
   type ErrorMessage,
@@ -18,6 +19,7 @@ export {
   LIVE_PROTOCOL_VERSION,
   type LiveClientMessage,
   type LiveErrorCode,
+  type LiveFighterCast,
   type LiveIntent,
   type LiveMessage,
   type LiveServerMessage,
@@ -33,5 +35,6 @@ export {
   type ReadyMessage,
   type SeatIndex,
   type SnapshotMessage,
+  type StartMessage,
   type VerdictMessage,
 } from "./types"
