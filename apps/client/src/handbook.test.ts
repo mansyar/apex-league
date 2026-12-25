@@ -6,8 +6,11 @@
  * minimal fake DOM (no jsdom, restored in `afterAll`).
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import {
   BRANCHES,
+  DISCOVERY_SPECIES,
   EXHAUSTED_ENERGY,
   FORM_COPY,
   getMove,
@@ -365,11 +368,18 @@ describe("the handbook's Raising page", () => {
       ["Thornvolt", "Breed Electric with Plant."],
       ["Siltback", "Breed Earth with Water."],
       ["Emberwing", "Breed Fire with Wind."],
+      ["Loam Badger", "Breed Earth with Plant."],
+      ["Surge Frog", "Breed Electric with Water."],
+      ["Flint Pangolin", "Breed Earth with Electric."],
     ]
+    expect(expected).toHaveLength(15)
+    expect(DISCOVERY_SPECIES).toHaveLength(15)
     for (const [name, recipe] of expected) {
       expect(terms).toContain(name)
       expect(copies).toContain(recipe)
     }
+    const breedingCopies = copies.filter((copy) => copy.startsWith("Breed "))
+    expect(breedingCopies).toHaveLength(15)
   })
 
   test("keep every added line to two sentences with caps stats", () => {
@@ -440,6 +450,47 @@ describe("the handbook's wave-2 breeding recipes", () => {
     for (const name of ["Thornvolt", "Siltback", "Emberwing"]) {
       expect(terms).toContain(name)
     }
+  })
+})
+
+/**
+ * The three roster-wave-5 discovery lines. These pin the handbook's output
+ * against the production lookup — the client keeps no second recipe table.
+ */
+describe("the handbook's wave-5 breeding recipes", () => {
+  test("read the new parent pairs from the sim lookup", () => {
+    expect(recipeFor("loam_badger")).toEqual(["earth", "plant"])
+    expect(recipeFor("surge_frog")).toEqual(["electric", "water"])
+    expect(recipeFor("flint_pangolin")).toEqual(["earth", "electric"])
+  })
+
+  test("teach each new recipe as a one-sentence row", () => {
+    expect(recipeLine("loam_badger")).toBe("Breed Earth with Plant.")
+    expect(recipeLine("surge_frog")).toBe("Breed Electric with Water.")
+    expect(recipeLine("flint_pangolin")).toBe("Breed Earth with Electric.")
+  })
+
+  test("show all three new display names on the Raising page", () => {
+    const terms = byClass(raisingBody(), "handbook-rule-term").map(
+      (node) => node.textContent,
+    )
+
+    for (const name of ["Loam Badger", "Surge Frog", "Flint Pangolin"]) {
+      expect(terms).toContain(name)
+    }
+  })
+
+  test("derives rows from @apex/sim with no duplicated client recipe table", () => {
+    const source = readFileSync(
+      join(import.meta.dir, "handbook", "discovery.ts"),
+      "utf8",
+    )
+    expect(source).toContain("DISCOVERY_SPECIES")
+    expect(source).toContain("discoverySpeciesForElements")
+    for (const id of ["loam_badger", "surge_frog", "flint_pangolin"]) {
+      expect(source).not.toContain(id)
+    }
+    expect(source).not.toMatch(/\bRECIPES\b/)
   })
 })
 
