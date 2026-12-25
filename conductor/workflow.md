@@ -81,13 +81,13 @@ pr:
   watch_timeout_minutes: 15
   merge_method: "merge"
 agents:
-  phase: "opencode:vercel-token-pass/deepseek/deepseek-v4.1-flash-1214"
+  phase: "inherit"
   reviewer: "antigravity:gemini-helium"
 tower:
   enabled: true
   max_parallel: 3
   report_mode: "queue"
-  impl_model: "opencode:vercel-token-pass/deepseek/deepseek-v4.1-flash-1214"
+  impl_model: "inherit"
 ```
 
 ## Development Commands
