@@ -33,17 +33,20 @@
 - **Covers:** FR-3, FR-4, FR-5, NFR-1, NFR-2, NFR-3, AC-3, AC-4, AC-5
 - **Touches:** `apps/server/src/live/roster.ts`, `apps/server/src/live/ticker.ts`, `apps/server/src/live/room.ts`, `apps/server/src/live/route.ts`, `apps/server/src/live/*.test.ts`, `apps/server/src/app.ts`, `apps/server/src/main.ts`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 2443628b
+- **Evidence:** conductor/tracks/20261225-live-pvp-rosters-tick/verification/phase-2.md
 
-- [ ] **P2.T1: Add server-authoritative cloud-save roster loader** — covers: FR-3, AC-3
-  - [ ] **P2.T1.1:** Write failing `:memory:` SQLite tests for valid v27 saves, migrated older saves, missing save (`no_save`), corrupt JSON (`invalid_save`), and unknown species (`invalid_save`).
-  - [ ] **P2.T1.2:** Implement `apps/server/src/live/roster.ts` using `readSave`, safe `migrate()`, and the sim fighter builder (never throwing or mutating stored saves).
-- [ ] **P2.T2: Add injectable 20 Hz room ticker** — covers: FR-5, AC-5
-  - [ ] **P2.T2.1:** Write failing fake-timer tests confirming ticks advance matches with zero incoming intents and stop on verdict, forfeit, disconnect, and `stopAll()`.
-  - [ ] **P2.T2.2:** Implement `apps/server/src/live/ticker.ts` (≤ 12 KB) with clean `start`/`stop`/`stopAll` lifecycle.
-- [ ] **P2.T3: Wire roster snapshot, `start` frame, and ticker cleanup into room/route/shutdown** — covers: FR-3, FR-4, FR-5, NFR-2, NFR-3, AC-3, AC-4, AC-5
-  - [ ] **P2.T3.1:** Update `room.ts`, `route.ts` (removing hardcoded `sidesForMatch` dummies while keeping the injectable test seam and staying ≤ 12 KB per file), `app.ts`, and `main.ts` shutdown cleanup.
-  - [ ] **P2.T3.2:** Add/update two-socket adapter tests verifying `start` precedes bootstrap `snapshot`, real stats/elements drive outcomes, `no_save`/`invalid_save` leave no leaked room/ticker, and no passphrases appear on outbound frames.
+- [x] **P2.T1: Add server-authoritative cloud-save roster loader** — covers: FR-3, AC-3
+  - [x] **P2.T1.1:** Write failing `:memory:` SQLite tests for valid v27 saves, migrated older saves, missing save (`no_save`), corrupt JSON (`invalid_save`), and unknown species (`invalid_save`).
+  - [x] **P2.T1.2:** Implement `apps/server/src/live/roster.ts` using `readSave`, safe `migrate()`, and the sim fighter builder (never throwing or mutating stored saves).
+- [x] **P2.T2: Add injectable 20 Hz room ticker** — covers: FR-5, AC-5
+  - [x] **P2.T2.1:** Write failing fake-timer tests confirming ticks advance matches with zero incoming intents and stop on verdict, forfeit, disconnect, and `stopAll()`.
+  - [x] **P2.T2.2:** Implement `apps/server/src/live/ticker.ts` (≤ 12 KB) with clean `start`/`stop`/`stopAll` lifecycle.
+- [x] **P2.T3: Wire roster snapshot, `start` frame, and ticker cleanup into room/route/shutdown** — covers: FR-3, FR-4, FR-5, NFR-2, NFR-3, AC-3, AC-4, AC-5
+  - [x] **P2.T3.1:** Update `room.ts`, `route.ts` (removing hardcoded `sidesForMatch` dummies while keeping the injectable test seam and staying ≤ 12 KB per file), `app.ts`, and `main.ts` shutdown cleanup.
+  - [x] **P2.T3.2:** Add/update two-socket adapter tests verifying `start` precedes bootstrap `snapshot`, real stats/elements drive outcomes, `no_save`/`invalid_save` leave no leaked room/ticker, and no passphrases appear on outbound frames.
 
 ## Phase 3: Client v2 decoding, real-creature casting, coach copy, and visual/doc sync
 
