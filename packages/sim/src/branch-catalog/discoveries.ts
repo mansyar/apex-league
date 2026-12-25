@@ -1,5 +1,6 @@
 /**
- * The branch catalog's breeding-discovery table (roster_wave_3): two
+ * The branch catalog's breeding-discovery table (`roster_wave_3`,
+ * `roster_wave_4`, `20261225-roster-wave-5`): two
  * champion forms per discovery line, one offense and one defense, on the
  * same effective-stat budget as every earlier line (11 juvenile, 22
  * champion). Each signature is a catalog special of the line's own element
@@ -12,7 +13,7 @@
 
 import { type BranchDef, branchDef } from "./types"
 
-/** The twenty-four discovery forms: two champion branches for each of twelve lines. */
+/** The thirty discovery forms: two champion branches for each of fifteen lines. */
 export const DISCOVERY_BRANCHES: readonly BranchDef[] = Object.freeze([
   branchDef({
     id: "arc_courser",
@@ -165,7 +166,7 @@ export const DISCOVERY_BRANCHES: readonly BranchDef[] = Object.freeze([
     favors: ["hp", "def"],
     juvenileBoost: { hp: 3, atk: 2, def: 3, spd: 0 },
     championBoost: { hp: 7, atk: 2, def: 6, spd: 0 },
-    signatureMove: "clay_burst",
+    signatureMove: "pebble_shot",
     accentHue: 28,
   }),
   branchDef({
@@ -187,7 +188,7 @@ export const DISCOVERY_BRANCHES: readonly BranchDef[] = Object.freeze([
     favors: ["hp", "def"],
     juvenileBoost: { hp: 3, atk: 2, def: 3, spd: 0 },
     championBoost: { hp: 6, atk: 3, def: 7, spd: 0 },
-    signatureMove: "arc_shot",
+    signatureMove: "static_jolt",
     accentHue: 42,
   }),
   branchDef({
@@ -277,5 +278,71 @@ export const DISCOVERY_BRANCHES: readonly BranchDef[] = Object.freeze([
     championBoost: { hp: 6, atk: 3, def: 7, spd: 0 },
     signatureMove: "flare_dart",
     accentHue: 12,
+  }),
+  branchDef({
+    id: "loam_mauler",
+    speciesId: "loam_badger",
+    label: "Loam Mauler",
+    line: "Drive through the loam low and heavy until the line breaks.",
+    favors: ["atk", "spd"],
+    juvenileBoost: { hp: 2, atk: 4, def: 1, spd: 2 },
+    championBoost: { hp: 6, atk: 6, def: 3, spd: 1 },
+    signatureMove: "thorn_volley",
+    accentHue: 120,
+  }),
+  branchDef({
+    id: "loam_bulwark",
+    speciesId: "loam_badger",
+    label: "Loam Bulwark",
+    line: "Set your claws into the bank and answer every blow with roots.",
+    favors: ["hp", "def"],
+    juvenileBoost: { hp: 3, atk: 2, def: 3, spd: 0 },
+    championBoost: { hp: 7, atk: 2, def: 6, spd: 0 },
+    signatureMove: "root_quake",
+    accentHue: 100,
+  }),
+  branchDef({
+    id: "surge_leaper",
+    speciesId: "surge_frog",
+    label: "Surge Leaper",
+    line: "Clear the ring in one spark-bright bound and strike before landing.",
+    favors: ["atk", "spd"],
+    juvenileBoost: { hp: 2, atk: 4, def: 1, spd: 2 },
+    championBoost: { hp: 4, atk: 7, def: 3, spd: 4 },
+    signatureMove: "volt_dash",
+    accentHue: 58,
+  }),
+  branchDef({
+    id: "surge_coil",
+    speciesId: "surge_frog",
+    label: "Surge Coil",
+    line: "Hold low in the wet reeds and let the arc snap anything near.",
+    favors: ["hp", "def"],
+    juvenileBoost: { hp: 3, atk: 2, def: 3, spd: 0 },
+    championBoost: { hp: 6, atk: 3, def: 7, spd: 0 },
+    signatureMove: "arc_shot",
+    accentHue: 44,
+  }),
+  branchDef({
+    id: "flint_roller",
+    speciesId: "flint_pangolin",
+    label: "Flint Roller",
+    line: "Tuck tight, kick up gravel, and hit like a rolling spark.",
+    favors: ["atk", "spd"],
+    juvenileBoost: { hp: 2, atk: 4, def: 1, spd: 2 },
+    championBoost: { hp: 4, atk: 7, def: 4, spd: 3 },
+    signatureMove: "dust_devil",
+    accentHue: 36,
+  }),
+  branchDef({
+    id: "flint_shell",
+    speciesId: "flint_pangolin",
+    label: "Flint Shell",
+    line: "Fold the plates shut and let every blow strike flint.",
+    favors: ["hp", "def"],
+    juvenileBoost: { hp: 3, atk: 2, def: 3, spd: 0 },
+    championBoost: { hp: 7, atk: 2, def: 6, spd: 0 },
+    signatureMove: "clay_burst",
+    accentHue: 22,
   }),
 ])

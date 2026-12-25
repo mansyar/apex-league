@@ -37,6 +37,9 @@ const EXPECTED_ARCHETYPES = [
   "sprite",
   "golem",
   "wing",
+  "badger",
+  "frog",
+  "pangolin",
 ]
 
 const EXPECTED_STAGES: Stage[] = ["baby", "juvenile", "champion"]
@@ -64,13 +67,13 @@ function measurementsFor(corpus: BenchmarkCorpus): BenchmarkMeasurement[] {
 }
 
 describe("voxelize benchmark corpus", () => {
-  test("pins all 21 archetypes in registry order across all three stages", () => {
+  test("pins all 24 archetypes in registry order across all three stages", () => {
     const corpus = buildBenchmarkCorpus()
 
     expect(Object.keys(archetypes)).toEqual(EXPECTED_ARCHETYPES)
     expect(corpus.archetypeIds).toEqual(EXPECTED_ARCHETYPES)
     expect(corpus.stages).toEqual(EXPECTED_STAGES)
-    expect(corpus.cases).toHaveLength(63)
+    expect(corpus.cases).toHaveLength(72)
 
     for (const [archetypeIndex, archetypeId] of EXPECTED_ARCHETYPES.entries()) {
       const definition = archetypes[archetypeId]
@@ -131,10 +134,10 @@ describe("voxelize benchmark report", () => {
     expect(report.machine).toEqual(CONTEXT.machine)
     expect(report.seed).toBe(42)
     expect(report.corpus).toEqual({
-      id: "voxelize-21x3-seed42-v1",
-      archetypeCount: 21,
+      id: "voxelize-24x3-seed42-v1",
+      archetypeCount: 24,
       stageCount: 3,
-      caseCount: 63,
+      caseCount: 72,
       archetypeIds: EXPECTED_ARCHETYPES,
       stages: EXPECTED_STAGES,
     })
@@ -144,7 +147,7 @@ describe("voxelize benchmark report", () => {
       timer: "performance.now",
       unit: "ms",
     })
-    expect(report.cases).toHaveLength(63)
+    expect(report.cases).toHaveLength(72)
     expect(report.cases[0]).toEqual({
       key: "draconic:baby",
       archetypeId: "draconic",
@@ -164,11 +167,11 @@ describe("voxelize benchmark report", () => {
       },
     })
     expect(report.aggregate).toEqual({
-      caseCount: 63,
-      sampleCount: 315,
+      caseCount: 72,
+      sampleCount: 360,
       medianMs: 3,
       medianCaseMedianMs: 3,
-      totalSampleMs: 945,
+      totalSampleMs: 1080,
     })
     expect(JSON.parse(JSON.stringify(report))).toEqual(report)
   })

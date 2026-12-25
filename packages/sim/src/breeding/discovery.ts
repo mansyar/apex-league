@@ -1,5 +1,6 @@
 /**
- * Breeding discovery (`roster_wave_3` FR-4, `roster_wave_4` FR-3): fixed
+ * Breeding discovery (`roster_wave_3`, `roster_wave_4`,
+ * `20261225-roster-wave-5`): fixed
  * parent-element recipes evaluated as a pure breed-time lookup. Two retired
  * parents whose primary elements match a recipe reveal the discovery line;
  * every other pairing — same-element pairs and unlisted cross-element pairs
@@ -24,8 +25,8 @@ interface DiscoveryRecipe {
 }
 
 /**
- * The twelve fixed recipes. The table is the whole seam — adding a line is
- * adding a row, never touching the breeding flow.
+ * The fifteen fixed recipes (all cross-element pairs). The table is the whole
+ * seam — adding a line is adding a row, never touching the breeding flow.
  */
 const RECIPES: readonly DiscoveryRecipe[] = Object.freeze([
   { parents: ["electric", "wind"], speciesId: "voltfox" },
@@ -40,6 +41,9 @@ const RECIPES: readonly DiscoveryRecipe[] = Object.freeze([
   { parents: ["plant", "electric"], speciesId: "thornvolt" },
   { parents: ["water", "earth"], speciesId: "siltback" },
   { parents: ["fire", "wind"], speciesId: "emberwing" },
+  { parents: ["plant", "earth"], speciesId: "loam_badger" },
+  { parents: ["water", "electric"], speciesId: "surge_frog" },
+  { parents: ["electric", "earth"], speciesId: "flint_pangolin" },
 ])
 
 /** The order-independent recipe key: the sorted element pair. */

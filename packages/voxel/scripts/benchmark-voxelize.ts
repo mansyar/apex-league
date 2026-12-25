@@ -20,9 +20,9 @@ export const BENCHMARK_SEED = 42
 export const WARMUP_RUNS = 1
 export const SAMPLE_RUNS = 5
 
-const EXPECTED_ARCHETYPE_COUNT = 21
+const EXPECTED_ARCHETYPE_COUNT = 24
 const EXPECTED_STAGES: readonly Stage[] = ["baby", "juvenile", "champion"]
-const CORPUS_ID = "voxelize-21x3-seed42-v1"
+const CORPUS_ID = "voxelize-24x3-seed42-v1"
 
 export interface BenchmarkCase {
   key: string

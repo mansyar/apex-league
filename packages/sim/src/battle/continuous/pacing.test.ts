@@ -131,6 +131,9 @@ function sample(): Fought[] {
         "thornvolt",
         "siltback",
         "emberwing",
+        "loam_badger",
+        "surge_frog",
+        "flint_pangolin",
       ].includes(species.id),
   )
   // R1 (battle-balance): three seeds per pairing. One glacial matchup (the

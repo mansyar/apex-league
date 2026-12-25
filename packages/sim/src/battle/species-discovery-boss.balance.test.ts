@@ -1,5 +1,5 @@
 /**
- * Boss probe for the nine discovery lines without an authored-boss matrix.
+ * Boss probe for the twelve discovery lines without an authored-boss matrix.
  * Starters, the six reward lines, and the three wave-4 lines keep their
  * existing probes; this suite freezes only the remaining discovery roster.
  *
@@ -36,7 +36,7 @@ import { typeFactor } from "./chart"
 import type { Tactic } from "./policy"
 import { type BattleSide, resolveBattle } from "./resolver"
 
-/** The nine discovery lines not covered by an existing authored-boss probe. */
+/** The twelve discovery lines not covered by an existing authored-boss probe. */
 const TARGET_SPECIES: readonly string[] = [
   "voltfox",
   "galeheron",
@@ -47,6 +47,9 @@ const TARGET_SPECIES: readonly string[] = [
   "thornvolt",
   "siltback",
   "emberwing",
+  "loam_badger",
+  "surge_frog",
+  "flint_pangolin",
 ]
 
 /** Wave-4 lines already covered by species-wave4-discovery.balance.test.ts. */
@@ -61,6 +64,8 @@ const CAP_ONLY_SPECIES: readonly string[] = [
   "spark_ray",
   "gale_moth",
   "thornvolt",
+  "surge_frog",
+  "flint_pangolin",
 ]
 
 /** Creature seeds sampling the stat-roll space (mirrors bosses.balance). */
@@ -200,7 +205,7 @@ function duelBoss(speciesId: string, boss: BossDef, trained: number): Tally {
 }
 
 describe("discovery lines against the authored bosses", () => {
-  test("the target roster is exactly the nine uncovered discovery lines", () => {
+  test("the target roster is exactly the twelve uncovered discovery lines", () => {
     expect(TARGET_SPECIES).toEqual([
       "voltfox",
       "galeheron",
@@ -211,6 +216,9 @@ describe("discovery lines against the authored bosses", () => {
       "thornvolt",
       "siltback",
       "emberwing",
+      "loam_badger",
+      "surge_frog",
+      "flint_pangolin",
     ])
     expect(
       DISCOVERY_SPECIES.map((species) => species.id).filter(
@@ -242,11 +250,11 @@ describe("discovery lines against the authored bosses", () => {
     expect(PLAYER_TACTIC).toBe("balanced")
   })
 
-  test("only water and fire targets have a boss-advantaged fresh cell", () => {
+  test("only water, fire, and plant targets have a boss-advantaged fresh cell", () => {
     const freshGated = TARGET_SPECIES.filter((speciesId) =>
       BOSSES.some((boss) => bossHoldsChartEdge(speciesId, boss)),
     )
-    expect(freshGated).toEqual(["siltback", "emberwing"])
+    expect(freshGated).toEqual(["siltback", "emberwing", "loam_badger"])
     expect(
       TARGET_SPECIES.filter((speciesId) => !freshGated.includes(speciesId)),
     ).toEqual([...CAP_ONLY_SPECIES])

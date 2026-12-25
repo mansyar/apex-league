@@ -166,8 +166,12 @@ describe("boss registry", () => {
       "koda/flare_dart",
       // plant_ox wields moss_warden's (mossboar) signature, a kit row.
       "hesse/seed_shot",
+      // plant_ox wields loam_mauler's (loam_badger) signature, a kit row.
+      "hesse/thorn_volley",
       // plant_ox wields spore_warden's (fernstag) signature, a kit row.
       "hesse/spore_burst",
+      // plant_ox wields frond_lasher's (fernstag) signature, a kit row.
+      "hesse/vine_lash",
       // water_axolotl wields foam_warden's (mistkit) signature, a kit row.
       "marlow/bubble",
       // water_axolotl wields mist_courser's (mistkit) signature, a kit row.
@@ -189,9 +193,11 @@ describe("boss registry", () => {
       "fenn/pyre_lance",
       // plant_ox wields moss_warden's (mossboar) signature, a kit row.
       "thessa/seed_shot",
+      // plant_ox wields loam_mauler's (loam_badger) signature, a kit row.
+      "thessa/thorn_volley",
       // plant_ox wields briar_charger's (mossboar) signature, a kit row.
       "thessa/bramble_dart",
-      // plant_ox wields frond_lasher's (fernstag) signature, a kit row.
+      // plant_ox wields loam_bulwark's (loam_badger) signature, a kit row.
       "thessa/root_quake",
     ])
   })

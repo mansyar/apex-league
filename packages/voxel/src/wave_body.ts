@@ -1,5 +1,6 @@
 /**
- * Shared body plan for the Roster Wave 2 archetypes (sprite, golem, wing).
+ * Shared body plan for the Roster Wave 2 (sprite, golem, wing) and Wave 5
+ * (badger, frog, pangolin) archetypes.
  *
  * The three silhouettes differ in mass, stance and appendages, but they share
  * the same authoring contract: a two-capsule torso, four legs, a two-segment
@@ -30,7 +31,7 @@ import { creaturePalette, type SurfaceBounds, surfaceClass } from "./surface"
 import type { PartField } from "./voxelizer"
 
 export interface WaveBodySpec {
-  readonly id: "sprite" | "golem" | "wing"
+  readonly id: "sprite" | "golem" | "wing" | "badger" | "frog" | "pangolin"
   readonly grid: number
   readonly hue: number
   readonly saturation: number
@@ -273,7 +274,7 @@ export function buildWaveBody(
         sdCapsule(root, vec3(O + (tip.x - O) * 1.2, tip.y - 2, tip.z - 1), 0.8),
       )
     }
-    // The "fan" crest style widens the silhouette; the "tucked" style folds it.
+    // Non-tucked crest styles widen the silhouette; "tucked" folds it.
     if (style === "tucked") {
       sdf = union(sdf, sdSphere(vec3(root.x, root.y + 1.5, root.z - 1.5), 1.4))
     }

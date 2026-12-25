@@ -78,32 +78,23 @@ describe("fixture audit — the four cells and the attribution (FR-8, FR-9)", ()
       reading.koCount,
     ])
     expect(pinned).toEqual([
-      // Roster Wave 2 rework: the diagnostic cells below are read from the
-      // measured 21-species output after the owner-approved wind Thornvolt
-      // and minimal stat-bound retunes. Nothing here is a bound or a target;
-      // the only ceiling in play is the telemetry gate's 3/5 cap share (AC-7).
+      // Roster Wave 5: the diagnostic cells below are read from the measured
+      // 24-species stride-13/offset-3 output. Nothing here is a bound or a
+      // target; the only ceiling in play is the telemetry gate's 3/5 cap share
+      // (AC-7).
       //
       // A — the historical reference + split gate, now the named smoke sample.
-      // 11/42 (26.2%), median 38.01 s. The count is asserted against
-      // `measureSmoke()` above rather than trusted from this literal.
-      // Re-pinned for the speed-aware Kite band and 45 s cap (20261120 track).
-      ["A", 11, 38_010, 31],
-      // B — A with the doctrine moved to press on both sides (the matrix's
-      // doctrine), stats still reference. 8/42 (19.0%), median 35.12 s: on
-      // the 21-species roster this cell is a drift pin for the doctrine
-      // interaction, not a target. Re-pinned for the 45 s cap / re-tune.
-      ["B", 8, 35_120, 34],
-      // C — A with the stat basis moved to bounds midpoints (the matrix's stat
-      // line), doctrine still split. 7/42 (16.7%), median 29.88 s: the stat
-      // line alone removes four caps and 8.13 s of median fight. Re-pinned for
-      // the 45 s cap / two-species re-tune (20261120 track).
-      ["C", 7, 29_880, 35],
+      // 11/42 (26.2%), median 36.97 s.
+      ["A", 11, 36_970, 31],
+      // B — A with the doctrine moved to press on both sides, stats reference.
+      // 15/42 (35.7%), median 41.40 s.
+      ["B", 15, 41_400, 27],
+      // C — A with the stat basis moved to bounds midpoints, doctrine split.
+      // 7/42 (16.7%), median 32.44 s.
+      ["C", 7, 32_440, 35],
       // D — both variables moved: midpoint stats, press on both sides; the
-      // representative gate since 2026-11-24. 5/42
-      // (11.9%), median 31.26 s. This is a different population from the
-      // 420 x 4 matrix (42 strided pairings, one seed each); the residual is
-      // recorded here rather than explained away. Re-pinned for the 45 s cap.
-      ["D", 5, 31_260, 37],
+      // representative gate. 6/42 (14.3%), median 32.22 s.
+      ["D", 6, 32_220, 36],
     ])
   })
 

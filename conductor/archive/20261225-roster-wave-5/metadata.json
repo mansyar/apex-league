@@ -1,0 +1,31 @@
+{
+  "id": "20261225-roster-wave-5",
+  "title": "Roster Wave 5 (Plant/Electric/Earth Discovery)",
+  "type": "feature",
+  "status": "complete",
+  "priority": "medium",
+  "depends_on": [],
+  "created_at": "2026-12-25T04:45:00Z",
+  "updated_at": "2026-12-25T05:39:00Z",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "feat/20261225-roster-wave-5",
+  "base_branch": "main",
+  "base_sha": "a14a5d4085ace49909a50f1d485e87f5688d4ac1",
+  "progress": {
+    "phases_total": 2,
+    "phases_verified": 2,
+    "tasks_total": 6,
+    "tasks_done": 6
+  },
+  "last_checkpoint": "b5b08237",
+  "review_verdict": "PASS",
+  "review_rounds": 1,
+  "doc_sync": "updated",
+  "pr_url": "https://github.com/mansyar/apex-league/pull/125",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-25T05:39:00Z",
+  "archive_path": "conductor/archive/20261225-roster-wave-5"
+}

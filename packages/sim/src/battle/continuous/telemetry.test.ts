@@ -73,14 +73,15 @@ describe("telemetry — the fight is not turn-based (FR-14, AC-14)", () => {
     for (const matchup of drawn) {
       expect(matchup.home.id).not.toBe(matchup.away.id)
     }
-    // Every species is home and away at least twice. The old walk only ever put
-    // three species on the away side, which is why its cap share was largely a
-    // reading of its own composition.
+    // Every species is home and away at least once. With 24 species and 42
+    // pairings (42 < 2 * 24), 18 species appear twice and 6 appear once on
+    // each side; the walk still covers the full 24-species roster without
+    // collapsing to a subset.
     for (const species of ALL_SPECIES) {
       const home = drawn.filter((m) => m.home.id === species.id).length
       const away = drawn.filter((m) => m.away.id === species.id).length
-      expect(home).toBeGreaterThanOrEqual(2)
-      expect(away).toBeGreaterThanOrEqual(2)
+      expect(home).toBeGreaterThanOrEqual(1)
+      expect(away).toBeGreaterThanOrEqual(1)
     }
     // The rule is deterministic: two calls draw the same list.
     expect(matchups()).toEqual(drawn)
@@ -90,35 +91,18 @@ describe("telemetry — the fight is not turn-based (FR-14, AC-14)", () => {
     const measured = sample()
     console.log(report(measured).join("\n"))
     expect(measured.fights.length).toBe(42)
-    const knownIdleLabel = "gale_moth v emberwing"
-    const knownIdleSeed = matchups().find(
-      (m) => `${m.home.id} v ${m.away.id}` === knownIdleLabel,
-    )?.seed
-    expect(knownIdleSeed).toBe(20261146)
+    // On the 24-species stride-13/offset-3 walk, every fight commits on both
+    // sides — no zero-commit cadence resonance remains.
     const zeroCommit = measured.fights.filter(
       (fight) => fight.commits[0] === 0 || fight.commits[1] === 0,
     )
-    expect(zeroCommit.map((fight) => fight.label)).toEqual([knownIdleLabel])
-    expect(zeroCommit[0]?.ms).toBe(45000)
-    expect(zeroCommit[0]?.idle).toBe(1)
-    expect(zeroCommit[0]?.contact).toBe(0)
+    expect(zeroCommit.map((fight) => fight.label)).toEqual([])
     for (const fight of measured.fights) {
       expect(fight.ms).toBeGreaterThan(0)
-      // Both sides chose to attack, except for the one documented cadence
-      // resonance (owner revision 2026-11-24 in the track spec): midpoint +
-      // press makes gale_moth v emberwing @ seed 20261146 bounce between
-      // retreat and advance on every 240 ms decision tick, so neither side
-      // reaches the press branch. No bound or game gate was changed for it.
-      if (fight.label !== knownIdleLabel) {
-        expect(fight.commits[0]).toBeGreaterThan(0)
-        expect(fight.commits[1]).toBeGreaterThan(0)
-      }
-      // A fighter cannot win without landing a blow, except for the pinned
-      // cadence-resonance cap fight, whose time winner is decided on HP share.
-      // The loser may land none: at the tuned HP scale a glass cannon is
-      // knocked out before it connects (wind_falcon and electric_hound do),
-      // which is a balance outcome, not a broken fight.
-      if (fight.winner !== null && fight.label !== knownIdleLabel) {
+      expect(fight.commits[0]).toBeGreaterThan(0)
+      expect(fight.commits[1]).toBeGreaterThan(0)
+      // A fighter cannot win without landing a blow.
+      if (fight.winner !== null) {
         expect(fight.hits[fight.winner]).toBeGreaterThan(0)
       }
       // Movement is continuous: many positions, not two poses.
@@ -218,7 +202,8 @@ describe("telemetry — the fight is not turn-based (FR-14, AC-14)", () => {
   // stalled pairings, each replayed three times. This track re-composed the
   // sample to 42 distinct pairings with one seed each (FR-3). On that same walk
   // the historical reference + split sample measures 20/42 (47.6%), while the
-  // representative midpoint + press sample gated here measures 5/42 (11.9%).
+  // representative midpoint + press sample gated here measures 6/42 (14.3%)
+  // at 24 species (was 5/42 at 21 species).
   // The ceiling is untouched at 3/5 and the one-in-three pin below is the
   // gate's own assertion, not the matrix's D-1 fence.
   test("the cap share stays inside its re-derived smoke ceiling (AC-24)", () => {
@@ -337,10 +322,10 @@ describe("telemetry — representative gate and historical smoke (20261124 D-4)"
       ),
     )
     expect(sample()).toEqual(representative)
-    expect(sample().cap.count).toBe(5)
+    expect(sample().cap.count).toBe(6)
     expect(sample().cap.total).toBe(42)
-    expect(sample().duration.min).toBe(12500)
-    expect(Math.round(sample().engagement.max)).toBe(6061)
+    expect(sample().duration.min).toBe(14540)
+    expect(Math.round(sample().engagement.max)).toBe(5647)
     expect(sample().distinct.min).toBe(19)
   })
 
@@ -382,7 +367,7 @@ describe("telemetry — representative gate and historical smoke (20261124 D-4)"
     )
     expect(script.measureSmoke()).toEqual(historical)
     expect(script.measureSmoke().cap.count).toBe(11)
-    expect(script.measureSmoke().duration.min).toBe(9080)
+    expect(script.measureSmoke().duration.min).toBe(13040)
     const lines: string[] = []
     expect(script.main(true, (line) => lines.push(line))).toBe(0)
     expect(lines.some((line) => line.includes("SMOKE"))).toBe(true)

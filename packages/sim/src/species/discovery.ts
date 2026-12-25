@@ -1,8 +1,8 @@
 /**
- * The breeding-discovery lines (`roster_wave_3` FR-1, `roster_wave_4` FR-1):
- * six locked species that enter play only through the breed-time recipe
- * lookup (`breeding/discovery`). They carry no `rewardFromTier`, so the
- * league grant seam never queues them and `obtainableSpecies` never lists
+ * The breeding-discovery lines (`roster_wave_3`, `roster_wave_4`,
+ * `20261225-roster-wave-5`): fifteen locked species that enter play only
+ * through the breed-time recipe lookup (`breeding/discovery`). They carry no
+ * `rewardFromTier`, so the league grant seam never queues them and `obtainableSpecies` never lists
  * them — the nursery egg is their only way in.
  *
  * Each kit recomposes its element's existing vocabulary into a distinct
@@ -11,15 +11,15 @@
  * over `ALL_SPECIES`. Each wave's kit embeds the sibling lines' branch
  * signatures as kit rows, leaving the element's remaining free specials for
  * the new line's own branches. The `archetypeId` values name the voxel
- * recipes: the fox, heron, mole, cub, boar, otter, jerboa, ray and moth, plus
- * — for this wave — the sprite, the golem, and the wing.
+ * recipes: the fox, heron, mole, cub, boar, otter, jerboa, ray, moth, sprite,
+ * golem, and wing, plus — for Wave 5 — the badger, frog, and pangolin.
  *
  * Pure data only — no DOM, no rendering, no I/O.
  */
 
 import type { SpeciesDef } from "./types"
 
-/** The twelve breeding-discovery species, in recipe-table order. */
+/** The fifteen breeding-discovery species, in recipe-table order. */
 export const DISCOVERY_SPECIES: readonly SpeciesDef[] = Object.freeze([
   {
     id: "voltfox",
@@ -143,7 +143,7 @@ export const DISCOVERY_SPECIES: readonly SpeciesDef[] = Object.freeze([
       "boulder_toss",
       "quake_stomp",
       "basalt_guard",
-      "pebble_shot",
+      "clay_burst",
       "dust_devil",
     ],
     temperament: "rush",
@@ -162,11 +162,11 @@ export const DISCOVERY_SPECIES: readonly SpeciesDef[] = Object.freeze([
       "ion_wall",
       "gigavolt",
       "storm_bolt",
-      "static_jolt",
+      "arc_shot",
       "volt_dash",
     ],
     temperament: "slow",
-    statBounds: { hp: [150, 164], atk: [17, 20], def: [8, 11], spd: [15, 16] },
+    statBounds: { hp: [150, 164], atk: [16, 19], def: [8, 11], spd: [15, 16] },
   },
   {
     id: "gale_moth",
@@ -243,5 +243,62 @@ export const DISCOVERY_SPECIES: readonly SpeciesDef[] = Object.freeze([
     ],
     temperament: "rush",
     statBounds: { hp: [135, 165], atk: [15, 18], def: [6, 9], spd: [13, 16] },
+  },
+  {
+    id: "loam_badger",
+    archetypeId: "badger",
+    displayName: "Loam Badger",
+    element: "plant",
+    flavor:
+      "A broad-shouldered digger matted with rich loam that holds its ground like an old root.",
+    available: false,
+    kit: [
+      "seed_shot",
+      "spore_burst",
+      "bramble_dart",
+      "vine_lash",
+      "thorn_charge",
+      "bramble_guard",
+    ],
+    temperament: "slow",
+    statBounds: { hp: [152, 160], atk: [10, 12], def: [11, 13], spd: [6, 8] },
+  },
+  {
+    id: "surge_frog",
+    archetypeId: "frog",
+    displayName: "Surge Frog",
+    element: "electric",
+    flavor:
+      "A nimble pond-hopper whose vocal sac hums with stored static before every leap.",
+    available: false,
+    kit: [
+      "static_jolt",
+      "storm_bolt",
+      "ion_dart",
+      "gigavolt",
+      "storm_surge",
+      "ion_wall",
+    ],
+    temperament: "obedient",
+    statBounds: { hp: [142, 164], atk: [13, 16], def: [7, 10], spd: [13, 16] },
+  },
+  {
+    id: "flint_pangolin",
+    archetypeId: "pangolin",
+    displayName: "Flint Pangolin",
+    element: "earth",
+    flavor:
+      "A flint-scaled striker that curls through loose gravel and sparks when it lands.",
+    available: false,
+    kit: [
+      "pebble_shot",
+      "boulder_toss",
+      "sand_blast",
+      "tectonic_slam",
+      "quake_stomp",
+      "basalt_guard",
+    ],
+    temperament: "rush",
+    statBounds: { hp: [144, 162], atk: [11, 13], def: [10, 12], spd: [8, 10] },
   },
 ])

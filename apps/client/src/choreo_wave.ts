@@ -1,7 +1,7 @@
 /**
- * Roster Wave 2 motion profiles, split out of choreo.ts to keep that module
- * inside the 16 KB client cap. The three body-language identities follow the
- * same 12-knob contract as the arena's original profiles.
+ * Roster Wave 2 and Wave 5 motion profiles, split out of choreo.ts to keep
+ * that module inside the 16 KB client cap. The body-language identities follow
+ * the same 12-knob contract as the arena's original profiles.
  */
 import type { BodyProfile } from "./choreo"
 
@@ -53,5 +53,53 @@ export const WAVE_PROFILES: Record<string, BodyProfile> = {
     windupMult: 0.65,
     recoilMult: 1.25,
     strikeMult: 1.35,
+  },
+  // A loam badger lumbers low and broad with a rooted idle sway; it takes a
+  // blow calmly, winds up deep, and drives forward through the strike.
+  badger: {
+    gaitAmp: 1.15,
+    gaitFreq: 0.72,
+    leanPitch: 0.72,
+    swayAmp: 0.013,
+    swayFreq: 0.68,
+    breathAmp: 1.28,
+    breathFreq: 0.62,
+    hurtMult: 0.72,
+    staggerMult: 0.68,
+    windupMult: 1.42,
+    recoilMult: 1.02,
+    strikeMult: 1.32,
+  },
+  // A surge frog bounds on bright springy hops with a buzzing idle tremor,
+  // coils quickly, and snaps out into a sharp electric strike.
+  frog: {
+    gaitAmp: 1.45,
+    gaitFreq: 1.48,
+    leanPitch: 1.22,
+    swayAmp: 0.026,
+    swayFreq: 1.42,
+    breathAmp: 0.92,
+    breathFreq: 1.38,
+    hurtMult: 0.88,
+    staggerMult: 0.82,
+    windupMult: 0.62,
+    recoilMult: 1.32,
+    strikeMult: 1.42,
+  },
+  // A flint pangolin trots steady behind its plates, leans hard into rushes,
+  // absorbs flinches, and finishes with a compact high-weight slam.
+  pangolin: {
+    gaitAmp: 0.98,
+    gaitFreq: 1.02,
+    leanPitch: 1.12,
+    swayAmp: 0.015,
+    swayFreq: 0.88,
+    breathAmp: 1.12,
+    breathFreq: 0.92,
+    hurtMult: 0.68,
+    staggerMult: 0.62,
+    windupMult: 1.18,
+    recoilMult: 0.92,
+    strikeMult: 1.48,
   },
 }

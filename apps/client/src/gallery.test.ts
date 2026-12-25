@@ -409,3 +409,28 @@ describe("page module async-builder audit", () => {
     expect(offenders).toEqual([])
   })
 })
+
+describe("gallery wave-5 archetype reachability", () => {
+  const wave5 = ["badger", "frog", "pangolin"] as const
+
+  test("accepts badger, frog, and pangolin via the registry-backed query seam", () => {
+    for (const id of wave5) {
+      expect(id in archetypes).toBe(true)
+      expect(parseGalleryParams(`?archetype=${id}`).archetype).toBe(id)
+      const specimens = gallerySpecimens(42, id)
+      expect(specimens).toHaveLength(GALLERY_VARIANTS)
+      expect(specimens.every((specimen) => specimen.archetype === id)).toBe(
+        true,
+      )
+    }
+  })
+
+  test("gallery.ts derives its roster from archetypes without hardcoding wave-5 IDs", () => {
+    const source = readFileSync(join(import.meta.dir, "gallery.ts"), "utf8")
+    expect(source).toContain("Object.keys(archetypes)")
+    expect(source).toContain("raw in archetypes")
+    for (const id of wave5) {
+      expect(source).not.toContain(id)
+    }
+  })
+})

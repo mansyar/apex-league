@@ -255,8 +255,9 @@ describe("new-species boss probe (species-roster-expansion)", () => {
     }
   })
 
-  // Phase 8 (P8.T1/P8.T2) owns this roster target; un-mark when it passes.
-  test.failing("every boss is grindable at the training cap", () => {
+  // Roster Wave 5: fernstag (+2 ATK) and reefclaw (+1 ATK) lift every boss
+  // cap cell above the 35% floor, so this debt marker is removed.
+  test("every boss is grindable at the training cap", () => {
     for (const speciesId of NEW_SPECIES) {
       for (const boss of BOSSES) {
         const tally = duelBoss(speciesId, boss, 6)

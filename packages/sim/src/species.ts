@@ -81,6 +81,9 @@ export const BODY_PROFILES: Readonly<Record<string, BodyProfile>> =
     sprite: profile(165, 730),
     golem: profile(295, 1080),
     wing: profile(185, 790),
+    badger: profile(265, 920),
+    frog: profile(195, 740),
+    pangolin: profile(235, 860),
   })
 
 /** The body an archetype opens with, or the default when it has no row. */
