@@ -6,14 +6,14 @@
  * Empty, stale, and unreachable states all read as calm lines.
  */
 
-import { getMove } from "@apex/sim"
 import type { GhostBoardEntry } from "../cloud/api"
 import type { GhostBoardLoad } from "../cloud/ghosts"
 import { isVersionSkippedBundle, readGhostContender } from "../spar/ghost"
-import { crest } from "../ui/kit"
+import { badge, crest, emptyState } from "../ui/kit"
 import {
   GHOST_BADGE_LABEL,
   GHOST_EMPTY_COPY,
+  GHOST_EMPTY_HINT,
   GHOST_ERROR_COPY,
   GHOST_FIGHT_LABEL,
   GHOST_SECTION_TITLE,
@@ -75,11 +75,11 @@ function paintRow(
   name.className = "board-ghost-name"
   name.textContent = entry.name
 
-  const badge = document.createElement("span")
-  badge.className = "kit-tab is-outline board-ghost-badge"
-  badge.textContent = GHOST_BADGE_LABEL
-  badge.setAttribute("aria-label", "Ghost rival")
-  name.append(badge)
+  const ghostBadge = badge(GHOST_BADGE_LABEL, "outline", {
+    className: "board-ghost-badge",
+    ariaLabel: "Ghost rival",
+  })
+  name.append(ghostBadge)
   main.append(name)
 
   // Preview-to-Fight continuity (FR-13): the preview names the champion
@@ -94,7 +94,7 @@ function paintRow(
       contender.name,
       stampOf(entry.ghost, "day"),
       stampOf(entry.ghost, "round"),
-      contender.kit.map((id) => getMove(id)?.displayName ?? id),
+      contender.kit,
     )
     main.append(preview)
 
@@ -142,8 +142,11 @@ export function buildGhostSection(onFight: (entry: GhostBoardEntry) => void): {
   const list = document.createElement("ul")
   list.className = "board-list"
 
-  const empty = document.createElement("p")
-  empty.className = "board-empty"
+  const empty = emptyState(GHOST_EMPTY_COPY, {
+    eyebrow: "Quiet bracket",
+    hint: GHOST_EMPTY_HINT,
+    className: "board-empty",
+  })
   empty.hidden = true
 
   section.append(heading, status, list, empty)
@@ -165,7 +168,6 @@ export function buildGhostSection(onFight: (entry: GhostBoardEntry) => void): {
         : ""
     for (const entry of result.entries) paintRow(list, entry, onFight)
     empty.hidden = result.entries.length > 0
-    empty.textContent = GHOST_EMPTY_COPY
   }
 
   return { element: section, paint }

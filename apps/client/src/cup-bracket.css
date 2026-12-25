@@ -226,13 +226,8 @@
 .cup-you-tag {
   margin-left: auto;
   padding: 1px 7px;
-  border: 1px solid var(--espresso-line);
-  border-radius: var(--radius-pill);
-  color: var(--espresso-gold);
-  font-size: 7.5px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 9px;
+  letter-spacing: 0.12em;
 }
 
 /* Champion pedestal: dashed card, crown materializes on winning. */

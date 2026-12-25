@@ -76,6 +76,67 @@ export function tab(
   return node
 }
 
+export type BadgeTone = "neutral" | "outline" | "accent" | "gold"
+
+export interface BadgeOptions {
+  /** Additional space-separated class names for surface placement. */
+  className?: string
+  /** Optional accessible label when the badge text needs extra context. */
+  ariaLabel?: string
+  /** Optional hover title text. */
+  title?: string
+}
+
+/**
+ * A static read-only Espresso badge (status, trait, perk, stage, tag). Never
+ * interactive — no button/tab role, no tabindex, and no hover/focus styling.
+ */
+export function badge(
+  label: string,
+  tone: BadgeTone = "neutral",
+  opts: BadgeOptions = {},
+): HTMLSpanElement {
+  const node = el("span", "kit-badge", label)
+  if (tone !== "neutral") node.classList.add(`is-${tone}`)
+  if (opts.className) {
+    const extra = opts.className.split(" ").filter((name) => name.length > 0)
+    if (extra.length > 0) node.classList.add(...extra)
+  }
+  if (opts.ariaLabel) node.setAttribute("aria-label", opts.ariaLabel)
+  if (opts.title) node.title = opts.title
+  return node
+}
+
+export interface EmptyStateOptions {
+  /** Optional short uppercase eyebrow label above the message. */
+  eyebrow?: string
+  /** Optional warm coach-voice next-step hint below the message. */
+  hint?: string
+  /** Container tag (use "li" inside lists). Defaults to "div". */
+  tag?: "div" | "li" | "p"
+  /** Additional space-separated class names for surface placement. */
+  className?: string
+}
+
+/**
+ * Shared Espresso empty-state block: optional eyebrow, concise message, and
+ * optional calm next-step hint when a list or preview has nothing to show yet.
+ */
+export function emptyState(
+  message: string,
+  opts: EmptyStateOptions = {},
+): HTMLElement {
+  const root = el(opts.tag ?? "div", "kit-empty")
+  if (opts.className) {
+    const extra = opts.className.split(" ").filter((name) => name.length > 0)
+    if (extra.length > 0) root.classList.add(...extra)
+  }
+  if (opts.eyebrow) root.append(el("span", "kit-empty-eyebrow", opts.eyebrow))
+  root.append(el("p", "kit-empty-message", message))
+  if (opts.hint) root.append(el("p", "kit-empty-hint", opts.hint))
+  return root
+}
+
 export interface ChipOptions {
   label: string
   glyph?: string

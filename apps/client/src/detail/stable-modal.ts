@@ -9,12 +9,13 @@
 import type { GameState, RenameStableResult, StableReason } from "@apex/sim"
 import { paintCrest } from "../hud/plates-creature"
 import { buildStableRename } from "../stable-rename"
-import { crest, tab } from "../ui/kit"
+import { badge, crest, emptyState } from "../ui/kit"
 import { closeModal, modalBackground, openModal } from "../ui/modal"
 import { sheetFoot, sheetHead } from "./sheet"
 import {
   STABLE_ACTION_LABEL,
   STABLE_EMPTY_COPY,
+  STABLE_EMPTY_HINT,
   STABLE_INTRO,
   type StablePetRow,
   stableActionAriaLabel,
@@ -66,14 +67,16 @@ export function buildStableModal(options: StableModalOptions): StableModal {
     subClass: "stable-intro sheet-sub",
   })
   header.sub.textContent = STABLE_INTRO
-  header.head.append(tab("Waiting pets", "accent"))
+  header.head.append(badge("Waiting pets", "accent"))
 
   const list = document.createElement("div")
   list.className = "stable-list"
 
-  const empty = document.createElement("p")
-  empty.className = "stable-empty"
-  empty.textContent = STABLE_EMPTY_COPY
+  const empty = emptyState(STABLE_EMPTY_COPY, {
+    eyebrow: "Stable open",
+    hint: STABLE_EMPTY_HINT,
+    className: "stable-empty",
+  })
 
   // A refused swap is coaching, not silence.
   const note = document.createElement("p")

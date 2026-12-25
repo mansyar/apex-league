@@ -133,7 +133,7 @@ export function buildCloudPanel(opts: {
   syncCard.append(syncDot, status, retryChip)
 
   const nameInput = textInput("Ranch name")
-  const idInput = textInput("Trainer id")
+  const idInput = textInput("Trainer ID")
   const passInput = document.createElement("input")
   passInput.className = "kit-input cloud-input"
   passInput.type = "password"
@@ -172,7 +172,7 @@ export function buildCloudPanel(opts: {
   form.className = "cloud-form"
   form.append(
     field("Ranch name", nameInput),
-    field("Trainer id", idInput),
+    field("Trainer ID", idInput),
     field("Passphrase", passInput),
   )
 

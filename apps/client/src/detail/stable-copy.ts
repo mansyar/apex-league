@@ -8,11 +8,10 @@
 import {
   type Creature,
   type GameState,
-  getSpecies,
   type StableReason,
   stablePetId,
 } from "@apex/sim"
-import { stageLabel } from "../ui/labels"
+import { speciesDisplayName, stageLabel } from "../ui/labels"
 
 /** One stashed pet, as the stable surfaces read it. */
 export interface StablePetRow {
@@ -51,7 +50,7 @@ function saysSame(a: string, b: string): boolean {
 
 /** One stashed pet's row: name, species, stage and its own age. */
 export function stableRow(pet: Creature, index: number): StablePetRow {
-  const species = getSpecies(pet.speciesId)?.displayName ?? pet.speciesId
+  const species = speciesDisplayName(pet.speciesId)
   return {
     id: stablePetId(index),
     name: pet.name,
@@ -81,8 +80,11 @@ export function stableRows(state: GameState): StablePetRow[] {
 }
 
 /** The stable's empty state — an open modal, never a blank panel. */
-export const STABLE_EMPTY_COPY =
-  "No pets in the stable yet — every pet you own but the one in the ranch waits here."
+export const STABLE_EMPTY_COPY = "No pets in the stable yet."
+
+/** Warm next-step hint shown under the empty stable message. */
+export const STABLE_EMPTY_HINT =
+  "Every extra partner waits here until you bring it forward."
 
 /** The swap's verb pair (C-8): the intro and the row read the same two words. */
 const BRING = "Bring"

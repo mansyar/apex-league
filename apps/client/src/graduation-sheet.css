@@ -223,7 +223,7 @@
   margin: 0;
 }
 
-.stable-head .kit-tab {
+.stable-head .kit-badge {
   flex: none;
   align-self: center;
   font-size: 9px;
@@ -356,12 +356,7 @@
 }
 
 .stable-empty {
-  margin: 0;
-  padding: 18px 26px 10px;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--espresso-mist);
-  opacity: 1;
+  margin: 18px 26px 10px;
 }
 
 .stable-empty[hidden] {

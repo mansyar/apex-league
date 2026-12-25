@@ -185,7 +185,7 @@ export function createHudUpdate(
     // Dismissal persists through the sim, so a hint never asks twice.
     hints.sync(state)
     stageTab.textContent = stageLabel(creature.stage)
-    stageTab.className = "kit-tab is-stage"
+    stageTab.className = "kit-badge"
     // Form chip: the tier word in text, the ATK consequence in its title.
     paintFormChip(formChip, creature)
     // Branch badge (FR-10): the earned form's label, hidden until the first

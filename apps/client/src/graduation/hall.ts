@@ -8,13 +8,13 @@
  */
 
 import { BOSSES, type GameState, getSpecies } from "@apex/sim"
-import { crest } from "../ui/kit"
+import { badge, crest, emptyState } from "../ui/kit"
 import {
   HALL_OF_FAME,
   hallEntryLabel,
   hallEntryMeta,
-  RETIRE_ACTION,
   RETIRE_PAST,
+  RETIRE_VERB,
 } from "./copy"
 import { modalShell } from "./modal"
 
@@ -108,10 +108,14 @@ export function renderHall(view: HallView, state: GameState): void {
     }),
   )
   if (records.length === 0) {
-    const empty = document.createElement("li")
-    empty.className = "hall-entry is-empty"
-    empty.textContent = `No ${RETIRE_PAST} champions yet — ${RETIRE_ACTION} one to begin the line.`
-    view.list.append(empty)
+    view.list.append(
+      emptyState(`No ${RETIRE_PAST} champions yet.`, {
+        tag: "li",
+        eyebrow: HALL_OF_FAME,
+        hint: `${RETIRE_VERB} a champion to begin your line.`,
+        className: "hall-entry is-empty",
+      }),
+    )
   }
   view.championCount.textContent = `${records.length} champion${records.length === 1 ? "" : "s"}`
   // Scalps: the boss ledger, in defeat order, resolved through the
@@ -124,26 +128,28 @@ export function renderHall(view: HallView, state: GameState): void {
       const li = document.createElement("li")
       li.className = "hall-entry"
       const species = getSpecies(boss.speciesId)
-      const badge = species ? crest(species.element) : null
+      const crestEl = species ? crest(species.element) : null
       const copy = document.createElement("div")
       copy.className = "hall-entry-copy"
       const label = document.createElement("span")
       label.className = "hall-entry-label"
       label.textContent = `${boss.name} · ${boss.milestone} gate`
       copy.append(label)
-      const side = document.createElement("span")
-      side.className = "hall-entry-side"
-      side.textContent = "Scalped"
-      if (badge) li.append(badge)
+      const side = badge("Scalped", "gold", { className: "hall-entry-side" })
+      if (crestEl) li.append(crestEl)
       li.append(copy, side)
       return li
     }),
   )
   if (scalps.length === 0) {
-    const empty = document.createElement("li")
-    empty.className = "hall-entry is-empty"
-    empty.textContent = "No gate bosses scalped yet — the gates await."
-    view.scalpsList.append(empty)
+    view.scalpsList.append(
+      emptyState("No gate bosses scalped yet.", {
+        tag: "li",
+        eyebrow: "Gate ledger",
+        hint: "Win a gate bout on the ladder to claim your first scalp.",
+        className: "hall-entry is-empty",
+      }),
+    )
   }
   view.scalpCount.textContent = `${scalps.length} of ${BOSSES.length} gate bosses`
 }

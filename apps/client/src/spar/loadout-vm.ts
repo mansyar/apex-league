@@ -1,12 +1,12 @@
 import {
   type Creature,
   defaultLoadout,
-  getMove,
   knownMoves,
   MOVE_TIER3_DAYS,
   requiredTierDays,
   type SpeciesDef,
 } from "@apex/sim"
+import { moveDisplayName } from "../ui/labels"
 
 /**
  * The move list's shared vocabulary (FR-5). The Handbook states the rule —
@@ -59,7 +59,7 @@ export function kitProgress(creature: Creature, species: SpeciesDef): string {
   if (nextId === undefined) return ""
   const required = requiredTierDays(nextIndex, creature.stage)
   const remaining = required - creature.trainingDays
-  const displayName = getMove(nextId)?.displayName ?? nextId
+  const displayName = moveDisplayName(nextId)
   const plural = remaining === 1 ? "day" : "days"
   const evolvedUnlock =
     creature.stage !== "baby" && creature.trainingDays < MOVE_TIER3_DAYS

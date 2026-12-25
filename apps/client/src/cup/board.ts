@@ -7,6 +7,7 @@
 import type { CupSlot } from "@apex/sim"
 import { getSpecies, type RoundVerdict } from "@apex/sim"
 import { crestGlyph, elementHue } from "../element"
+import { badge } from "../ui/kit"
 import type { CupShared, MatchId } from "./shared"
 import { walkStep } from "./view-models"
 
@@ -63,10 +64,7 @@ export function createBoard(shared: CupShared): {
     name.textContent = slot.name
     el.append(ic, name)
     if (slot.isPlayer) {
-      const tag = document.createElement("span")
-      tag.className = "cup-you-tag"
-      tag.textContent = "You"
-      el.append(tag)
+      el.append(badge("You", "outline", { className: "cup-you-tag" }))
     }
   }
 

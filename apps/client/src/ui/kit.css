@@ -44,3 +44,92 @@
   overflow-wrap: anywhere;
   text-transform: none;
 }
+
+/* ---- Badge (static, read-only) -------------------------------------- */
+
+/* Read-only status, trait, perk, stage, and tag pill. Intentionally static:
+   no hover, focus, pointer cursor, or interactive transitions — reserve
+   .kit-tab for interactive tab controls and .kit-chip for action buttons. */
+.kit-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  background: var(--espresso-wash);
+  color: var(--espresso-mist);
+  font-family: var(--font-body);
+  font-size: var(--kit-step--2);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.35;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.kit-badge.is-outline {
+  border-color: var(--espresso-line);
+  background: transparent;
+  color: var(--espresso-gold);
+}
+
+.kit-badge.is-accent {
+  border-color: transparent;
+  background-color: var(--espresso-gold);
+  background-image: var(--espresso-gold-gradient);
+  color: var(--espresso-on-accent);
+  font-weight: 800;
+}
+
+.kit-badge.is-gold {
+  border-color: var(--espresso-line);
+  background: var(--espresso-glow);
+  color: var(--espresso-gold-bright);
+  font-weight: 800;
+}
+
+/* ---- Empty state ---------------------------------------------------- */
+
+/* Shared placeholder when a list or preview has nothing to show yet. */
+.kit-empty {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--espresso-line-soft);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--espresso-surface) 42%, transparent);
+  color: var(--espresso-mist);
+  font-family: var(--font-body);
+  font-size: var(--kit-step--1);
+  line-height: 1.45;
+  text-align: left;
+}
+
+.kit-empty[hidden] {
+  display: none;
+}
+
+.kit-empty-eyebrow {
+  color: var(--espresso-gold);
+  font-size: var(--kit-step--2);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.kit-empty-message {
+  margin: 0;
+  color: var(--espresso-mist);
+  font-size: var(--kit-step--1);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.kit-empty-hint {
+  margin: 0;
+  color: var(--espresso-muted);
+  font-size: var(--kit-step--1);
+  line-height: 1.4;
+}

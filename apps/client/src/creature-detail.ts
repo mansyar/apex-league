@@ -31,7 +31,7 @@ import { createGrowthHost } from "./growth-panel"
 import { ELEMENT_LABELS } from "./handbook/common"
 import { paintCrest } from "./hud/plates-creature"
 import { ageLabel } from "./stable"
-import { crest, tab } from "./ui/kit"
+import { badge, crest } from "./ui/kit"
 import { romanNumeral, stageLabel } from "./ui/labels"
 import { closeModal, modalBackground, openModal } from "./ui/modal"
 import { createTabs, type TabSpec } from "./ui/tabs"
@@ -85,7 +85,7 @@ export function buildCreatureDetail(): CreatureDetail {
   const sub = document.createElement("p")
   sub.className = "detail-sub"
   copy.append(kicker, name, sub)
-  const stageTab = tab("Baby", "stage")
+  const stageTab = badge("Baby", "neutral")
   head.append(crestEl, copy, stageTab)
 
   // Stats page: the four stat cards, rebuilt on every open.

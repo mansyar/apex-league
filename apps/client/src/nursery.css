@@ -146,8 +146,8 @@
   color: var(--espresso-ivory);
 }
 
-.nursery-parent-head .kit-tab {
-  font-size: 8px;
+.nursery-parent-head .kit-badge {
+  font-size: 9px;
 }
 
 .nursery-parent-meta {
@@ -176,15 +176,13 @@
 }
 
 .nursery-trait {
-  padding: 2px 7px;
-  border: 1px solid var(--espresso-line-soft);
-  border-radius: var(--radius-pill);
+  padding: 2px 8px;
+  border-color: var(--espresso-line-soft);
   background: var(--espresso-wash);
-  box-shadow: none;
-  font-size: 8.5px;
+  color: var(--espresso-mist);
+  font-size: 9px;
   letter-spacing: 0.02em;
   text-transform: none;
-  color: var(--espresso-mist);
 }
 
 .nursery-status {
@@ -316,11 +314,10 @@
 }
 
 .nursery-preview-empty {
-  padding: 26px 14px;
-  font-size: 12.5px;
-  line-height: 1.45;
+  justify-items: center;
+  padding: 24px 16px;
+  background: transparent;
   text-align: center;
-  color: var(--espresso-muted);
 }
 
 .nursery-stat-list {
