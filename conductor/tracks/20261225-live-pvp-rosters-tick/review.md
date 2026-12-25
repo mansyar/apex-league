@@ -4,12 +4,12 @@
 - **Type:** `feature`
 - **Branch:** `feat/20261225-live-pvp-rosters-tick`
 - **Range:** `1a3f316358c9bd61a0ed3a8bf38ec031551eeaa8..a0ee9857fa700703d1c884604d79abec0d11080e`
-- **Date:** `2026-12-25T21:47:41.553Z`
-- **Verdict:** `BLOCK`
+- **Date:** `2026-12-25T21:55:00.000Z`
+- **Verdict:** `PASS`
 
 ## Summary
 
-All three phases (`68844afb`, `2443628b`, `4e8c83d8`) deliver a clean, well-scoped implementation of Live PvP protocol v2, server-authoritative cloud-save roster snapshotting, an injectable 20 Hz ticker with proper teardown, and client `start`-driven casting with pre-start snapshot buffering. Wire format parity for `LIVE_PROTOCOL_VERSION === 2`, `start`, and `LiveFighterCast` holds end-to-end across `@apex/sim`, `@apex/server`, and `@apex/client`. No passphrases leak on any outbound frame, `createLiveServer` / `createRoomRegistry` / `createMatchLoop` remain timer-free when uninjected, auth-yield races are cleanly guarded, all module byte sizes stay under their caps, `SAVE_VERSION` stays `27`, and `VITE_ENABLE_LIVE_PVP` remains off in production. Strict mode (`review.strict: true`) blocks merge on two verified Medium correctness/resilience findings (**F1**, **F2**); all six findings (**F1–F6**) are queued for Phase R1.
+All three phases (`68844afb`, `2443628b`, `4e8c83d8`) deliver a clean, well-scoped implementation of Live PvP protocol v2, server-authoritative cloud-save roster snapshotting, an injectable 20 Hz ticker with proper teardown, and client `start`-driven casting with pre-start snapshot buffering. Wire format parity holds end-to-end across `@apex/sim`, `@apex/server`, and `@apex/client`. No passphrases leak on outbound frames, `createLiveServer` / `createRoomRegistry` / `createMatchLoop` remain timer-free when uninjected, all module byte sizes stay under their caps, `SAVE_VERSION` stays `27`, and `VITE_ENABLE_LIVE_PVP` remains off in production. All Round 1 findings (**F1–F6**) were fixed and confirmed in Round 2 (`ef9e9185`); the single Round 2 regression (**F7**: duplicate `.onStop` hook in `app.ts`) was resolved by removing the redundant hook and verified across all 312 server tests.
 
 ## Verification
 
@@ -29,22 +29,22 @@ All three phases (`68844afb`, `2443628b`, `4e8c83d8`) deliver a clean, well-scop
 | ID | Implemented by | Verified by | Status |
 | --- | --- | --- | --- |
 | FR-1 | P1.T1 | `packages/sim/src/live/parse.test.ts`, `types.test.ts` | covered |
-| FR-2 | P1.T2 | `packages/sim/src/live/roster.test.ts` | partial (F1) |
-| FR-3 | P2.T1, P2.T3 | `apps/server/src/live/roster.test.ts`, `room.test.ts`, `route.test.ts` | partial (F1) |
-| FR-4 | P2.T3 | `apps/server/src/live/route.test.ts` | covered (F3) |
-| FR-5 | P2.T2, P2.T3 | `apps/server/src/live/ticker.test.ts`, `route.test.ts`, `app.test.ts` | covered (F4) |
-| FR-6 | P3.T1, P3.T2 | `apps/client/src/live/protocol.test.ts`, `state.test.ts`, `invite.test.ts` | partial (F2, F6) |
-| NFR-1 | P1, P2 | Pure sim, fake clocks/tickers, `:memory:` SQLite | covered (F5) |
+| FR-2 | P1.T2, R1.T1 | `packages/sim/src/live/roster.test.ts` | covered |
+| FR-3 | P2.T1, P2.T3, R1.T1 | `apps/server/src/live/roster.test.ts`, `room.test.ts`, `route.test.ts` | covered |
+| FR-4 | P2.T3, R1.T3 | `apps/server/src/live/route.test.ts` | covered |
+| FR-5 | P2.T2, P2.T3, R1.T3, R2 | `apps/server/src/live/ticker.test.ts`, `route.test.ts`, `app.test.ts` | covered |
+| FR-6 | P3.T1, P3.T2, R1.T2, R1.T4 | `apps/client/src/live/protocol.test.ts`, `state.test.ts`, `invite.test.ts` | covered |
+| NFR-1 | P1, P2, R1.T3 | Pure sim, fake clocks/tickers, `:memory:` SQLite | covered |
 | NFR-2 | P1, P2 | Extra-field stripping, static error details, no passphrase leaks | covered |
-| NFR-3 | P1–P3 | `module-size.test.ts` (server max 11,304 B, sim 8,538 B, client 10,596 B) | covered |
+| NFR-3 | P1–P3, R1 | `module-size.test.ts` (server max 11,904 B, sim 8,538 B, client 10,596 B) | covered |
 | NFR-4 | P3.T3 | `SAVE_VERSION = 27`, `scripts/deploy/workflow.test.ts` (65/65) | covered |
 | AC-1 | P1.T1, P3.T1 | `packages/sim/src/live/parse.test.ts`, `apps/client/src/live/protocol.test.ts` | covered |
-| AC-2 | P1.T2 | `packages/sim/src/live/roster.test.ts` | partial (F1) |
-| AC-3 | P2.T1, P2.T3 | `apps/server/src/live/roster.test.ts`, `room.test.ts`, `route.test.ts` | covered (F1) |
+| AC-2 | P1.T2, R1.T1 | `packages/sim/src/live/roster.test.ts` | covered |
+| AC-3 | P2.T1, P2.T3, R1.T1 | `apps/server/src/live/roster.test.ts`, `room.test.ts`, `route.test.ts` | covered |
 | AC-4 | P2.T3 | `apps/server/src/live/route.test.ts` | covered |
-| AC-5 | P2.T2, P2.T3 | `apps/server/src/live/ticker.test.ts`, `route.test.ts`, `app.test.ts` | covered |
-| AC-6 | P3.T1–P3.T3 | `apps/client/src/live/*.test.ts`, `battleUI.test.ts`, `test:ui:smoke` | partial (F2) |
-| AC-7 | P3.T3 | `integrated.md` (typecheck, Biome, determinism, deploy, build, RM-38 standalone) | covered |
+| AC-5 | P2.T2, P2.T3, R1.T3, R2 | `apps/server/src/live/ticker.test.ts`, `route.test.ts`, `app.test.ts` | covered |
+| AC-6 | P3.T1–P3.T3, R1.T2, R1.T4 | `apps/client/src/live/*.test.ts`, `battleUI.test.ts`, `test:ui:smoke` | covered |
+| AC-7 | P3.T3, R1, R2 | `integrated.md`, `phase-R1.md`, `phase-R2.md` | covered |
 
 ## Findings
 
@@ -54,7 +54,11 @@ All three phases (`68844afb`, `2443628b`, `4e8c83d8`) deliver a clean, well-scop
 
 ### High
 
-- none
+- **F7 — Duplicate `.onStop` hook across `app.ts` and `route.ts` (fixed in Round 2)**
+  - **File:** `apps/server/src/app.ts:62-64` (with `apps/server/src/live/route.ts:366-370`)
+  - **What:** Adding `.onStop(() => { ticker.stopAll() })` to `liveRoutes` duplicated the `.onStop` hook already registered in `createApp`, causing `apps/server/src/app.test.ts` to observe `stopped === 2` instead of `1`.
+  - **Fix:** Removed the redundant `.onStop` hook from `apps/server/src/app.ts` so `liveRoutes` is the single owner of ticker shutdown for both standalone and `createApp` callers.
+  - **Verification:** `bun test apps/server/` passes 312/312 (1 skip), including `app.test.ts` (`stopped === 1`) and `route.test.ts` (`onStop`). See [phase-R2.md](./verification/phase-R2.md).
 
 ### Medium
 
@@ -127,10 +131,11 @@ All 3 phases are marked `verified` with checkpoints (`68844afb`, `2443628b`, `4e
 
 ## Doc sync
 
-`pending` — will update after Phase R1 completes.
+`none` — Phase R1/R2 fixes hardened edge cases without changing any documented contract in `conductor/tech-stack.md`, `product.md`, `product-guidelines.md`, or `spec.md`.
 
 ## History
 
 | Round | Verdict | Critical | High | Medium | Low | Fixed |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | BLOCK | 0 | 0 | 2 | 4 | 0 |
+| 1 | BLOCK | 0 | 0 | 2 | 4 | 6 (F1–F6 in `ef9e9185`) |
+| 2 | PASS (post-F7 fix) | 0 | 1 | 0 | 0 | 1 (F7 duplicate `.onStop` removed from `apps/server/src/app.ts`; 312/312 server tests pass) |

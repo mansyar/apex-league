@@ -29,3 +29,8 @@ No non-`conductor/` file changed after Phase 3 checkpoint `4e8c83d8`; all four v
 - **Phase 2 (`2443628b`):** `@apex/server` cloud-save `dbRosterLoader` (`readSave` + in-memory `migrate()`, `no_save`/`invalid_save`), injectable 20 Hz `createRoomTicker`, seat-claim snapshotting, `start` frame emitted before step-0 bootstrap `snapshot`, dummy `sidesForMatch` removed, shutdown cleanup wired in `app.ts`/`main.ts`.
 - **Phase 3 (`4e8c83d8`):** `@apex/client` v2 `start` decoding (reusing `validateMessage`), coach copy for `no_save`/`invalid_save`, `castFighter` optional `branch` forwarding, `createLiveFrameController` buffering pre-start snapshots and casting purely from `start.fighters` (zero hardcoded `fire_drake`/`water_axolotl`), `conductor/tech-stack.md` synced.
 - **Follow-up captured:** `RM-38` (`83920885`) — raise or remove hardcoded 20s timeout in `apps/client/src/roster.test.ts:119,151`.
+
+## Post-Review Fix Verification (R1 + R2)
+
+- **Phase R1 (`ef9e9185`):** Resolved F1–F6; verified via `bun run check` (0 errors, 2,140 files), 236/236 live/module-size/deploy tests, `bunx biome check` (0 errors), and `bun run build` (787ms) — see [phase-R1.md](./phase-R1.md).
+- **Phase R2 (F7):** Removed duplicate `.onStop` hook from `apps/server/src/app.ts`; verified via `bun run check` (0 errors, 2,140 files), `bun test apps/server/` (312 pass, 1 skip, 0 fail, including `app.test.ts` `stopped === 1`), `bunx biome check` on touched files (0 errors), and `bun run build` (788ms) — see [phase-R2.md](./phase-R2.md).

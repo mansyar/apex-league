@@ -59,9 +59,6 @@ export function createApp({
     clientKey: rateLimitClientKey,
   })
   return new Elysia()
-    .onStop(() => {
-      liveTicker.stopAll()
-    })
     .use(cors({ allowedOrigin }))
     .use(rateLimitGuard({ limiter }))
     .use(identityRoutes({ db }))
