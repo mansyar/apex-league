@@ -11,9 +11,10 @@ import type {
   DoctrineId,
   FightStream,
 } from "../battle"
+import type { Element, LifeStage } from "../creature"
 
 /** Bump on any incompatible change to a message shape. */
-export const LIVE_PROTOCOL_VERSION = 1
+export const LIVE_PROTOCOL_VERSION = 2
 
 /** A hard ceiling before `JSON.parse`, so a giant frame cannot become work. */
 export const MAX_MESSAGE_CHARS = 16 * 1024
@@ -33,6 +34,7 @@ export const LIVE_KIND = Object.freeze({
   join: "join",
   ready: "ready",
   intent: "intent",
+  start: "start",
   snapshot: "snapshot",
   verdict: "verdict",
   error: "error",
@@ -49,6 +51,8 @@ export const LIVE_ERROR_CODES = Object.freeze({
   roomFull: "room_full",
   duplicateJoin: "duplicate_join",
   badPassphrase: "bad_passphrase",
+  noSave: "no_save",
+  invalidSave: "invalid_save",
   notReady: "not_ready",
   staleIntent: "stale_intent",
   matchOver: "match_over",
@@ -111,6 +115,30 @@ export interface IntentMessage extends MessageBase {
   readonly intent: LiveIntent
 }
 
+/**
+ * Rendering metadata for one seated fighter, resolved server-side from its
+ * cloud save so both clients cast the real species, stage, branch, and tint.
+ */
+export interface LiveFighterCast {
+  readonly trainerId: string
+  readonly name: string
+  readonly speciesId: string
+  readonly archetypeId: string
+  readonly element: Element
+  readonly stage: LifeStage
+  readonly branch: string | null
+  readonly seed: number
+  readonly affinity: Element | null
+}
+
+/** Exactly one start message announces both fighters before step 0. */
+export interface StartMessage extends MessageBase {
+  readonly kind: "start"
+  readonly code: string
+  readonly seed: number
+  readonly fighters: readonly [LiveFighterCast, LiveFighterCast]
+}
+
 /** One 20 Hz authoritative dense-stream snapshot. */
 export interface SnapshotMessage extends MessageBase {
   readonly kind: "snapshot"
@@ -142,7 +170,11 @@ export type LiveClientMessage =
   | ReadyMessage
   | IntentMessage
 
-export type LiveServerMessage = SnapshotMessage | VerdictMessage | ErrorMessage
+export type LiveServerMessage =
+  | StartMessage
+  | SnapshotMessage
+  | VerdictMessage
+  | ErrorMessage
 
 export type LiveMessage = LiveClientMessage | LiveServerMessage
 

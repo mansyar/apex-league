@@ -8,6 +8,7 @@ import {
   rateLimitWindowMs,
 } from "./env"
 import { createShutdownController } from "./lifecycle"
+import { createRoomTicker } from "./live/ticker"
 
 /**
  * Boot. Every step that can fail here is allowed to throw: a server whose
@@ -19,10 +20,12 @@ const maxRooms = liveMaxRooms(process.env)
 const limiterMax = rateLimitMax(process.env)
 const limiterWindowMs = rateLimitWindowMs(process.env)
 const db = openDatabase(path)
+const liveTicker = createRoomTicker()
 const app = createApp({
   db,
   allowedOrigin: process.env.ALLOWED_ORIGIN,
   maxRooms,
+  liveTicker,
   rateLimitMax: limiterMax,
   rateLimitWindowMs: limiterWindowMs,
 })
@@ -41,6 +44,7 @@ console.log(
 
 const shutdown = createShutdownController({
   stopServer: async () => {
+    liveTicker.stopAll()
     // `true` closes active connections. The default lets an open Live
     // WebSocket outlive the stop, which would hang shutdown indefinitely
     // and leave the database unclosed until SIGKILL.

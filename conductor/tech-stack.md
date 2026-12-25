@@ -140,9 +140,10 @@ conductor/  product definition, this reference, workflow, roadmap, tracks
   setting and `prefers-reduced-motion`, and rendered contrast checks in the UI
   harness.
 - **Cloud/Live client:** `cloud/` handles identity, save sync, leaderboards,
-  ghosts, pending import, and status; `live/` holds the opt-in Live PvP
+  ghosts, pending import, and status; `live/` holds the opt-in Live PvP v2
   protocol/transport/panel behind `VITE_API_ORIGIN` plus
-  `VITE_ENABLE_LIVE_PVP`.
+  `VITE_ENABLE_LIVE_PVP` (decoding `start` casting frames, buffering pre-start
+  snapshots, and mapping `no_save`/`invalid_save` to coach copy).
 
 ## Voxel Pipeline (`@apex/voxel`)
 
@@ -167,9 +168,13 @@ conductor/  product definition, this reference, workflow, roadmap, tracks
   network.
 - **Routes:** trainer identity/passphrase auth, save sync (with displaced-save
   copy), leaderboards, ghosts, `GET /health` (unauthenticated, reports
-  `schemaVersion`), and the `/live` WebSocket route (versioned JSON protocol,
-  two-seat room, 20 Hz intent / 50 Hz sim / 20 Hz dense snapshots, one
-  terminal verdict; thin adapter over a transport-agnostic core).
+  `schemaVersion`), and the `/live` WebSocket route (protocol v2 JSON,
+  two-seat room, server-authoritative cloud-save rosters via `readSave` +
+  `migrate()` with `no_save`/`invalid_save` rejections, `start` frame carrying
+  real fighter casting metadata before step-0 `snapshot`, injectable 20 Hz room
+  ticker cleaned up on verdict/forfeit/disconnect/shutdown, 20 Hz intent / 50 Hz
+  sim / 20 Hz dense snapshots, one terminal verdict; thin adapter over a
+  transport-agnostic core).
 - **Database:** committed SQL under `apps/server/migrations/`
   (`0001_init.sql` … `0004_ghost_preview.sql`) is the schema; a ledger runner
   applies pending files transactionally at boot. Drizzle tables mirror the SQL

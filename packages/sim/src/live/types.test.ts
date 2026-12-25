@@ -19,7 +19,7 @@ import {
 
 describe("live protocol constants", () => {
   test("the version and message kinds are frozen and complete", () => {
-    expect(LIVE_PROTOCOL_VERSION).toBe(1)
+    expect(LIVE_PROTOCOL_VERSION).toBe(2)
     expect(Object.isFrozen(LIVE_KIND)).toBe(true)
     expect(Object.values(LIVE_KIND).sort()).toEqual([
       "create",
@@ -28,6 +28,7 @@ describe("live protocol constants", () => {
       "join",
       "ready",
       "snapshot",
+      "start",
       "verdict",
     ])
   })
@@ -40,8 +41,10 @@ describe("live protocol constants", () => {
       "bad_passphrase",
       "bad_version",
       "duplicate_join",
+      "invalid_save",
       "malformed",
       "match_over",
+      "no_save",
       "not_ready",
       "oversized",
       "room_full",

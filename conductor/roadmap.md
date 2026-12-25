@@ -1,6 +1,6 @@
 # Conductor Roadmap
 
-<!-- next-rm-id: 37 -->
+<!-- next-rm-id: 39 -->
 
 > Planned and future work. The roadmap stores **intent** — ordering, priority,
 > and dependencies — not live state. `conductor-status` joins every entry whose
@@ -21,6 +21,7 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
+| RM-38 | Raise or remove hardcoded 20s timeout in `apps/client/src/roster.test.ts` (lines 119, 151) to avoid 20x parallel CPU flake | chore | medium | 20261225-live-pvp-rosters-tick | — | implement:20261225-live-pvp-rosters-tick |
 
 ## Later
 

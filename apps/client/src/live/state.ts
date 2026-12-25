@@ -44,6 +44,10 @@ export function errorCopy(code: string): string {
       return "That room code is not valid."
     case "bad_passphrase":
       return "Trainer passphrase was refused. Sign in again."
+    case "no_save":
+      return "Sync your partner to the cloud save first before starting a live spar."
+    case "invalid_save":
+      return "Your cloud save could not be read. Re-sync from the ranch and try again."
     case "room_not_found":
       return "No room has that code."
     case "room_full":
@@ -68,6 +72,11 @@ export interface VerdictCopy {
   readonly sub: string
 }
 
+const UNSEATED_VERDICT: VerdictCopy = {
+  title: "Bout ended",
+  sub: "The bout ended before seating completed.",
+}
+
 /**
  * A verdict reads from the local seat's point of view. A forfeit is still a
  * verdict on the wire, so it gets an explicit line instead of a generic loss.
@@ -82,6 +91,7 @@ export function verdictCopy(
     if (winner === null) {
       return { title: "Bout cancelled", sub: "Both trainers left the ring." }
     }
+    if (selfSeat === null) return UNSEATED_VERDICT
     const youWon = winner === selfSeat
     const forfeitingSeat: 0 | 1 = winner === 0 ? 1 : 0
     const forfeiterName = names[forfeitingSeat] || "The other trainer"
@@ -99,6 +109,7 @@ export function verdictCopy(
   if (winner === null) {
     return { title: "Draw", sub: "Neither trainer stood." }
   }
+  if (selfSeat === null) return UNSEATED_VERDICT
   const youWon = winner === selfSeat
   return youWon
     ? { title: "Victory", sub: "Your creature takes the bout." }

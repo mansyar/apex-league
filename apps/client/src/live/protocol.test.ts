@@ -34,6 +34,42 @@ function frame(
   }
 }
 
+function startFrame(
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    v: LIVE_PROTOCOL_VERSION,
+    kind: "start",
+    code: "ABCD1234",
+    seed: 12345,
+    fighters: [
+      {
+        trainerId: "trainer-a",
+        name: "Ember",
+        speciesId: "fire_drake",
+        archetypeId: "drake",
+        element: "fire",
+        stage: "champion",
+        branch: "power",
+        seed: 101,
+        affinity: "wind",
+      },
+      {
+        trainerId: "trainer-b",
+        name: "Zephyr",
+        speciesId: "zephyr_falcon",
+        archetypeId: "falcon",
+        element: "wind",
+        stage: "juvenile",
+        branch: null,
+        seed: 202,
+        affinity: null,
+      },
+    ],
+    ...overrides,
+  }
+}
+
 describe("socketUrl", () => {
   test("maps an http origin to ws and keeps only the live path", () => {
     expect(socketUrl("http://localhost:3457")).toBe("ws://localhost:3457/live")
@@ -155,6 +191,95 @@ describe("decodeServerEvent", () => {
       code: "room_full",
       detail: "seat not assigned",
     })
+  })
+
+  test("decodes a valid v2 start frame and strips extra fields", () => {
+    expect(LIVE_PROTOCOL_VERSION).toBe(2)
+    const raw = startFrame({ extra: "ignored" })
+    const decoded = decodeServerEvent(JSON.stringify(raw))
+    expect(decoded).toEqual({
+      kind: "start",
+      code: "ABCD1234",
+      seed: 12345,
+      fighters: [
+        {
+          trainerId: "trainer-a",
+          name: "Ember",
+          speciesId: "fire_drake",
+          archetypeId: "drake",
+          element: "fire",
+          stage: "champion",
+          branch: "power",
+          seed: 101,
+          affinity: "wind",
+        },
+        {
+          trainerId: "trainer-b",
+          name: "Zephyr",
+          speciesId: "zephyr_falcon",
+          archetypeId: "falcon",
+          element: "wind",
+          stage: "juvenile",
+          branch: null,
+          seed: 202,
+          affinity: null,
+        },
+      ],
+    })
+  })
+
+  test("rejects malformed start frames and v1 frames", () => {
+    expect(decodeServerEvent(startFrame({ v: 1 }))).toBeNull()
+    expect(decodeServerEvent(frame({ v: 1 }))).toBeNull()
+    expect(decodeServerEvent(startFrame({ code: "abcd" }))).toBeNull()
+    expect(decodeServerEvent(startFrame({ seed: -1 }))).toBeNull()
+    expect(decodeServerEvent(startFrame({ fighters: [] }))).toBeNull()
+    expect(
+      decodeServerEvent(
+        startFrame({
+          fighters: [(startFrame().fighters as unknown[])[0]],
+        }),
+      ),
+    ).toBeNull()
+    const baseFighters = startFrame().fighters as Array<Record<string, unknown>>
+    expect(
+      decodeServerEvent(
+        startFrame({
+          fighters: [{ ...baseFighters[0], affinity: "fire" }, baseFighters[1]],
+        }),
+      ),
+    ).toBeNull()
+    expect(
+      decodeServerEvent(
+        startFrame({
+          fighters: [{ ...baseFighters[0], stage: "elder" }, baseFighters[1]],
+        }),
+      ),
+    ).toBeNull()
+    expect(
+      decodeServerEvent(
+        startFrame({
+          fighters: [{ ...baseFighters[0], seed: 1.5 }, baseFighters[1]],
+        }),
+      ),
+    ).toBeNull()
+    expect(
+      decodeServerEvent(
+        startFrame({
+          fighters: [
+            { ...baseFighters[0], element: "plasma" },
+            baseFighters[1],
+          ],
+        }),
+      ),
+    ).toBeNull()
+    expect(
+      decodeServerEvent(
+        startFrame({
+          fighters: [{ ...baseFighters[0], name: "" }, baseFighters[1]],
+        }),
+      ),
+    ).toBeNull()
   })
 
   test("drops malformed, unknown and stale-version frames without throwing", () => {

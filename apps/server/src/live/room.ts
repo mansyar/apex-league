@@ -5,8 +5,9 @@
  * verification is injected so nothing here touches a clock, port or database.
  */
 
-import { isValidRoomCode, type SeatIndex } from "@apex/sim"
+import { isValidRoomCode, type LiveFighter, type SeatIndex } from "@apex/sim"
 import { DEFAULT_LIVE_MAX_ROOMS } from "../env"
+import type { RosterFailureCode, RosterLoader } from "./roster"
 
 /** What the authenticator hands back once a claim checks out. */
 export interface TrainerIdentity {
@@ -42,6 +43,7 @@ export interface MatchStart {
   readonly code: string
   readonly seed: number
   readonly identities: readonly [TrainerIdentity, TrainerIdentity]
+  readonly fighters?: readonly [LiveFighter, LiveFighter]
 }
 
 export type CreateOutcome =
@@ -53,6 +55,7 @@ export type CreateOutcome =
         | "bad_code"
         | "bad_passphrase"
         | "room_full"
+        | RosterFailureCode
     }
 
 export type JoinOutcome =
@@ -64,6 +67,7 @@ export type JoinOutcome =
         | "room_full"
         | "duplicate_join"
         | "bad_passphrase"
+        | RosterFailureCode
     }
 
 export type ReadyOutcome =
@@ -102,6 +106,8 @@ export interface RoomRegistryOptions {
   readonly authenticate: Authenticate
   /** Maximum simultaneously open rooms; defaults to the boot default (100). */
   readonly maxRooms?: number
+  /** Optional fighter loader snapshotted before a seat is committed. */
+  readonly loadFighter?: RosterLoader
 }
 
 interface MutableSeat {
@@ -109,6 +115,7 @@ interface MutableSeat {
   name: string
   seat: SeatIndex
   ready: boolean
+  fighter?: LiveFighter
 }
 
 interface MutableRoom {
@@ -131,7 +138,12 @@ function snapshot(room: MutableRoom): Room {
   return {
     code: room.code,
     phase: room.phase,
-    seats: room.seats.map((seat) => ({ ...seat })),
+    seats: room.seats.map(({ trainerId, name, seat, ready }) => ({
+      trainerId,
+      name,
+      seat,
+      ready,
+    })),
   }
 }
 
@@ -139,6 +151,7 @@ function snapshot(room: MutableRoom): Room {
 export function createRoomRegistry(options: RoomRegistryOptions): RoomRegistry {
   const rooms = new Map<string, MutableRoom>()
   const maxRooms = options.maxRooms ?? DEFAULT_LIVE_MAX_ROOMS
+  const loadFighter = options.loadFighter
 
   async function identity(claim: Claim): Promise<TrainerIdentity | undefined> {
     return await options.authenticate(claim)
@@ -156,10 +169,14 @@ export function createRoomRegistry(options: RoomRegistryOptions): RoomRegistry {
       // overshoot the cap, and a loser never overwrites an existing room.
       if (rooms.has(code)) return { ok: false, reason: "duplicate_code" }
       if (rooms.size >= maxRooms) return { ok: false, reason: "room_full" }
+      const roster = loadFighter?.(trainer.trainerId, { code, seat: 0 })
+      if (roster && !roster.ok) return { ok: false, reason: roster.code }
       const room: MutableRoom = {
         code,
         phase: "waiting",
-        seats: [{ ...trainer, seat: 0, ready: false }],
+        seats: [
+          { ...trainer, seat: 0, ready: false, fighter: roster?.fighter },
+        ],
       }
       rooms.set(code, room)
       return { ok: true, room: snapshot(room) }
@@ -188,7 +205,14 @@ export function createRoomRegistry(options: RoomRegistryOptions): RoomRegistry {
         return { ok: false, reason: "room_full" }
       }
       const seat: SeatIndex = current.seats.some((s) => s.seat === 0) ? 1 : 0
-      current.seats.push({ ...trainer, seat, ready: false })
+      const roster = loadFighter?.(trainer.trainerId, { code, seat })
+      if (roster && !roster.ok) return { ok: false, reason: roster.code }
+      current.seats.push({
+        ...trainer,
+        seat,
+        ready: false,
+        fighter: roster?.fighter,
+      })
       return { ok: true, room: snapshot(current), seat }
     },
 
@@ -205,19 +229,27 @@ export function createRoomRegistry(options: RoomRegistryOptions): RoomRegistry {
         room.phase = "fighting"
         // A reused seat is appended, so insertion order is not seat order.
         // Side/intent/forfeit indices are all room-seat based: identities[i]
-        // must always be the trainer holding seat i.
-        const identities = [...room.seats]
-          .sort((a, b) => a.seat - b.seat)
-          .map(
-            ({ trainerId: id, name }): TrainerIdentity => ({
-              trainerId: id,
-              name,
-            }),
-          ) as [TrainerIdentity, TrainerIdentity]
+        // and fighters[i] must always be the trainer holding seat i.
+        const ordered = [...room.seats].sort((a, b) => a.seat - b.seat)
+        const identities = ordered.map(
+          ({ trainerId: id, name }): TrainerIdentity => ({
+            trainerId: id,
+            name,
+          }),
+        ) as [TrainerIdentity, TrainerIdentity]
+        const first = ordered[0]?.fighter
+        const second = ordered[1]?.fighter
+        const fighters =
+          first && second ? ([first, second] as const) : undefined
         return {
           ok: true,
           room: snapshot(room),
-          start: { code, seed: seedForCode(code), identities },
+          start: {
+            code,
+            seed: seedForCode(code),
+            identities,
+            ...(fighters ? { fighters } : {}),
+          },
         }
       }
       return { ok: true, room: snapshot(room), start: null }

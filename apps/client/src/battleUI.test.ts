@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import type { BattleResult, MoveDef } from "@apex/sim"
 import {
+  castFighter,
   createPausePresenter,
   moveStatLine,
   pauseButtonView,
@@ -319,5 +320,37 @@ describe("createPausePresenter (FR-1, FR-2, FR-4, FR-8)", () => {
     pause.start()
     expect(button.hidden).toBe(false)
     expect(button.disabled).toBe(false)
+  })
+})
+
+describe("castFighter", () => {
+  test("forwards optional branch when supplied and omits it when absent", () => {
+    const withBranch = castFighter({
+      speciesId: "electric_hound",
+      name: "Bolt",
+      seed: 7,
+      key: "t-1",
+      stage: "champion",
+      branch: "storm_courser",
+      context: "the live arena",
+    })
+    expect(withBranch.branch).toBe("storm_courser")
+
+    const withNull = castFighter({
+      speciesId: "wind_falcon",
+      name: "Gale",
+      seed: 8,
+      branch: null,
+      context: "the live arena",
+    })
+    expect(withNull.branch).toBeNull()
+
+    const withoutBranch = castFighter({
+      speciesId: "wind_falcon",
+      name: "Gale",
+      seed: 9,
+      context: "the live arena",
+    })
+    expect("branch" in withoutBranch).toBe(false)
   })
 })
