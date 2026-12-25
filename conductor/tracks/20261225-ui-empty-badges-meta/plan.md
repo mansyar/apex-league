@@ -37,20 +37,17 @@
 - **Covers:** FR-6, NFR-1, NFR-2, NFR-3, NFR-4, NFR-5, AC-6
 - **Touches:** `scripts/ui-regression/**` (only if an existing selector/assertion tracks a migrated class or copy), `conductor/tracks/20261225-ui-empty-badges-meta/verification/phase-2.md`, `.conductor/evidence/20261225-ui-empty-badges-meta/**`
 - **Verification:** `bun run verify && bun run build && bun run test:ui:smoke` (plus relevant PR UI tiers covering migrated screens) and Playwright desktop/portrait/landscape screenshot + console + overflow check
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P2.T1: Align UI regression checks if needed and run smoke** — covers: FR-6, NFR-4
-  - [ ] **P2.T1.1: Check `scripts/ui-regression/` for selectors/assertions tied to migrated classes or copy (updating only what moved) and run `bun run test:ui:smoke`**
-  - [ ] **P2.T1.2: Run any relevant UI regression tier covering migrated modal/empty/badge surfaces**
-- [ ] **P2.T2: Capture visual evidence across desktop and mobile** — covers: FR-6, NFR-3, NFR-5
-  - [ ] **P2.T2.1: Capture `1440×900`, `393×852`, and `852×393` screenshots of key migrated empty states, badges, and ghost metadata rows with zero console errors/warnings, contrast checks, and `scrollWidth == clientWidth`**
-  - [ ] **P2.T2.2: Record screenshot paths, console output, and layout/contrast observations in `verification/phase-2.md`**
-- [ ] **P2.T3: Confirm final invariants and scope proof** — covers: FR-6, NFR-1, NFR-2, NFR-5, AC-6
-  - [ ] **P2.T3.1: Verify zero changes outside client/UI-regression/docs/evidence paths, confirm `SAVE_VERSION = 27` / `SIM_VERSION = 4` / zero new hexes outside `tokens.css` / all module caps green, and run `bun run verify && bun run build` if any selector changed**
+- [x] **P2.T1: Align UI regression checks if needed and run smoke** — covers: FR-6, NFR-4
+  - [x] **P2.T1.1: Check `scripts/ui-regression/` for selectors/assertions tied to migrated classes or copy (updating only what moved) and run `bun run test:ui:smoke`**
+  - [x] **P2.T1.2: Run any relevant UI regression tier covering migrated modal/empty/badge surfaces**
+- [x] **P2.T2: Capture visual evidence across desktop and mobile** — covers: FR-6, NFR-3, NFR-5
+  - [x] **P2.T2.1: Capture `1440×900`, `393×852`, and `852×393` screenshots of key migrated empty states, badges, and ghost metadata rows with zero console errors/warnings, contrast checks, and `scrollWidth == clientWidth`**
+  - [x] **P2.T2.2: Record screenshot paths, console output, and layout/contrast observations in `verification/phase-2.md`**
+- [x] **P2.T3: Confirm final invariants and scope proof** — covers: FR-6, NFR-1, NFR-2, NFR-5, AC-6
+  - [x] **P2.T3.1: Verify zero changes outside client/UI-regression/docs/evidence paths, confirm `SAVE_VERSION = 27` / `SIM_VERSION = 4` / zero new hexes outside `tokens.css` / all module caps green, and run `bun run verify && bun run build` if any selector changed**
 
-<!--
-The primary appends after acceptance:
 **Result:** verified
-**Checkpoint:** <short-sha>
+**Checkpoint:** b5160e6c
 **Evidence:** conductor/tracks/20261225-ui-empty-badges-meta/verification/phase-2.md
--->

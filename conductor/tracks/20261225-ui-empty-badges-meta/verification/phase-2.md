@@ -108,3 +108,17 @@ None in Phase 2. (Phase 1's accepted 2-line deviation in `apps/client/src/creatu
 
 - All 15 visual evidence PNGs and `report.json` remain locally under `.conductor/evidence/20261225-ui-empty-badges-meta/` (gitignored).
 - During the initial capture run, closing the Stable modal on portrait left the More drawer open over `.lineage-hall`; updating the capture script to close More cleanly before opening Lineage resolved it (no app bug).
+
+## Primary verification
+
+- **Squashed checkpoint:** `b5160e6c` (`b5160e6cf59f032ace8c988ad89a865a233c0ac5`)
+- **Command:** `bun run verify && bun run build && bun run test:ui:smoke`
+- **Exit code:** `0` (duration `2m45s`)
+- **Results:**
+  - `bun check --no-script`: `0` type errors in `2,129` files across `6` projects (`556.61ms`)
+  - `bun test --parallel --timeout 120000`: `6003 pass`, `2 skip`, `0 fail` (`Ran 6005 tests across 561 files. [82.22s]`)
+  - `biome check`: `Checked 1353 files in 897ms. No fixes applied.`
+  - `bun run gate:determinism`: `5 props seed 42 regeneration digests match` (all creature GLBs byte-identical)
+  - `vite build`: `built in 417ms`
+  - `bun run test:ui:smoke`: `RESULT pass 3/3` (`a11y 3 cells, 162 pairs`: `starter-ranch/desktop` 11.9s, `spar-arena/phone-portrait` 30.3s, `ranch-accordion/phone-portrait` 68.8s)
+- **Visual spot-check:** inspected `boards-populated-desktop.png`, `stable-empty-portrait.png`, and `hall-desktop.png` directly — Espresso Trailkeeper styling, `kit-badge` vs interactive `kit-tab` separation, `kit-empty` hierarchy, humanized ghost metadata (`Strike, Spark, Flare Dart, Solar Surge`), and `SCALPED` badges all render cleanly with zero clipping or overflow.
