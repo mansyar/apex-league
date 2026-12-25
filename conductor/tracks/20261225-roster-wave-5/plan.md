@@ -44,16 +44,19 @@ The primary appends after acceptance:
 - **Covers:** FR-7, FR-8, FR-9, NFR-5, NFR-6, AC-7, AC-8, AC-9, AC-10
 - **Touches:** `apps/client/src/handbook/**`, `apps/client/src/handbook.test.ts`, `apps/client/src/gallery.ts`, `apps/client/src/gallery.test.ts`, `conductor/tracks/20261225-roster-wave-5/verification/phase-2.md`, `.conductor/evidence/20261225-roster-wave-5/**`
 - **Verification:** `bun run verify && bun run build && bun run balance && bun run gate:determinism && bun run test:fuzz` plus the visual layer (`playwright-cli` against `bun run dev` or repo Playwright harness at `1440×900`, `393×852`, and `852×393`, console check, horizontal-scroll check)
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** f76ab683
+- **Evidence:** conductor/tracks/20261225-roster-wave-5/verification/phase-2.md
 
-- [ ] **P2.T1: Verify client discoverability seams** — covers: FR-7
-  - [ ] **P2.T1.1: Pin that Handbook derives all 15 breeding recipes including the three new rows without a duplicated client recipe table**
-  - [ ] **P2.T1.2: Pin Gallery reachability for `badger`, `frog`, and `pangolin` without a hardcoded species list**
-- [ ] **P2.T2: Capture visual evidence** — covers: FR-8, NFR-5, NFR-6
-  - [ ] **P2.T2.1: Capture `1440×900`, `393×852`, and `852×393` screenshots of the Handbook recipes and Gallery/ranch renders for the three new species with zero console errors/warnings and `scrollWidth == clientWidth`**
-  - [ ] **P2.T2.2: Record screenshot paths, console results, and layout observations in `verification/phase-2.md`**
-- [ ] **P2.T3: Re-prove final invariants** — covers: FR-9, NFR-6, AC-9, AC-10
-  - [ ] **P2.T3.1: Re-run the full verification chain at the final phase head and record scope proof**
+- [x] **P2.T1: Verify client discoverability seams** — covers: FR-7
+  - [x] **P2.T1.1: Pin that Handbook derives all 15 breeding recipes including the three new rows without a duplicated client recipe table**
+  - [x] **P2.T1.2: Pin Gallery reachability for `badger`, `frog`, and `pangolin` without a hardcoded species list**
+- [x] **P2.T2: Capture visual evidence** — covers: FR-8, NFR-5, NFR-6
+  - [x] **P2.T2.1: Capture `1440×900`, `393×852`, and `852×393` screenshots of the Handbook recipes and Gallery/ranch renders for the three new species with zero console errors/warnings and `scrollWidth == clientWidth`**
+  - [x] **P2.T2.2: Record screenshot paths, console results, and layout observations in `verification/phase-2.md`**
+- [x] **P2.T3: Re-prove final invariants** — covers: FR-9, NFR-6, AC-9, AC-10
+  - [x] **P2.T3.1: Re-run the full verification chain at the final phase head and record scope proof**
 
 <!--
 The primary appends after acceptance:
