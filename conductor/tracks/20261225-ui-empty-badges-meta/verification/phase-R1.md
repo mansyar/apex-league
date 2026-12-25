@@ -32,3 +32,15 @@
 - First run of `bun run verify && bun run build` failed only on Biome formatting in the newly created `apps/client/src/graduation/empty-states.test.ts`; formatted with `bunx biome check --write apps/client/src/graduation/empty-states.test.ts`, then re-ran `bun run verify && bun run build` cleanly (exit 0).
 - Zero opportunistic changes; `plan.md`, `spec.md`, `metadata.json`, `tracks.md`, `conductor/index.md`, `review.md`, `save-transfer.ts`, and `starter.ts` were left untouched.
 - Note from Round 1 review: Nursery was not included in Phase 2's screenshot set; this phase adds CSS specificity and behavioral unit tests for Nursery preview/traits without altering Phase 2's evidence directory.
+
+## Primary verification
+
+- **Squashed checkpoint:** `826392d7` (`826392d7f32e8b539e085b26233b9af590627497`)
+- **Command:** `bun run verify && bun run build`
+- **Exit code:** `0` (duration `1m31s`)
+- **Results:**
+  - `bun check --no-script`: `0` type errors in `2,130` files across `6` projects (`629.35ms`)
+  - `bun test --parallel --timeout 120000`: `6008 pass`, `2 skip`, `0 fail` (`Ran 6010 tests across 562 files. [79.31s]`)
+  - `biome check`: `Checked 1354 files in 858ms. No fixes applied.`
+  - `bun run gate:determinism`: `5 props seed 42 regeneration digests match` (all creature GLBs byte-identical)
+  - `vite build`: `built in 459ms`
