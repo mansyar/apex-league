@@ -51,3 +51,17 @@
 **Result:** verified
 **Checkpoint:** b5160e6c
 **Evidence:** conductor/tracks/20261225-ui-empty-badges-meta/verification/phase-2.md
+
+## Phase R1: Review Fixes
+
+- **Goal:** Resolve Round 1 review findings F1, F2, F3, and F4.
+- **Depends on:** Phase 2
+- **Covers:** F1, F2, F3, F4
+- **Touches:** `apps/client/src/graduation-ceremony.css`, `apps/client/src/nursery.css`, `apps/client/src/ranch-topbar.css`, `apps/client/src/graduation/**/*.test.ts`, `apps/client/src/ui/kit.test.ts`, `conductor/tracks/20261225-ui-empty-badges-meta/verification/phase-R1.md`
+- **Verification:** `bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **R1.T1: Resolve F1 — restore dashed border & radius on `.hall-entry.is-empty`** — covers: F1
+- [ ] **R1.T2: Resolve F2 — raise `.nursery-trait` selector specificity to `.kit-badge.is-outline.nursery-trait`** — covers: F2
+- [ ] **R1.T3: Resolve F3 — add unit tests for Hall (Champions + Scalps) and Nursery `.kit-empty` transitions + CSS guards for F1/F2** — covers: F3
+- [ ] **R1.T4: Resolve F4 — update `.day-sub .phase-tab:not(.is-outline)` to `.day-sub .phase-tab.is-gold` with comment** — covers: F4
