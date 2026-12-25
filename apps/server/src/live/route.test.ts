@@ -39,8 +39,9 @@ import {
   type LiveAdapter,
   type LiveSocket,
   type LiveSocketHost,
+  liveRoutes,
 } from "./route"
-import { createRoomTicker, type TickerTimers } from "./ticker"
+import { createRoomTicker, type RoomTicker, type TickerTimers } from "./ticker"
 
 const CODE = "PVP123"
 const GOOD = "correct horse battery"
@@ -839,5 +840,29 @@ describe("live WebSocket route", () => {
     expect(ticker.activeCount).toBe(1)
     ticker.stopAll()
     expect(ticker.activeCount).toBe(0)
+  })
+
+  test("liveRoutes registers onStop to stop its ticker", async () => {
+    const db = openDatabase(":memory:")
+    let stopped = 0
+    const base = createRoomTicker({ timers: fakeTimers() })
+    const ticker: RoomTicker = {
+      start: (code, onTick) => base.start(code, onTick),
+      stop: (code) => base.stop(code),
+      stopAll: () => {
+        stopped += 1
+        base.stopAll()
+      },
+      get activeCount() {
+        return base.activeCount
+      },
+    }
+    const app = liveRoutes({ db, ticker })
+    const hooks = app.event.stop ?? []
+    expect(hooks.length).toBeGreaterThan(0)
+    for (const hook of hooks) {
+      await hook.fn(app)
+    }
+    expect(stopped).toBe(1)
   })
 })

@@ -220,7 +220,21 @@ export function createLiveServer(options: LiveServerOptions): LiveServer {
           if (outcome.start) {
             const fighters = outcome.start.fighters
             if (!fighters) {
-              fail(socket, LIVE_ERROR_CODES.invalidSave, "roster unavailable")
+              broadcast(message.code, {
+                v: LIVE_PROTOCOL_VERSION,
+                kind: "error",
+                code: LIVE_ERROR_CODES.invalidSave,
+                detail: "roster unavailable",
+              })
+              ticker?.stop(message.code)
+              loops.delete(message.code)
+              for (const peer of audience.get(message.code) ?? []) {
+                bindings.delete(peer)
+              }
+              audience.delete(message.code)
+              for (const id of outcome.start.identities) {
+                rooms.disconnect(message.code, id.trainerId)
+              }
               return
             }
             broadcast(message.code, {
@@ -341,15 +355,19 @@ export function liveRoutes(options: {
   readonly maxRooms?: number
   readonly allowedOrigin?: string
 }) {
+  const ticker = options.ticker ?? createRoomTicker()
   const adapter = createLiveAdapter({
     authenticate: dbAuthenticate(options.db),
     loadFighter: options.loadFighter ?? dbRosterLoader(options.db),
     clock: options.clock,
-    ticker: options.ticker ?? createRoomTicker(),
+    ticker,
     maxRooms: options.maxRooms,
   })
   return new Elysia()
     .use(liveOriginGuard({ allowedOrigin: options.allowedOrigin }))
+    .onStop(() => {
+      ticker.stopAll()
+    })
     .ws("/live", {
       message(ws, raw) {
         return adapter.message(ws, raw)

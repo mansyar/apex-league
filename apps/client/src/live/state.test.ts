@@ -79,4 +79,25 @@ describe("verdictCopy", () => {
       ]).title,
     ).toBe("Bout cancelled")
   })
+
+  test("a verdict before seating completed uses neutral copy", () => {
+    expect(
+      verdictCopy({ code: "ABCD", reason: "ko", winnerSeat: 0 }, null, [
+        "A",
+        "B",
+      ]),
+    ).toEqual({
+      title: "Bout ended",
+      sub: "The bout ended before seating completed.",
+    })
+    expect(
+      verdictCopy({ code: "ABCD", reason: "forfeit", winnerSeat: 1 }, null, [
+        "A",
+        "B",
+      ]),
+    ).toEqual({
+      title: "Bout ended",
+      sub: "The bout ended before seating completed.",
+    })
+  })
 })

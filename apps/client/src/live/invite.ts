@@ -149,10 +149,20 @@ export function createLiveFrameController(
 
       if (event.kind === "start") {
         if (finished || started) return
+        let casting: FightCasting
+        try {
+          casting = castingFor(event)
+        } catch {
+          finished = true
+          pendingFrames = []
+          hooks.error("malformed")
+          hooks.closeTransport()
+          return
+        }
         started = true
         selfSeat = event.fighters[1].trainerId === selfId ? 1 : 0
         names = [event.fighters[0].name, event.fighters[1].name]
-        hooks.enterArena(castingFor(event))
+        hooks.enterArena(casting)
         inArena = true
         hooks.status("fighting")
         hooks.startIntents()

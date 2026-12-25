@@ -167,6 +167,20 @@ describe("buildLiveFighter", () => {
       const fighter = buildLiveFighter({ ...base, loadout }, "trainer-1", 1)
       expect(fighter.side.kit).toEqual(fallback)
     }
+
+    const withNull = buildLiveFighter(
+      { ...base, loadout: null },
+      "trainer-1",
+      1,
+    )
+    expect(withNull.side.kit).toEqual(fallback)
+
+    const withUndefined = buildLiveFighter(
+      { ...base, loadout: undefined } as unknown as Creature,
+      "trainer-1",
+      1,
+    )
+    expect(withUndefined.side.kit).toEqual(fallback)
   })
 
   test("does not mutate the input creature and rejects unknown species", () => {

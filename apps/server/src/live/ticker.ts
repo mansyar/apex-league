@@ -34,14 +34,10 @@ const DEFAULT_TIMERS: TickerTimers<ReturnType<typeof setInterval>> = {
   clearInterval: (handle) => globalThis.clearInterval(handle),
 }
 
-/** Build an isolated ticker registry owning at most one interval per room. */
-export function createRoomTicker<Handle = ReturnType<typeof setInterval>>(
-  options: RoomTickerOptions<Handle> = {},
+function buildTicker<Handle>(
+  timers: TickerTimers<Handle>,
+  intervalMs: number,
 ): RoomTicker {
-  const intervalMs = options.intervalMs ?? LIVE_TICK_INTERVAL_MS
-  // Default timers are only used when no custom `timers` handle type is supplied.
-  const timers =
-    options.timers ?? (DEFAULT_TIMERS as unknown as TickerTimers<Handle>)
   const active = new Map<string, Handle>()
 
   function stop(code: string): void {
@@ -69,4 +65,21 @@ export function createRoomTicker<Handle = ReturnType<typeof setInterval>>(
       return active.size
     },
   }
+}
+
+/** Build an isolated ticker registry owning at most one interval per room. */
+export function createRoomTicker(options?: {
+  readonly intervalMs?: number
+}): RoomTicker
+export function createRoomTicker<Handle>(options: {
+  readonly intervalMs?: number
+  readonly timers: TickerTimers<Handle>
+}): RoomTicker
+export function createRoomTicker<Handle>(
+  options: RoomTickerOptions<Handle> = {},
+): RoomTicker {
+  const intervalMs = options.intervalMs ?? LIVE_TICK_INTERVAL_MS
+  return options.timers !== undefined
+    ? buildTicker(options.timers, intervalMs)
+    : buildTicker(DEFAULT_TIMERS, intervalMs)
 }

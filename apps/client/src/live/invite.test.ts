@@ -290,6 +290,35 @@ describe("createLiveFrameController", () => {
     expect(rec.applied).toEqual([])
     expect(rec.entered).toHaveLength(1)
   })
+
+  test("unknown speciesId in start frame fails cleanly without entering arena", () => {
+    const rec = recordHooks()
+    const ctrl = createLiveFrameController(rec.hooks)
+    ctrl.begin("host-trainer")
+    ctrl.onEvent({ kind: "snapshot", stream: makeStream(0), step: 0 })
+
+    const { v: _v, ...startEvent } = START_EVENT
+    const badStart = {
+      ...startEvent,
+      fighters: [
+        { ...startEvent.fighters[0], speciesId: "no_such_species" },
+        startEvent.fighters[1],
+      ] as StartMessage["fighters"],
+    }
+
+    expect(() => ctrl.onEvent(badStart)).not.toThrow()
+    expect(rec.entered).toHaveLength(0)
+    expect(rec.intentsStarted).toBe(0)
+    expect(rec.statuses).toEqual([])
+    expect(rec.errors).toEqual(["malformed"])
+    expect(rec.closed).toBe(1)
+
+    // Subsequent snapshots and duplicate starts are ignored after failure.
+    ctrl.onEvent({ kind: "snapshot", stream: makeStream(1), step: 1 })
+    ctrl.onEvent(startEvent)
+    expect(rec.entered).toHaveLength(0)
+    expect(rec.applied).toHaveLength(0)
+  })
 })
 
 type Listener = (event: Record<string, unknown>) => void

@@ -59,7 +59,7 @@ function resolveLiveLoadout(
   species: SpeciesDef,
 ): string[] {
   const chosen = creature.loadout
-  if (chosen !== null) {
+  if (Array.isArray(chosen)) {
     const known = new Set(knownMoves(creature, species))
     if (isLegalLoadout(chosen, known)) return [...chosen]
   }
