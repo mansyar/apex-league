@@ -1,8 +1,21 @@
 import type { Database } from "bun:sqlite"
 import { describe, expect, test } from "bun:test"
+import {
+  ALL_SPECIES,
+  type Creature,
+  chooseStarter,
+  createCreature,
+  createInitialState,
+  type GameState,
+  LEGACY_BRANCH,
+  type RetiredRecord,
+  SAVE_VERSION,
+  serializeSave,
+} from "@apex/sim"
 import { createApp } from "../app"
 import { openDatabase } from "../db"
 import { createTrainer } from "../identity/trainer"
+import { pushSave, readSave } from "../saves/store"
 import { MAX_CUP_WINS } from "./categories"
 import { submitScore } from "./store"
 
@@ -46,12 +59,115 @@ async function unlockedTrainer(
   return { id: created.id }
 }
 
+function makeRetiredRecord(speciesId: string): RetiredRecord {
+  const creature = createCreature(speciesId, 9)
+  return {
+    name: "Elder",
+    speciesId,
+    archetypeId: creature.archetypeId,
+    element: creature.element,
+    affinity: null,
+    stats: creature.stats,
+    trained: creature.trained,
+    cupsWon: 1,
+    generation: 0,
+    retiredOnDay: 30,
+    traits: [],
+    parents: [],
+    branch: LEGACY_BRANCH.id,
+    giftEgg: false,
+  }
+}
+
+function pushSaveForScores(
+  db: Database,
+  trainerId: string,
+  target: {
+    cups?: number
+    ladder?: number
+    ap?: number
+    collection?: number
+    creature?: Creature | null
+    hallOfFame?: RetiredRecord[]
+    stable?: Creature[]
+  } = {},
+  savedAt = 1000,
+): string {
+  const base = chooseStarter(createInitialState(), "fire_drake", 42)
+  const wantCollection = target.collection
+  const stable: Creature[] = target.stable ? [...target.stable] : []
+  const hallOfFame: RetiredRecord[] = target.hallOfFame
+    ? [...target.hallOfFame]
+    : []
+
+  const active = target.creature === undefined ? base.creature : target.creature
+
+  if (wantCollection !== undefined && stable.length === 0) {
+    const available = ALL_SPECIES.filter((species) => species.available)
+    let remaining = wantCollection - (active ? 1 : 0) - hallOfFame.length
+    for (const species of available) {
+      if (remaining <= 0) break
+      if (active && species.id === active.speciesId && active.stage === "baby")
+        continue
+      stable.push(createCreature(species.id, remaining + 1))
+      remaining -= 1
+    }
+    for (const stage of ["juvenile", "champion"] as const) {
+      for (const species of available) {
+        if (remaining <= 0) break
+        stable.push({
+          ...createCreature(species.id, remaining + 100),
+          stage,
+          branch: null,
+        })
+        remaining -= 1
+      }
+    }
+    if (remaining > 0) {
+      throw new Error(
+        `cannot build collection of ${wantCollection}: ${remaining} short`,
+      )
+    }
+  }
+
+  let nextActive = active
+  if (target.ap !== undefined) {
+    if (nextActive) {
+      nextActive = { ...nextActive, trainingDays: target.ap }
+    } else {
+      const first = stable[0]
+      if (first) stable[0] = { ...first, trainingDays: target.ap }
+    }
+  }
+
+  const state: GameState = {
+    ...base,
+    cupsWon: target.cups ?? 0,
+    ladder: { ...base.ladder, points: target.ladder ?? 0 },
+    creature: nextActive,
+    stable,
+    lineage: {
+      generation: hallOfFame.length,
+      hallOfFame,
+    },
+  }
+  const payload = serializeSave({
+    version: SAVE_VERSION,
+    state,
+    savedAt,
+    session: null,
+  })
+  pushSave(db, trainerId, { payload, savedAt })
+  return payload
+}
+
 describe("leaderboard routes", () => {
   test("a submit lands on the board for a second device to read", async () => {
     const { db, app } = setup()
     try {
       const ada = await unlockedTrainer(app, "Ada", "first-secret")
       await unlockedTrainer(app, "Grace", "second-secret")
+      pushSaveForScores(db, ada.id, { cups: 3 })
 
       const submit = await request(app, "POST", `/trainers/${ada.id}/scores`, {
         passphrase: "first-secret",
@@ -96,6 +212,7 @@ describe("leaderboard routes", () => {
     const { db, app } = setup()
     try {
       const ada = await unlockedTrainer(app, "Ada", "first-secret")
+      pushSaveForScores(db, ada.id, { ladder: 15 })
       const submit = (value: number, name: string) =>
         request(app, "POST", `/trainers/${ada.id}/scores`, {
           passphrase: "first-secret",
@@ -142,6 +259,7 @@ describe("leaderboard routes", () => {
     const { db, app } = setup()
     try {
       const ada = await unlockedTrainer(app, "Ada", "first-secret")
+      pushSaveForScores(db, ada.id, { cups: 3 })
       await request(app, "POST", `/trainers/${ada.id}/scores`, {
         passphrase: "first-secret",
         category: "cups",
@@ -298,16 +416,18 @@ describe("leaderboard routes", () => {
     try {
       const ada = await unlockedTrainer(app, "Ada", "first-secret")
       const bea = await unlockedTrainer(app, "Bea", "second-secret")
+      pushSaveForScores(db, ada.id, { collection: 4 })
+      pushSaveForScores(db, bea.id, { collection: 4 })
       await request(app, "POST", `/trainers/${ada.id}/scores`, {
         passphrase: "first-secret",
         category: "collection",
-        value: 40,
+        value: 4,
         name: "Ada",
       })
       await request(app, "POST", `/trainers/${bea.id}/scores`, {
         passphrase: "second-secret",
         category: "collection",
-        value: 40,
+        value: 4,
         name: "Bea",
       })
 
@@ -339,6 +459,7 @@ describe("leaderboard routes", () => {
     }
     try {
       const ada = await unlockedTrainer(app, "Ada", "first-secret")
+      pushSaveForScores(db, ada.id, { cups: 3 })
       await request(app, "POST", `/trainers/${ada.id}/scores`, {
         passphrase: "first-secret",
         category: "cups",
@@ -465,6 +586,283 @@ describe("leaderboard routes", () => {
         error: item.error,
         field: item.field,
       })
+    }
+  })
+
+  test("rejects submits with 409 no_save when trainer has no cloud save", async () => {
+    const { db, app } = setup()
+    try {
+      const ada = await unlockedTrainer(app, "Ada", "first-secret")
+      const res = await request(app, "POST", `/trainers/${ada.id}/scores`, {
+        passphrase: "first-secret",
+        category: "cups",
+        value: 0,
+        name: "Ada",
+      })
+      expect(res.status).toBe(409)
+      expect(await res.json()).toEqual({ error: "no_save", field: "save" })
+
+      const board = (await (
+        await request(app, "GET", "/leaderboard/cups")
+      ).json()) as { entries: unknown[] }
+      expect(board.entries).toEqual([])
+    } finally {
+      db.close()
+    }
+  })
+
+  test("rejects corrupt JSON, invalid state shape, and future SAVE_VERSION with 409 invalid_save", async () => {
+    const { db, app } = setup()
+    try {
+      const ada = await unlockedTrainer(app, "Ada", "first-secret")
+      const payloads = [
+        "{not-json",
+        JSON.stringify({
+          version: SAVE_VERSION,
+          savedAt: 1,
+          session: null,
+          state: { day: 0 },
+        }),
+        JSON.stringify({
+          version: SAVE_VERSION + 1,
+          savedAt: 1,
+          session: null,
+          state: createInitialState(),
+        }),
+      ]
+      for (const [index, payload] of payloads.entries()) {
+        pushSave(db, ada.id, { payload, savedAt: 100 + index })
+        const res = await request(app, "POST", `/trainers/${ada.id}/scores`, {
+          passphrase: "first-secret",
+          category: "cups",
+          value: 0,
+          name: "Ada",
+        })
+        expect(res.status).toBe(409)
+        expect(await res.json()).toEqual({
+          error: "invalid_save",
+          field: "save",
+        })
+      }
+
+      const board = (await (
+        await request(app, "GET", "/leaderboard/cups")
+      ).json()) as { entries: unknown[] }
+      expect(board.entries).toEqual([])
+    } finally {
+      db.close()
+    }
+  })
+
+  test("rejects inflated claims with 400 score_mismatch and preserves last valid entry", async () => {
+    const { db, app } = setup()
+    try {
+      const ada = await unlockedTrainer(app, "Ada", "first-secret")
+      pushSaveForScores(db, ada.id, { cups: 3 })
+
+      const accepted = await request(
+        app,
+        "POST",
+        `/trainers/${ada.id}/scores`,
+        {
+          passphrase: "first-secret",
+          category: "cups",
+          value: 3,
+          name: "Ada",
+        },
+      )
+      expect(accepted.status).toBe(200)
+
+      const rejected = await request(
+        app,
+        "POST",
+        `/trainers/${ada.id}/scores`,
+        {
+          passphrase: "first-secret",
+          category: "cups",
+          value: 4,
+          name: "Cheater",
+        },
+      )
+      expect(rejected.status).toBe(400)
+      expect(await rejected.json()).toEqual({
+        error: "score_mismatch",
+        field: "value",
+      })
+
+      const board = (await (
+        await request(app, "GET", "/leaderboard/cups")
+      ).json()) as { entries: { name: string; value: number }[] }
+      expect(board.entries).toHaveLength(1)
+      expect(board.entries[0]).toMatchObject({ name: "Ada", value: 3 })
+    } finally {
+      db.close()
+    }
+  })
+
+  test("accepts exact matches and rejects +1 across all four categories", async () => {
+    const { db, app } = setup()
+    try {
+      const ada = await unlockedTrainer(app, "Ada", "first-secret")
+      const expected = { cups: 2, ladder: 9, ap: 11, collection: 4 } as const
+      pushSaveForScores(db, ada.id, expected)
+
+      for (const [category, value] of Object.entries(expected)) {
+        const ok = await request(app, "POST", `/trainers/${ada.id}/scores`, {
+          passphrase: "first-secret",
+          category,
+          value,
+          name: "Ada",
+        })
+        expect(ok.status).toBe(200)
+
+        const over = await request(app, "POST", `/trainers/${ada.id}/scores`, {
+          passphrase: "first-secret",
+          category,
+          value: value + 1,
+          name: "Ada",
+        })
+        expect(over.status).toBe(400)
+        expect(await over.json()).toEqual({
+          error: "score_mismatch",
+          field: "value",
+        })
+      }
+    } finally {
+      db.close()
+    }
+  })
+
+  test("migrates older save version in memory without mutating the stored DB row", async () => {
+    const { db, app } = setup()
+    try {
+      const ada = await unlockedTrainer(app, "Ada", "first-secret")
+      const base = chooseStarter(createInitialState(), "water_axolotl", 99)
+      if (!base.creature) throw new Error("expected starter creature")
+      const legacyPayload = JSON.stringify({
+        version: 25,
+        savedAt: 500,
+        session: null,
+        state: {
+          ...base,
+          cupsWon: 4,
+          ladder: { ...base.ladder, points: 12 },
+          creature: {
+            ...base.creature,
+            stats: { ...base.creature.stats, hp: 40 },
+            trained: { ...base.creature.trained, hp: 2 },
+          },
+        },
+      })
+      pushSave(db, ada.id, { payload: legacyPayload, savedAt: 500 })
+
+      const cups = await request(app, "POST", `/trainers/${ada.id}/scores`, {
+        passphrase: "first-secret",
+        category: "cups",
+        value: 4,
+        name: "Ada",
+      })
+      expect(cups.status).toBe(200)
+
+      const ladder = await request(app, "POST", `/trainers/${ada.id}/scores`, {
+        passphrase: "first-secret",
+        category: "ladder",
+        value: 12,
+        name: "Ada",
+      })
+      expect(ladder.status).toBe(200)
+
+      // Stored payload stays byte-for-byte identical.
+      expect(readSave(db, ada.id)?.payload).toBe(legacyPayload)
+    } finally {
+      db.close()
+    }
+  })
+
+  test("verifies saves with creature: null using stable and Hall of Fame totals", async () => {
+    const { db, app } = setup()
+    try {
+      const ada = await unlockedTrainer(app, "Ada", "first-secret")
+      pushSaveForScores(db, ada.id, {
+        creature: null,
+        cups: 2,
+        ladder: 5,
+        stable: [{ ...createCreature("plant_ox", 7), trainingDays: 6 }],
+        hallOfFame: [makeRetiredRecord("water_axolotl")],
+      })
+
+      for (const [category, value] of [
+        ["cups", 2],
+        ["ladder", 5],
+        ["ap", 6],
+        ["collection", 2],
+      ] as const) {
+        const res = await request(app, "POST", `/trainers/${ada.id}/scores`, {
+          passphrase: "first-secret",
+          category,
+          value,
+          name: "Ada",
+        })
+        expect(res.status).toBe(200)
+      }
+
+      const over = await request(app, "POST", `/trainers/${ada.id}/scores`, {
+        passphrase: "first-secret",
+        category: "collection",
+        value: 3,
+        name: "Ada",
+      })
+      expect(over.status).toBe(400)
+      expect(await over.json()).toEqual({
+        error: "score_mismatch",
+        field: "value",
+      })
+    } finally {
+      db.close()
+    }
+  })
+
+  test("pre-auth 400 validation runs without a save or passphrase check", async () => {
+    const { db, app } = setup()
+    try {
+      const created = (await (
+        await request(app, "POST", "/trainers")
+      ).json()) as { id: string }
+
+      const cases = [
+        {
+          id: created.id,
+          body: { passphrase: "", category: "cups", value: 1, name: "Ada" },
+          expected: { error: "invalid_passphrase", field: "passphrase" },
+        },
+        {
+          id: created.id,
+          body: { passphrase: "any", category: "nope", value: 1, name: "Ada" },
+          expected: { error: "invalid_category", field: "category" },
+        },
+        {
+          id: created.id,
+          body: { passphrase: "any", category: "cups", value: -1, name: "Ada" },
+          expected: { error: "invalid_value", field: "value" },
+        },
+        {
+          id: "unknown-trainer",
+          body: { passphrase: "any", category: "cups", value: 1, name: "   " },
+          expected: { error: "invalid_name", field: "name" },
+        },
+      ]
+      for (const item of cases) {
+        const res = await request(
+          app,
+          "POST",
+          `/trainers/${item.id}/scores`,
+          item.body,
+        )
+        expect(res.status).toBe(400)
+        expect(await res.json()).toEqual(item.expected)
+      }
+    } finally {
+      db.close()
     }
   })
 })

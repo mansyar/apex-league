@@ -303,6 +303,11 @@ export {
   type SaveImportResult,
 } from "./save/transfer"
 export {
+  deriveLeaderboardScores,
+  type LeaderboardCategory,
+  type LeaderboardScores,
+} from "./scores"
+export {
   EXHAUSTED_ENERGY,
   NIGHT_RECOVERY,
   previewProgram,

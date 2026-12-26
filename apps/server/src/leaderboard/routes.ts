@@ -6,14 +6,17 @@ import { normalizeName } from "../identity/name"
 import { refusePassphrase } from "../identity/refuse"
 import { isLeaderboardCategory, isPlausibleScore } from "./categories"
 import { countBoard, readBoard, submitScore } from "./store"
+import { verifyScoreAgainstSave } from "./verify"
 
 /**
  * The leaderboard HTTP surface. Submits are writes on one trainer's rows, so
  * they authenticate exactly like save pushes: an unknown id is a 404, a
- * trainer with no passphrase is a 409, a wrong one a 401. Implausible scores
- * are rejected with what the client sent wrong, and the trainer's last valid
- * entry stands untouched. The board itself is public — any device can read
- * the top-100, no passphrase needed.
+ * trainer with no passphrase is a 409, a wrong one a 401. Pre-auth validation
+ * checks field shape and static plausibility caps before Argon2; post-auth
+ * verification checks the claim against the trainer's stored cloud save
+ * (409 `no_save`/`invalid_save`, 400 `score_mismatch`), leaving the last valid
+ * entry untouched. The board itself is public — any device can read the
+ * top-100, no passphrase needed.
  */
 
 export function leaderboardRoutes({ db }: { db: Database }) {
@@ -46,6 +49,11 @@ export function leaderboardRoutes({ db }: { db: Database }) {
       if (refusal) {
         set.status = refusal.status
         return refusal.body
+      }
+      const verified = verifyScoreAgainstSave(db, params.id, category, value)
+      if (!verified.ok) {
+        set.status = verified.status
+        return verified.body
       }
       return submitScore(db, params.id, category, value, name)
     })
