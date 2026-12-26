@@ -48,6 +48,13 @@ Evidence root: `.conductor/evidence/20261227-live-pvp-production-launch/phase-2/
 | 10 | Live chip sits inside the HUD “More” overflow panel (`.hud-overflow` behind `.overflow-toggle`) rather than a top-level HUD button | all three | not-a-blocker | noted — opened via More with mouse/keyboard; chip and label reachable and visible when overflow expanded; existing HUD structure unchanged | `ranch__desktop.png`, `panel-open__desktop.png` |
 | 11 | Seven `[aria-live]` nodes exist on boot from the existing HUD (battle stamps, ticker, whisper, `.ui-announcer`); Live panel adds none | all three | not-a-blocker | noted — Live announcements use only the existing single polite `.ui-announcer`; other regions are pre-existing HUD content | `audit-*.json` `boot:*.liveRegionsOnBoot` / `liveRegionList`, `extras` |
 
+## Primary verification
+
+- **Verified by:** primary agent, after the phase subagent returned `verified`.
+- **Command:** `bun run verify && bun run build && bun run test:ui:smoke`
+- **Exit:** `0`
+- **Summary:** typecheck passed (2,147 files / 6 projects); full suite passed (6,091 pass, 2 skip, 0 fail across 566 files); Biome 0 errors (25 pre-existing warnings); voxel determinism OK; client build succeeded (512 modules); UI smoke 3/3 pass (`starter-ranch/desktop`, `spar-arena/phone-portrait`, `ranch-accordion/phone-portrait`; a11y 3 cells / 162 pairs). `phase_guard.py` reported `ok: true`, no outside-`Touches` files, no state or secret violations, and `can_squash: true`.
+
 ## Deviations
 
 - No production file outside `Touches` was modified. `apps/client/src/main.ts` needed no change.

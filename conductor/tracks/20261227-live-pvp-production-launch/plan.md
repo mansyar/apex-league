@@ -32,16 +32,16 @@
 - **Covers:** FR-3, AC-3, NFR-1, NFR-3
 - **Touches:** `apps/client/src/live/**`, `apps/client/src/main.ts`
 - **Verification:** `bun run verify && bun run build && bun run test:ui:smoke`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P2.T1: Audit the existing Live flow end-to-end** - covers: FR-3, AC-3
-  - [ ] **P2.T1.1:** Exercise Live chip -> invite panel -> create/join -> ready -> `start` casting -> bout -> verdict -> forfeit/leave -> return at `1440x900`, `393x852`, and `852x393`; capture screenshots and console/network results; record findings.
-  - [ ] **P2.T1.2:** Check keyboard reachability, focus return, single polite announcer, color-independent meaning, and reduced motion; record findings.
-- [ ] **P2.T2: Fix blocking defects with regression tests** - covers: FR-3, NFR-1, NFR-3
-  - [ ] **P2.T2.1:** For each logic defect found in `apps/client/src/live/*`, add a failing regression test then fix it.
-  - [ ] **P2.T2.2:** For each layout/style/a11y blocker found, fix it within the module and layout caps and re-check the affected viewport.
-- [ ] **P2.T3: Verify phase** - covers: AC-3, NFR-1
-  - [ ] **P2.T3.1:** Run `bun run verify && bun run build && bun run test:ui:smoke`; confirm zero console errors/warnings, no horizontal overflow, and that the audit record lists every finding with its disposition.
+- [x] **P2.T1: Audit the existing Live flow end-to-end** - covers: FR-3, AC-3
+  - [x] **P2.T1.1:** Exercise Live chip -> invite panel -> create/join -> ready -> `start` casting -> bout -> verdict -> forfeit/leave -> return at `1440x900`, `393x852`, and `852x393`; capture screenshots and console/network results; record findings.
+  - [x] **P2.T1.2:** Check keyboard reachability, focus return, single polite announcer, color-independent meaning, and reduced motion; record findings.
+- [x] **P2.T2: Fix blocking defects with regression tests** - covers: FR-3, NFR-1, NFR-3
+  - [x] **P2.T2.1:** For each logic defect found in `apps/client/src/live/*`, add a failing regression test then fix it.
+  - [x] **P2.T2.2:** For each layout/style/a11y blocker found, fix it within the module and layout caps and re-check the affected viewport.
+- [x] **P2.T3: Verify phase** - covers: AC-3, NFR-1
+  - [x] **P2.T3.1:** Run `bun run verify && bun run build && bun run test:ui:smoke`; confirm zero console errors/warnings, no horizontal overflow, and that the audit record lists every finding with its disposition.
 
 ## Phase 3: Two-client branch soak
 
