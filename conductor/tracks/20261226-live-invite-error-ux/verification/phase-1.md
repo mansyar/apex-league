@@ -57,3 +57,12 @@
 - In `createLiveFrameController`, pre-start entry rejection sets `finished = true` so stray `snapshot`/`start` frames arriving after rejection cannot enter the arena, and ignores duplicate pre-start entry errors while `finished && !started` so `reject` / `error` never double-fire.
 - In `invite.ts`, `P1.T1` initially wired `hooks.reject` to `panel.error(code)` so `P1.T1` compiled and passed independently, then `P1.T2` switched that single line to `panel.reject(code)` once `LivePanel.reject` landed.
 - Production `VITE_ENABLE_LIVE_PVP` gating, wire protocol, server code, save schema, and `live.css` were not touched.
+
+## Primary verification
+
+- **Date:** `2026-12-26`
+- **Squashed checkpoint:** `96a85916` (from task commits `37e57546`, `f5f3c238`, `5fa119a7`, `a9b031ac`)
+- **Command:** `bun test apps/client/src/live/ && bun run verify && bun run build && bun run test:ui:smoke`
+- **Exit code:** `0`
+- **Result:** `pass` — targeted live tests 67/67 pass; full suite 6,048 pass / 2 skip / 0 fail across 565 files (79.37 s); Biome checked 1,363 files (0 errors, 25 pre-existing warnings); voxel determinism gate OK (all creatures + 5 props byte-identical); Vite production build 411 ms; UI smoke 3/3 pass (`starter-ranch/desktop` 11.1 s, `spar-arena/phone-portrait` 31.9 s, `ranch-accordion/phone-portrait` 63.4 s) with 0 console errors and 0 failed requests.
+- **State/scope audit:** Clean working tree; only files within `Touches` plus `verification/phase-1.md` modified; no state or secret violations; no deviations.
