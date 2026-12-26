@@ -82,7 +82,7 @@ None. The pre-existing direct `${{ github.ref_name }}` use in the deploy run com
 
 ## Doc sync
 
-`pending` — no doc updates required after review; behavior and contracts are already reflected in the runbook and synced project docs.
+`none` — no doc updates required after review; behavior and contracts are already reflected in the runbook and synced project docs.
 
 ## History
 
