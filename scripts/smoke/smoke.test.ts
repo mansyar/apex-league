@@ -545,6 +545,7 @@ const PROBE_SOURCE = readFileSync(PROBE_PATH, "utf8")
 async function evaluateProbe(
   doc: ReturnType<typeof makeDocument>,
 ): Promise<Probe> {
+  // node:vm evaluates untyped JS and returns any; probe.js is an async (page) => Probe expression.
   const probeFn = runInNewContext(`(${PROBE_SOURCE})`, {
     document: doc,
   }) as (page: { evaluate<T>(fn: () => T): Promise<T> }) => Promise<Probe>
@@ -598,8 +599,14 @@ describe("probe.js matches the Espresso Trailkeeper ranch HUD", () => {
       ],
     })
     const probe = await evaluateProbe(doc)
-    expect(probe.hudStack).toBe(true)
-    expect(probe.hudNodes).toBe(4)
+    expect(probe).toEqual({
+      bootPlate: false,
+      starterOverlay: false,
+      canvas: { width: 1280, height: 720 },
+      hudStack: true,
+      hudNodes: 4,
+      title: "Apex League",
+    })
   })
 
   test("returns hudStack false when .compass-ribbon is missing", async () => {
@@ -698,9 +705,7 @@ describe("probe.js matches the Espresso Trailkeeper ranch HUD", () => {
             (match) => match[1] ?? "",
           ),
         )
-        .filter(
-          (cls) => cls !== "starter-overlay" && cls !== "graduation-overlay",
-        ),
+        .filter((cls) => cls !== "starter-overlay"),
     )
     expect(hudClasses.size).toBeGreaterThan(0)
     const clientDir = resolve(import.meta.dir, "../../apps/client/src")
@@ -708,7 +713,8 @@ describe("probe.js matches the Espresso Trailkeeper ranch HUD", () => {
       readFileSync(file, "utf8"),
     )
     for (const cls of hudClasses) {
-      const found = contents.some((text) => text.includes(cls))
+      const pattern = new RegExp(`(?<![a-z0-9-])${cls}(?![a-z0-9-])`)
+      const found = contents.some((text) => pattern.test(text))
       expect(found, `selector .${cls} missing from apps/client/src/`).toBe(true)
     }
   })

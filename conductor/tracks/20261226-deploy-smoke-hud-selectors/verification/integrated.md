@@ -29,3 +29,12 @@
 - Violation copy in `scripts/smoke/smoke.ts` and `scripts/smoke/smoke.test.ts` drops `.hud-stack`.
 - TDD red run proved the new regression tests fail against the old `probe.js`/`smoke.ts` (8/41 failed) and pass after the fix (41/41).
 - Post-merge `Deploy` workflow on `main` will confirm live production smoke against `https://apex-league.pages.dev`.
+
+## Post-Review Update (Phase R1)
+
+Review findings `F1`–`F4` (all `Low`, in `scripts/smoke/smoke.test.ts`) were fixed and affected layers re-verified (`verification/phase-R1.md`):
+- `bun test scripts/smoke/smoke.test.ts`: exit `0` (41 pass, 0 fail, 73 expects, 67.00ms).
+- `bun run check`: exit `0` (0 type errors in 2,147 files, 666.67ms).
+- `bun run lint`: exit `0` (1,368 files checked, 0 errors, 944ms).
+- `bun run build`: exit `0` (`@apex/client build`, 414ms).
+- Determinism and live local `playwright-cli.exe` smoke layers remain valid from `bcb6078e` because no runtime or voxel code changed.
