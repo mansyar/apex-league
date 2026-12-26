@@ -1,0 +1,31 @@
+{
+  "id": "20261227-live-pvp-production-launch",
+  "title": "Live PvP Production Launch",
+  "type": "feature",
+  "status": "complete",
+  "priority": "high",
+  "depends_on": [],
+  "created_at": "2026-12-26T13:47:26.000Z",
+  "updated_at": "2026-12-26T22:00:17.706Z",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "feat/20261227-live-pvp-production-launch",
+  "base_branch": "main",
+  "base_sha": "9ee402be5e2d59c434c4122465984152ee8b7ce7",
+  "progress": {
+    "phases_total": 4,
+    "phases_verified": 4,
+    "tasks_total": 30,
+    "tasks_done": 30
+  },
+  "last_checkpoint": "142b358f",
+  "review_verdict": "PASS",
+  "review_rounds": 1,
+  "doc_sync": "none",
+  "pr_url": "https://github.com/mansyar/apex-league/pull/132",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-26T22:00:17.706Z",
+  "archive_path": "conductor/archive/20261227-live-pvp-production-launch"
+}

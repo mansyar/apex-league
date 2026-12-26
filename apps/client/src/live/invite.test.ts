@@ -15,6 +15,7 @@ import {
   beforeAll,
   describe,
   expect,
+  spyOn,
   test,
 } from "bun:test"
 import {
@@ -23,6 +24,7 @@ import {
   type StartMessage,
 } from "@apex/sim"
 import type { FightCasting } from "../staging"
+import { announcer } from "../ui/announcer"
 import {
   castingFor,
   createLiveFrameController,
@@ -408,7 +410,7 @@ class FakeElement {
   title = ""
   type = ""
   innerHTML = ""
-  isConnected = false
+  isConnected = true
   style: { display: string } = { display: "" }
   dataset: Record<string, string> = {}
   attributes: Record<string, string> = {}
@@ -454,6 +456,20 @@ class FakeElement {
     return this.attributes[name] ?? null
   }
 
+  hasAttribute(name: string): boolean {
+    return name in this.attributes
+  }
+
+  removeAttribute(name: string): void {
+    delete this.attributes[name]
+  }
+
+  fire(kind: string, event: Record<string, unknown> = {}): void {
+    for (const listener of this.listeners[kind] ?? []) {
+      listener({ stopPropagation: () => {}, target: this, ...event })
+    }
+  }
+
   addEventListener(kind: string, listener: Listener): void {
     const known = this.listeners[kind] ?? []
     known.push(listener)
@@ -473,6 +489,9 @@ class FakeElement {
 
   focus(): void {
     this.focused = true
+    ;(
+      globalThis.document as unknown as { activeElement: unknown }
+    ).activeElement = this
   }
 
   querySelectorAll(): FakeElement[] {
@@ -775,5 +794,146 @@ describe("createLiveInvite rejection recovery and retry", () => {
     expect(codeInput.disabled).toBe(false)
     expect(namedButton(root, "Create room").disabled).toBe(false)
     expect(namedButton(root, "Join room").disabled).toBe(false)
+  })
+})
+
+function liveRoot(): {
+  value: ReturnType<typeof deps>
+  root: FakeElement
+  socket(): CountingSocket
+  chip: FakeElement
+} {
+  const value = deps({
+    storage: fakeStorage({
+      id: "host-trainer",
+      name: "Ada",
+      passphrase: "secret",
+    }),
+    arena: {
+      enterArena: () => {},
+      exitArena: () => {},
+    } as unknown as LiveInviteDeps["arena"],
+    staging: {
+      applyFrame: () => {},
+    } as unknown as LiveInviteDeps["staging"],
+  })
+  const chip = createLiveInvite(value.deps) as unknown as FakeElement | null
+  if (!chip) throw new Error("expected live chip")
+  const root = value.appended[0]
+  if (!root) throw new Error("expected mounted modal")
+  return {
+    value,
+    root,
+    chip,
+    socket() {
+      const socket = sockets[sockets.length - 1]
+      if (!socket) throw new Error("expected socket")
+      return socket
+    },
+  }
+}
+
+function send(socket: CountingSocket, message: unknown): void {
+  socket.onmessage?.({ data: JSON.stringify(message) })
+}
+
+describe("createLiveInvite bout focus, announcements and recovery", () => {
+  test("fighting keeps a leave control, and verdict announces the result once", () => {
+    const { root, chip, socket } = liveRoot()
+    click(chip)
+    click(namedButton(root, "Create room"))
+    const ws = socket()
+    ws.onopen?.()
+    expect(root.dataset.status).toBe("waiting")
+
+    send(ws, START_EVENT)
+    expect(root.dataset.status).toBe("fighting")
+    expect(root.classList.contains("is-hidden")).toBe(false)
+    expect(namedButton(root, "Back to ranch").focused).toBe(true)
+
+    const saySpy = spyOn(announcer(), "say")
+    try {
+      send(ws, {
+        v: LIVE_PROTOCOL_VERSION,
+        kind: "verdict",
+        code: START_EVENT.code,
+        reason: "ko",
+        winnerSeat: 0,
+      })
+      expect(root.dataset.status).toBe("verdict")
+      expect(root.classList.contains("is-hidden")).toBe(false)
+      expect(one(root, "live-result").textContent).toBe(
+        "Victory — Your creature takes the bout.",
+      )
+      expect(namedButton(root, "Ready").disabled).toBe(true)
+      expect(saySpy).toHaveBeenCalledTimes(1)
+      expect(saySpy).toHaveBeenCalledWith(
+        "Victory. Your creature takes the bout.",
+      )
+      expect(namedButton(root, "Back to ranch").focused).toBe(true)
+    } finally {
+      saySpy.mockRestore()
+    }
+    expect(ws.closed).toBe(1)
+  })
+
+  test("Escape while waiting leaves the room, closes the socket and returns focus", () => {
+    const { root, chip, socket } = liveRoot()
+    click(chip)
+    click(namedButton(root, "Create room"))
+    const ws = socket()
+    ws.onopen?.()
+    expect(root.dataset.status).toBe("waiting")
+
+    root.fire("keydown", { key: "Escape" })
+    expect(ws.closed).toBe(1)
+    expect(root.classList.contains("is-hidden")).toBe(true)
+    expect(root.dataset.status).toBe("idle")
+    expect(chip.focused).toBe(true)
+  })
+
+  test("unexpected close while waiting unlocks the form and allows a retry", () => {
+    const { root, chip, socket } = liveRoot()
+    click(chip)
+    click(namedButton(root, "Create room"))
+    const first = socket()
+    first.onopen?.()
+    expect(root.dataset.status).toBe("waiting")
+    expect(one(root, "live-code-input").disabled).toBe(true)
+
+    first.onclose?.()
+    expect(root.dataset.status).toBe("closed")
+    expect(one(root, "live-status").textContent).toBe(statusCopy("closed"))
+    expect(one(root, "live-code-input").disabled).toBe(false)
+    expect(one(root, "live-code-input").value).toBe("")
+    expect(namedButton(root, "Create room").disabled).toBe(false)
+    expect(namedButton(root, "Join room").disabled).toBe(false)
+    expect(one(root, "live-room-card").classList.contains("is-hidden")).toBe(
+      true,
+    )
+
+    click(namedButton(root, "Create room"))
+    expect(sockets).toHaveLength(2)
+    expect(root.dataset.status).toBe("connecting")
+  })
+
+  test("unexpected close mid-bout reopens the invite with closed copy instead of a stuck room", () => {
+    const { root, chip, socket } = liveRoot()
+    click(chip)
+    click(namedButton(root, "Create room"))
+    const ws = socket()
+    ws.onopen?.()
+    send(ws, START_EVENT)
+    expect(root.dataset.status).toBe("fighting")
+    expect(root.classList.contains("is-hidden")).toBe(false)
+
+    ws.onclose?.()
+    expect(root.dataset.status).toBe("closed")
+    expect(root.classList.contains("is-hidden")).toBe(false)
+    expect(one(root, "live-status").textContent).toBe(statusCopy("closed"))
+    expect(one(root, "live-room-card").classList.contains("is-hidden")).toBe(
+      true,
+    )
+    expect(one(root, "live-code-input").disabled).toBe(false)
   })
 })

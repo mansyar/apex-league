@@ -21,10 +21,13 @@ describe("parseLivePvpFlag", () => {
     "",
     "   ",
     "0",
+    " 0 ",
     "false",
     "FALSE",
+    "  false  ",
     "no",
     "NO",
+    " no ",
     "off",
     "on",
     "enabled",
@@ -45,6 +48,7 @@ describe("livePvpEnabled gating matrix", () => {
     expect(livePvpEnabled("https://api.example", "1")).toBe(true)
     expect(livePvpEnabled("https://api.example", " yes ")).toBe(true)
     expect(livePvpEnabled("http://localhost:3457", "TRUE")).toBe(true)
+    expect(livePvpEnabled("http://localhost:3457", " True ")).toBe(true)
   })
 
   test("missing or blank API origin hides Live even with a truthy flag", () => {
@@ -58,7 +62,9 @@ describe("livePvpEnabled gating matrix", () => {
     expect(livePvpEnabled("https://api.example", undefined)).toBe(false)
     expect(livePvpEnabled("https://api.example", null)).toBe(false)
     expect(livePvpEnabled("https://api.example", "")).toBe(false)
+    expect(livePvpEnabled("https://api.example", "   ")).toBe(false)
     expect(livePvpEnabled("https://api.example", "0")).toBe(false)
+    expect(livePvpEnabled("https://api.example", "no")).toBe(false)
     expect(livePvpEnabled("https://api.example", "false")).toBe(false)
     expect(livePvpEnabled("https://api.example", "garbage")).toBe(false)
   })

@@ -135,14 +135,17 @@ jobs:
       - name: Verify (types, tests, biome, voxel determinism)
         run: bun run verify
 
-      # The origin is a build-time constant (`import.meta.env.VITE_API_ORIGIN`):
-      # only the production build injects it. The preview build compiles
-      # without it, so `cloudOrigin()` returns null and the bundle stays
-      # offline-only instead of touching prod data.
+      # Both values are build-time constants (`import.meta.env.VITE_API_ORIGIN`,
+      # `import.meta.env.VITE_ENABLE_LIVE_PVP`): only the production build
+      # injects them. `APEX_ENABLE_LIVE_PVP` is optional and public; when it is
+      # unset, empty, or false-like, the bundle exposes no Live PvP chip. The
+      # preview build compiles without either, so `cloudOrigin()` returns null
+      # and the bundle stays offline-only instead of touching prod data.
       - name: Build (production)
         if: github.ref_name == 'main'
         env:
           VITE_API_ORIGIN: ${{ vars.APEX_API_ORIGIN }}
+          VITE_ENABLE_LIVE_PVP: ${{ vars.APEX_ENABLE_LIVE_PVP }}
         run: bun run build
 
       - name: Build (preview)
