@@ -14,16 +14,16 @@
 - **Covers:** FR-1, FR-2, AC-1, AC-2, NFR-2
 - **Touches:** `.github/workflows/deploy.yml`, `scripts/deploy/workflow.test.ts`, `apps/client/src/live/flag.test.ts`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Wire the optional `APEX_ENABLE_LIVE_PVP` variable into the production build** - covers: FR-1
-  - [ ] **P1.T1.1:** In `.github/workflows/deploy.yml`, add `VITE_ENABLE_LIVE_PVP: ${{ vars.APEX_ENABLE_LIVE_PVP }}` to the `Build (production)` step's `env:` beside `VITE_API_ORIGIN`; leave the preview step untouched.
-  - [ ] **P1.T1.2:** Update the workflow comment near that step to state the variable is optional and public, and that unset/false-like values keep Live hidden.
-- [ ] **P1.T2: Replace the never-define deploy contract with the variable-gating contract** - covers: FR-1, FR-2
-  - [ ] **P1.T2.1:** In `scripts/deploy/workflow.test.ts`, replace "the production build never defines VITE_ENABLE_LIVE_PVP" with tests that production maps `vars.APEX_ENABLE_LIVE_PVP` to `VITE_ENABLE_LIVE_PVP` via `env:` only, stays main-only; preview and every other step never mention the flag; no hardcoded truthy literal exists; existing no-variable-in-`run:` hygiene still passes.
-  - [ ] **P1.T2.2:** Confirm or extend `apps/client/src/live/flag.test.ts` for unset, empty, whitespace, `0`/`no`/`false`, `1`/`true`/`yes`, and the combined origin + flag requirement.
-- [ ] **P1.T3: Verify phase** - covers: AC-1, AC-2, NFR-2
-  - [ ] **P1.T3.1:** Run `bun run verify && bun run build`; confirm the new workflow tests and flag tests pass and module caps remain green.
+- [x] **P1.T1: Wire the optional `APEX_ENABLE_LIVE_PVP` variable into the production build** - covers: FR-1
+  - [x] **P1.T1.1:** In `.github/workflows/deploy.yml`, add `VITE_ENABLE_LIVE_PVP: ${{ vars.APEX_ENABLE_LIVE_PVP }}` to the `Build (production)` step's `env:` beside `VITE_API_ORIGIN`; leave the preview step untouched.
+  - [x] **P1.T1.2:** Update the workflow comment near that step to state the variable is optional and public, and that unset/false-like values keep Live hidden.
+- [x] **P1.T2: Replace the never-define deploy contract with the variable-gating contract** - covers: FR-1, FR-2
+  - [x] **P1.T2.1:** In `scripts/deploy/workflow.test.ts`, replace "the production build never defines VITE_ENABLE_LIVE_PVP" with tests that production maps `vars.APEX_ENABLE_LIVE_PVP` to `VITE_ENABLE_LIVE_PVP` via `env:` only, stays main-only; preview and every other step never mention the flag; no hardcoded truthy literal exists; existing no-variable-in-`run:` hygiene still passes.
+  - [x] **P1.T2.2:** Confirm or extend `apps/client/src/live/flag.test.ts` for unset, empty, whitespace, `0`/`no`/`false`, `1`/`true`/`yes`, and the combined origin + flag requirement.
+- [x] **P1.T3: Verify phase** - covers: AC-1, AC-2, NFR-2
+  - [x] **P1.T3.1:** Run `bun run verify && bun run build`; confirm the new workflow tests and flag tests pass and module caps remain green.
 
 ## Phase 2: Live flow audit and blocker fixes
 
