@@ -68,11 +68,11 @@
 - **Covers:** FR-5, AC-5, AC-6, NFR-4
 - **Touches:** `docs/runbooks/live-pvp-launch.md`, `README.md`, `conductor/workflow.md`, `conductor/tech-stack.md`, `conductor/product-guidelines.md`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P4.T1: Write `docs/runbooks/live-pvp-launch.md`** - covers: FR-5
-  - [ ] **P4.T1.1:** Document prerequisites, enabling via `APEX_ENABLE_LIVE_PVP` (accepted values, deploy/redeploy trigger), disabling/rollback, the two-trainer soak procedure and expected outcomes, troubleshooting, and the post-merge owner production soak.
-- [ ] **P4.T2: Sync project docs** - covers: FR-5, AC-5
-  - [ ] **P4.T2.1:** Update `README.md`, `conductor/workflow.md`, and `conductor/tech-stack.md` for the opt-in variable and launch status; touch `conductor/product-guidelines.md` only if copy/UX guidance changed in Phase 2/3.
-- [ ] **P4.T3: Verify phase** - covers: AC-5, AC-6, NFR-4
-  - [ ] **P4.T3.1:** Run `bun run verify && bun run build`; confirm `SAVE_VERSION` is 27, `LIVE_PROTOCOL_VERSION` is 2, and no stale "never defines `VITE_ENABLE_LIVE_PVP`" text remains in README/workflow/tech-stack.
+- [x] **P4.T1: Write `docs/runbooks/live-pvp-launch.md`** - covers: FR-5
+  - [x] **P4.T1.1:** Document prerequisites, enabling via `APEX_ENABLE_LIVE_PVP` (accepted values, deploy/redeploy trigger), disabling/rollback, the two-trainer soak procedure and expected outcomes, troubleshooting, and the post-merge owner production soak.
+- [x] **P4.T2: Sync project docs** - covers: FR-5, AC-5
+  - [x] **P4.T2.1:** Update `README.md`, `conductor/workflow.md`, and `conductor/tech-stack.md` for the opt-in variable and launch status; touch `conductor/product-guidelines.md` only if copy/UX guidance changed in Phase 2/3.
+- [x] **P4.T3: Verify phase** - covers: AC-5, AC-6, NFR-4
+  - [x] **P4.T3.1:** Run `bun run verify && bun run build`; confirm `SAVE_VERSION` is 27, `LIVE_PROTOCOL_VERSION` is 2, and no stale "never defines `VITE_ENABLE_LIVE_PVP`" text remains in README/workflow/tech-stack.
