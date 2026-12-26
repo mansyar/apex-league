@@ -31,7 +31,7 @@ import {
   type LiveInviteDeps,
 } from "./invite"
 import type { LiveVerdict } from "./protocol"
-import type { LiveStatus } from "./state"
+import { errorCopy, type LiveStatus, statusCopy } from "./state"
 
 const START_EVENT: StartMessage = {
   v: LIVE_PROTOCOL_VERSION,
@@ -116,6 +116,7 @@ function recordHooks(): {
   readonly applied: number[]
   readonly statuses: LiveStatus[]
   readonly errors: string[]
+  readonly rejections: string[]
   readonly verdicts: Array<{
     verdict: LiveVerdict
     seat: 0 | 1 | null
@@ -131,6 +132,7 @@ function recordHooks(): {
     applied: [] as number[],
     statuses: [] as LiveStatus[],
     errors: [] as string[],
+    rejections: [] as string[],
     verdicts: [] as Array<{
       verdict: LiveVerdict
       seat: 0 | 1 | null
@@ -157,6 +159,9 @@ function recordHooks(): {
     error(code) {
       state.errors.push(code)
     },
+    reject(code) {
+      state.rejections.push(code)
+    },
     verdict(verdict, seat, names) {
       state.verdicts.push({ verdict, seat, names })
     },
@@ -176,6 +181,7 @@ function recordHooks(): {
     applied: state.applied,
     statuses: state.statuses,
     errors: state.errors,
+    rejections: state.rejections,
     verdicts: state.verdicts,
     get exited() {
       return state.exited
@@ -275,20 +281,86 @@ describe("createLiveFrameController", () => {
     expect(rec.closed).toBe(1)
   })
 
-  test("error forwards code and leave clears buffered frames for the next room", () => {
+  test("pre-start entry error clears buffered frames, closes transport, and rejects once", () => {
+    const entryCodes = [
+      "bad_code",
+      "bad_passphrase",
+      "no_save",
+      "invalid_save",
+      "room_not_found",
+      "room_full",
+      "duplicate_join",
+      "malformed",
+      "transport",
+    ]
+    const { v: _v, ...startEvent } = START_EVENT
+    for (const code of entryCodes) {
+      const rec = recordHooks()
+      const ctrl = createLiveFrameController(rec.hooks)
+      ctrl.begin("host-trainer")
+      ctrl.onEvent({ kind: "snapshot", stream: makeStream(0), step: 0 })
+      ctrl.onEvent({ kind: "error", code, detail: "raw detail" })
+
+      expect(rec.rejections).toEqual([code])
+      expect(rec.errors).toEqual([])
+      expect(rec.closed).toBe(1)
+      expect(rec.entered).toHaveLength(0)
+
+      // Stray frames arriving after rejection never enter the arena.
+      ctrl.onEvent({ kind: "snapshot", stream: makeStream(1), step: 1 })
+      ctrl.onEvent(startEvent)
+      expect(rec.entered).toHaveLength(0)
+      expect(rec.applied).toEqual([])
+
+      // Leaving and starting a fresh room clears everything for retry.
+      ctrl.leave()
+      ctrl.begin("host-trainer")
+      ctrl.onEvent(startEvent)
+      expect(rec.applied).toEqual([])
+      expect(rec.entered).toHaveLength(1)
+    }
+  })
+
+  test("non-entry errors before start and any error after start keep room and transport intact", () => {
     const rec = recordHooks()
     const ctrl = createLiveFrameController(rec.hooks)
     ctrl.begin("host-trainer")
-    ctrl.onEvent({ kind: "error", code: "no_save", detail: "raw detail" })
-    expect(rec.errors).toEqual(["no_save"])
+    ctrl.onEvent({ kind: "snapshot", stream: makeStream(0), step: 0 })
+    ctrl.onEvent({ kind: "error", code: "not_ready", detail: "wait" })
+    ctrl.onEvent({ kind: "error", code: "weird_code", detail: "unknown" })
 
-    ctrl.onEvent({ kind: "snapshot", stream: makeStream(99), step: 99 })
-    ctrl.leave()
-    ctrl.begin("host-trainer")
+    expect(rec.errors).toEqual(["not_ready", "weird_code"])
+    expect(rec.rejections).toEqual([])
+    expect(rec.closed).toBe(0)
+
     const { v: _v, ...startEvent } = START_EVENT
     ctrl.onEvent(startEvent)
-    expect(rec.applied).toEqual([])
     expect(rec.entered).toHaveLength(1)
+    expect(rec.applied).toEqual([0])
+
+    ctrl.onEvent({ kind: "error", code: "stale_intent", detail: "late" })
+    ctrl.onEvent({ kind: "error", code: "room_full", detail: "ignored" })
+    expect(rec.errors).toEqual([
+      "not_ready",
+      "weird_code",
+      "stale_intent",
+      "room_full",
+    ])
+    expect(rec.rejections).toEqual([])
+    expect(rec.closed).toBe(0)
+    expect(rec.exited).toBe(0)
+  })
+
+  test("duplicate pre-start entry error does not trigger a second rejection or error", () => {
+    const rec = recordHooks()
+    const ctrl = createLiveFrameController(rec.hooks)
+    ctrl.begin("host-trainer")
+    ctrl.onEvent({ kind: "error", code: "no_save", detail: "first" })
+    ctrl.onEvent({ kind: "error", code: "no_save", detail: "second" })
+
+    expect(rec.rejections).toEqual(["no_save"])
+    expect(rec.errors).toEqual([])
+    expect(rec.closed).toBe(1)
   })
 
   test("unknown speciesId in start frame fails cleanly without entering arena", () => {
@@ -415,6 +487,7 @@ class FakeElement {
 let createdElements = 0
 let createdSockets = 0
 let scheduledTimers = 0
+let sockets: CountingSocket[] = []
 
 const realDocument = globalThis.document
 const realHTMLElement = globalThis.HTMLElement
@@ -423,8 +496,20 @@ const realWindow = globalThis.window
 
 class CountingSocket {
   static OPEN = 1
+  readyState = 1
+  closed = 0
+  onopen: (() => void) | null = null
+  onmessage: ((event: { data: string }) => void) | null = null
+  onerror: (() => void) | null = null
+  onclose: (() => void) | null = null
   constructor() {
     createdSockets += 1
+    sockets.push(this)
+  }
+  send(): void {}
+  close(): void {
+    this.closed += 1
+    this.onclose?.()
   }
 }
 
@@ -452,6 +537,7 @@ afterEach(() => {
   createdElements = 0
   createdSockets = 0
   scheduledTimers = 0
+  sockets = []
 })
 
 afterAll(() => {
@@ -537,5 +623,157 @@ describe("createLiveInvite gating matrix", () => {
       expect(createdSockets).toBe(0)
       expect(scheduledTimers).toBe(0)
     }
+  })
+})
+
+function nodesIn(root: FakeElement, className: string): FakeElement[] {
+  const found: FakeElement[] = []
+  const walk = (node: FakeElement): void => {
+    if (node.classList.contains(className)) found.push(node)
+    for (const child of node.children) walk(child)
+  }
+  for (const child of root.children) walk(child)
+  return found
+}
+
+function one(root: FakeElement, className: string): FakeElement {
+  const found = nodesIn(root, className)
+  const [node] = found
+  if (node === undefined || found.length !== 1) {
+    throw new Error(`expected one .${className}, found ${found.length}`)
+  }
+  return node
+}
+
+function buttonLabel(node: FakeElement): string | null {
+  if (node.classList.contains("kit-button-name")) return node.textContent
+  for (const child of node.children) {
+    const label = buttonLabel(child)
+    if (label !== null) return label
+  }
+  return null
+}
+
+function namedButton(root: FakeElement, label: string): FakeElement {
+  const found = nodesIn(root, "kit-button").find(
+    (node) => buttonLabel(node) === label,
+  )
+  if (!found) throw new Error(`button not found: ${label}`)
+  return found
+}
+
+function click(node: FakeElement): void {
+  for (const listener of node.listeners.click ?? []) {
+    listener({ stopPropagation: () => {}, target: node })
+  }
+}
+
+function fakeStorage(creds: {
+  id: string
+  name: string
+  passphrase: string
+}): Storage {
+  const map = new Map<string, string>([["apex.trainer", JSON.stringify(creds)]])
+  return {
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      map.set(key, value)
+    },
+    removeItem: (key: string) => {
+      map.delete(key)
+    },
+  } as Storage
+}
+
+describe("createLiveInvite rejection recovery and retry", () => {
+  test("no_save after open closes the socket, preserves error status and code, and unlocks the form", () => {
+    const value = deps({
+      storage: fakeStorage({
+        id: "t-1",
+        name: "Ada",
+        passphrase: "secret",
+      }),
+    })
+    const chip = createLiveInvite(value.deps)
+    expect(chip).not.toBeNull()
+    const root = value.appended[0]
+    if (!root) throw new Error("expected mounted modal")
+
+    const codeInput = one(root, "live-code-input")
+    codeInput.value = "ABCD12"
+    click(namedButton(root, "Join room"))
+
+    expect(sockets).toHaveLength(1)
+    const first = sockets[0]
+    if (!first) throw new Error("expected socket")
+    first.onopen?.()
+    expect(root.dataset.status).toBe("waiting")
+
+    first.onmessage?.({
+      data: JSON.stringify({
+        v: LIVE_PROTOCOL_VERSION,
+        kind: "error",
+        code: "no_save",
+        detail: "missing save",
+      }),
+    })
+
+    // Closing the rejected socket must not overwrite status="error" with "closed".
+    expect(first.closed).toBe(1)
+    expect(root.dataset.status).toBe("error")
+    expect(one(root, "live-status").textContent).toBe(statusCopy("error"))
+    expect(one(root, "live-result").textContent).toBe(errorCopy("no_save"))
+    expect(one(root, "live-result").classList.contains("is-hidden")).toBe(false)
+    expect(one(root, "live-room-card").classList.contains("is-hidden")).toBe(
+      true,
+    )
+    expect(one(root, "live-room-code").textContent).toBe("")
+    expect(codeInput.value).toBe("ABCD12")
+    expect(codeInput.disabled).toBe(false)
+    expect(namedButton(root, "Create room").disabled).toBe(false)
+    expect(namedButton(root, "Join room").disabled).toBe(false)
+
+    // Retry opens a new socket cleanly; triggering a second start closes the prior socket.
+    codeInput.value = "WXYZ34"
+    click(namedButton(root, "Join room"))
+    expect(sockets).toHaveLength(2)
+    const second = sockets[1]
+    if (!second) throw new Error("expected second socket")
+    click(namedButton(root, "Create room"))
+    expect(second.closed).toBe(1)
+    expect(sockets).toHaveLength(3)
+  })
+
+  test("transport handshake failure unlocks the form and keeps status=error", () => {
+    const value = deps({
+      storage: fakeStorage({
+        id: "t-1",
+        name: "Ada",
+        passphrase: "secret",
+      }),
+    })
+    createLiveInvite(value.deps)
+    const root = value.appended[0]
+    if (!root) throw new Error("expected mounted modal")
+
+    const codeInput = one(root, "live-code-input")
+    codeInput.value = "TRY123"
+    click(namedButton(root, "Join room"))
+
+    const socket = sockets[0]
+    if (!socket) throw new Error("expected socket")
+    socket.onerror?.()
+    socket.onclose?.()
+
+    expect(socket.closed).toBe(1)
+    expect(root.dataset.status).toBe("error")
+    expect(one(root, "live-result").textContent).toBe(errorCopy("transport"))
+    expect(one(root, "live-room-card").classList.contains("is-hidden")).toBe(
+      true,
+    )
+    expect(codeInput.value).toBe("TRY123")
+    expect(codeInput.disabled).toBe(false)
+    expect(namedButton(root, "Create room").disabled).toBe(false)
+    expect(namedButton(root, "Join room").disabled).toBe(false)
   })
 })

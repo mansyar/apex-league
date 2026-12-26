@@ -34,6 +34,7 @@ export interface LivePanel {
     names: readonly [string, string],
   ): void
   error(code: string): void
+  reject(code: string): void
 }
 
 function line(className: string, text = ""): HTMLParagraphElement {
@@ -196,6 +197,15 @@ export function createLivePanel(actions: LivePanelActions): LivePanel {
     closeModal(root)
   }
 
+  function showError(code: string): void {
+    const text = errorCopy(code)
+    result.textContent = text
+    result.classList.remove("is-hidden")
+    status.textContent = statusCopy("error")
+    root.dataset.status = "error"
+    announcer().say(text)
+  }
+
   return {
     chip: chipButton,
     root,
@@ -230,6 +240,8 @@ export function createLivePanel(actions: LivePanelActions): LivePanel {
       roomCard.classList.remove("is-hidden")
       roomRow.classList.remove("is-hidden")
       matchControls.classList.remove("is-hidden")
+      result.textContent = ""
+      result.classList.add("is-hidden")
       codeInput.value = code
       codeInput.disabled = true
       createButton.disabled = true
@@ -244,13 +256,18 @@ export function createLivePanel(actions: LivePanelActions): LivePanel {
       announcer().say(`${copy.title}. ${copy.sub}`)
     },
 
-    error(code) {
-      const text = errorCopy(code)
-      result.textContent = text
-      result.classList.remove("is-hidden")
-      status.textContent = statusCopy("error")
-      root.dataset.status = "error"
-      announcer().say(text)
+    error: showError,
+
+    reject(code) {
+      roomCode.textContent = ""
+      codeInput.disabled = false
+      createButton.disabled = false
+      joinButton.disabled = false
+      readyButton.disabled = false
+      roomCard.classList.add("is-hidden")
+      roomRow.classList.add("is-hidden")
+      matchControls.classList.add("is-hidden")
+      showError(code)
     },
   }
 }
