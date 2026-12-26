@@ -6,7 +6,7 @@
   "priority": "high",
   "depends_on": [],
   "created_at": "2026-12-26T09:05:44.8375580Z",
-  "updated_at": "2026-12-26T09:15:15Z",
+  "updated_at": "2026-12-26T09:31:00Z",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "fix/20261226-leaderboard-score-verification",
@@ -14,11 +14,11 @@
   "base_sha": "fcc87cf901a51a89ebb2e8b11516e11491e3d1b2",
   "progress": {
     "phases_total": 2,
-    "phases_verified": 1,
+    "phases_verified": 2,
     "tasks_total": 6,
-    "tasks_done": 3
+    "tasks_done": 6
   },
-  "last_checkpoint": "1be225bb",
+  "last_checkpoint": "23519350",
   "review_verdict": null,
   "review_rounds": 0,
   "doc_sync": "pending",

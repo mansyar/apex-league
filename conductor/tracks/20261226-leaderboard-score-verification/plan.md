@@ -36,13 +36,16 @@
 - **Covers:** FR-1, FR-4, FR-5, NFR-2, AC-4, AC-5, AC-6
 - **Touches:** `apps/client/src/cloud/scores.ts`, `apps/client/src/cloud/scores.test.ts`, `apps/client/src/cloud/sync-upload.ts`, `apps/client/src/cloud/sync.ts`, `apps/client/src/cloud/sync.test.ts`, `conductor/tech-stack.md`
 - **Verification:** `bun test apps/client/src/cloud/ && bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** `23519350`
+- **Evidence:** `conductor/tracks/20261226-leaderboard-score-verification/verification/phase-2.md`
 
-- [ ] **P2.T1: Delegate `apps/client/src/cloud/scores.ts` to `@apex/sim`'s `deriveLeaderboardScores`** — covers: FR-1, AC-1, NFR-2
-  - [ ] **P2.T1.1: Replace duplicate derivation logic in `apps/client/src/cloud/scores.ts` with `deriveLeaderboardScores` while preserving all public exports**
-  - [ ] **P2.T1.2: Confirm `apps/client/src/cloud/scores.test.ts` stays green (add coverage only if any boundary changes)**
-- [ ] **P2.T2: Order score submissions strictly after accepted `PUT /trainers/:id/save` pushes** — covers: FR-4, AC-4
-  - [ ] **P2.T2.1: Update `apps/client/src/cloud/sync-upload.ts` (`afterUpload` / `onStored`) and `apps/client/src/cloud/sync.ts` so `scores.submitIfChanged(outbound)` runs only when `PUT /trainers/:id/save` returns `ok: true, stored: true`, removing the pre-push call from `queue.send`**
-  - [ ] **P2.T2.2: Add ordering and skip tests in `apps/client/src/cloud/sync.test.ts` (score submits only after push resolves, skipped on offline/rejected/`stored: false`, quiet on score submit failure/rejection)**
-- [ ] **P2.T3: Update `conductor/tech-stack.md`** — covers: FR-5, AC-5
-  - [ ] **P2.T3.1: Update the Server & Shared API Contracts paragraph to document cloud-save verification of leaderboard scores**
+- [x] **P2.T1: Delegate `apps/client/src/cloud/scores.ts` to `@apex/sim`'s `deriveLeaderboardScores`** — covers: FR-1, AC-1, NFR-2
+  - [x] **P2.T1.1: Replace duplicate derivation logic in `apps/client/src/cloud/scores.ts` with `deriveLeaderboardScores` while preserving all public exports**
+  - [x] **P2.T1.2: Confirm `apps/client/src/cloud/scores.test.ts` stays green (add coverage only if any boundary changes)**
+- [x] **P2.T2: Order score submissions strictly after accepted `PUT /trainers/:id/save` pushes** — covers: FR-4, AC-4
+  - [x] **P2.T2.1: Update `apps/client/src/cloud/sync-upload.ts` (`afterUpload` / `onStored`) and `apps/client/src/cloud/sync.ts` so `scores.submitIfChanged(outbound)` runs only when `PUT /trainers/:id/save` returns `ok: true, stored: true`, removing the pre-push call from `queue.send`**
+  - [x] **P2.T2.2: Add ordering and skip tests in `apps/client/src/cloud/sync.test.ts` (score submits only after push resolves, skipped on offline/rejected/`stored: false`, quiet on score submit failure/rejection)**
+- [x] **P2.T3: Update `conductor/tech-stack.md`** — covers: FR-5, AC-5
+  - [x] **P2.T3.1: Update the Server & Shared API Contracts paragraph to document cloud-save verification of leaderboard scores**
