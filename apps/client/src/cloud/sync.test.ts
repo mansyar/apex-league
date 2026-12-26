@@ -594,6 +594,74 @@ describe("cloud sync — push behind the autosave", () => {
     expect(h.last()).toEqual({ kind: "ahead" })
   })
 
+  test("a save push resolving after switching trainers emits no score submits", async () => {
+    let releasePush: (value: Awaited<ReturnType<CloudApi["push"]>>) => void =
+      () => undefined
+    const api = fakeApi({
+      push: (id, _passphrase, payload, savedAt) => {
+        api.calls.push(`push:${id}`)
+        api.pushes.push({ id, payload, savedAt })
+        return new Promise((resolve) => {
+          releasePush = resolve
+        })
+      },
+    })
+    const h = harness({ api, signedIn: true })
+    await h.sync.start()
+    h.sync.noteLocalWrite(rawOf({ ...stateOn(2), cupsWon: 2 }, 200))
+    h.clock.advance(2500)
+    await settle()
+    expect(api.pushes).toHaveLength(1)
+
+    h.sync.signOut()
+    await h.sync.signIn("trn_other", "other-secret")
+    releasePush({ ok: true, value: { stored: true, winner: "incoming" } })
+    await settle()
+    expect(api.submits).toHaveLength(0)
+  })
+
+  test("a superseded save push resolving stored: true emits no score submits", async () => {
+    let pushCount = 0
+    let releaseFirst: (value: Awaited<ReturnType<CloudApi["push"]>>) => void =
+      () => undefined
+    const api = fakeApi({
+      push: (id, _passphrase, payload, savedAt) => {
+        pushCount += 1
+        api.calls.push(`push:${id}:${savedAt}`)
+        api.pushes.push({ id, payload, savedAt })
+        if (pushCount === 1) {
+          return new Promise((resolve) => {
+            releaseFirst = resolve
+          })
+        }
+        return Promise.resolve({
+          ok: true,
+          value: { stored: true, winner: "incoming" },
+        })
+      },
+    })
+    const h = harness({ api, signedIn: true })
+    await h.sync.start()
+    h.sync.noteLocalWrite(rawOf({ ...stateOn(2), cupsWon: 1 }, 200))
+    h.clock.advance(2500)
+    await settle()
+    expect(api.pushes).toHaveLength(1)
+    expect(api.submits).toHaveLength(0)
+
+    h.sync.noteLocalWrite(rawOf({ ...stateOn(2), cupsWon: 3 }, 201))
+    h.clock.advance(2500)
+    await settle()
+    expect(api.pushes).toHaveLength(2)
+    expect(
+      api.submits.filter((entry) => entry.category === "cups"),
+    ).toMatchObject([{ value: 3, name: "Ana" }])
+
+    const submitsBefore = api.submits.length
+    releaseFirst({ ok: true, value: { stored: true, winner: "incoming" } })
+    await settle()
+    expect(api.submits).toHaveLength(submitsBefore)
+  })
+
   test("a local write while signed out makes no request", async () => {
     const api = fakeApi()
     const h = harness({ api })

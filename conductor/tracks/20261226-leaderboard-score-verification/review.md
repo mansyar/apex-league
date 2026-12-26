@@ -5,11 +5,11 @@
 - **Branch:** `fix/20261226-leaderboard-score-verification`
 - **Range:** `fcc87cf901a51a89ebb2e8b11516e11491e3d1b2..9acb5d157ddab9f5769076955ec77fa7bb3fd580`
 - **Date:** `2026-12-26T09:34:24Z`
-- **Verdict:** `PASS WITH FINDINGS`
+- **Verdict:** `PASS`
 
 ## Summary
 
-Implementation cleanly extracts `deriveLeaderboardScores` into `@apex/sim`, enforces fail-closed server-side verification against the trainer's stored cloud save on `POST /trainers/:id/scores` (reusing `readSave`, `migrate()`, and `isValidSaveState()`), delegates client score derivation to `@apex/sim`, and orders score submits after accepted `PUT /trainers/:id/save` pushes. All requirements (`FR-1`..`FR-5`, `NFR-1`..`NFR-3`) and acceptance criteria (`AC-1`..`AC-6`) are covered with passing checks. Two findings remain under strict review policy (`review.strict: true`): a Medium post-await guard race on `onStored` in `sync-upload.ts` (`F1`) and a Low stale-doc contradiction in `README.md` (`F2`).
+Implementation cleanly extracts `deriveLeaderboardScores` into `@apex/sim`, enforces fail-closed server-side verification against the trainer's stored cloud save on `POST /trainers/:id/scores` (reusing `readSave`, `migrate()`, and `isValidSaveState()`), delegates client score derivation to `@apex/sim`, and orders score submits after accepted `PUT /trainers/:id/save` pushes. Both Round 1 findings (`F1` Medium post-await guard race on `onStored` and `F2` Low stale `README.md` text) were resolved via the Trivial-Fix Fast Path and verified cleanly; zero findings remain.
 
 ## Verification
 
@@ -90,10 +90,11 @@ Both phases (`1be225bb`, `23519350`) are verified with checkpoints and evidence;
 
 ## Doc sync
 
-`pending`
+`updated` — `conductor/tech-stack.md`, `conductor/workflow.md`, and `README.md` document cloud-save verification of `POST /trainers/:id/scores`.
 
 ## History
 
 | Round | Verdict | Critical | High | Medium | Low | Fixed |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | PASS WITH FINDINGS | 0 | 0 | 1 | 1 | 0 |
+| 1 | PASS WITH FINDINGS | 0 | 0 | 1 | 1 | 2 |
+| 1 (post-fix) | PASS | 0 | 0 | 0 | 0 | 0 |

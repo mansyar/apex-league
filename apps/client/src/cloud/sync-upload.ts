@@ -78,6 +78,7 @@ export function createUploader(deps: {
     cloudSavedAt: number | null,
     pending: boolean,
     publish: (status: CloudStatus) => void = setStatus,
+    isCurrent: () => boolean = () => true,
   ): Promise<boolean> {
     const base = savedAtOf(payload)
     if (base === null) return false
@@ -106,7 +107,11 @@ export function createUploader(deps: {
     // The receipt's `winner` is "incoming" | "stored", never a clock, so the
     // synced stamp is the ordering actually sent with the payload.
     publish({ kind: "synced", at: ordering })
-    onStored(outbound)
+    // Guard against trainer switches or newer pushes completing during await:
+    // never submit stale scores or attribute them to another trainer.
+    if (credentials()?.id === creds.id && isCurrent()) {
+      onStored(outbound)
+    }
     afterUpload()
     return true
   }
@@ -117,13 +122,21 @@ export function createUploader(deps: {
       if (creds === null || savedAtOf(payload) === null) return false
       // An older attempt superseded by a newer payload may not move status:
       // its failure would regress what the newer attempt already reported.
+      const isCurrent = guard ?? (() => true)
       const publish = guard
         ? (next: CloudStatus) => {
             if (guard()) setStatus(next)
           }
         : setStatus
       if (readPendingImport(storage) === null) {
-        return await pushOrdered(payload, creds, null, false, publish)
+        return await pushOrdered(
+          payload,
+          creds,
+          null,
+          false,
+          publish,
+          isCurrent,
+        )
       }
       // Pull first: only the stored record's stamp can order the import above
       // it. An unreachable or refused pull keeps the authority pending.
@@ -134,7 +147,14 @@ export function createUploader(deps: {
         return false
       }
       const cloudSavedAt = pulled.ok ? pulled.value.savedAt : null
-      return await pushOrdered(payload, creds, cloudSavedAt, true, publish)
+      return await pushOrdered(
+        payload,
+        creds,
+        cloudSavedAt,
+        true,
+        publish,
+        isCurrent,
+      )
     },
 
     async uploadLocal() {
