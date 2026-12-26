@@ -21,7 +21,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-38 | Raise or remove hardcoded 20s timeout in `apps/client/src/roster.test.ts` (lines 119, 151) to avoid 20x parallel CPU flake | chore | medium | 20261225-live-pvp-rosters-tick | — | implement:20261225-live-pvp-rosters-tick |
 
 ## Later
 

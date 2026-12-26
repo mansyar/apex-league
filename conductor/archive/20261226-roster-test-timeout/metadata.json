@@ -1,0 +1,31 @@
+{
+  "id": "20261226-roster-test-timeout",
+  "title": "Remove hardcoded 20s timeouts in apps/client/src/roster.test.ts",
+  "type": "chore",
+  "status": "complete",
+  "priority": "medium",
+  "depends_on": ["20261225-live-pvp-rosters-tick"],
+  "created_at": "2026-12-26T02:13:09.266Z",
+  "updated_at": "2026-12-26T02:26:00.000Z",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "chore/20261226-roster-test-timeout",
+  "base_branch": "main",
+  "base_sha": "130c577a89992a55ab2eec4fb8a6bd3faecea9db",
+  "progress": {
+    "phases_total": 1,
+    "phases_verified": 1,
+    "tasks_total": 2,
+    "tasks_done": 2
+  },
+  "last_checkpoint": "732ed287",
+  "review_verdict": "PASS",
+  "review_rounds": 1,
+  "doc_sync": "none",
+  "pr_url": "https://github.com/mansyar/apex-league/pull/128",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-26T02:26:00.000Z",
+  "archive_path": "conductor/archive/20261226-roster-test-timeout"
+}

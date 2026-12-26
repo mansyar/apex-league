@@ -116,7 +116,7 @@ describe("buildSpot rendered body radius feed (FR-1, AC-1, FR-2)", () => {
         expect(spot.bodyRadius).toBeGreaterThan(0)
       }
     }
-  }, 20_000)
+  })
 })
 
 describe("buildSpot rendered height feed (FR-1, AC-1)", () => {
@@ -148,7 +148,7 @@ describe("buildSpot rendered height feed (FR-1, AC-1)", () => {
         expect(spot.bodyHeight).toBeGreaterThan(0)
       }
     }
-  }, 20_000)
+  })
 })
 
 // ---------------------------------------------------------------------------
@@ -199,7 +199,7 @@ describe("async builder visual-contract parity (AC-2)", () => {
     const actual = inner ? meshContract(inner) : []
     expect(actual.length).toBeGreaterThan(0)
     expect(actual).toEqual(meshContract(reference))
-  }, 20_000)
+  })
 })
 
 interface PendingRequest {
@@ -318,7 +318,7 @@ describe("arena cast latest-wins sequencing (FR-2, FR-6, NFR-2)", () => {
       geometryProto.dispose = originalDispose
       restoreFrames()
     }
-  }, 20_000)
+  })
 })
 
 describe("ranch dressing latest-wins sequencing (FR-2, FR-3, NFR-2)", () => {
@@ -391,7 +391,7 @@ describe("ranch dressing latest-wins sequencing (FR-2, FR-3, NFR-2)", () => {
     await pendingScatter
     expect(scene.children.length).toBe(0)
     expect(disposed.length).toBe(55)
-  }, 20_000)
+  })
 
   test("a repeated same-seed call while its scatter is in flight waits for the mount", async () => {
     const scene = new THREE.Scene()
@@ -434,7 +434,7 @@ describe("ranch dressing latest-wins sequencing (FR-2, FR-3, NFR-2)", () => {
     expect(scene.children[0]?.name).toBe("ranch-scenery")
     expect(disposed).toEqual([])
     dressing.dispose()
-  }, 20_000)
+  })
 })
 
 // ---------------------------------------------------------------------------
