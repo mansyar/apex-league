@@ -14,17 +14,20 @@
 - **Covers:** FR-1, FR-2, FR-3, NFR-1, NFR-2, NFR-3, AC-1, AC-2, AC-3, AC-6
 - **Touches:** `packages/sim/src/scores.ts`, `packages/sim/src/scores.test.ts`, `packages/sim/src/index.ts`, `apps/server/src/leaderboard/verify.ts`, `apps/server/src/leaderboard/routes.ts`, `apps/server/src/leaderboard/routes.test.ts`
 - **Verification:** `bun test packages/sim/src/scores.test.ts apps/server/src/leaderboard/ && bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** `1be225bb`
+- **Evidence:** `conductor/tracks/20261226-leaderboard-score-verification/verification/phase-1.md`
 
-- [ ] **P1.T1: Extract pure leaderboard score derivation into `@apex/sim`** — covers: FR-1, AC-1
-  - [ ] **P1.T1.1: Create `packages/sim/src/scores.ts` exporting `LeaderboardScores`, `LeaderboardCategory`, and `deriveLeaderboardScores(state)` matching existing client formulas**
-  - [ ] **P1.T1.2: Export from `packages/sim/src/index.ts` and add unit tests in `packages/sim/src/scores.test.ts`**
-- [ ] **P1.T2: Add server cloud-save verification helper and wire it into `POST /trainers/:id/scores`** — covers: FR-2, FR-3, NFR-1, NFR-2, NFR-3
-  - [ ] **P1.T2.1: Create `apps/server/src/leaderboard/verify.ts` reusing `readSave`, `migrate()`, `isValidSaveState()`, and `deriveLeaderboardScores` (fail-closed for `no_save`, `invalid_save`, and `score_mismatch`)**
-  - [ ] **P1.T2.2: Wire verification into `apps/server/src/leaderboard/routes.ts` after `refusePassphrase`, keeping pre-auth validation and exact error payloads (`409 no_save`/`invalid_save` with `field: "save"`, `400 score_mismatch` with `field: "value"`)**
-- [ ] **P1.T3: Update and expand leaderboard route regression tests** — covers: AC-2, AC-3, AC-6
-  - [ ] **P1.T3.1: Add a test helper to push valid cloud saves for existing happy-path tests in `apps/server/src/leaderboard/routes.test.ts`**
-  - [ ] **P1.T3.2: Add tests for `no_save`, corrupt JSON, invalid state shape, future `SAVE_VERSION`, `score_mismatch` (preserving last valid entry), exact match, older-version migration in memory, `creature: null`, and lesser-value rename**
+- [x] **P1.T1: Extract pure leaderboard score derivation into `@apex/sim`** — covers: FR-1, AC-1
+  - [x] **P1.T1.1: Create `packages/sim/src/scores.ts` exporting `LeaderboardScores`, `LeaderboardCategory`, and `deriveLeaderboardScores(state)` matching existing client formulas**
+  - [x] **P1.T1.2: Export from `packages/sim/src/index.ts` and add unit tests in `packages/sim/src/scores.test.ts`**
+- [x] **P1.T2: Add server cloud-save verification helper and wire it into `POST /trainers/:id/scores`** — covers: FR-2, FR-3, NFR-1, NFR-2, NFR-3
+  - [x] **P1.T2.1: Create `apps/server/src/leaderboard/verify.ts` reusing `readSave`, `migrate()`, `isValidSaveState()`, and `deriveLeaderboardScores` (fail-closed for `no_save`, `invalid_save`, and `score_mismatch`)**
+  - [x] **P1.T2.2: Wire verification into `POST /trainers/:id/scores` after `refusePassphrase`, keeping pre-auth validation and exact error payloads (`409 no_save`/`invalid_save` with `field: "save"`, `400 score_mismatch` with `field: "value"`)**
+- [x] **P1.T3: Update and expand leaderboard route regression tests** — covers: AC-2, AC-3, AC-6
+  - [x] **P1.T3.1: Add a test helper to push valid cloud saves for existing happy-path tests in `apps/server/src/leaderboard/routes.test.ts`**
+  - [x] **P1.T3.2: Add tests for `no_save`, corrupt JSON, invalid state shape, future `SAVE_VERSION`, `score_mismatch` (preserving last valid entry), exact match, older-version migration in memory, `creature: null`, and lesser-value rename**
 
 ## Phase 2: Client Shared Derivation, Post-Push Ordering & Docs
 
