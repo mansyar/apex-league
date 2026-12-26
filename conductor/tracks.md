@@ -102,4 +102,4 @@
 - [x] **Track: Fix Live PvP invite modal locking after room-entry rejections** — [20261226-live-invite-error-ux](./archive/20261226-live-invite-error-ux/index.md) — bug — medium
 - [x] **Track: Verify leaderboard scores against server-held cloud saves** — [20261226-leaderboard-score-verification](./archive/20261226-leaderboard-score-verification/index.md) — bug — high
 - [x] **Track: Fix stale .hud-stack selector breaking the production Deploy smoke check** - [20261226-deploy-smoke-hud-selectors](./archive/20261226-deploy-smoke-hud-selectors/index.md) - bug - high
-- [ ] **Track: Live PvP Production Launch** - [20261227-live-pvp-production-launch](./tracks/20261227-live-pvp-production-launch/index.md) - feature - high
+- [~] **Track: Live PvP Production Launch** - [20261227-live-pvp-production-launch](./tracks/20261227-live-pvp-production-launch/index.md) - feature - high
