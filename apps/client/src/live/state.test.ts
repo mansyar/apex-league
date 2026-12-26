@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test"
-import { errorCopy, type LiveStatus, statusCopy, verdictCopy } from "./state"
+import {
+  errorCopy,
+  isRoomEntryError,
+  type LiveStatus,
+  statusCopy,
+  verdictCopy,
+} from "./state"
 
 const STATUSES: LiveStatus[] = [
   "idle",
@@ -34,6 +40,38 @@ describe("errorCopy", () => {
     expect(errorCopy("weird_code_42")).toBe(
       "The channel could not complete that request.",
     )
+  })
+})
+
+describe("isRoomEntryError", () => {
+  test("classifies all pre-start entry and handshake rejection codes as true", () => {
+    const entryCodes = [
+      "bad_code",
+      "bad_passphrase",
+      "no_save",
+      "invalid_save",
+      "room_not_found",
+      "room_full",
+      "duplicate_join",
+      "malformed",
+      "transport",
+    ]
+    for (const code of entryCodes) {
+      expect(isRoomEntryError(code)).toBe(true)
+    }
+  })
+
+  test("classifies in-room, terminal, and unknown codes as false", () => {
+    for (const code of [
+      "not_ready",
+      "match_over",
+      "stale_intent",
+      "",
+      "unknown",
+      "weird_code_42",
+    ]) {
+      expect(isRoomEntryError(code)).toBe(false)
+    }
   })
 })
 

@@ -18,7 +18,7 @@ import {
   type ServerEvent,
   socketUrl,
 } from "./protocol"
-import type { LiveStatus } from "./state"
+import { isRoomEntryError, type LiveStatus } from "./state"
 import { createLiveTransport, type LiveTransport } from "./transport"
 import "./live.css"
 
@@ -47,6 +47,7 @@ export interface LiveFrameHooks {
   applyFrame(stream: FightStream, step: number): void
   status(next: LiveStatus): void
   error(code: string): void
+  reject(code: string): void
   verdict(
     verdict: LiveVerdict,
     selfSeat: 0 | 1 | null,
@@ -131,6 +132,14 @@ export function createLiveFrameController(
 
     onEvent(event) {
       if (event.kind === "error") {
+        if (!started && isRoomEntryError(event.code)) {
+          if (finished) return
+          finished = true
+          pendingFrames = []
+          hooks.closeTransport()
+          hooks.reject(event.code)
+          return
+        }
         hooks.error(event.code)
         return
       }
@@ -241,6 +250,9 @@ export function createLiveInvite(
     error(code) {
       panel.error(code)
     },
+    reject(code) {
+      panel.reject(code)
+    },
     verdict(verdict, selfSeat, names) {
       panel.verdict(verdict, selfSeat, names)
     },
@@ -268,6 +280,7 @@ export function createLiveInvite(
       panel.error("bad_passphrase")
       return
     }
+    controller.leave()
     seq = 0
     controller.begin(credentials.id)
     panel.room(roomCode)

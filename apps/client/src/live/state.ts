@@ -37,6 +37,23 @@ export function statusCopy(status: LiveStatus): string {
   }
 }
 
+const ROOM_ENTRY_ERRORS = new Set([
+  "bad_code",
+  "bad_passphrase",
+  "no_save",
+  "invalid_save",
+  "room_not_found",
+  "room_full",
+  "duplicate_join",
+  "malformed",
+  "transport",
+])
+
+/** True for errors that reject room entry or the handshake before seating completes. */
+export function isRoomEntryError(code: string): boolean {
+  return ROOM_ENTRY_ERRORS.has(code)
+}
+
 /** A typed server code becomes coach language, never a raw error string. */
 export function errorCopy(code: string): string {
   switch (code) {

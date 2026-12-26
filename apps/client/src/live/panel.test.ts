@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import type { LivePanelActions } from "./panel"
 import { createLivePanel } from "./panel"
 import type { LiveVerdict } from "./protocol"
-import { statusCopy } from "./state"
+import { errorCopy, statusCopy } from "./state"
 
 type Listener = (event: Record<string, unknown>) => void
 
@@ -270,6 +270,58 @@ describe("live invite panel reset", () => {
     panel.open()
 
     assertFresh(root)
+  })
+
+  test("reject after room unlocks invite controls, hides room card, preserves code and error, and resets cleanly on reopen", () => {
+    const panel = createLivePanel(noopActions())
+    const root = panel.root
+
+    panel.open()
+    panel.room("BAD999")
+    panel.status("waiting")
+    expect(one(root, "live-code-input").disabled).toBe(true)
+    expect(namedButton(root, "Create room").disabled).toBe(true)
+    expect(namedButton(root, "Join room").disabled).toBe(true)
+    expect(one(root, "live-room-card").classList.contains("is-hidden")).toBe(
+      false,
+    )
+
+    panel.reject("room_not_found")
+
+    expect(one(root, "live-code-input").value).toBe("BAD999")
+    expect(one(root, "live-code-input").disabled).toBe(false)
+    expect(namedButton(root, "Create room").disabled).toBe(false)
+    expect(namedButton(root, "Join room").disabled).toBe(false)
+    expect(one(root, "live-room-card").classList.contains("is-hidden")).toBe(
+      true,
+    )
+    expect(one(root, "live-room").classList.contains("is-hidden")).toBe(true)
+    expect(
+      one(root, "live-match-controls").classList.contains("is-hidden"),
+    ).toBe(true)
+    expect(one(root, "live-room-code").textContent).toBe("")
+    expect(one(root, "live-result").classList.contains("is-hidden")).toBe(false)
+    expect(one(root, "live-result").textContent).toBe(
+      errorCopy("room_not_found"),
+    )
+    expect(one(root, "live-status").textContent).toBe(statusCopy("error"))
+    expect(fakeOf(root).dataset.status).toBe("error")
+
+    // Player can edit the code and retry immediately in the same open modal.
+    one(root, "live-code-input").value = "GOOD42"
+    panel.room("GOOD42")
+    expect(one(root, "live-room-card").classList.contains("is-hidden")).toBe(
+      false,
+    )
+    expect(one(root, "live-room-code").textContent).toBe("GOOD42")
+
+    // Closing and reopening still performs a full reset.
+    panel.close()
+    panel.open()
+    assertFresh(root)
+    expect(one(root, "live-room-card").classList.contains("is-hidden")).toBe(
+      true,
+    )
   })
 
   test("open isolates visible siblings; Escape closes and returns focus", () => {
