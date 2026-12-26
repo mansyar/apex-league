@@ -65,10 +65,12 @@ export function createUploader(deps: {
   storage: SaveAdapter
   credentials: () => TrainerCredentials | null
   setStatus: (status: CloudStatus) => void
+  /** Called with the accepted outbound payload when the server stores a push. */
+  onStored: (outbound: string) => void
   /** Flush the parked ghost after a save push attempt. */
   afterUpload: () => void
 }): SyncUploader {
-  const { api, storage, credentials, setStatus, afterUpload } = deps
+  const { api, storage, credentials, setStatus, onStored, afterUpload } = deps
 
   async function pushOrdered(
     payload: string,
@@ -104,6 +106,7 @@ export function createUploader(deps: {
     // The receipt's `winner` is "incoming" | "stored", never a clock, so the
     // synced stamp is the ordering actually sent with the payload.
     publish({ kind: "synced", at: ordering })
+    onStored(outbound)
     afterUpload()
     return true
   }

@@ -22,6 +22,7 @@ import type { CloudApi, SaveRecord, ScoreSubmission } from "./api"
 import { readCredentials, TRAINER_KEY, writeCredentials } from "./credentials"
 import { readPendingImport, writePendingImport } from "./pending-import"
 import { type CloudStatus, createCloudSync } from "./sync"
+import { createUploader } from "./sync-upload"
 
 const TRAINER = { id: "trn_abc", name: "Ana", passphrase: "kestrel-42" }
 
@@ -511,6 +512,88 @@ describe("cloud sync — push behind the autosave", () => {
     expect(h.adopted).toEqual([])
   })
 
+  test("score submits wait until the save push resolves stored: true", async () => {
+    let releasePush: (value: Awaited<ReturnType<CloudApi["push"]>>) => void =
+      () => undefined
+    const api = fakeApi({
+      push: (id, _passphrase, payload, savedAt) => {
+        api.calls.push(`push:${id}`)
+        api.pushes.push({ id, payload, savedAt })
+        return new Promise((resolve) => {
+          releasePush = resolve
+        })
+      },
+    })
+    const h = harness({ api, signedIn: true })
+    await h.sync.start()
+    api.calls.length = 0
+    h.sync.noteLocalWrite(rawOf({ ...stateOn(2), cupsWon: 1 }, 200))
+    h.clock.advance(2500)
+    await settle()
+    expect(api.pushes).toHaveLength(1)
+    expect(api.submits).toHaveLength(0)
+
+    releasePush({ ok: true, value: { stored: true, winner: "incoming" } })
+    await settle()
+    expect(api.calls[0]).toBe("push:trn_abc")
+    expect(
+      api.calls.slice(1).every((call) => call.startsWith("submitScore:")),
+    ).toBe(true)
+    expect(
+      api.submits.find((entry) => entry.category === "cups"),
+    ).toMatchObject({ value: 1, name: "Ana" })
+    expect(h.last()).toEqual({ kind: "synced", at: 200 })
+  })
+
+  test("a failed or offline save push emits no score submits", async () => {
+    for (const failure of [
+      { ok: false as const, reason: "offline" as const },
+      {
+        ok: false as const,
+        reason: "rejected" as const,
+        error: "payload_too_large",
+      },
+    ]) {
+      const api = fakeApi({
+        push: async (id, _passphrase, payload, savedAt) => {
+          api.calls.push(`push:${id}`)
+          api.pushes.push({ id, payload, savedAt })
+          return failure
+        },
+      })
+      const h = harness({ api, signedIn: true })
+      await h.sync.start()
+      api.calls.length = 0
+      h.sync.noteLocalWrite(rawOf({ ...stateOn(2), cupsWon: 2 }, 200))
+      h.clock.advance(2500)
+      await settle()
+      expect(api.pushes).toHaveLength(1)
+      expect(api.submits).toHaveLength(0)
+      expect(
+        api.calls.filter((call) => call.startsWith("submitScore:")),
+      ).toEqual([])
+    }
+  })
+
+  test("a non-stored (ahead) save push emits no score submits", async () => {
+    const api = fakeApi({
+      push: async (id, _passphrase, payload, savedAt) => {
+        api.calls.push(`push:${id}`)
+        api.pushes.push({ id, payload, savedAt })
+        return { ok: true, value: { stored: false, winner: "stored" } }
+      },
+    })
+    const h = harness({ api, signedIn: true })
+    await h.sync.start()
+    api.calls.length = 0
+    h.sync.noteLocalWrite(rawOf({ ...stateOn(2), cupsWon: 2 }, 200))
+    h.clock.advance(2500)
+    await settle()
+    expect(api.pushes).toHaveLength(1)
+    expect(api.submits).toHaveLength(0)
+    expect(h.last()).toEqual({ kind: "ahead" })
+  })
+
   test("a local write while signed out makes no request", async () => {
     const api = fakeApi()
     const h = harness({ api })
@@ -676,6 +759,77 @@ describe("cloud sync — pending import authority (FR-3, AC-3)", () => {
     expect(h.adopted).toHaveLength(0)
     expect(readPendingImport(h.storage)).toEqual({ savedAt: 1000 })
     expect(h.last()?.kind).toBe("ahead")
+    expect(api.submits).toHaveLength(0)
+  })
+
+  test("a pending import submits scores after the bumped-savedAt push is accepted", async () => {
+    const api = fakeApi({
+      pull: async (id) => {
+        api.calls.push(`pull:${id}`)
+        return { ok: true, value: cloudSave(5000, 4) }
+      },
+    })
+    const local = { state: { ...stateOn(9), cupsWon: 3 }, savedAt: 1000 }
+    const h = harness({ api, local, signedIn: true, pending: 1000 })
+    await h.sync.start()
+    await settle()
+    expect(api.pushes).toHaveLength(1)
+    expect(api.pushes[0]?.savedAt).toBe(5001)
+    const pushIndex = api.calls.indexOf("push:trn_abc")
+    const firstScoreIndex = api.calls.findIndex((call) =>
+      call.startsWith("submitScore:"),
+    )
+    expect(pushIndex).toBeGreaterThanOrEqual(0)
+    expect(firstScoreIndex).toBeGreaterThan(pushIndex)
+    expect(
+      api.submits.find((entry) => entry.category === "cups"),
+    ).toMatchObject({ value: 3, name: "Ana" })
+    expect(h.last()).toEqual({ kind: "synced", at: 5001 })
+  })
+
+  test("a failed pull during pending-import push emits no score submits", async () => {
+    const api = fakeApi({
+      pull: async (id) => {
+        api.calls.push(`pull:${id}`)
+        return { ok: false, reason: "offline" }
+      },
+    })
+    const local = { state: { ...stateOn(9), cupsWon: 3 }, savedAt: 1000 }
+    const h = harness({ api, local, signedIn: true, pending: 1000 })
+    h.sync.noteLocalWrite(rawOf(local.state, local.savedAt))
+    h.clock.advance(2000)
+    await settle()
+    expect(api.pushes).toHaveLength(0)
+    expect(api.submits).toHaveLength(0)
+    expect(h.last()?.kind).toBe("offline")
+  })
+
+  test("onStored receives the accepted outbound payload with bumped savedAt", async () => {
+    const stored: string[] = []
+    const storage = createMemoryAdapter()
+    const local = { state: { ...stateOn(9), cupsWon: 3 }, savedAt: 1000 }
+    saveGame(storage, local.state, local.savedAt, null)
+    writeCredentials(storage, TRAINER)
+    writePendingImport(storage, { savedAt: 1000 })
+    const api = fakeApi({
+      pull: async () => ({ ok: true, value: cloudSave(5000, 4) }),
+    })
+    const uploader = createUploader({
+      api,
+      storage,
+      credentials: () => TRAINER,
+      setStatus: () => undefined,
+      onStored: (outbound) => {
+        stored.push(outbound)
+      },
+      afterUpload: () => undefined,
+    })
+    await uploader.uploadPending(5000)
+    expect(stored).toHaveLength(1)
+    expect(stored[0]).toBe(api.pushes[0]?.payload)
+    const parsed = JSON.parse(stored[0] ?? "null") as SaveData
+    expect(parsed.savedAt).toBe(5001)
+    expect(parsed.state.cupsWon).toBe(3)
   })
 
   test("signing in never adopts over a pending import and uploads above the cloud stamp", async () => {
