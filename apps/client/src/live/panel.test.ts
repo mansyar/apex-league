@@ -7,7 +7,8 @@
  * `document.createElement`, so a fake element with children, classes, text,
  * value and disabled state is enough to drive room → verdict → leave → reopen.
  */
-import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test"
+import { announcer } from "../ui/announcer"
 import type { LivePanelActions } from "./panel"
 import { createLivePanel } from "./panel"
 import type { LiveVerdict } from "./protocol"
@@ -278,20 +279,29 @@ describe("live invite panel reset", () => {
 
     panel.open()
     panel.room("BAD999")
-    panel.status("waiting")
+    panel.status("connecting")
     expect(one(root, "live-code-input").disabled).toBe(true)
     expect(namedButton(root, "Create room").disabled).toBe(true)
     expect(namedButton(root, "Join room").disabled).toBe(true)
+    expect(namedButton(root, "Ready").disabled).toBe(true)
     expect(one(root, "live-room-card").classList.contains("is-hidden")).toBe(
       false,
     )
 
-    panel.reject("room_not_found")
+    const saySpy = spyOn(announcer(), "say")
+    try {
+      panel.reject("room_not_found")
+      expect(saySpy).toHaveBeenCalledTimes(1)
+      expect(saySpy).toHaveBeenCalledWith(errorCopy("room_not_found"))
+    } finally {
+      saySpy.mockRestore()
+    }
 
     expect(one(root, "live-code-input").value).toBe("BAD999")
     expect(one(root, "live-code-input").disabled).toBe(false)
     expect(namedButton(root, "Create room").disabled).toBe(false)
     expect(namedButton(root, "Join room").disabled).toBe(false)
+    expect(namedButton(root, "Ready").disabled).toBe(false)
     expect(one(root, "live-room-card").classList.contains("is-hidden")).toBe(
       true,
     )
@@ -314,6 +324,8 @@ describe("live invite panel reset", () => {
       false,
     )
     expect(one(root, "live-room-code").textContent).toBe("GOOD42")
+    expect(one(root, "live-result").classList.contains("is-hidden")).toBe(true)
+    expect(one(root, "live-result").textContent).toBe("")
 
     // Closing and reopening still performs a full reset.
     panel.close()

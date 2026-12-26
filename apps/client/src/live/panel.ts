@@ -240,6 +240,8 @@ export function createLivePanel(actions: LivePanelActions): LivePanel {
       roomCard.classList.remove("is-hidden")
       roomRow.classList.remove("is-hidden")
       matchControls.classList.remove("is-hidden")
+      result.textContent = ""
+      result.classList.add("is-hidden")
       codeInput.value = code
       codeInput.disabled = true
       createButton.disabled = true
@@ -261,6 +263,7 @@ export function createLivePanel(actions: LivePanelActions): LivePanel {
       codeInput.disabled = false
       createButton.disabled = false
       joinButton.disabled = false
+      readyButton.disabled = false
       roomCard.classList.add("is-hidden")
       roomRow.classList.add("is-hidden")
       matchControls.classList.add("is-hidden")
