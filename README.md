@@ -183,12 +183,18 @@ Apex League's **client is live** at `https://apex-league.pages.dev/`
   `APEX_API_ORIGIN` repository variable (Settings → Secrets and variables →
   Actions → Variables). The build fails fast on `main` when it is missing;
   preview deployments carry no origin and run offline-only.
-- **Live PvP is opt-in.** Production builds never define
-  `VITE_ENABLE_LIVE_PVP`, so the Live chip is hidden by default even with the
-  API origin set. To exercise the unfinished Live flow locally, set
-  `VITE_ENABLE_LIVE_PVP=1` (or `true`/`yes`) in your `.env` alongside
-  `VITE_API_ORIGIN` (see `.env.example`); when either is missing, no Live
-  panel or socket is created.
+- **Live PvP is opt-in and owner-controlled.** Production builds map the
+  optional, public repository variable `APEX_ENABLE_LIVE_PVP` to
+  `VITE_ENABLE_LIVE_PVP` in the `main`-only production build. Only trimmed,
+  case-insensitive `1`, `true`, or `yes` enable it; unset, empty, or false-like
+  values keep the Live chip hidden even with the API origin set. The chip
+  requires **both** a truthy flag and a non-empty `VITE_API_ORIGIN`; when either
+  is missing, no Live panel or socket is created. Preview builds never define
+  either variable and stay offline-only. For local work, set
+  `VITE_ENABLE_LIVE_PVP=1` alongside `VITE_API_ORIGIN` in `.env` (see
+  `.env.example`). Enabling, disabling, the two-trainer soak, troubleshooting,
+  and the post-merge owner production check are in
+  [docs/runbooks/live-pvp-launch.md](docs/runbooks/live-pvp-launch.md).
 - **The gate.** `bun run verify` — types, tests, Biome, and the voxel
   determinism gate — runs before the upload, so a red gate never reaches the
   site. The smoke check runs after it against the deployed URL: it drafts a
@@ -381,7 +387,7 @@ device, OS, and screenshots when it runs.
 | 0 — Foundation | Workspaces, sim core, day ticker, versioned save/load, app shell | Done |
 | 1 — Vertical slice | Care loop, training, one lineage, battle system, one cup, Bronze ladder | Done — care loop, four training programs with breakthrough nights, derived form (ATK) in the arena, baby→juvenile→champion evolution with two champion forms per starter earned from training, arena battles, live cups, the Bronze ladder, and the minimal legacy loop (graduation → inherited next egg) playable |
 | 2 — League depth | Full ladder, rivals and bosses, breeding, evolution discovery | In progress — the full Bronze→Legend climb, six authored bosses, dual-parent breeding with trait inheritance, earned evolution branches, type affinity drift, the prestige 7/9 perks, and six reward lineages are playable; what remains is Phase 3's wider roster |
-| 3 — Content & meta | 20–40 species, ElysiaJS backend, cloud saves, leaderboards | In progress — the roster is 24 species: the three starters, six reward lines the ladder pays out (Silver pays a Storm Hound and a Whistlefern; Gold a Zephyr Falcon and a Coral Claw; Legend a Basalt Tortoise and a Moor Cinder), and fifteen breeding-discovery lines (Voltfox, Galeheron, Shalemole, Embercub, Mossboar, Mistkit, Dune Jerboa, Spark Ray, Gale Moth, Thornvolt, Siltback, Emberwing, Loam Badger, Surge Frog, Flint Pangolin), each hatching from the nursery into your collection while the stable holds the rest. The backend is live: anonymous trainer identity, cloud save sync, leaderboards, ghost data, and opt-in Live PvP scaffolding are containerised on Coolify. The wider roster toward 40 species and the finished Live PvP flow remain |
+| 3 — Content & meta | 20–40 species, ElysiaJS backend, cloud saves, leaderboards | In progress — the roster is 24 species: the three starters, six reward lines the ladder pays out (Silver pays a Storm Hound and a Whistlefern; Gold a Zephyr Falcon and a Coral Claw; Legend a Basalt Tortoise and a Moor Cinder), and fifteen breeding-discovery lines (Voltfox, Galeheron, Shalemole, Embercub, Mossboar, Mistkit, Dune Jerboa, Spark Ray, Gale Moth, Thornvolt, Siltback, Emberwing, Loam Badger, Surge Frog, Flint Pangolin), each hatching from the nursery into your collection while the stable holds the rest. The backend is live: anonymous trainer identity, cloud save sync, leaderboards, ghost data, and owner-controlled opt-in Live PvP are containerised on Coolify. The wider roster toward 40 species and the post-merge production Live PvP check remain |
 | 4 — Post-MVP | Async ghost PvP, live PvP, mobile hardware pass, audio expansion | Planned |
 
 ## Contributing
