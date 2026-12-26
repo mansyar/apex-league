@@ -98,3 +98,4 @@
 - [x] **Track: Roster Wave 5 (Plant/Electric/Earth Discovery)** — [20261225-roster-wave-5](./archive/20261225-roster-wave-5/index.md) — feature — medium
 - [x] **Track: Empty States, Badge Consistency & Technical Metadata Polish** — [20261225-ui-empty-badges-meta](./archive/20261225-ui-empty-badges-meta/index.md) — feature — low
 - [x] **Track: Real Live PvP: Player-raised rosters, server tick timer, and match-ready casting** — [20261225-live-pvp-rosters-tick](./archive/20261225-live-pvp-rosters-tick/index.md) — feature — high
+- [ ] **Track: Remove hardcoded 20s timeouts in apps/client/src/roster.test.ts** — [20261226-roster-test-timeout](./tracks/20261226-roster-test-timeout/index.md) — chore — medium
