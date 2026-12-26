@@ -8,15 +8,16 @@
 - **Head commit:** `732ed287a833dac4b1acdbd3cdd9122107a5cf96` (`732ed287`)
 - **Result:** `verified` (subagent run exited `1` solely on pre-existing `metadata.json` Biome format; see `## Primary verification` below)
 
-> **Why `failed` instead of `verified`:** Every code, typecheck, unit-test,
-> targeted-Biome, determinism, and build check passed cleanly (including all
-> 12 `roster.test.ts` tests standalone and under 20x parallel contention). The
-> combined gate `bun run verify && bun run build` exited `1` solely because
-> `biome check` flagged a pre-existing formatting error in the Conductor state
-> file `conductor/tracks/20261226-roster-test-timeout/metadata.json` lines 7–9
-> (`"depends_on"` split across 3 lines instead of a single line). Because
-> subagents are forbidden from editing `metadata.json`, that file was left
-> untouched for the primary agent to format and re-run `bun run verify && bun run build`.
+> **Superseded by `## Primary verification` (subagent run history):** During the
+> subagent run, every code, typecheck, unit-test, targeted-Biome, determinism,
+> and build check passed cleanly (including all 12 `roster.test.ts` tests
+> standalone and under 20x parallel contention). The combined gate
+> `bun run verify && bun run build` exited `1` solely because `biome check`
+> flagged a pre-existing formatting error in the Conductor state file
+> `conductor/tracks/20261226-roster-test-timeout/metadata.json` lines 7–9
+> (`"depends_on"` split across 3 lines instead of a single line). The primary
+> agent formatted `metadata.json` and re-ran `bun run verify && bun run build`
+> to exit `0` (see `## Primary verification` below).
 
 ## Commands
 
@@ -50,7 +51,7 @@ Found 25 warnings.
 | --- | --- | --- | --- |
 | AC-1 | `apps/client/src/roster.test.ts` contains zero hardcoded `20_000` per-test timeout arguments (all 6 sites removed). | `git diff 60f7a346..732ed287` removes only `, 20_000` at lines `119`, `151`, `202`, `321`, `394`, `437`; `Select-String -Pattern '20_000'` returns zero matches. | pass |
 | AC-2 | All tests in `apps/client/src/roster.test.ts` pass standalone with `--timeout 120000` and identical assertions (`git diff` modifies only the 6 timeout arguments in that file). | `bun test apps/client/src/roster.test.ts --timeout 120000` exited `0` (12 pass, 0 fail, 143 expect() calls, `5.00s`); diff is `+6/-6` lines in `apps/client/src/roster.test.ts` only. | pass |
-| AC-3 | `bun run verify && bun run build` exits `0` with no timeout failure in `roster.test.ts`. | All 12 `roster.test.ts` tests passed under 20x parallel execution with zero timeout failures (`6041 pass, 2 skip, 0 fail`), `bun run check`, `gate:determinism`, and `bun run build` passed individually, **but** `bun run verify && bun run build` exited `1` due to pre-existing Biome formatting error in `conductor/tracks/20261226-roster-test-timeout/metadata.json`. | fail |
+| AC-3 | `bun run verify && bun run build` exits `0` with no timeout failure in `roster.test.ts`. | Subagent run exited `1` solely on pre-existing Biome format in `metadata.json` (superseded); primary re-run exited `0` (see `## Primary verification`). | pass (primary) |
 
 ## Timing Comparison — Standalone vs Full 20x Parallel
 
