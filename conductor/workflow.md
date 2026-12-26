@@ -311,15 +311,12 @@ neither a port nor a network.
   tracked fixtures.
 - **Environment variables:** `APEX_API_ORIGIN` (GitHub Variables; the public
   production API origin, injected as `VITE_API_ORIGIN` at Pages build time —
-  build-time, not runtime), `APEX_ENABLE_LIVE_PVP` (optional, public GitHub
-  variable; injected as `VITE_ENABLE_LIVE_PVP` only in the `main`-only
-  production build — unset, empty, or false-like keeps Live hidden; preview
-  builds never define either variable), `VITE_API_ORIGIN` (the build constant;
-  unset means an offline-only client), `VITE_ENABLE_LIVE_PVP` (explicit Live
-  PvP opt-in; only trimmed case-insensitive `1`/`true`/`yes` enable the gate in
+  build-time, not runtime), `VITE_API_ORIGIN` (the build constant; unset means
+  an offline-only client), `VITE_ENABLE_LIVE_PVP` (explicit Live PvP opt-in;
+  only trimmed case-insensitive `1`/`true`/`yes` enable the gate in
   `apps/client/src/live/flag.ts`, and the Live chip additionally requires a
-  non-empty `VITE_API_ORIGIN`; see `.env.example` and
-  `docs/runbooks/live-pvp-launch.md`), `PORT` (default `3000`), `DATABASE_PATH` (default
+  non-empty `VITE_API_ORIGIN`; production defines no such flag — see
+  `.env.example`), `PORT` (default `3000`), `DATABASE_PATH` (default
   `/data/apex.sqlite` in the image), `ALLOWED_ORIGIN` (Coolify runtime; the one
   exact browser origin, e.g. `https://apex-league.pages.dev` — unset means no
   CORS headers), `RATE_LIMIT_MAX` (requests per client per window on
@@ -555,13 +552,8 @@ Coolify when a push to `main` touches the server-image inputs.
   injects that origin via the `APEX_API_ORIGIN` repository variable (as
   `VITE_API_ORIGIN` at build time) and fails fast on `main` when it is
   missing; preview builds carry no origin and stay offline-only. The Pages
-  build maps the optional public repository variable `APEX_ENABLE_LIVE_PVP` to
-  `VITE_ENABLE_LIVE_PVP` on `main` only: trimmed case-insensitive `1`/`true`/
-  `yes` enable the Live chip (together with a non-empty API origin), while
-  unset, empty, or false-like values keep Live hidden. The variable-gating
-  contract is test-guarded in `scripts/deploy/workflow.test.ts`; enabling,
-  rollback, the two-trainer soak, and the post-merge owner production check are
-  in `docs/runbooks/live-pvp-launch.md`.
+  build defines no `VITE_ENABLE_LIVE_PVP`, so production Live PvP stays hidden
+  (explicit opt-out, test-guarded in `scripts/deploy/workflow.test.ts`).
 
 ## Emergency Procedures
 
@@ -598,10 +590,9 @@ hotfix path.
 - **Security:** no secrets or credentials belong in the repo. The two deploy
   secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) live in repository
   secrets only, are referenced through `env:` blocks, and are never printed; the
-  workflow fails by name when either is missing. `APEX_API_ORIGIN` and the
-  optional `APEX_ENABLE_LIVE_PVP` are public values and therefore repository
-  *variables*, not secrets, likewise referenced through `env:` and never
-  interpolated into `run:` bodies. The
+  workflow fails by name when either is missing. `APEX_API_ORIGIN` is a public
+  origin and therefore a repository *variable*, not a secret, likewise
+  referenced through `env:` and never interpolated into `run:` bodies. The
   external surfaces are static hosting and the live API. `ALLOWED_ORIGIN` is a
   single exact origin, never `*`: a CORS failure in the browser almost always
   means the Pages URL and `ALLOWED_ORIGIN` have drifted apart.

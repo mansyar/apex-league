@@ -205,9 +205,7 @@ conductor/  product definition, this reference, workflow, roadmap, tracks
 - **Environment:** `DATABASE_PATH` (image default `/data/apex.sqlite`), `PORT`
   (image default 3000), `ALLOWED_ORIGIN`, `LIVE_MAX_ROOMS`, `RATE_LIMIT_MAX`,
   `RATE_LIMIT_WINDOW_MS`; client build-time `VITE_API_ORIGIN` (GitHub variable
-  `APEX_API_ORIGIN`), `VITE_ENABLE_LIVE_PVP` (GitHub variable
-  `APEX_ENABLE_LIVE_PVP`, optional and public; production build maps it on
-  `main` only, unset/false-like keeps Live hidden, preview builds never set it).
+  `APEX_API_ORIGIN`), `VITE_ENABLE_LIVE_PVP` (opt-in only, never in production).
 
 ## Quality Gates
 
@@ -254,12 +252,8 @@ conductor/  product definition, this reference, workflow, roadmap, tracks
   `CLOUDFLARE_ACCOUNT_ID`.
 - **Client config:** production builds inject `APEX_API_ORIGIN` as
   `VITE_API_ORIGIN` and fail fast on `main` if missing; previews carry no
-  origin and stay offline-only. The `main`-only production build maps the
-  optional public repository variable `APEX_ENABLE_LIVE_PVP` to
-  `VITE_ENABLE_LIVE_PVP` (truthy trimmed case-insensitive `1`/`true`/`yes` plus
-  a non-empty origin exposes the Live chip; unset/false-like keeps it hidden),
-  and preview builds never set either variable.
-  `ALLOWED_ORIGIN=https://apex-league.pages.dev`.
+  origin and stay offline-only. Production never defines
+  `VITE_ENABLE_LIVE_PVP`. `ALLOWED_ORIGIN=https://apex-league.pages.dev`.
 - **Server — GHCR image on Coolify (live since 2026-10-27):**
   `apps/server/Dockerfile` builds from the repo root as a two-stage,
   non-root (uid 1000) `oven/bun:1.4.4` image with no compile stage;
