@@ -1,0 +1,31 @@
+{
+  "id": "20261226-deploy-smoke-hud-selectors",
+  "title": "Fix stale .hud-stack selector breaking the production Deploy smoke check",
+  "type": "bug",
+  "status": "complete",
+  "priority": "high",
+  "depends_on": [],
+  "created_at": "2026-12-26T10:59:38Z",
+  "updated_at": "2026-12-26T11:14:56Z",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "fix/20261226-deploy-smoke-hud-selectors",
+  "base_branch": "main",
+  "base_sha": "54979d87389592ff6bcbbf55f895c99020d29b2c",
+  "progress": {
+    "phases_total": 1,
+    "phases_verified": 1,
+    "tasks_total": 3,
+    "tasks_done": 3
+  },
+  "last_checkpoint": "bcb6078e",
+  "review_verdict": "PASS",
+  "review_rounds": 1,
+  "doc_sync": "none",
+  "pr_url": "https://github.com/mansyar/apex-league/pull/131",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-26T11:14:56Z",
+  "archive_path": "conductor/archive/20261226-deploy-smoke-hud-selectors"
+}
