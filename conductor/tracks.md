@@ -101,3 +101,4 @@
 - [x] **Track: Remove hardcoded 20s timeouts in apps/client/src/roster.test.ts** — [20261226-roster-test-timeout](./archive/20261226-roster-test-timeout/index.md) — chore — medium
 - [x] **Track: Fix Live PvP invite modal locking after room-entry rejections** — [20261226-live-invite-error-ux](./archive/20261226-live-invite-error-ux/index.md) — bug — medium
 - [x] **Track: Verify leaderboard scores against server-held cloud saves** — [20261226-leaderboard-score-verification](./archive/20261226-leaderboard-score-verification/index.md) — bug — high
+- [ ] **Track: Fix stale .hud-stack selector breaking the production Deploy smoke check** — [20261226-deploy-smoke-hud-selectors](./tracks/20261226-deploy-smoke-hud-selectors/index.md) — bug — high
