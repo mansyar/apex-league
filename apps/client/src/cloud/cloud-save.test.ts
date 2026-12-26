@@ -232,11 +232,15 @@ describe("the cloud save seam", () => {
     expect(pushes()).toBe(0)
     clockRef.advance(2000)
     expect(pushes()).toBe(1)
-    // The submit rides next to the push: every board is new on the first
-    // flush, so each posts once — the push count above is what stays one.
-    const posts = requests
-      .slice(before)
-      .filter((request) => request.method === "POST")
+    // Scores wait until PUT /save resolves stored: true, so none are in flight
+    // yet on the same tick as the push.
+    expect(
+      requests.slice(before).filter((request) => request.method === "POST"),
+    ).toHaveLength(0)
+    for (let hop = 0; hop < 5; hop++) await Promise.resolve()
+    const afterPush = requests.slice(before)
+    expect(afterPush[0]?.method).toBe("PUT")
+    const posts = afterPush.filter((request) => request.method === "POST")
     expect(posts).toHaveLength(4)
     expect(posts.map((post) => JSON.parse(post.body).category).sort()).toEqual([
       "ap",
@@ -244,10 +248,8 @@ describe("the cloud save seam", () => {
       "cups",
       "ladder",
     ])
-    expect(requests.length - before).toBe(5)
-    const push = requests
-      .slice(before)
-      .find((request) => request.method === "PUT")
+    expect(afterPush.length).toBe(5)
+    const push = afterPush.find((request) => request.method === "PUT")
     expect(JSON.parse(push?.body ?? "{}")).toMatchObject({
       passphrase: TRAINER.passphrase,
       // The payload's own clock, not the clock at flush time.

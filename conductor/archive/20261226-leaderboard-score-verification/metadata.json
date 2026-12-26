@@ -1,0 +1,31 @@
+{
+  "id": "20261226-leaderboard-score-verification",
+  "title": "Verify leaderboard scores against server-held cloud saves",
+  "type": "bug",
+  "status": "complete",
+  "priority": "high",
+  "depends_on": [],
+  "created_at": "2026-12-26T09:05:44.8375580Z",
+  "updated_at": "2026-12-26T09:36:19.0417999Z",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "fix/20261226-leaderboard-score-verification",
+  "base_branch": "main",
+  "base_sha": "fcc87cf901a51a89ebb2e8b11516e11491e3d1b2",
+  "progress": {
+    "phases_total": 2,
+    "phases_verified": 2,
+    "tasks_total": 6,
+    "tasks_done": 6
+  },
+  "last_checkpoint": "23519350",
+  "review_verdict": "PASS",
+  "review_rounds": 1,
+  "doc_sync": "updated",
+  "pr_url": "https://github.com/mansyar/apex-league/pull/130",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-26T09:36:19.0417999Z",
+  "archive_path": "conductor/archive/20261226-leaderboard-score-verification"
+}

@@ -189,8 +189,12 @@ conductor/  product definition, this reference, workflow, roadmap, tracks
   `GET /trainers/:id/ghost` serves the full bundle; legacy null previews derive
   from the payload. Current-`SIM_VERSION` ghost uploads replay-verify through
   `@apex/sim` after passphrase auth (tampered → 400 `invalid_ghost`); future
-  versions stay shape/size only. Leaderboard scores are self-reported and
-  unverified.
+  versions stay shape/size only. `POST /trainers/:id/scores` verifies claims
+  against the trainer's server-held cloud save (via `readSave`, `migrate()`,
+  `isValidSaveState()`, and `@apex/sim`'s `deriveLeaderboardScores`), failing
+  closed with `409 no_save`/`invalid_save` and rejecting claims above the
+  derived total with `400 score_mismatch` (equal or lower claims remain allowed
+  for retries and renames).
 - **Security & limits:** hand-written CORS compares exactly one
   `ALLOWED_ORIGIN` and echoes `Vary: Origin`; unset means no CORS headers, never
   `*`; the same exact match guards `/live` upgrades. A fixed-window per-client

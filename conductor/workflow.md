@@ -342,9 +342,12 @@ neither a port nor a network.
   Current-`SIM_VERSION` ghost uploads are verified by replay through
   `@apex/sim` after passphrase auth (tampered/unverifiable bodies return
   `400 invalid_ghost`, field `ghost`, without overwriting); future versions
-  stay shape/size-only for forward compatibility. Leaderboard scores remain
-  self-reported by clients — the API validates shape, range, and passphrase,
-  not that a score was earned — so treat ranks as unverified.
+  stay shape/size-only for forward compatibility. `POST /trainers/:id/scores`
+  verifies claims against the trainer's server-held cloud save (via `readSave`,
+  `migrate()`, `isValidSaveState()`, and `@apex/sim`'s
+  `deriveLeaderboardScores`), failing closed with `409 no_save`/`invalid_save`
+  and rejecting claims above the derived total with `400 score_mismatch` (equal
+  or lower claims remain allowed for retries and renames).
 - **Start/stop commands:** `bun run dev` to start the client, `bun run dev:server`
   for the API alone, or `bun run dev:full` for both; `playwright-cli close` and
   stop the dev server when the pass is done.

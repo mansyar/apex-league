@@ -125,6 +125,11 @@ export function createCloudSync(opts: {
     storage,
     credentials: () => credentials,
     setStatus,
+    onStored: (outbound) => {
+      // Score verification reads the server-held cloud save, so only submit
+      // after PUT /trainers/:id/save accepts and stores this exact payload.
+      scores.submitIfChanged(outbound)
+    },
     afterUpload: () => {
       ghosts.submitPending()
     },
@@ -132,10 +137,6 @@ export function createCloudSync(opts: {
 
   const queue: PushQueue = createPushQueue({
     send: (payload) => {
-      // The leaderboard submit rides next to the save push: same trigger,
-      // fire-and-forget, and quiet by construction — it never throws and never
-      // touches the status below, so a failed submit cannot move the save.
-      scores.submitIfChanged(payload)
       const token = uploads.begin(payload)
       void uploader
         .pushNow(payload, () => uploads.isCurrent(token))

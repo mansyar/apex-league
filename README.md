@@ -293,9 +293,12 @@ migration `0004_ghost_preview.sql` (nullable; legacy null rows derive it from
 the stored payload). Current-sim-version ghost uploads are replayed and
 verified against `@apex/sim` after passphrase auth, with tampered or
 unverifiable bundles rejected as `400 { "error": "invalid_ghost", "field": "ghost" }`
-without overwriting the stored best. Leaderboard scores remain self-reported
-by clients: the API checks shape, range, and passphrase but cannot prove a
-score was earned, so treat leaderboard ranks as unverified.
+without overwriting the stored best. `POST /trainers/:id/scores` verifies
+claims against the trainer's server-held cloud save (via `readSave`,
+`migrate()`, `isValidSaveState()`, and `@apex/sim`'s `deriveLeaderboardScores`),
+failing closed with `409 no_save`/`invalid_save` and rejecting claims above the
+derived total with `400 score_mismatch` (equal or lower claims remain allowed
+for retries and renames).
 
 **The database volume.** The container runs as `bun` (uid 1000), not root, and
 `openDatabase` throws at boot when it cannot create the file — the server dies

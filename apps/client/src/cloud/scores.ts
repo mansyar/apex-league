@@ -1,31 +1,27 @@
 /**
  * The leaderboard submitter (FR-1, NFR-2).
  *
- * Derives the four board entries from the save payload the push queue is
- * already flushing — the submit rides next to the save push, never ahead of
- * it — and sends only what changed since the last submit. A cup win lands
- * here through the same commit → adapter → push path as every other result,
- * so no cup flow needs its own hook.
+ * Derives the four board entries from the accepted cloud-save payload via
+ * `@apex/sim`'s `deriveLeaderboardScores` — the submit runs strictly after an
+ * accepted `PUT /trainers/:id/save` push — and sends only what changed since
+ * the last submit. A cup win lands here through the same commit → adapter →
+ * push path as every other result, so no cup flow needs its own hook.
  *
- * The four entries, each counted from the save rather than restated:
- * - cups: the `cupsWon` tally (placements pay ladder points, below).
- * - ladder: accumulated `ladder.points`, which never decrease.
- * - ap: lifetime AP invested in training — every program night spends one AP
- *   and stamps `trainingDays`, so the active pet plus the waiting stable is
- *   the trainer's total. A graduation banks the retiree's days in the Hall
- *   (the server keeps the peak), so the board never slides backwards.
- * - collection: breadth of the collection — distinct species + stage + form
- *   across the active pet, the stable, and the Hall of Fame (a retired
- *   career is always a champion of its archived branch).
+ * The four entries are derived by `@apex/sim` (`cups`, `ladder`, `ap`,
+ * `collection`) so client and server share one source of truth.
  *
  * Everything here is fire-and-forget and quiet: a failed submit (offline, a
  * 4xx/5xx, a full quota on the snapshot) never throws, never touches the
- * sync status, and never blocks play or the save push it rode in on. Only
+ * sync status, and never blocks play or the save push it followed. Only
  * an `ok` answer moves the snapshot, so a failed entry retries on the next
  * push. The snapshot lives beside the save and the credentials, never inside
  * the save (NFR-1: the save is exported and shared).
  */
-import type { GameState, SaveAdapter } from "@apex/sim"
+import {
+  deriveLeaderboardScores,
+  type GameState,
+  type SaveAdapter,
+} from "@apex/sim"
 import type { CloudApi, ScoreCategory, ScoreSubmission } from "./api"
 import type { TrainerCredentials } from "./credentials"
 
@@ -36,88 +32,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
-/** A board count: a non-negative integer, or 0 for anything else. */
-function countOf(value: unknown): number {
-  return typeof value === "number" && Number.isInteger(value) && value >= 0
-    ? value
-    : 0
-}
-
-/** One collection identity: species + stage + form. */
-function collectionKey(
-  speciesId: unknown,
-  stage: unknown,
-  branch: unknown,
-): string | null {
-  if (typeof speciesId !== "string" || speciesId.length === 0) return null
-  const stagePart = typeof stage === "string" ? stage : ""
-  const branchPart = typeof branch === "string" ? branch : ""
-  return `${speciesId}|${stagePart}|${branchPart}`
-}
-
-/** Lifetime AP invested in training: active pet plus the waiting stable. */
-function trainingAp(state: GameState): number {
-  const pets = [
-    state.creature,
-    ...(Array.isArray(state.stable) ? state.stable : []),
-  ]
-  let total = 0
-  for (const pet of pets) {
-    if (!isRecord(pet)) continue
-    total += countOf(pet.trainingDays)
-  }
-  return total
-}
-
-/**
- * Breadth of the collection: distinct species + stage + form across the
- * active pet, the stable, and the Hall of Fame. A retired career is always a
- * champion of its archived branch.
- */
-function collectionBreadth(state: GameState): number {
-  const keys = new Set<string>()
-  const consider = (
-    speciesId: unknown,
-    stage: unknown,
-    branch: unknown,
-  ): void => {
-    const key = collectionKey(speciesId, stage, branch)
-    if (key !== null) keys.add(key)
-  }
-  if (isRecord(state.creature)) {
-    consider(
-      state.creature.speciesId,
-      state.creature.stage,
-      state.creature.branch,
-    )
-  }
-  if (Array.isArray(state.stable)) {
-    for (const pet of state.stable) {
-      if (!isRecord(pet)) continue
-      consider(pet.speciesId, pet.stage, pet.branch)
-    }
-  }
-  const hallOfFame = isRecord(state.lineage) ? state.lineage.hallOfFame : null
-  if (Array.isArray(hallOfFame)) {
-    for (const record of hallOfFame) {
-      if (!isRecord(record)) continue
-      consider(record.speciesId, "champion", record.branch)
-    }
-  }
-  return keys.size
-}
-
 /** The four board entries for a save state, each carrying the trainer name. */
 export function deriveScoreEntries(
   state: GameState,
   name: string,
 ): ScoreSubmission[] {
-  const ladderPoints = isRecord(state.ladder) ? countOf(state.ladder.points) : 0
+  const scores = deriveLeaderboardScores(state)
   return [
-    { category: "cups", value: countOf(state.cupsWon), name },
-    { category: "ladder", value: ladderPoints, name },
-    { category: "ap", value: trainingAp(state), name },
-    { category: "collection", value: collectionBreadth(state), name },
+    { category: "cups", value: scores.cups, name },
+    { category: "ladder", value: scores.ladder, name },
+    { category: "ap", value: scores.ap, name },
+    { category: "collection", value: scores.collection, name },
   ]
 }
 
