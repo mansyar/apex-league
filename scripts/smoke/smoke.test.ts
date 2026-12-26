@@ -1,9 +1,13 @@
 import { describe, expect, test } from "bun:test"
+import { readdirSync, readFileSync } from "node:fs"
+import { join, resolve } from "node:path"
+import { runInNewContext } from "node:vm"
 import {
   isAssetRequest,
   isBrowserAborted,
   isEnvironmentNoise,
   main,
+  type Probe,
   parseConsoleReport,
   parseRequests,
   projectName,
@@ -313,7 +317,9 @@ describe("the run is clean only when everything resolved", () => {
     const found = violations(
       withResult({ probe: { ...HEALTHY.probe, hudNodes: 0 } }),
     )
-    expect(found).toEqual(["no HUD element rendered inside .hud-stack"])
+    expect(found).toEqual([
+      "no Espresso ranch HUD rendered (.compass-ribbon + .hud-rail with visible nodes in .hud-identity, .hud-day-meter, .hud-rail, .compass-wrap)",
+    ])
   })
 })
 
@@ -446,5 +452,264 @@ describe("a run that cannot start still reports a failure", () => {
     // envelope. The smoke step's output is the release evidence, so it has to
     // carry the reason rather than a crash.
     expect(await main(["--url", "file:///tmp/x"])).toBe(1)
+  })
+})
+
+interface MockRect {
+  width: number
+  height: number
+}
+
+interface MockElement {
+  id?: string
+  classes: string[]
+  rect: MockRect
+  children: MockElement[]
+  classList: { contains(name: string): boolean }
+  getBoundingClientRect(): MockRect
+  querySelectorAll(selector: string): MockElement[]
+}
+
+function walkElements(roots: MockElement[]): MockElement[] {
+  const out: MockElement[] = []
+  const visit = (node: MockElement) => {
+    out.push(node)
+    for (const child of node.children) visit(child)
+  }
+  for (const root of roots) visit(root)
+  return out
+}
+
+function matchesClassList(node: MockElement, selector: string): boolean {
+  return selector
+    .split(",")
+    .map((part) => part.trim())
+    .some(
+      (part) => part.startsWith(".") && node.classes.includes(part.slice(1)),
+    )
+}
+
+function makeElement(opts: {
+  id?: string
+  classes?: string[]
+  width?: number
+  height?: number
+  children?: MockElement[]
+}): MockElement {
+  const classes = opts.classes ?? []
+  const rect: MockRect = {
+    width: opts.width ?? 100,
+    height: opts.height ?? 32,
+  }
+  const children = opts.children ?? []
+  return {
+    id: opts.id,
+    classes,
+    rect,
+    children,
+    classList: { contains: (name: string) => classes.includes(name) },
+    getBoundingClientRect: () => rect,
+    querySelectorAll(selector: string): MockElement[] {
+      const descendants = walkElements(children)
+      if (selector === "*") return descendants
+      return descendants.filter((el) => matchesClassList(el, selector))
+    },
+  }
+}
+
+function makeDocument(opts: {
+  roots: MockElement[]
+  canvas?: MockRect | null
+  title?: string
+}) {
+  const all = walkElements(opts.roots)
+  const canvasEl = opts.canvas
+    ? makeElement({ width: opts.canvas.width, height: opts.canvas.height })
+    : null
+  return {
+    title: opts.title ?? "Apex League",
+    getElementById: (id: string) => all.find((el) => el.id === id) ?? null,
+    querySelector(selector: string): MockElement | null {
+      if (selector === "#app canvas") return canvasEl
+      return all.find((el) => matchesClassList(el, selector)) ?? null
+    },
+    querySelectorAll(selector: string): MockElement[] {
+      return all.filter((el) => matchesClassList(el, selector))
+    },
+  }
+}
+
+const PROBE_PATH = resolve(import.meta.dir, "probe.js")
+const PROBE_SOURCE = readFileSync(PROBE_PATH, "utf8")
+
+async function evaluateProbe(
+  doc: ReturnType<typeof makeDocument>,
+): Promise<Probe> {
+  const probeFn = runInNewContext(`(${PROBE_SOURCE})`, {
+    document: doc,
+  }) as (page: { evaluate<T>(fn: () => T): Promise<T> }) => Promise<Probe>
+  return await probeFn({ evaluate: async (fn) => fn() })
+}
+
+function listClientSourceFiles(dir: string): string[] {
+  const out: string[] = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) {
+      out.push(...listClientSourceFiles(full))
+    } else if (
+      /\.(ts|css|html)$/.test(entry.name) &&
+      !entry.name.endsWith(".test.ts")
+    ) {
+      out.push(full)
+    }
+  }
+  return out
+}
+
+describe("probe.js matches the Espresso Trailkeeper ranch HUD", () => {
+  test("remains a single bare async expression with Biome format-ignore", () => {
+    expect(PROBE_SOURCE).toContain("biome-ignore format:")
+    const code = PROBE_SOURCE.replace(/\/\*[\s\S]*?\*\//g, "").trimStart()
+    expect(code.startsWith("async (page) =>")).toBe(true)
+    expect(PROBE_SOURCE).not.toContain(".hud-stack")
+  })
+
+  test("detects the Espresso ranch shell and counts visible descendants", async () => {
+    const doc = makeDocument({
+      canvas: { width: 1280, height: 720 },
+      roots: [
+        makeElement({
+          classes: ["hud-identity"],
+          children: [makeElement({})],
+        }),
+        makeElement({
+          classes: ["hud-day-meter"],
+          children: [makeElement({})],
+        }),
+        makeElement({
+          classes: ["hud-rail"],
+          children: [makeElement({})],
+        }),
+        makeElement({
+          classes: ["compass-wrap"],
+          children: [makeElement({ classes: ["compass-ribbon"] })],
+        }),
+      ],
+    })
+    const probe = await evaluateProbe(doc)
+    expect(probe.hudStack).toBe(true)
+    expect(probe.hudNodes).toBe(4)
+  })
+
+  test("returns hudStack false when .compass-ribbon is missing", async () => {
+    const doc = makeDocument({
+      canvas: { width: 1280, height: 720 },
+      roots: [
+        makeElement({
+          classes: ["hud-rail"],
+          children: [makeElement({})],
+        }),
+        makeElement({
+          classes: ["compass-wrap"],
+          children: [makeElement({})],
+        }),
+      ],
+    })
+    const probe = await evaluateProbe(doc)
+    expect(probe.hudStack).toBe(false)
+    expect(probe.hudNodes).toBe(2)
+  })
+
+  test("returns hudStack false when .hud-rail is missing", async () => {
+    const doc = makeDocument({
+      canvas: { width: 1280, height: 720 },
+      roots: [
+        makeElement({
+          classes: ["hud-identity"],
+          children: [makeElement({})],
+        }),
+        makeElement({
+          classes: ["compass-wrap"],
+          children: [makeElement({ classes: ["compass-ribbon"] })],
+        }),
+      ],
+    })
+    const probe = await evaluateProbe(doc)
+    expect(probe.hudStack).toBe(false)
+    expect(probe.hudNodes).toBe(2)
+  })
+
+  test("rejects a legacy .hud-stack-only DOM", async () => {
+    const doc = makeDocument({
+      canvas: { width: 1280, height: 720 },
+      roots: [
+        makeElement({
+          classes: ["hud-stack"],
+          children: [makeElement({}), makeElement({})],
+        }),
+      ],
+    })
+    const probe = await evaluateProbe(doc)
+    expect(probe.hudStack).toBe(false)
+    expect(probe.hudNodes).toBe(0)
+  })
+
+  test("deduplicates overlapping shell roots and excludes hidden elements", async () => {
+    const sharedLeaf = makeElement({})
+    const hiddenZeroWidth = makeElement({ width: 0, height: 20 })
+    const hiddenZeroHeight = makeElement({ width: 20, height: 0 })
+    const nestedWrap = makeElement({
+      classes: ["compass-wrap"],
+      children: [
+        makeElement({ classes: ["compass-ribbon"] }),
+        sharedLeaf,
+        hiddenZeroWidth,
+        hiddenZeroHeight,
+      ],
+    })
+    const doc = makeDocument({
+      canvas: { width: 1280, height: 720 },
+      roots: [
+        makeElement({
+          classes: ["hud-rail"],
+          children: [nestedWrap],
+        }),
+      ],
+    })
+    const probe = await evaluateProbe(doc)
+    expect(probe.hudStack).toBe(true)
+    // Unique visible descendants: nestedWrap, compass-ribbon, sharedLeaf.
+    expect(probe.hudNodes).toBe(3)
+  })
+
+  test("every HUD selector referenced by probe.js exists in apps/client/src/", () => {
+    const code = PROBE_SOURCE.replace(/\/\*[\s\S]*?\*\//g, "").replace(
+      /\/\/.*$/gm,
+      "",
+    )
+    const selectorLiterals = [
+      ...code.matchAll(/querySelector(?:All)?\(\s*"([^"]+)"\s*,?\s*\)/g),
+    ].map((match) => match[1] ?? "")
+    const hudClasses = new Set(
+      selectorLiterals
+        .flatMap((lit) =>
+          [...lit.matchAll(/\.([a-z][a-z0-9-]*)/g)].map(
+            (match) => match[1] ?? "",
+          ),
+        )
+        .filter(
+          (cls) => cls !== "starter-overlay" && cls !== "graduation-overlay",
+        ),
+    )
+    expect(hudClasses.size).toBeGreaterThan(0)
+    const clientDir = resolve(import.meta.dir, "../../apps/client/src")
+    const contents = listClientSourceFiles(clientDir).map((file) =>
+      readFileSync(file, "utf8"),
+    )
+    for (const cls of hudClasses) {
+      const found = contents.some((text) => text.includes(cls))
+      expect(found, `selector .${cls} missing from apps/client/src/`).toBe(true)
+    }
   })
 })

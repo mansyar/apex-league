@@ -205,7 +205,9 @@ export function violations(result: RunResult): string[] {
     found.push(`the ranch canvas did not render (${JSON.stringify(canvas)})`)
   }
   if (!probe.hudStack || probe.hudNodes === 0) {
-    found.push("no HUD element rendered inside .hud-stack")
+    found.push(
+      "no Espresso ranch HUD rendered (.compass-ribbon + .hud-rail with visible nodes in .hud-identity, .hud-day-meter, .hud-rail, .compass-wrap)",
+    )
   }
   found.push(...transportViolations(result))
   return found

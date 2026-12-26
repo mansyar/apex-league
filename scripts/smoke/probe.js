@@ -16,14 +16,20 @@ async (page) => {
   return await page.evaluate(() => {
     const canvas = document.querySelector("#app canvas")
     const box = canvas ? canvas.getBoundingClientRect() : null
-    const hud = document.querySelector(".hud-stack")
-    let hudNodes = 0
-    if (hud) {
-      for (const el of hud.querySelectorAll("*")) {
+    const shellRoots = document.querySelectorAll(
+      ".hud-identity, .hud-day-meter, .hud-rail, .compass-wrap",
+    )
+    const hud =
+      document.querySelector(".compass-ribbon") &&
+      document.querySelector(".hud-rail")
+    const visibleNodes = new Set()
+    for (const root of shellRoots) {
+      for (const el of root.querySelectorAll("*")) {
         const rect = el.getBoundingClientRect()
-        if (rect.width > 0 && rect.height > 0) hudNodes += 1
+        if (rect.width > 0 && rect.height > 0) visibleNodes.add(el)
       }
     }
+    const hudNodes = visibleNodes.size
     // The graduation flow reuses `starter-overlay` for its own card row, so
     // the draft picker is the one without that extra class.
     const picker = [...document.querySelectorAll(".starter-overlay")].some(
