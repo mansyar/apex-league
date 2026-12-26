@@ -50,16 +50,16 @@
 - **Covers:** FR-4, AC-4
 - **Touches:** `apps/client/src/live/**`, `conductor/tracks/20261227-live-pvp-production-launch/verification/**`
 - **Verification:** `bun run verify && bun run build && bun run test:ui:smoke`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P3.T1: Run the two-trainer soak** - covers: FR-4, AC-4
-  - [ ] **P3.T1.1:** Start a real server on the branch code with two independent browser sessions as distinct trainers, each signed in with cloud-synced saves, and a client built with truthy `VITE_ENABLE_LIVE_PVP` and a non-empty `VITE_API_ORIGIN`.
-  - [ ] **P3.T1.2:** Exercise create/join over a room code, both ready, `start` casting each trainer's own active partner, a bout to verdict, forfeit/mid-bout leave, a rematch or fresh room, and rejection recovery (`bad_code`, `no_save`, `invalid_save`, `room_full`, `bad_passphrase`); capture desktop and mobile evidence.
-- [ ] **P3.T2: Record evidence and resolve blockers** - covers: FR-4, AC-4
-  - [ ] **P3.T2.1:** Write the phase verification report with commands, observed outcomes (both active partners cast), and evidence paths (profile dirs/screenshots outside tracked files).
-  - [ ] **P3.T2.2:** Fix any blocker uncovered, add its regression test, and re-run the affected soak cells.
-- [ ] **P3.T3: Verify phase** - covers: AC-4
-  - [ ] **P3.T3.1:** Run `bun run verify && bun run build && bun run test:ui:smoke` and confirm the recorded soak evidence is complete.
+- [x] **P3.T1: Run the two-trainer soak** - covers: FR-4, AC-4
+  - [x] **P3.T1.1:** Start a real server on the branch code with two independent browser sessions as distinct trainers, each signed in with cloud-synced saves, and a client built with truthy `VITE_ENABLE_LIVE_PVP` and a non-empty `VITE_API_ORIGIN`.
+  - [x] **P3.T1.2:** Exercise create/join over a room code, both ready, `start` casting each trainer's own active partner, a bout to verdict, forfeit/mid-bout leave, a rematch or fresh room, and rejection recovery (`bad_code`, `no_save`, `invalid_save`, `room_full`, `bad_passphrase`); capture desktop and mobile evidence.
+- [x] **P3.T2: Record evidence and resolve blockers** - covers: FR-4, AC-4
+  - [x] **P3.T2.1:** Write the phase verification report with commands, observed outcomes (both active partners cast), and evidence paths (profile dirs/screenshots outside tracked files).
+  - [x] **P3.T2.2:** Fix any blocker uncovered, add its regression test, and re-run the affected soak cells.
+- [x] **P3.T3: Verify phase** - covers: AC-4
+  - [x] **P3.T3.1:** Run `bun run verify && bun run build && bun run test:ui:smoke` and confirm the recorded soak evidence is complete.
 
 ## Phase 4: Launch runbook and docs sync
 

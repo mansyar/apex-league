@@ -110,3 +110,17 @@ Tracked evidence:
 - **Note - expected 404 console line:** signing in to the save-less trainer logs the browser's own `Failed to load resource: the server responded with a status of 404 (Not Found)` for the pull miss. It is counted separately (`expected404ForNoSavePull: 1`) and is not an app error; all other console errors/warnings are zero.
 - **Note - harness tuning:** several early harness runs under headless Chromium with software WebGL hit transient slowness (cloud save push fetch exceeding the client's 5s cloud timeout on the mobile-viewport context, a slow first transition to the ranch, an overflow chip click landing before render). The harness was hardened (in-app `Retry` chip when the sync status is `error`, real UI sign-out/sign-in re-sync through the Cloud panel, overlay/visibility retries) to observe the app as a user would; the recorded passing run needed **zero** sync retries (`syncRetries` unset, no `NOTE` lines) and had clean browser hygiene. These are environment/timing observations on software-rendered headless Chromium, not live-flow failures.
 - **Process cleanup:** the soak server (`:4610`), static client server (`:4611`) and all Playwright Chromium processes were stopped after the recorded run; no listening ports or harness processes remain.
+
+## Primary verification
+
+- **Date:** 2026-12-27
+- **Head:** `db3183a575232b87266c7f52d42e3e073872492a` (evidence commit; code unchanged from `6627fdf4`)
+- **Commands:** `bun run verify && bun run build && bun run test:ui:smoke` — exit `0`
+  - `bun run check`: 2,147 files / 6 projects clean
+  - `bun test --parallel --timeout 120000`: 6,091 pass, 2 skip, 0 fail (566 files)
+  - `biome check`: 0 errors, 25 pre-existing warnings
+  - `bun run gate:determinism`: OK
+  - `bun run build`: Vite production build 512 modules succeeded
+  - `bun run test:ui:smoke`: pass 3/3, a11y 3 cells / 162 pairs
+- **Guard:** `phase_guard.py --phase 3 --phase-base 6627fdf4` — `ok: true`, clean tree, no state/secret violations, no outside-Touches files (the sanitized soak JSON was moved out of tracked `verification/` to `.conductor/evidence/.../phase-3/phase-3-soak.json` so guard state checks stay green).
+- **Verdict:** verified.
