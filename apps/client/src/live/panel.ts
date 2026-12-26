@@ -163,9 +163,9 @@ export function createLivePanel(actions: LivePanelActions): LivePanel {
   box.append(head, body, foot)
   root.append(box)
 
-  /** Clear the per-invite state so the next open starts a fresh room. */
-  function reset(): void {
-    codeInput.value = ""
+  /** Clear the room lock so the entry form can be retried. */
+  function unlockForm(clearCode: boolean): void {
+    if (clearCode) codeInput.value = ""
     roomCode.textContent = ""
     codeInput.disabled = false
     createButton.disabled = false
@@ -174,27 +174,45 @@ export function createLivePanel(actions: LivePanelActions): LivePanel {
     roomCard.classList.add("is-hidden")
     roomRow.classList.add("is-hidden")
     matchControls.classList.add("is-hidden")
+  }
+
+  /** Clear the per-invite state so the next open starts a fresh room. */
+  function reset(): void {
+    unlockForm(true)
+    result.textContent = ""
     result.classList.add("is-hidden")
     status.textContent = statusCopy("idle")
     root.dataset.status = "idle"
   }
 
-  function open(): void {
-    reset()
+  function showModal(initialFocus: HTMLElement): void {
     openModal(root, {
       box,
-      initialFocus: codeInput,
+      initialFocus,
       background: modalBackground(root),
       // The invite is a deliberate step: the scrim does not dismiss it, but
-      // Escape does, and both explicit buttons still work.
+      // Escape leaves the room and both explicit buttons still work.
       dismissOnScrim: false,
       returnFocusTo: chipButton,
+      // Escape (and any other direct dismiss) must run the same leave path as
+      // the buttons so the socket and server room are released.
+      onClose: () => actions.leave(),
     })
+  }
+
+  function open(): void {
+    reset()
+    showModal(codeInput)
+  }
+
+  /** Hide for the bout or explicit leave without invoking leave twice. */
+  function hideModal(): void {
+    closeModal(root, { notify: false })
   }
 
   function close(): void {
     // The opener captured at open is the chip, so focus lands back there.
-    closeModal(root)
+    hideModal()
   }
 
   function showError(code: string): void {
@@ -222,15 +240,37 @@ export function createLivePanel(actions: LivePanelActions): LivePanel {
     status(next) {
       root.dataset.status = next
       status.textContent = statusCopy(next)
-      readyButton.disabled = next === "fighting" || next === "connecting"
-      if (
-        next === "waiting" ||
-        next === "ready" ||
+      readyButton.disabled =
         next === "fighting" ||
+        next === "connecting" ||
         next === "verdict" ||
-        next === "error" ||
         next === "closed"
-      ) {
+      if (next === "fighting") {
+        // Keep a compact, non-occluding leave control during the bout (styled
+        // by [data-status="fighting"]) and land focus on it after Ready turns
+        // disabled.
+        if (!root.classList.contains("is-hidden")) leaveButton.focus()
+        announcer().say(statusCopy(next))
+        return
+      }
+      if (next === "closed") {
+        // An unexpected socket close returns the player to the entry form:
+        // nothing stays locked over a room that no longer exists.
+        unlockForm(true)
+        result.textContent = ""
+        result.classList.add("is-hidden")
+        if (root.classList.contains("is-hidden")) {
+          showModal(codeInput)
+        } else {
+          codeInput.focus()
+          codeInput.select?.()
+        }
+        announcer().say(statusCopy(next))
+        return
+      }
+      // Verdict copy is announced by verdict(); "Bout complete." must not
+      // overwrite it in the single live region.
+      if (next === "waiting" || next === "ready" || next === "error") {
         announcer().say(statusCopy(next))
       }
     },
@@ -246,6 +286,9 @@ export function createLivePanel(actions: LivePanelActions): LivePanel {
       codeInput.disabled = true
       createButton.disabled = true
       joinButton.disabled = true
+      // The focused entry control just became disabled; land on the room's
+      // always-enabled exit so focus never drops to the body.
+      if (!root.classList.contains("is-hidden")) leaveButton.focus()
     },
 
     verdict(verdict, selfSeat, names) {
@@ -254,20 +297,22 @@ export function createLivePanel(actions: LivePanelActions): LivePanel {
       result.classList.remove("is-hidden")
       readyButton.disabled = true
       announcer().say(`${copy.title}. ${copy.sub}`)
+      if (root.classList.contains("is-hidden")) {
+        showModal(leaveButton)
+      } else {
+        leaveButton.focus()
+      }
     },
 
     error: showError,
 
     reject(code) {
-      roomCode.textContent = ""
-      codeInput.disabled = false
-      createButton.disabled = false
-      joinButton.disabled = false
-      readyButton.disabled = false
-      roomCard.classList.add("is-hidden")
-      roomRow.classList.add("is-hidden")
-      matchControls.classList.add("is-hidden")
+      unlockForm(false)
       showError(code)
+      if (!root.classList.contains("is-hidden")) {
+        codeInput.focus()
+        codeInput.select?.()
+      }
     },
   }
 }

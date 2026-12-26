@@ -124,6 +124,9 @@ class FakeElement {
 
   focus(): void {
     this.focused = true
+    ;(
+      globalThis.document as unknown as { activeElement: unknown }
+    ).activeElement = this
   }
 
   select(): void {
@@ -238,6 +241,7 @@ function assertFresh(root: unknown): void {
     parentOf(namedButton(root, "Ready")).classList.contains("is-hidden"),
   ).toBe(true)
   expect(one(root, "live-result").classList.contains("is-hidden")).toBe(true)
+  expect(one(root, "live-result").textContent).toBe("")
   expect(one(root, "live-room-code").textContent).toBe("")
   expect(one(root, "live-status").textContent).toBe(statusCopy("idle"))
 }
@@ -334,6 +338,102 @@ describe("live invite panel reset", () => {
     expect(one(root, "live-room-card").classList.contains("is-hidden")).toBe(
       true,
     )
+  })
+
+  test("fighting keeps the leave control focused without leaving; verdict announces the result once", () => {
+    let leaveCalls = 0
+    const actions: LivePanelActions = {
+      ...noopActions(),
+      leave() {
+        leaveCalls += 1
+      },
+    }
+    const panel = createLivePanel(actions)
+    const root = panel.root
+
+    panel.open()
+    panel.room("ABC123")
+    panel.status("connecting")
+    panel.status("fighting")
+    expect(root.classList.contains("is-hidden")).toBe(false)
+    expect(fakeOf(root).dataset.status).toBe("fighting")
+    expect(namedButton(root, "Back to ranch").focused).toBe(true)
+    expect(leaveCalls).toBe(0)
+
+    const saySpy = spyOn(announcer(), "say")
+    try {
+      panel.verdict(ko, 0, ["Ada", "Bea"])
+      panel.status("verdict")
+      expect(saySpy).toHaveBeenCalledTimes(1)
+      expect(saySpy).toHaveBeenCalledWith(
+        "Victory. Your creature takes the bout.",
+      )
+    } finally {
+      saySpy.mockRestore()
+    }
+
+    expect(root.classList.contains("is-hidden")).toBe(false)
+    expect(fakeOf(root).dataset.status).toBe("verdict")
+    expect(one(root, "live-result").textContent).toBe(
+      "Victory — Your creature takes the bout.",
+    )
+    expect(namedButton(root, "Ready").disabled).toBe(true)
+    expect(namedButton(root, "Back to ranch").focused).toBe(true)
+  })
+
+  test("unexpected close unlocks the form and clears the room card", () => {
+    const panel = createLivePanel(noopActions())
+    const root = panel.root
+
+    panel.open()
+    panel.room("ABC123")
+    panel.status("connecting")
+    panel.status("waiting")
+    panel.status("closed")
+
+    expect(fakeOf(root).dataset.status).toBe("closed")
+    expect(one(root, "live-status").textContent).toBe(statusCopy("closed"))
+    expect(one(root, "live-code-input").disabled).toBe(false)
+    expect(one(root, "live-code-input").value).toBe("")
+    expect(namedButton(root, "Create room").disabled).toBe(false)
+    expect(namedButton(root, "Join room").disabled).toBe(false)
+    expect(one(root, "live-room-card").classList.contains("is-hidden")).toBe(
+      true,
+    )
+    expect(
+      one(root, "live-match-controls").classList.contains("is-hidden"),
+    ).toBe(true)
+    expect(one(root, "live-room-code").textContent).toBe("")
+
+    // The panel stays retryable in the same open modal.
+    one(root, "live-code-input").value = "GOOD42"
+    panel.room("GOOD42")
+    expect(one(root, "live-room-card").classList.contains("is-hidden")).toBe(
+      false,
+    )
+    expect(one(root, "live-room-code").textContent).toBe("GOOD42")
+  })
+
+  test("Escape in a live room runs leave once instead of only hiding the modal", () => {
+    let leaveCalls = 0
+    let panel: ReturnType<typeof createLivePanel>
+    panel = createLivePanel({
+      ...noopActions(),
+      leave() {
+        leaveCalls += 1
+        panel.status("idle")
+        panel.close()
+        panel.reset()
+      },
+    })
+    panel.open()
+    panel.room("ABC123")
+    panel.status("waiting")
+
+    fakeOf(panel.root).fire("keydown", { key: "Escape" })
+    expect(leaveCalls).toBe(1)
+    expect(panel.root.classList.contains("is-hidden")).toBe(true)
+    expect(one(panel.root, "live-status").textContent).toBe(statusCopy("idle"))
   })
 
   test("open isolates visible siblings; Escape closes and returns focus", () => {

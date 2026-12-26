@@ -427,3 +427,189 @@
     flex: 1 1 100%;
   }
 }
+
+/* Short landscape screens (e.g. 852x393): keep every control above the fold. */
+@media (max-height: 480px) {
+  .live-modal {
+    padding: 6px;
+  }
+
+  .live-modal .live-box {
+    width: min(680px, calc(100vw - 12px));
+    max-height: calc(100dvh - 12px);
+  }
+
+  .live-modal .live-head {
+    padding: 10px 18px 8px;
+  }
+
+  .live-modal .live-head .sheet-head-copy {
+    gap: 2px;
+  }
+
+  .live-modal .live-head .kit-modal-title {
+    font-size: 26px;
+    line-height: 1.1;
+  }
+
+  .live-modal .live-notice {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .live-modal .live-close {
+    width: 34px;
+    height: 34px;
+  }
+
+  .live-modal .live-body {
+    gap: 7px;
+    padding: 8px 18px;
+  }
+
+  .live-modal .live-code-row {
+    gap: 8px;
+  }
+
+  .live-modal .live-code-input {
+    height: 36px;
+  }
+
+  .live-modal .live-start-controls .kit-button {
+    height: 36px;
+    min-height: 36px;
+  }
+
+  .live-modal .live-note {
+    font-size: 10px;
+    line-height: 1.3;
+  }
+
+  .live-modal .live-room-card {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+  }
+
+  .live-modal .live-room {
+    gap: 2px;
+  }
+
+  .live-modal .live-room-code {
+    font-size: 26px;
+  }
+
+  .live-modal .live-match-controls {
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .live-modal .live-match-controls .kit-button {
+    flex: 0 1 auto;
+    min-height: 34px;
+    padding: 0 14px;
+  }
+
+  .live-modal .live-status {
+    font-size: 10px;
+    line-height: 1.3;
+  }
+
+  .live-modal .live-result {
+    padding: 7px 10px;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .live-modal .live-optional-note {
+    padding: 6px 10px;
+    font-size: 10px;
+    line-height: 1.3;
+  }
+
+  .live-modal .live-foot {
+    gap: 8px;
+    padding: 8px 18px 10px;
+  }
+
+  .live-modal .live-foot .kit-button {
+    min-height: 32px;
+    padding: 0 16px;
+  }
+}
+
+/* Live bout: keep only a compact "Fight live." bar with the leave control so
+   the arena is fully visible and the player can still forfeit mid-bout. */
+.live-modal[data-status="fighting"] {
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: calc(12px + var(--kit-safe-top)) 12px 12px;
+  background: transparent;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+
+.live-modal[data-status="fighting"] .live-box {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  max-width: calc(100vw - 24px);
+  max-height: none;
+  padding: 8px 10px 8px 14px;
+  overflow: visible;
+  border-radius: 999px;
+  pointer-events: auto;
+}
+
+.live-modal[data-status="fighting"] .live-head,
+.live-modal[data-status="fighting"] .live-foot,
+.live-modal[data-status="fighting"] .live-code-row,
+.live-modal[data-status="fighting"] .live-note,
+.live-modal[data-status="fighting"] .live-room,
+.live-modal[data-status="fighting"] .live-optional-note,
+.live-modal[data-status="fighting"] .live-result {
+  display: none;
+}
+
+.live-modal[data-status="fighting"] .live-body {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.live-modal[data-status="fighting"] .live-room-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.live-modal[data-status="fighting"] .live-match-controls {
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.live-modal[data-status="fighting"]
+  .live-match-controls
+  .kit-button:not(.live-ghost) {
+  display: none;
+}
+
+.live-modal[data-status="fighting"] .live-match-controls .kit-button {
+  flex: 0 1 auto;
+  min-height: 32px;
+  padding: 0 14px;
+}
+
+.live-modal[data-status="fighting"] .live-status {
+  margin: 0;
+  white-space: nowrap;
+}
