@@ -1088,21 +1088,6 @@ describe("the production build injects the API origin", () => {
     expect(preview).toContain("github.ref_name != 'main'")
   })
 
-  test("the production build never defines VITE_ENABLE_LIVE_PVP", () => {
-    // FR-6/AC-7 (20261219-training-care-live-pvp-gate): the unfinished Live
-    // PvP spike is opt-in only. Deploy keeps injecting VITE_API_ORIGIN on main
-    // but must never set VITE_ENABLE_LIVE_PVP anywhere — production or
-    // preview — so a deployed bundle cannot expose the Live chip by default.
-    const production = steps.find((step) => step.includes("Build (production)"))
-    expect(production).toBeDefined()
-    expect(production).toContain("VITE_API_ORIGIN:")
-    expect(production).not.toContain("VITE_ENABLE_LIVE_PVP")
-    expect(workflow).not.toContain("VITE_ENABLE_LIVE_PVP")
-    for (const step of steps) {
-      expect(step).not.toContain("VITE_ENABLE_LIVE_PVP")
-    }
-  })
-
   test("no variable is interpolated inside a `run:` body", () => {
     // NFR-1's hygiene extended from secrets to vars: values reach the shell
     // through `env:` only, so a future `set -x` cannot echo the origin into
@@ -1112,5 +1097,77 @@ describe("the production build injects the API origin", () => {
       expect(body).not.toMatch(/\$\{\{\s*vars\./)
     }
     expect(workflow).toMatch(/\$\{\{\s*vars\.APEX_API_ORIGIN/)
+  })
+})
+
+describe("the production build gates Live PvP through a repository variable", () => {
+  // FR-1/FR-2/AC-1/AC-2 (20261227-live-pvp-production-launch): production Live
+  // PvP is opt-in through the optional public repository variable
+  // APEX_ENABLE_LIVE_PVP. Only the main-only production build maps it, only
+  // through `env:`, and never as a hardcoded truthy literal. Preview builds
+  // and every other step stay silent about the flag. Parsing the YAML keeps
+  // comments out of the assertions, so the explanatory comment above the build
+  // step can name the variable without tripping the contract.
+  // Escaped dollar so this is a template literal to Biome but emits the
+  // literal GitHub Actions expression `${{ vars.<name> }}`.
+  const varsExpr = (name: string) => `\${{ vars.${name} }}`
+  const deploySteps = parseWorkflow(workflow).jobs?.deploy?.steps ?? []
+  const production = deploySteps.find(
+    (step) => step.name === "Build (production)",
+  )
+  const preview = deploySteps.find((step) => step.name === "Build (preview)")
+
+  test("production maps vars.APEX_ENABLE_LIVE_PVP to VITE_ENABLE_LIVE_PVP via env:", () => {
+    expect(production).toBeDefined()
+    expect(production?.env).toEqual({
+      VITE_API_ORIGIN: varsExpr("APEX_API_ORIGIN"),
+      VITE_ENABLE_LIVE_PVP: varsExpr("APEX_ENABLE_LIVE_PVP"),
+    })
+  })
+
+  test("the production step carries the flag only on main", () => {
+    expect(production?.if).toBe("github.ref_name == 'main'")
+    expect(production?.run?.trim()).toBe("bun run build")
+  })
+
+  test("preview and every other step never mention the flag", () => {
+    expect(preview).toBeDefined()
+    expect(preview?.if).toBe("github.ref_name != 'main'")
+    expect(preview?.env).toBeUndefined()
+    const others = deploySteps.filter(
+      (step) => step.name !== "Build (production)",
+    )
+    expect(others.length).toBe(deploySteps.length - 1)
+    for (const step of others) {
+      expect(JSON.stringify(step)).not.toContain("VITE_ENABLE_LIVE_PVP")
+      expect(step.run ?? "").not.toContain("VITE_ENABLE_LIVE_PVP")
+    }
+  })
+
+  test("the flag appears once in the parsed workflow, as the vars expression", () => {
+    const serialized = JSON.stringify(parseWorkflow(workflow))
+    expect(serialized.match(/VITE_ENABLE_LIVE_PVP/g)).toHaveLength(1)
+    expect(serialized).toContain(
+      JSON.stringify("VITE_ENABLE_LIVE_PVP") +
+        ":" +
+        JSON.stringify(varsExpr("APEX_ENABLE_LIVE_PVP")),
+    )
+    const expressions =
+      workflow.match(/\$\{\{\s*vars\.APEX_ENABLE_LIVE_PVP\s*\}\}/g) ?? []
+    expect(expressions).toHaveLength(1)
+  })
+
+  test("no hardcoded truthy flag literal exists", () => {
+    // A literal `1`/`true`/`yes` (or any unquoted truthy token) would ship
+    // Live enabled without the owner setting the repository variable.
+    expect(workflow).not.toMatch(
+      /VITE_ENABLE_LIVE_PVP["']?\s*[:=]\s*["']?(?:1|true|yes)\b/i,
+    )
+  })
+
+  test("the flag is never referenced inside a `run:` body", () => {
+    for (const body of runBodies(workflow)) {
+      expect(body).not.toContain("VITE_ENABLE_LIVE_PVP")
+    }
   })
 })
