@@ -5,7 +5,7 @@
 - **Branch:** `fix/20261226-live-invite-error-ux`
 - **Range:** `e69910b01fea4de330236d9256631256c7b6a944..a4a1e4ee`
 - **Date:** `2026-12-26T03:27:00.000Z`
-- **Verdict:** `PASS WITH FINDINGS`
+- **Verdict:** `PASS`
 
 ## Summary
 
@@ -26,7 +26,7 @@ Core rejection-recovery logic in `state.ts`, `invite.ts`, and `panel.ts` correct
 | --- | --- | --- | --- |
 | FR-1 | P1.T1 (`state.ts:39-55`) | `apps/client/src/live/state.test.ts` | covered |
 | FR-2 | P1.T1 (`invite.ts:132-143`) | `apps/client/src/live/invite.test.ts` | covered |
-| FR-3 | P1.T2 (`panel.ts:206-213, 239-267`) | `apps/client/src/live/panel.test.ts` (see F1, F2, F3) | partial |
+| FR-3 | P1.T2 (`panel.ts:206-213, 239-269`) | `apps/client/src/live/panel.test.ts` (F1, F2, F3 resolved in R1) | covered |
 | FR-4 | P1.T1 (`invite.ts:282`) | `apps/client/src/live/invite.test.ts` | covered |
 | NFR-1 | P1.T1–P1.T3 | module-size checks (`panel.ts` 8,664 B <= 16 KB), `bun run verify` | covered |
 | AC-1 | P1.T1 | `apps/client/src/live/state.test.ts` | covered |
@@ -93,10 +93,11 @@ All Phase 1 tasks (`P1.T1`–`P1.T3`) are verified with checkpoint `96a85916` an
 
 ## Doc sync
 
-`pending`
+`none` — All three findings (F1–F3) fixed inside `panel.ts`/`panel.test.ts` with no product, stack, save-schema, or UX-guideline contract changes.
 
 ## History
 
 | Round | Verdict | Critical | High | Medium | Low | Fixed |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | PASS WITH FINDINGS | 0 | 0 | 1 | 2 | 0 |
+| 1 | PASS WITH FINDINGS | 0 | 0 | 1 | 2 | 3 |
+| 1 (post-fix) | PASS | 0 | 0 | 0 | 0 | 0 |
