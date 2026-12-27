@@ -105,3 +105,4 @@
 - [x] **Track: Live PvP Production Launch** - [20261227-live-pvp-production-launch](./archive/20261227-live-pvp-production-launch/index.md) - feature - high
 - [x] **Track: Coolify Webhook Backend Deploy** - [20261227-coolify-webhook-deploy](./archive/20261227-coolify-webhook-deploy/index.md) - chore - high
 - [x] **Track: Production Truth & Ops Alignment** - [20261227-production-truth-ops-alignment](./archive/20261227-production-truth-ops-alignment/index.md) - chore - high
+- [ ] **Track: Roster Wave 6 toward 40 species** - [20261227-roster-wave-6](./tracks/20261227-roster-wave-6/index.md) - feature - medium
