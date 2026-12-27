@@ -265,8 +265,12 @@ conductor/  product definition, this reference, workflow, roadmap, tracks
   non-root (uid 1000) `oven/bun:1.4.4` image with no compile stage;
   `.github/workflows/server-image.yml` runs `bun run verify`, then publishes
   `ghcr.io/mansyar/apex-league-server:<sha>` (and `latest`) on pushes to
-  `main`. Coolify pins the SHA tag and terminates TLS at
-  `https://apex-api.ansyar-world.top`; the API listens on `PORT=3000`.
+  `main`. After those pushes succeed on `main`, a `Notify Coolify` step POSTs
+  once to the existing `force=false` deploy webhook using the already-configured
+  `COOLIFY_DEPLOY_WEBHOOK` and `COOLIFY_TOKEN` repository secrets via `env:`
+  only; a non-2xx response or 30s timeout fails the CI job, and non-`main`
+  dispatches never call the webhook. Coolify pins the SHA tag and terminates TLS
+  at `https://apex-api.ansyar-world.top`; the API listens on `PORT=3000`.
 - **Persistence & recovery:** SQLite at `DATABASE_PATH=/data/apex.sqlite` on
   the named volume `apex-data:/data` (single writer — replicas exactly 1);
   never redeploy without the volume. `bun run backup:db -- --out <file>` takes
