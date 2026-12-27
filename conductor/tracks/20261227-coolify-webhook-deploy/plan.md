@@ -88,6 +88,21 @@ The primary appends after acceptance:
 **Checkpoint:** 39687fb0
 **Evidence:** conductor/tracks/20261227-coolify-webhook-deploy/verification/phase-R1.md
 
+## Phase R2: Review Fixes (F-4)
+
+- **Goal:** Resolve round 2 review finding F-4 (pin the failure exits in the Coolify contract test)
+- **Depends on:** Phase R1
+- **Covers:** F-4 (FR-3, AC-3, AC-4)
+- **Touches:** `scripts/deploy/server-image.test.ts`
+- **Verification:** `bun run verify && bun run build`, plus `bun test scripts/deploy/server-image.test.ts --timeout 120000`
+- **Status:** verified
+
+- [x] **R2.T1: Assert `status=$?`, `exit "$status"`, and the `*)` branch `exit 1`** — covers: F-4
+
+**Result:** verified
+**Checkpoint:** 3b36c5d4
+**Evidence:** conductor/tracks/20261227-coolify-webhook-deploy/verification/phase-R2.md
+
 ## Integrated Verification
 
 - **Command:** `bun run verify && bun run build`
