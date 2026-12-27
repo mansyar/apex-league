@@ -274,8 +274,8 @@ describe("authored gatekeepers reach their stage under the widened field", () =>
       expect(legend).toContain(id)
     }
     // The generated legend field is the nine obtainable species plus the
-    // fifteen discovery lines.
-    expect([...legend, ...DISCOVERY_SPECIES.map((s) => s.id)]).toHaveLength(24)
+    // twenty-one discovery lines.
+    expect([...legend, ...DISCOVERY_SPECIES.map((s) => s.id)]).toHaveLength(30)
   })
 
   test("each stage's field really contains the wider line it has unlocked", () => {

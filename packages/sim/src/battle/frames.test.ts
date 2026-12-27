@@ -45,7 +45,7 @@ function kitOf(element: string) {
 describe("frame data — catalog completeness", () => {
   test("has exactly one row per catalog id and no strays", () => {
     const ids = ALL_MOVES.map((move) => move.id).sort()
-    expect(ids).toHaveLength(49)
+    expect(ids).toHaveLength(61)
     expect(Object.keys(FRAME_DATA).sort()).toEqual(ids)
   })
 

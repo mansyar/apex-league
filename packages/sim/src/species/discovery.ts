@@ -17,9 +17,10 @@
  * Pure data only — no DOM, no rendering, no I/O.
  */
 
+import { WAVE6_DISCOVERY_SPECIES } from "./discovery-wave6"
 import type { SpeciesDef } from "./types"
 
-/** The fifteen breeding-discovery species, in recipe-table order. */
+/** The twenty-one breeding-discovery species, in recipe-table order. */
 export const DISCOVERY_SPECIES: readonly SpeciesDef[] = Object.freeze([
   {
     id: "voltfox",
@@ -301,4 +302,5 @@ export const DISCOVERY_SPECIES: readonly SpeciesDef[] = Object.freeze([
     temperament: "rush",
     statBounds: { hp: [144, 162], atk: [11, 13], def: [10, 12], spd: [8, 10] },
   },
+  ...WAVE6_DISCOVERY_SPECIES,
 ])

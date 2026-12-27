@@ -173,6 +173,21 @@ export const CATALOG: readonly MoveDef[] = Object.freeze([
   special("hurricane_spiral", "Hurricane Spiral", "wind", 19, 100, 3),
   special("cyclone_dive", "Cyclone Dive", "wind", 15, 80, 2),
   special("zephyr_veil", "Zephyr Veil", "wind", 12, 100, 2),
+  // Wave 6: twelve element-true branch signatures, one reliable (14/99/1) and
+  // one heavy (15/80/2) per element, appended so every pre-existing id keeps
+  // its position. None enters a species kit — each belongs to a branch form.
+  special("solar_flare", "Solar Flare", "fire", 14, 99, 1),
+  special("ashfall", "Ashfall", "fire", 15, 80, 2),
+  special("petal_barrage", "Petal Barrage", "plant", 14, 99, 1),
+  special("canopy_wake", "Canopy Wake", "plant", 15, 80, 2),
+  special("coral_surge", "Coral Surge", "water", 14, 99, 1),
+  special("abyssal_pull", "Abyssal Pull", "water", 15, 80, 2),
+  special("chain_arc", "Chain Arc", "electric", 14, 99, 1),
+  special("thunder_clap", "Thunder Clap", "electric", 15, 80, 2),
+  special("crag_roll", "Crag Roll", "earth", 14, 99, 1),
+  special("bedrock_roar", "Bedrock Roar", "earth", 15, 80, 2),
+  special("cloud_step", "Cloud Step", "wind", 14, 99, 1),
+  special("squall_cut", "Squall Cut", "wind", 15, 80, 2),
 ])
 
 const MOVE_INDEX = new Map(

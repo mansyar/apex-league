@@ -14,10 +14,10 @@ import {
 // Spec section 3: moves, basic strike, equip-4.
 
 describe("battle catalog", () => {
-  test("holds exactly 48 specials with unique ids", () => {
-    expect(CATALOG.length).toBe(48)
+  test("holds exactly 60 specials with unique ids", () => {
+    expect(CATALOG.length).toBe(60)
     const ids = new Set(CATALOG.map((m) => m.id))
-    expect(ids.size).toBe(48)
+    expect(ids.size).toBe(60)
   })
 
   test("covers all six league elements", () => {
@@ -184,6 +184,19 @@ describe("battle catalog", () => {
       "hurricane_spiral",
       "cyclone_dive",
       "zephyr_veil",
+      // Wave 6 appends one reliable and one heavy signature per element.
+      "solar_flare",
+      "ashfall",
+      "petal_barrage",
+      "canopy_wake",
+      "coral_surge",
+      "abyssal_pull",
+      "chain_arc",
+      "thunder_clap",
+      "crag_roll",
+      "bedrock_roar",
+      "cloud_step",
+      "squall_cut",
     ])
   })
 
