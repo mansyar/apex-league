@@ -375,6 +375,11 @@ describe("the verified main image notifies Coolify", () => {
     expect(body).toContain("2[0-9][0-9]) ;;")
     expect(body).toContain("::error::Coolify webhook returned HTTP $code")
     expect(body).toContain('cat "$body"')
+    expect(body).toContain("status=$?")
+    expect(body).toContain('exit "$status"')
+    expect(body).toContain(
+      '*) echo "::error::Coolify webhook returned HTTP $code" >&2; cat "$body"; exit 1 ;;',
+    )
     expect(body).not.toMatch(/--retry\b/)
     expect(parsedWorkflow.concurrency?.["cancel-in-progress"]).toBe(true)
     expect(parsedWorkflow.concurrency?.group).toMatch(
