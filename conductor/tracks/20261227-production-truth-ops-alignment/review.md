@@ -80,7 +80,7 @@ Checks were reused per §3.1 because zero non-`conductor/` files changed after i
 
 ## Doc sync
 
-`pending` — address the stale canonical count note in `verification/integrated.md` during post-review sync; no behavior or contract changes from review.
+`updated` — refreshed the canonical count in `verification/integrated.md` after doc-sync commit `b9c264c7` (`conductor/tech-stack.md:1` → `:2`) and re-verified the targeted doc-truth suite and origin grep; no behavior or contract changes from review.
 
 ## History
 

@@ -15,7 +15,7 @@
 
 | Command | Result |
 | --- | --- |
-| `! git grep -q 'apex-api.ansyar-world.top' -- README.md conductor/tech-stack.md conductor/workflow.md docs/runbooks/live-pvp-launch.md .env.example docs/ops/production-checks.md && git grep -c 'https://apex-api.ansyar.dev' -- <same 6 files>` | 0 retired-host matches; canonical counts `.env.example:1`, `README.md:4`, `conductor/tech-stack.md:1`, `conductor/workflow.md:3`, `docs/ops/production-checks.md:3`, `docs/runbooks/live-pvp-launch.md:8` |
+| `! git grep -q 'apex-api.ansyar-world.top' -- README.md conductor/tech-stack.md conductor/workflow.md docs/runbooks/live-pvp-launch.md .env.example docs/ops/production-checks.md && git grep -c 'https://apex-api.ansyar.dev' -- <same 6 files>` | 0 retired-host matches; canonical counts `.env.example:1`, `README.md:4`, `conductor/tech-stack.md:2`, `conductor/workflow.md:3`, `docs/ops/production-checks.md:3`, `docs/runbooks/live-pvp-launch.md:8` (re-run after doc-sync commit `b9c264c7`, which added one canonical mention to `tech-stack.md`) |
 | `bun test scripts/doc-truth.test.ts` | 22 pass / 0 fail, 89 expect() calls |
 | `bun run verify && bun run build` | 0 type errors in 2,147 files across 6 projects; 6,102 pass / 2 skip / 0 fail across 566 files (846,241 expects); Biome 0 errors / 25 pre-existing warnings; determinism gate OK; Vite 512 modules built |
 | `git status --porcelain` | clean |
