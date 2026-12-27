@@ -3,7 +3,10 @@ import { BADGER_GRID, badgerTemplate, buildBadger } from "./badger"
 import type { CreatureBuild } from "./build"
 import { buildFrog, FROG_GRID, frogTemplate } from "./frog"
 import { buildGolem, GOLEM_GRID, golemTemplate } from "./golem"
+import { buildLynx, LYNX_GRID, lynxTemplate } from "./lynx"
 import { buildPangolin, PANGOLIN_GRID, pangolinTemplate } from "./pangolin"
+import { buildPhoenix, PHOENIX_GRID, phoenixTemplate } from "./phoenix"
+import { buildRhino, RHINO_GRID, rhinoTemplate } from "./rhino"
 import { sampleDna } from "./sample"
 import {
   assertDnaInBounds,
@@ -11,11 +14,14 @@ import {
   type Template,
   validateTemplate,
 } from "./schema"
+import { buildSerpent, SERPENT_GRID, serpentTemplate } from "./serpent"
 import { buildSprite, SPRITE_GRID, spriteTemplate } from "./sprite"
+import { buildStag, STAG_GRID, stagTemplate } from "./stag"
 import { matureProportions, STAGES, type Stage } from "./stage"
 import type { PartField } from "./voxelizer"
 import { voxelize } from "./voxelizer"
 import { buildWing, WING_GRID, wingTemplate } from "./wing"
+import { buildWisp, WISP_GRID, wispTemplate } from "./wisp"
 
 // Roster Wave 2 archetypes (sprite/golem/wing). Mirrors fox.test.ts: template
 // validity, deterministic DNA, part inventory, voxel count, interior across
@@ -101,6 +107,72 @@ const CASES: WaveCase[] = [
     wings: ["flintPlateLeft", "flintPlateRight"],
     juvenile: ["shaleScaleLeft", "shaleScaleRight"],
     champion: ["ridgeCrownLeft", "ridgeCrownRight"],
+  },
+  {
+    id: "phoenix",
+    grid: PHOENIX_GRID,
+    template: phoenixTemplate,
+    build: buildPhoenix,
+    sample: (seed) => sampleDna(phoenixTemplate, seed),
+    hue: 18,
+    wings: ["solarWingLeft", "solarWingRight"],
+    juvenile: ["emberTuftLeft", "emberTuftRight"],
+    champion: ["sunCrestLeft", "sunCrestRight"],
+  },
+  {
+    id: "serpent",
+    grid: SERPENT_GRID,
+    template: serpentTemplate,
+    build: buildSerpent,
+    sample: (seed) => sampleDna(serpentTemplate, seed),
+    hue: 205,
+    wings: ["reefFinLeft", "reefFinRight"],
+    juvenile: ["coralBudLeft", "coralBudRight"],
+    champion: ["tideCrownLeft", "tideCrownRight"],
+  },
+  {
+    id: "lynx",
+    grid: LYNX_GRID,
+    template: lynxTemplate,
+    build: buildLynx,
+    sample: (seed) => sampleDna(lynxTemplate, seed),
+    hue: 165,
+    wings: ["cloudRuffLeft", "cloudRuffRight"],
+    juvenile: ["gustTuftLeft", "gustTuftRight"],
+    champion: ["squallCrestLeft", "squallCrestRight"],
+  },
+  {
+    id: "stag",
+    grid: STAG_GRID,
+    template: stagTemplate,
+    build: buildStag,
+    sample: (seed) => sampleDna(stagTemplate, seed),
+    hue: 110,
+    wings: ["bloomAntlerLeft", "bloomAntlerRight"],
+    juvenile: ["petalBudLeft", "petalBudRight"],
+    champion: ["canopyCrownLeft", "canopyCrownRight"],
+  },
+  {
+    id: "wisp",
+    grid: WISP_GRID,
+    template: wispTemplate,
+    build: buildWisp,
+    sample: (seed) => sampleDna(wispTemplate, seed),
+    hue: 50,
+    wings: ["arcWispLeft", "arcWispRight"],
+    juvenile: ["sparkBudLeft", "sparkBudRight"],
+    champion: ["thunderCrestLeft", "thunderCrestRight"],
+  },
+  {
+    id: "rhino",
+    grid: RHINO_GRID,
+    template: rhinoTemplate,
+    build: buildRhino,
+    sample: (seed) => sampleDna(rhinoTemplate, seed),
+    hue: 28,
+    wings: ["basaltPlateLeft", "basaltPlateRight"],
+    juvenile: ["cragBudLeft", "cragBudRight"],
+    champion: ["bedrockCrownLeft", "bedrockCrownRight"],
   },
 ]
 

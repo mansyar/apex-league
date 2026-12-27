@@ -111,6 +111,13 @@ export {
   jerboaTemplate,
   sampleJerboaDna,
 } from "./jerboa"
+export {
+  buildLynx,
+  LYNX_GRID,
+  type LynxBuild,
+  lynxTemplate,
+  sampleLynxDna,
+} from "./lynx"
 export { type MeshePart, meshGrid } from "./mesher"
 export {
   buildMole,
@@ -141,6 +148,13 @@ export {
   samplePangolinDna,
 } from "./pangolin"
 export {
+  buildPhoenix,
+  PHOENIX_GRID,
+  type PhoenixBuild,
+  phoenixTemplate,
+  samplePhoenixDna,
+} from "./phoenix"
+export {
   generateProp,
   type PropBuild,
   type PropDef,
@@ -155,6 +169,13 @@ export {
   rayTemplate,
   sampleRayDna,
 } from "./ray"
+export {
+  buildRhino,
+  RHINO_GRID,
+  type RhinoBuild,
+  rhinoTemplate,
+  sampleRhinoDna,
+} from "./rhino"
 export { makeRng, type Rng } from "./rng"
 export { sampleDna } from "./sample"
 export {
@@ -193,6 +214,13 @@ export {
   spriteTemplate,
 } from "./sprite"
 export {
+  buildStag,
+  STAG_GRID,
+  type StagBuild,
+  sampleStagDna,
+  stagTemplate,
+} from "./stag"
+export {
   CHAMPION_MATURITY,
   JUVENILE_MATURITY,
   matureProportions,
@@ -229,3 +257,10 @@ export {
   type WingBuild,
   wingTemplate,
 } from "./wing"
+export {
+  buildWisp,
+  sampleWispDna,
+  WISP_GRID,
+  type WispBuild,
+  wispTemplate,
+} from "./wisp"

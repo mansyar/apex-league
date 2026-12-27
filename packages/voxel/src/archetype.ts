@@ -19,15 +19,20 @@ import { buildFrond, FROND_GRID, frondTemplate } from "./frond"
 import { buildGolem, GOLEM_GRID, golemTemplate } from "./golem"
 import { buildHeron, HERON_GRID, heronTemplate } from "./heron"
 import { buildJerboa, JERBOA_GRID, jerboaTemplate } from "./jerboa"
+import { buildLynx, LYNX_GRID, lynxTemplate } from "./lynx"
 import { buildMole, MOLE_GRID, moleTemplate } from "./mole"
 import { buildMoth, MOTH_GRID, mothTemplate } from "./moth"
 import { buildOtter, OTTER_GRID, otterTemplate } from "./otter"
 import { buildPangolin, PANGOLIN_GRID, pangolinTemplate } from "./pangolin"
+import { buildPhoenix, PHOENIX_GRID, phoenixTemplate } from "./phoenix"
 import { buildRay, RAY_GRID, rayTemplate } from "./ray"
+import { buildRhino, RHINO_GRID, rhinoTemplate } from "./rhino"
 import { sampleDna } from "./sample"
 import type { Dna, Template } from "./schema"
+import { buildSerpent, SERPENT_GRID, serpentTemplate } from "./serpent"
 import { buildSmolder, SMOLDER_GRID, smolderTemplate } from "./smolder"
 import { buildSprite, SPRITE_GRID, spriteTemplate } from "./sprite"
+import { buildStag, STAG_GRID, stagTemplate } from "./stag"
 import { parseStage, type Stage } from "./stage"
 import {
   buildStormHound,
@@ -36,6 +41,7 @@ import {
 } from "./storm_hound"
 import { buildTortoise, TORTOISE_GRID, tortoiseTemplate } from "./tortoise"
 import { buildWing, WING_GRID, wingTemplate } from "./wing"
+import { buildWisp, WISP_GRID, wispTemplate } from "./wisp"
 
 export type { CreatureBuild } from "./build"
 
@@ -190,6 +196,42 @@ export const archetypes: Record<string, ArchetypeDef> = {
     template: pangolinTemplate,
     grid: PANGOLIN_GRID,
     build: buildPangolin,
+  },
+  phoenix: {
+    id: "phoenix",
+    template: phoenixTemplate,
+    grid: PHOENIX_GRID,
+    build: buildPhoenix,
+  },
+  serpent: {
+    id: "serpent",
+    template: serpentTemplate,
+    grid: SERPENT_GRID,
+    build: buildSerpent,
+  },
+  lynx: {
+    id: "lynx",
+    template: lynxTemplate,
+    grid: LYNX_GRID,
+    build: buildLynx,
+  },
+  stag: {
+    id: "stag",
+    template: stagTemplate,
+    grid: STAG_GRID,
+    build: buildStag,
+  },
+  wisp: {
+    id: "wisp",
+    template: wispTemplate,
+    grid: WISP_GRID,
+    build: buildWisp,
+  },
+  rhino: {
+    id: "rhino",
+    template: rhinoTemplate,
+    grid: RHINO_GRID,
+    build: buildRhino,
   },
 }
 

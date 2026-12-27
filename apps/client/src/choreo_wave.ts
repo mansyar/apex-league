@@ -102,4 +102,102 @@ export const WAVE_PROFILES: Record<string, BodyProfile> = {
     recoilMult: 0.92,
     strikeMult: 1.48,
   },
+  // A cinder phoenix rises on a slow, buoyant stride with a wide solar sway;
+  // it absorbs a blow calmly, gathers a long flame coil, and answers with a
+  // heavy falling strike.
+  phoenix: {
+    gaitAmp: 1.08,
+    gaitFreq: 0.78,
+    leanPitch: 1.05,
+    swayAmp: 0.032,
+    swayFreq: 0.74,
+    breathAmp: 1.24,
+    breathFreq: 0.68,
+    hurtMult: 0.7,
+    staggerMult: 0.64,
+    windupMult: 1.5,
+    recoilMult: 1.06,
+    strikeMult: 1.44,
+  },
+  // A reef serpent glides low with a rolling tide sway and a deep slow breath;
+  // it coils before pulling the whole current into one sweeping strike.
+  serpent: {
+    gaitAmp: 0.86,
+    gaitFreq: 0.62,
+    leanPitch: 0.84,
+    swayAmp: 0.037,
+    swayFreq: 0.52,
+    breathAmp: 1.42,
+    breathFreq: 0.52,
+    hurtMult: 0.64,
+    staggerMult: 0.58,
+    windupMult: 1.58,
+    recoilMult: 0.96,
+    strikeMult: 1.38,
+  },
+  // A zephyr lynx steps lightly on quick cloud-footed bounds with a crisp
+  // idle sway, coils short, and cuts in with a sharp angled strike.
+  lynx: {
+    gaitAmp: 1.38,
+    gaitFreq: 1.38,
+    leanPitch: 1.32,
+    swayAmp: 0.018,
+    swayFreq: 1.58,
+    breathAmp: 0.76,
+    breathFreq: 1.52,
+    hurtMult: 0.92,
+    staggerMult: 0.86,
+    windupMult: 0.58,
+    recoilMult: 1.4,
+    strikeMult: 1.36,
+  },
+  // A bloom stag paces on tall, measured steps with a gentle petal sway; it
+  // takes a hit squarely, lowers its antlers through a long windup, and drives
+  // home a broad strike.
+  stag: {
+    gaitAmp: 1.02,
+    gaitFreq: 0.7,
+    leanPitch: 0.92,
+    swayAmp: 0.011,
+    swayFreq: 0.76,
+    breathAmp: 1.18,
+    breathFreq: 0.6,
+    hurtMult: 0.74,
+    staggerMult: 0.66,
+    windupMult: 1.46,
+    recoilMult: 0.88,
+    strikeMult: 1.52,
+  },
+  // A thunder wisp flickers on a quick, weightless hop with a charged tremor;
+  // it winds up in a blink and snaps out a bright, high-recoil arc.
+  wisp: {
+    gaitAmp: 1.52,
+    gaitFreq: 1.56,
+    leanPitch: 1.42,
+    swayAmp: 0.029,
+    swayFreq: 1.56,
+    breathAmp: 0.62,
+    breathFreq: 1.56,
+    hurtMult: 0.96,
+    staggerMult: 0.9,
+    windupMult: 0.52,
+    recoilMult: 1.52,
+    strikeMult: 1.28,
+  },
+  // A basalt rhino plants four pillar legs in a low stone roll; it shrugs off
+  // flinches, builds a heavy head of steam, and follows through on the charge.
+  rhino: {
+    gaitAmp: 0.82,
+    gaitFreq: 0.58,
+    leanPitch: 0.78,
+    swayAmp: 0.007,
+    swayFreq: 0.52,
+    breathAmp: 1.5,
+    breathFreq: 0.54,
+    hurtMult: 0.56,
+    staggerMult: 0.5,
+    windupMult: 1.58,
+    recoilMult: 0.84,
+    strikeMult: 1.58,
+  },
 }

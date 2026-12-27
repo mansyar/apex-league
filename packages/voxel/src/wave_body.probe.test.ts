@@ -14,6 +14,12 @@ const CASES = [
   ["badger", 56],
   ["frog", 56],
   ["pangolin", 56],
+  ["phoenix", 56],
+  ["serpent", 56],
+  ["lynx", 56],
+  ["stag", 56],
+  ["wisp", 56],
+  ["rhino", 56],
 ] as const
 
 test("wave body audit ratios stay finite and inside the declared budgets", () => {
