@@ -103,4 +103,4 @@
 - [x] **Track: Verify leaderboard scores against server-held cloud saves** — [20261226-leaderboard-score-verification](./archive/20261226-leaderboard-score-verification/index.md) — bug — high
 - [x] **Track: Fix stale .hud-stack selector breaking the production Deploy smoke check** - [20261226-deploy-smoke-hud-selectors](./archive/20261226-deploy-smoke-hud-selectors/index.md) - bug - high
 - [x] **Track: Live PvP Production Launch** - [20261227-live-pvp-production-launch](./archive/20261227-live-pvp-production-launch/index.md) - feature - high
-- [~] **Track: Coolify Webhook Backend Deploy** - [20261227-coolify-webhook-deploy](./tracks/20261227-coolify-webhook-deploy/index.md) - chore - high
+- [x] **Track: Coolify Webhook Backend Deploy** - [20261227-coolify-webhook-deploy](./archive/20261227-coolify-webhook-deploy/index.md) - chore - high
