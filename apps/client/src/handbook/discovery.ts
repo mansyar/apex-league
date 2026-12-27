@@ -35,6 +35,9 @@ export function recipeFor(speciesId: string): [Element, Element] | null {
 export function recipeLine(speciesId: string): string | null {
   const recipe = recipeFor(speciesId)
   if (recipe === null) return null
+  if (recipe[0] === recipe[1]) {
+    return `Retire two ${ELEMENT_LABELS[recipe[0]]} parents together; the matching element badges mark a mastery hatch.`
+  }
   return `Breed ${ELEMENT_LABELS[recipe[0]]} with ${ELEMENT_LABELS[recipe[1]]}.`
 }
 
@@ -43,7 +46,7 @@ export function buildDiscovery(panel: HTMLElement): void {
   panel.append(subhead("Breeding discoveries"))
   panel.append(
     tip(
-      "Some partners only arrive through breeding. Retire two parents of the right elements and the egg hatches a new line.",
+      "Some partners only arrive through breeding. Watch the element badges: a mixed pair hatches a cross-element discovery, and two matching badges mean a same-element mastery.",
     ),
   )
   for (const species of DISCOVERY_SPECIES) {
