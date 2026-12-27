@@ -114,6 +114,17 @@ jobs:
           COOLIFY_DEPLOY_WEBHOOK: ${{ secrets.COOLIFY_DEPLOY_WEBHOOK }}
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
         run: |
-          curl --fail-with-body --silent --show-error --max-time 30 -X POST \
+          body="$(mktemp)"
+          trap 'rm -f "$body"' EXIT
+          code="$(curl --fail-with-body --silent --show-error --max-time 30 -X POST \
             -H "Authorization: Bearer $COOLIFY_TOKEN" \
-            "$COOLIFY_DEPLOY_WEBHOOK"
+            -o "$body" -w '%{http_code}' \
+            "$COOLIFY_DEPLOY_WEBHOOK")" || {
+              status=$?
+              cat "$body"
+              exit "$status"
+            }
+          case "$code" in
+            2[0-9][0-9]) ;;
+            *) echo "::error::Coolify webhook returned HTTP $code" >&2; cat "$body"; exit 1 ;;
+          esac

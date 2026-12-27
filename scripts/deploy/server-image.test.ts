@@ -363,17 +363,36 @@ describe("the verified main image notifies Coolify", () => {
 
   test("a single bounded curl fails the job on non-2xx or timeout", () => {
     // NFR-1 / NFR-2: --fail-with-body shows the Coolify error without printing
-    // the request, --max-time bounds an unreachable host, and no retries plus
-    // cancel-in-progress / force=false avoid duplicate deploy queues.
+    // the request, --max-time bounds an unreachable host, -w '%{http_code}'
+    // catches 3xx redirects that --fail-with-body alone treats as success, and
+    // no retries plus cancel-in-progress avoid duplicate deploy queues.
     const body = stepNamed("Notify Coolify")?.run ?? ""
     expect(body).toContain(
       "curl --fail-with-body --silent --show-error --max-time 30 -X POST",
     )
+    expect(body).toContain("-o \"$body\" -w '%{http_code}'")
+    expect(body).toContain('case "$code" in')
+    expect(body).toContain("2[0-9][0-9]) ;;")
+    expect(body).toContain("::error::Coolify webhook returned HTTP $code")
+    expect(body).toContain('cat "$body"')
     expect(body).not.toMatch(/--retry\b/)
     expect(parsedWorkflow.concurrency?.["cancel-in-progress"]).toBe(true)
     expect(parsedWorkflow.concurrency?.group).toMatch(
       /^server-image-\$\{\{\s*github\.ref\s*\}\}$/,
     )
-    expect(workflow).toContain("force=false")
+  })
+
+  test("no run body overrides the force=false webhook", () => {
+    // NFR-2: the force=false setting lives in the existing webhook secret.
+    // Assert the executable invariant rather than matching YAML comments, so
+    // a comment reword cannot break the test while a real override goes unseen.
+    const deployBody = stepNamed("Notify Coolify")?.run ?? ""
+    const bodies = runBodies(workflow)
+    expect(bodies.length).toBeGreaterThan(0)
+    expect(deployBody).not.toContain("force=true")
+    for (const run of bodies) {
+      expect(run).not.toContain("force=true")
+      expect(run).not.toMatch(/\bCOOLIFY_DEPLOY_WEBHOOK\s*=/)
+    }
   })
 })

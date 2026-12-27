@@ -61,13 +61,13 @@ Before enabling production Live PvP, confirm all of the following:
       builds, creates the Pages project if missing, uploads, and smoke-checks
       the deployed URL.
 - [ ] **Server image auto-deploy is understood.** `.github/workflows/server-image.yml`
-      runs `bun run verify`, builds the API image, pushes the `<sha>` and
-      `latest` tags, and on `main` only POSTs once to the Coolify `force=false`
-      deploy webhook in `Notify Coolify` (single `curl --fail-with-body
-      --silent --show-error --max-time 30 -X POST`). It uses the already
-      configured repository secrets `COOLIFY_DEPLOY_WEBHOOK` and
-      `COOLIFY_TOKEN` — no new secrets are needed, and neither value is printed
-      in the logs. A failed webhook turns the CI job red with the Coolify
+      runs `bun run verify`, builds the API image, pushes the `<sha>` tag (and
+      `latest` on `main`), and on `main` only POSTs once to the Coolify
+      `force=false` deploy webhook in `Notify Coolify` (single
+      `curl --fail-with-body --silent --show-error --max-time 30 -X POST`).
+      It uses the already configured repository secrets
+      `COOLIFY_DEPLOY_WEBHOOK` and `COOLIFY_TOKEN` — no new secrets are needed,
+      and neither value is printed in the logs. A failed webhook turns the CI job red with the Coolify
       response body; HTTP 2xx means the deployment is queued in Coolify, not
       yet serving. A non-`main` `workflow_dispatch` never calls the webhook.
 - [ ] **The owner has decided to enable.** Keep `APEX_ENABLE_LIVE_PVP` unset
