@@ -119,7 +119,8 @@ function frame(
 /**
  * One authored row per catalog move, keyed by move id and ordered like
  * `moves.ts`: the innate basic strike, each element's six kit rows, then the
- * wider pool and the two branch signatures. A repeated key is a type error,
+ * wider pool, the two original branch signatures, and Wave 6's four appended
+ * mastery signatures per element. A repeated key is a type error,
  * and frames.test.ts proves the key set matches the catalog exactly.
  */
 export const FRAME_DATA: Readonly<Record<string, FrameData>> = Object.freeze({

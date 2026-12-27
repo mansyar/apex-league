@@ -1,6 +1,7 @@
 /**
  * The breeding-discovery lines (`roster_wave_3`, `roster_wave_4`,
- * `20261225-roster-wave-5`): fifteen locked species that enter play only
+ * `20261225-roster-wave-5`, `20261227-roster-wave-6`): twenty-one locked
+ * species that enter play only
  * through the breed-time recipe lookup (`breeding/discovery`). They carry no
  * `rewardFromTier`, so the league grant seam never queues them and `obtainableSpecies` never lists
  * them — the nursery egg is their only way in.
@@ -12,7 +13,8 @@
  * signatures as kit rows, leaving the element's remaining free specials for
  * the new line's own branches. The `archetypeId` values name the voxel
  * recipes: the fox, heron, mole, cub, boar, otter, jerboa, ray, moth, sprite,
- * golem, and wing, plus — for Wave 5 — the badger, frog, and pangolin.
+ * golem, and wing, plus — for Wave 5 — the badger, frog, and pangolin, and
+ * — for Wave 6 — the phoenix, serpent, lynx, stag, wisp, and rhino.
  *
  * Pure data only — no DOM, no rendering, no I/O.
  */

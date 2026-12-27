@@ -61,14 +61,17 @@ conductor/  product definition, this reference, workflow, roadmap, tracks
   training) and night settlement; weekly optional 8-bracket cups with
   spectator verdicts for rival matches; ladder from Bronze through Silver and
   Gold to Legend with promotion gatekeepers and authored bosses.
-- **Creatures:** 24 species — 3 starters, 6 ladder-reward lines (Silver pays
-  Storm Hound and Whistlefern, Gold Zephyr Falcon and Coral Claw, Legend
-  Basalt Tortoise and Moor Cinder), and 15 breeding-discovery lines (4 per
-  element, 15/15 cross-element recipes, 48/48 unique branch signatures as of
-  2026-12-25 `20261225-roster-wave-5`). Six
-  elements; baby → juvenile → champion evolution with two champion forms per
-  species earned from training; four training programs (power, endurance,
-  sprint, ring) paying a primary and a third-night trickle stat up to the cap.
+- **Creatures:** 30 species (5 per element) — 3 starters, 6 ladder-reward lines
+  (Silver pays Storm Hound and Whistlefern, Gold Zephyr Falcon and Coral Claw,
+  Legend Basalt Tortoise and Moor Cinder), 15 cross-element breeding-discovery
+  lines, and 6 same-element mastery lines (Cinder Phoenix, Reef Serpent, Zephyr
+  Lynx, Bloom Stag, Thunder Wisp, Basalt Rhino). 21 recipes total (15
+  cross-element unchanged and taking precedence, 6 pure same-element mastery
+  lookups with no random drift draw), 60 specials, and 60/60 unique branch
+  signatures as of 2026-12-27 `20261227-roster-wave-6`. Six elements; baby →
+  juvenile → champion evolution with two champion forms per species earned from
+  training; four training programs (power, endurance, sprint, ring) paying a
+  primary and a third-night trickle stat up to the cap.
 - **Battles:** headless continuous battle core with type chart, kits and
   loadouts, doctrine/tactic policy, move cooldowns, projectile/position
   resolution, event log, and deterministic endings. `SIM_VERSION` pins
