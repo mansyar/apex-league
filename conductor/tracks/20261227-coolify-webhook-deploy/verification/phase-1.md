@@ -44,3 +44,10 @@ None. Changes stayed within `Touches` (`.github/workflows/server-image.yml`) plu
 - `force=false` is already part of the configured `COOLIFY_DEPLOY_WEBHOOK` secret; the step adds no retries and relies on the existing `concurrency: server-image-${{ github.ref }}` (cancel-in-progress) to avoid duplicate deploy queues.
 - The deploy step's curl prints only the Coolify response body on failure; neither `$COOLIFY_DEPLOY_WEBHOOK` nor `$COOLIFY_TOKEN` is echoed.
 - Live behavior (AC-1 HTTP 2xx / queued deployment, AC-6 log hygiene) cannot be exercised from an unmerged branch and is scheduled for Phase 3 after merge.
+
+## Primary verification
+
+- **Guard:** `phase_guard.py --track 20261227-coolify-webhook-deploy --phase 1 --reported-commits d20586f3,fee9cfea` → `ok: true`, `can_squash: true`, clean working tree, `state_violations: []`, `secret_violations: []`, `outside_touches: []`.
+- **Independent command:** `bun run verify && bun run build` → exit 0 (`bun run check` 2,147 files clean; `bun test` 6,091 pass / 2 skip / 0 fail across 566 files; `biome check` 25 pre-existing warnings, no errors; `gate:determinism` OK; `@apex/client build` OK).
+- **AC confirmation:** AC-2 (main-only `if: github.ref == 'refs/heads/main'`), AC-3 static wiring (`--fail-with-body`, `--silent --show-error`, `--max-time 30`, env-only secrets, no `${{ secrets.` inside `run:` bodies), and AC-1 static step ordering after verify/build/SHA push/latest push confirmed in `.github/workflows/server-image.yml`. Live HTTP 2xx / log-hygiene proof deferred to Phase 3 (AC-6, post-merge).
+- **Result:** verified; no rework needed.
