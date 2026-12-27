@@ -6,6 +6,12 @@ bout after merge, and diagnosing the common launch failures. It is the
 companion to `conductor/workflow.md` (deploy and environment) and
 `conductor/tech-stack.md` (how the client and server gate Live).
 
+**Current production state (2026-12-27):** Live PvP v2 is live with the
+owner-controlled `APEX_ENABLE_LIVE_PVP=1` and
+`APEX_API_ORIGIN=https://apex-api.ansyar.dev`. Both the pre-merge branch soak
+and the post-merge production check passed; the dated results are in
+`docs/ops/production-checks.md`.
+
 Live PvP is **opt-in and owner-controlled**:
 
 - The production Pages build maps the optional, public GitHub repository
@@ -38,10 +44,10 @@ Before enabling production Live PvP, confirm all of the following:
       Secrets). The workflow refuses to run on a fork and fails fast by name
       when either secret is missing.
 - [ ] **`APEX_API_ORIGIN` is set.** The public repository variable holds the
-      production API origin (`https://apex-api.ansyar-world.top`). The
+      production API origin (`https://apex-api.ansyar.dev`). The
       `Check API origin variable` step fails fast on `main` when it is missing,
       and preview builds never carry an origin.
-- [ ] **The API server is healthy.** `GET https://apex-api.ansyar-world.top/health`
+- [ ] **The API server is healthy.** `GET https://apex-api.ansyar.dev/health`
       answers `ok` and reports the applied `schemaVersion` (unauthenticated).
 - [ ] **CORS / WebSocket origin matches.** The Coolify runtime has
       `ALLOWED_ORIGIN=https://apex-league.pages.dev` — one exact origin, never
@@ -70,8 +76,11 @@ Before enabling production Live PvP, confirm all of the following:
       and neither value is printed in the logs. A failed webhook turns the CI job red with the Coolify
       response body; HTTP 2xx means the deployment is queued in Coolify, not
       yet serving. A non-`main` `workflow_dispatch` never calls the webhook.
-- [ ] **The owner has decided to enable.** Keep `APEX_ENABLE_LIVE_PVP` unset
-      until the owner chooses to flip the launch.
+- [ ] **The owner-controlled launch switch is set.** As of 2026-12-27,
+      `APEX_ENABLE_LIVE_PVP=1` in the production repository variables, so the
+      Live chip is enabled on `main` builds. It stays under owner control:
+      unset it or set a false-like value and trigger a production deploy to
+      turn Live off (see section 3), with no code change required.
 
 ## 2. Enabling Live PvP in production
 
@@ -102,7 +111,7 @@ Before enabling production Live PvP, confirm all of the following:
 4. **What success looks like:**
    - The deploy run completes `Verify`, `Build (production)`, `Deploy to
      Cloudflare Pages`, and `Smoke check the deployed build` successfully.
-   - `GET https://apex-api.ansyar-world.top/health` still reports healthy.
+   - `GET https://apex-api.ansyar.dev/health` still reports healthy.
    - In a fresh browser tab at `https://apex-league.pages.dev/`, after
      signing in to the Cloud panel, the **Live** chip is visible on the ranch.
    - If the Live chip is absent, see the troubleshooting table below — do not
@@ -203,23 +212,26 @@ with two real, independent browser sessions.
   reached; forfeit/mid-bout leave returns both clients to the ranch and releases
   the room; a fresh room starts a second bout; every rejection recovers the
   panel without locking it.
-- **Where local evidence lives:** the pre-merge branch soak is recorded in
-  `conductor/tracks/20261227-live-pvp-production-launch/verification/phase-3.md`
+- **Where branch-soak evidence lives:** the pre-merge two-trainer soak is
+  archived in
+  `conductor/archive/20261227-live-pvp-production-launch/verification/phase-3.md`
   (all 19 soak steps passed on the branch build against a real branch server;
-  raw untracked evidence under
-  `.conductor/evidence/20261227-live-pvp-production-launch/phase-3/`).
-- **The production soak has not happened yet.** It is the post-merge owner
-  check in section 6; do not claim it ran until the owner records it.
+  sanitized machine record under
+  `.conductor/evidence/20261227-live-pvp-production-launch/phase-3/phase-3-soak.json`).
+- **The production soak is complete.** The post-merge owner check ran on
+  2026-12-27 against the live production surfaces with `APEX_ENABLE_LIVE_PVP=1`;
+  its dated results and recovery notes are in `docs/ops/production-checks.md`
+  and summarized in section 6.
 
 ## 5. Troubleshooting
 
 | Symptom | Likely cause | What to do |
 | --- | --- | --- |
-| **Live chip absent** | `APEX_ENABLE_LIVE_PVP` unset, empty, or false-like | Set it to `1`, `true`, or `yes`, then trigger a production deploy. |
+| **Live chip absent** | `APEX_ENABLE_LIVE_PVP` unset, empty, or false-like (production is currently `1`) | Confirm with the owner whether Live was intentionally turned off; to enable, set `1`, `true`, or `yes`, then trigger a production deploy. |
 | Live chip absent | `APEX_API_ORIGIN` missing/empty (so `VITE_API_ORIGIN` is empty) or the deploy failed the `Check API origin variable` step | Set the variable and re-run the deploy. Check the `Deploy` run summary. |
 | Live chip absent | The page was opened from a preview deployment (non-`main` branch), not production | Preview builds define neither variable and stay offline-only; test on `https://apex-league.pages.dev/`. |
 | Live chip absent | Browser cache / old bundle after a deploy | Hard-reload or open a fresh tab; confirm the latest `Deploy` run succeeded. |
-| Cloud status **offline**; Live says "The channel could not open. Check the server." | API down, wrong/missing origin, CORS origin mismatch, or TLS/network failure | Check `GET https://apex-api.ansyar-world.top/health`; confirm `APEX_API_ORIGIN` equals the API origin; confirm Coolify `ALLOWED_ORIGIN=https://apex-league.pages.dev` exactly (never `*`). Check Coolify logs for refusal/upgrade status (403 before upgrade means origin mismatch). |
+| Cloud status **offline**; Live says "The channel could not open. Check the server." | API down, wrong/missing origin, CORS origin mismatch, or TLS/network failure | Check `GET https://apex-api.ansyar.dev/health`; confirm `APEX_API_ORIGIN` equals the API origin; confirm Coolify `ALLOWED_ORIGIN=https://apex-league.pages.dev` exactly (never `*`). Check Coolify logs for refusal/upgrade status (403 before upgrade means origin mismatch). |
 | Live result "That room code is not valid." (`bad_code`) | Input becomes empty after trimming/uppercasing/stripping non-alphanumeric characters — rejected locally before any socket | Type the 6-character code shown by the host and click **Join room**. |
 | Live result "The channel could not complete that request." (`malformed`) | Wire frame rejected by the shared parser (e.g. a non-empty code shorter than 4 characters) | Check the typed code; close/reopen the panel and retry. The form stays unlocked. |
 | Live result "No room has that code." (`room_not_found`) | Wrong code, or the room was released after the host/guest left or forfeited | Create a fresh room and join its new code. |
@@ -234,24 +246,38 @@ with two real, independent browser sessions.
 
 ## 6. Post-merge owner production check
 
-This step is **explicitly an owner action after merge and deploy**. The
-repository cannot prove production behaviour on its own.
+This check is **an owner action after merge and deploy**; the repository cannot
+prove production behaviour on its own.
 
-- [ ] After the track merges to `main` and the production deploy succeeds,
-      confirm in GitHub **Settings → Secrets and variables → Actions →
-      Variables** that `APEX_ENABLE_LIVE_PVP` is set (or unset, if the owner
-      chose to keep Live dark) as intended, and that `APEX_API_ORIGIN` points
-      at the production API origin.
+**Recorded result — 2026-12-27: PASS.** With `APEX_ENABLE_LIVE_PVP=1` and
+`APEX_API_ORIGIN=https://apex-api.ansyar.dev` (deploy runs `52024918839` for
+the client and `52054778159` for the automatic backend deploy via PR #133),
+the owner completed the production bout, forfeit, and rejection checks with
+zero console, page, or request errors. An initial v1 server mismatch was
+resolved by a Coolify redeploy to v2 before the passing check. The full dated
+record — variables, deploy runs, API health (`0004_ghost_preview.sql`),
+outcomes, recovery, and hygiene — is in
+[`docs/ops/production-checks.md`](../ops/production-checks.md).
+
+**Current owner-controlled state:** `APEX_ENABLE_LIVE_PVP=1` (Live enabled as
+of 2026-12-27). The variable remains the launch switch: no code change is
+needed to turn Live off — unset it or set a false-like value and trigger a
+production deploy as in section 3.
+
+**Re-run checklist (when flags, deploy, or Live code change):**
+
+- [ ] Confirm in GitHub **Settings → Secrets and variables → Actions →
+      Variables** that `APEX_ENABLE_LIVE_PVP` is set as intended (currently
+      `1`) and `APEX_API_ORIGIN` points at `https://apex-api.ansyar.dev`.
 - [ ] Open `https://apex-league.pages.dev/` in a fresh browser, sign in, and
-      confirm the **Live** chip is visible when the flag is enabled (and
-      absent when it is not).
+      confirm the **Live** chip matches the flag state.
 - [ ] With two real trainers on separate sessions, complete a bout on
-      production: create/join by code, both ready, `start` casts both active
-      cloud-save partners, a verdict is shown on both, leave/rematch and at
-      least one rejection recovery path behave as in section 4.
-- [ ] Record the **date and result** of the production check in this track
-      (or the ops log) — including the variable state used, the deploy run
-      link, and any failure with its symptom and recovery.
-- [ ] **Keep `APEX_ENABLE_LIVE_PVP` off until the owner decides to enable it.**
-      The variable is the launch switch; there is no code change needed to turn
-      Live on or off after merge.
+      production as in section 4: create/join by code, both ready, `start`
+      casts both active cloud-save partners, a verdict is shown on both,
+      leave/forfeit and rejection recovery paths behave as expected.
+- [ ] Check `GET https://apex-api.ansyar.dev/health` for `ok` and the applied
+      `schemaVersion`, and confirm zero console, page, or request errors.
+- [ ] Append the **date and result** to
+      [`docs/ops/production-checks.md`](../ops/production-checks.md), including
+      variable state, deploy run IDs, and any failure with its symptom and
+      recovery.

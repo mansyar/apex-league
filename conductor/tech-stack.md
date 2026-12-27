@@ -230,6 +230,7 @@ conductor/  product definition, this reference, workflow, roadmap, tracks
   byte-identically; runtime voxel output must match sync generation; sim tests
   seed all randomness. Battle pacing bounds live in the telemetry/balance
   suites.
+- **Doc truth (2026-12-27, `20261227-production-truth-ops-alignment`):** `scripts/doc-truth.test.ts` pins `https://apex-api.ansyar.dev` as one exported canonical production API origin and fails on retired-origin or missing-canonical-origin drift (including case/protocol/query variants) across the five living docs plus `docs/ops/production-checks.md`; `conductor/archive/**` stays excluded so historical evidence remains immutable.
 - **Visual:** user-facing changes get a desktop and phone pass plus clean
   console; the UI regression harness also checks rendered contrast and dialog
   contracts. Cloud tests use `:memory:` storage and no network.
@@ -270,7 +271,7 @@ conductor/  product definition, this reference, workflow, roadmap, tracks
   `COOLIFY_DEPLOY_WEBHOOK` and `COOLIFY_TOKEN` repository secrets via `env:`
   only; a non-2xx response or 30s timeout fails the CI job, and non-`main`
   dispatches never call the webhook. Coolify pins the SHA tag and terminates TLS
-  at `https://apex-api.ansyar-world.top`; the API listens on `PORT=3000`.
+  at `https://apex-api.ansyar.dev`; the API listens on `PORT=3000`.
 - **Persistence & recovery:** SQLite at `DATABASE_PATH=/data/apex.sqlite` on
   the named volume `apex-data:/data` (single writer — replicas exactly 1);
   never redeploy without the volume. `bun run backup:db -- --out <file>` takes

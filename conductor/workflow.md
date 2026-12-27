@@ -248,7 +248,7 @@ Four layers run for this project. Nothing else is required.
   and use no global CLI.
 
 Integration, contract, and E2E suites do not exist in this project. The ElysiaJS
-server is live on Coolify at `https://apex-api.ansyar-world.top` (SQLite via
+server is live on Coolify at `https://apex-api.ansyar.dev` (SQLite via
 `bun:sqlite` + Drizzle, `DATABASE_PATH=/data/apex.sqlite` on the named volume
 `apex-data:/data`); route tests run against `:memory:`, so the gate needs
 neither a port nor a network.
@@ -551,7 +551,7 @@ the server-image inputs.
   project exists, and `https://apex-league.pages.dev/` resolves. The two
   deployment secrets remain owner-managed.
 - **The server deploy is live since 2026-10-27.** The API runs at
-  `https://apex-api.ansyar-world.top` with
+  `https://apex-api.ansyar.dev` with
   `ALLOWED_ORIGIN=https://apex-league.pages.dev`. The production Pages build
   injects that origin via the `APEX_API_ORIGIN` repository variable (as
   `VITE_API_ORIGIN` at build time) and fails fast on `main` when it is
@@ -588,7 +588,7 @@ hotfix path.
   hotfix path: a merged regression reaches production on the next green upload,
   and until that upload succeeds Pages keeps the previous deployment live, so a
   bad merge is bounded by the gate rather than by a rollback button.
-- **API down:** check `GET https://apex-api.ansyar-world.top/health` first —
+- **API down:** check `GET https://apex-api.ansyar.dev/health` first —
   it is unauthenticated and reports the applied migration. Then read the
   Coolify logs: the boot line names the database path and the effective origin
   (`allowed origin https://apex-league.pages.dev`). `cannot open the database

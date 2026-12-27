@@ -78,7 +78,7 @@ Ribbon for care, training and Advance Day.
 | Lint & format | Biome |
 | Tests | `bun test` (bun:test) |
 | Hosting | Cloudflare Pages — static client, deployed by GitHub Actions, live at `https://apex-league.pages.dev/` (see [Deploying](#deploying)) |
-| Server *(live since 2026-10-27)* | ElysiaJS on Bun, SQLite via `bun:sqlite` + Drizzle ORM — a non-root container on Coolify at `https://apex-api.ansyar-world.top` (see [The API container](#the-api-container-coolify)) |
+| Server *(live since 2026-10-27)* | ElysiaJS on Bun, SQLite via `bun:sqlite` + Drizzle ORM — a non-root container on Coolify at `https://apex-api.ansyar.dev` (see [The API container](#the-api-container-coolify)) |
 
 The simulation core is deliberately headless and seeded: the same inputs
 always produce the same outputs, which is what future replay, ghost, and
@@ -167,7 +167,7 @@ preserved.
 
 Apex League's **client is live** at `https://apex-league.pages.dev/`
 (Cloudflare Pages) and its **API is live** at
-`https://apex-api.ansyar-world.top` (Coolify).
+`https://apex-api.ansyar.dev` (Coolify).
 
 - **What deploys, and when.** `.github/workflows/deploy.yml` runs on every push
   to `main`, and can be re-run from the Actions tab with **Run workflow**
@@ -179,7 +179,7 @@ Apex League's **client is live** at `https://apex-league.pages.dev/`
 - **The URL.** `https://apex-league.pages.dev/` — the live production address
   the Pages project serves, smoke-checked after each upload.
 - **The API origin.** Production builds inject
-  `VITE_API_ORIGIN=https://apex-api.ansyar-world.top` from the
+  `VITE_API_ORIGIN=https://apex-api.ansyar.dev` from the
   `APEX_API_ORIGIN` repository variable (Settings → Secrets and variables →
   Actions → Variables). The build fails fast on `main` when it is missing;
   preview deployments carry no origin and run offline-only.
@@ -216,7 +216,7 @@ secrets already exist; see [The API container](#the-api-container-coolify)):
    - `CLOUDFLARE_ACCOUNT_ID` — the account id from step 1.
 3. In GitHub, open **Settings → Secrets and variables → Actions → Variables
    → New repository variable** and add:
-   - `APEX_API_ORIGIN` — `https://apex-api.ansyar-world.top`. A public origin,
+   - `APEX_API_ORIGIN` — `https://apex-api.ansyar.dev`. A public origin,
      hence a variable rather than a secret; `deploy.yml` fails fast on `main`
      when it is missing.
 4. Push to `main`. The run creates the `apex-league` Pages project if it does
@@ -405,8 +405,8 @@ device, OS, and screenshots when it runs.
 | 0 — Foundation | Workspaces, sim core, day ticker, versioned save/load, app shell | Done |
 | 1 — Vertical slice | Care loop, training, one lineage, battle system, one cup, Bronze ladder | Done — care loop, four training programs with breakthrough nights, derived form (ATK) in the arena, baby→juvenile→champion evolution with two champion forms per starter earned from training, arena battles, live cups, the Bronze ladder, and the minimal legacy loop (graduation → inherited next egg) playable |
 | 2 — League depth | Full ladder, rivals and bosses, breeding, evolution discovery | In progress — the full Bronze→Legend climb, six authored bosses, dual-parent breeding with trait inheritance, earned evolution branches, type affinity drift, the prestige 7/9 perks, and six reward lineages are playable; what remains is Phase 3's wider roster |
-| 3 — Content & meta | 20–40 species, ElysiaJS backend, cloud saves, leaderboards | In progress — the roster is 24 species: the three starters, six reward lines the ladder pays out (Silver pays a Storm Hound and a Whistlefern; Gold a Zephyr Falcon and a Coral Claw; Legend a Basalt Tortoise and a Moor Cinder), and fifteen breeding-discovery lines (Voltfox, Galeheron, Shalemole, Embercub, Mossboar, Mistkit, Dune Jerboa, Spark Ray, Gale Moth, Thornvolt, Siltback, Emberwing, Loam Badger, Surge Frog, Flint Pangolin), each hatching from the nursery into your collection while the stable holds the rest. The backend is live: anonymous trainer identity, cloud save sync, leaderboards, ghost data, and owner-controlled opt-in Live PvP are containerised on Coolify. The wider roster toward 40 species and the post-merge production Live PvP check remain |
-| 4 — Post-MVP | Async ghost PvP, live PvP, mobile hardware pass, audio expansion | Planned |
+| 3 — Content & meta | 20–40 species, ElysiaJS backend, cloud saves, leaderboards | In progress — the roster is 24 species: the three starters, six reward lines the ladder pays out (Silver pays a Storm Hound and a Whistlefern; Gold a Zephyr Falcon and a Coral Claw; Legend a Basalt Tortoise and a Moor Cinder), and fifteen breeding-discovery lines (Voltfox, Galeheron, Shalemole, Embercub, Mossboar, Mistkit, Dune Jerboa, Spark Ray, Gale Moth, Thornvolt, Siltback, Emberwing, Loam Badger, Surge Frog, Flint Pangolin), each hatching from the nursery into your collection while the stable holds the rest. The backend is live: anonymous trainer identity, cloud save sync, leaderboards, ghost data, and owner-controlled opt-in Live PvP are containerised on Coolify. Production Live PvP is live behind the owner-controlled `APEX_ENABLE_LIVE_PVP` flag (`1` as of 2026-12-27); the wider roster toward 40 species remains |
+| 4 — Post-MVP | Async ghost PvP, matchmaking/ranked, mobile hardware pass, audio expansion | In progress — Live PvP v2 is shipped in production behind the owner-controlled `APEX_ENABLE_LIVE_PVP` flag (room-code sparring with cloud-save rosters, verdict, forfeit, and rejection recovery); async ghost PvP, matchmaking/ranked, the real-device mobile hardware pass, and audio expansion remain |
 
 ## Contributing
 
