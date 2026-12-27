@@ -63,12 +63,15 @@ The primary appends after acceptance:
 - **Covers:** FR-2, AC-2, AC-6, NFR-1, NFR-2, NFR-3, NFR-4
 - **Touches:** `scripts/doc-truth.test.ts`
 - **Verification:** `bun test scripts/doc-truth.test.ts && bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** beb6eb04
+- **Evidence:** conductor/tracks/20261227-production-truth-ops-alignment/verification/phase-3.md
 
-- [ ] **P3.T1: Add an exported canonical-origin check and living-doc assertions** - covers: FR-2
-  - [ ] **P3.T1.1:** Pin `https://apex-api.ansyar.dev` as the single canonical constant and the retired host as forbidden across the five living docs plus `docs/ops/production-checks.md`.
-  - [ ] **P3.T1.2:** Assert every living doc names the canonical origin and excludes the retired host, including case/URL variants; exclude `conductor/archive/**`.
-- [ ] **P3.T2: Add negative drift fixtures naming responsible files and run the full gate** - covers: FR-2, AC-2, AC-6
+- [x] **P3.T1: Add an exported canonical-origin check and living-doc assertions** - covers: FR-2
+  - [x] **P3.T1.1:** Pin `https://apex-api.ansyar.dev` as the single canonical constant and the retired host as forbidden across the five living docs plus `docs/ops/production-checks.md`.
+  - [x] **P3.T1.2:** Assert every living doc names the canonical origin and excludes the retired host, including case/URL variants; exclude `conductor/archive/**`.
+- [x] **P3.T2: Add negative drift fixtures naming responsible files and run the full gate** - covers: FR-2, AC-2, AC-6
 
 <!--
 Review fixes are appended by `conductor-review` as:
