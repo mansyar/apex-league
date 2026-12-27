@@ -60,19 +60,16 @@ The primary appends after acceptance:
 - **Covers:** FR-5, AC-5, AC-6, NFR-4
 - **Touches:** `README.md`, `conductor/tech-stack.md`, `conductor/workflow.md`, `docs/runbooks/live-pvp-launch.md`
 - **Verification:** `bun test scripts/doc-truth.test.ts --timeout 120000`; post-merge AC-6: `gh workflow run server-image.yml --ref main -R mansyar/apex-league` and `gh run view <id>` confirming a queued Coolify deployment with zero secrets in logs
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P3.T1: Sync docs to automatic Coolify deploy** — covers: FR-5, AC-5
-  - [ ] **P3.T1.1: Update `README.md` API container section, `conductor/tech-stack.md`, and `conductor/workflow.md`**
-  - [ ] **P3.T1.2: Update `docs/runbooks/live-pvp-launch.md` deploy trigger and troubleshooting notes**
-- [ ] **P3.T2: Run doc-truth tests and record the post-merge live dispatch check (AC-6)** — covers: FR-5, AC-5, AC-6, NFR-4
+- [x] **P3.T1: Sync docs to automatic Coolify deploy** — covers: FR-5, AC-5
+  - [x] **P3.T1.1: Update `README.md` API container section, `conductor/tech-stack.md`, and `conductor/workflow.md`**
+  - [x] **P3.T1.2: Update `docs/runbooks/live-pvp-launch.md` deploy trigger and troubleshooting notes**
+- [x] **P3.T2: Run doc-truth tests and record the post-merge live dispatch check (AC-6)** — covers: FR-5, AC-5, AC-6, NFR-4
 
-<!--
-The primary appends after acceptance:
 **Result:** verified
-**Checkpoint:** <short-sha>
+**Checkpoint:** 18fe7072
 **Evidence:** conductor/tracks/20261227-coolify-webhook-deploy/verification/phase-3.md
--->
 
 ## Integrated Verification
 
