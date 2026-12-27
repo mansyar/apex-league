@@ -87,23 +87,23 @@ describe("balance report — one deterministic command (FR-7, AC-7)", () => {
     const measured = sample()
     console.log(report(measured).join("\n"))
     expect(measured.matrix.species.length).toBe(ALL_SPECIES.length)
-    expect(measured.matrix.fights).toBe(2208)
+    expect(measured.matrix.fights).toBe(3480)
     expect(measured.doctrines.length).toBe(4)
     for (const row of measured.doctrines) expect(row.fights).toBe(6)
     expect(measured.bosses.length).toBe(6)
     for (const row of measured.bosses) {
-      expect(row.fights).toBe(48)
+      expect(row.fights).toBe(60)
       expect(row.stage.length).toBeGreaterThan(0)
     }
-    expect(measured.damage.rows.length).toBe(49)
+    expect(measured.damage.rows.length).toBe(61)
   }, 240000)
 
   test("states the sample size in the output", () => {
     const lines = report(sample()).join("\n")
-    expect(lines).toContain("552 ordered pairings x 4 seeds = 2208 fights")
-    expect(lines).toContain("184 games per species")
+    expect(lines).toContain("870 ordered pairings x 4 seeds = 3480 fights")
+    expect(lines).toContain("232 games per species")
     expect(lines).toContain("24 doctrine fights")
-    expect(lines).toContain("288 boss fights")
+    expect(lines).toContain("360 boss fights")
   }, 240000)
 
   test("reports distinct fights and a binomial error per row (FR-21, P10.T2.1)", () => {
@@ -150,10 +150,10 @@ describe("balance report — one deterministic command (FR-7, AC-7)", () => {
     // land 106 distinct; the tortoise stays at 106. DISTINCT_FLOOR is untouched.
     const measured = sample()
     const byId = new Map(measured.matrix.species.map((row) => [row.id, row]))
-    // Roster Wave 5 (24 species): the tortoise reads 174 distinct (reefclaw
-    // holds 177). DISTINCT_FLOOR stays 12 and no gate moved.
-    expect(byId.get("earth_tortoise")?.distinct).toBe(174)
-    expect(byId.get("reefclaw")?.distinct).toBe(177)
+    // Roster Wave 6 (30 species): the tortoise reads 213 distinct (reefclaw
+    // holds 220). DISTINCT_FLOOR stays 12 and no gate moved.
+    expect(byId.get("earth_tortoise")?.distinct).toBe(213)
+    expect(byId.get("reefclaw")?.distinct).toBe(220)
     // The one-species replay reads the same key, so it must agree.
     for (const id of ["earth_tortoise", "reefclaw"]) {
       expect(measureSpecies(id).distinct).toBe(byId.get(id)?.distinct ?? -1)
@@ -318,7 +318,7 @@ describe("balance report — one deterministic command (FR-7, AC-7)", () => {
       false,
     )
     const text = report(allCaps).join("\n")
-    expect(text).toContain("knockout band:     0/2208 (0.0%")
+    expect(text).toContain("knockout band:     0/3480 (0.0%")
     expect(text).toContain("diagnostic only")
   })
 
@@ -473,11 +473,19 @@ describe("balance report — one deterministic command (FR-7, AC-7)", () => {
     // Roster Wave 5 (24 species, Option A swaps + minimal existing-row
     // stat-bound tweaks): all four rows below remain inside their statistical
     // bounds; no band or gate moved.
+    // Roster Wave 6 (30 species, no existing-row tuning): the nine rows below
+    // are outside the diagnostic 45-55% band but all inside their statistical
+    // bounds; the hard gate stays green end to end with no threshold moved.
     const DESIGN_BAND_MISSES = [
       "fire_drake",
       "plant_ox",
+      "fernstag",
       "voltfox",
-      "shalemole",
+      "mossboar",
+      "spark_ray",
+      "emberwing",
+      "reef_serpent",
+      "bloom_stag",
     ] as const
     const measured = sample()
     expect(designBandMisses(measured).map((row) => row.id)).toEqual([
@@ -528,7 +536,7 @@ describe("balance report — one deterministic command (FR-7, AC-7)", () => {
     // Roster Wave 5 (24 species): shalemole moved to 42.9% (still inside its
     // statistical bound), so fernstag (46.2%) takes the inside-band diagnostic
     // slot. No bound or gate moved.
-    const thin = byId.get("fernstag")?.rate ?? -1
+    const thin = byId.get("cinder_phoenix")?.rate ?? -1
     expect(thin).toBeGreaterThanOrEqual(SPECIES_MIN)
     expect(thin).toBeLessThanOrEqual(SPECIES_MAX)
   })

@@ -187,9 +187,10 @@ describe("pacing — the tuned duration band (FR-21, AC-7)", () => {
   // R2 (battle-balance) made the band honest; Rework 2 (owner ruling
   // 2026-11-10) retired the knockout-only band as a gate, because a cap win is
   // an outlasting victory. This fixture also fights `specials` (kite), so the
-  // majority is pinned as debt instead of relaxed. `test.failing` goes red the
-  // day the majority returns, which is the signal to remove the marker.
-  test.failing("the sample finishes a majority of fights by knockout", () => {
+  // majority is pinned as debt instead of relaxed. Roster Wave 6 widened the
+  // 42-pairing walk across 30 species, and the majority returned (38/42 KO), so
+  // the debt marker is removed as its comment directs.
+  test("the sample finishes a majority of fights by knockout", () => {
     const fought = sample()
     const byKo = fought.filter((f) => f.reason !== "time").length
     expect(byKo * 2).toBeGreaterThan(fought.length)

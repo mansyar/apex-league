@@ -50,6 +50,12 @@ const TARGET_SPECIES: readonly string[] = [
   "loam_badger",
   "surge_frog",
   "flint_pangolin",
+  "cinder_phoenix",
+  "reef_serpent",
+  "zephyr_lynx",
+  "bloom_stag",
+  "thunder_wisp",
+  "basalt_rhino",
 ]
 
 /** Wave-4 lines already covered by species-wave4-discovery.balance.test.ts. */
@@ -66,6 +72,9 @@ const CAP_ONLY_SPECIES: readonly string[] = [
   "thornvolt",
   "surge_frog",
   "flint_pangolin",
+  "zephyr_lynx",
+  "thunder_wisp",
+  "basalt_rhino",
 ]
 
 /** Creature seeds sampling the stat-roll space (mirrors bosses.balance). */
@@ -205,7 +214,7 @@ function duelBoss(speciesId: string, boss: BossDef, trained: number): Tally {
 }
 
 describe("discovery lines against the authored bosses", () => {
-  test("the target roster is exactly the twelve uncovered discovery lines", () => {
+  test("the target roster is exactly the eighteen uncovered discovery lines", () => {
     expect(TARGET_SPECIES).toEqual([
       "voltfox",
       "galeheron",
@@ -219,6 +228,12 @@ describe("discovery lines against the authored bosses", () => {
       "loam_badger",
       "surge_frog",
       "flint_pangolin",
+      "cinder_phoenix",
+      "reef_serpent",
+      "zephyr_lynx",
+      "bloom_stag",
+      "thunder_wisp",
+      "basalt_rhino",
     ])
     expect(
       DISCOVERY_SPECIES.map((species) => species.id).filter(
@@ -254,7 +269,14 @@ describe("discovery lines against the authored bosses", () => {
     const freshGated = TARGET_SPECIES.filter((speciesId) =>
       BOSSES.some((boss) => bossHoldsChartEdge(speciesId, boss)),
     )
-    expect(freshGated).toEqual(["siltback", "emberwing", "loam_badger"])
+    expect(freshGated).toEqual([
+      "siltback",
+      "emberwing",
+      "loam_badger",
+      "cinder_phoenix",
+      "reef_serpent",
+      "bloom_stag",
+    ])
     expect(
       TARGET_SPECIES.filter((speciesId) => !freshGated.includes(speciesId)),
     ).toEqual([...CAP_ONLY_SPECIES])
