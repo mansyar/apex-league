@@ -14,12 +14,15 @@
 - **Covers:** FR-1, FR-5, AC-1, AC-5
 - **Touches:** `README.md`, `conductor/tech-stack.md`, `conductor/workflow.md`, `.env.example`
 - **Verification:** `git grep -c 'https://apex-api.ansyar.dev' -- README.md conductor/tech-stack.md conductor/workflow.md .env.example && ! git grep -q 'apex-api.ansyar-world.top' -- README.md conductor/tech-stack.md conductor/workflow.md .env.example`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** b64117b9
+- **Evidence:** conductor/tracks/20261227-production-truth-ops-alignment/verification/phase-1.md
 
-- [ ] **P1.T1: Replace the retired API origin in all four contributor docs** - covers: FR-1
-  - [ ] **P1.T1.1:** Update all four `apex-api.ansyar-world.top` occurrences in `README.md` (table, hosting intro, deploy env, `APEX_API_ORIGIN` description).
-  - [ ] **P1.T1.2:** Update `conductor/tech-stack.md`, the three `conductor/workflow.md` references, and the commented example in `.env.example`.
-- [ ] **P1.T2: Align README roadmap Phase 3 and Phase 4 with shipped state** - covers: FR-5
+- [x] **P1.T1: Replace the retired API origin in all four contributor docs** - covers: FR-1
+  - [x] **P1.T1.1:** Update all four `apex-api.ansyar-world.top` occurrences in `README.md` (table, hosting intro, deploy env, `APEX_API_ORIGIN` description).
+  - [x] **P1.T1.2:** Update `conductor/tech-stack.md`, the three `conductor/workflow.md` references, and the commented example in `.env.example`.
+- [x] **P1.T2: Align README roadmap Phase 3 and Phase 4 with shipped state** - covers: FR-5
 
 <!--
 The primary appends after acceptance:

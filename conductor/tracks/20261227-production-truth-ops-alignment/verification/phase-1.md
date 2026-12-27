@@ -50,3 +50,15 @@ None. All changes stayed within `Touches`.
 - **Environment setup:** the worktree started without `node_modules`, so the first `bun run verify && bun run build` attempt exited 1 with `TS2688` (`Cannot find type definition file for 'vite/client'` / `'bun'`). `bun install --frozen-lockfile` installed the pinned dependencies (Bun 1.4.5 on this machine) without modifying `bun.lock`, and the gate then passed on the first retry (within the 2-retry policy).
 - **Pre-existing Biome warnings:** 25 warnings (0 errors) are unchanged from the base commit and unrelated to this phase.
 - **Next:** Phase 2 covers the runbook (`docs/runbooks/live-pvp-launch.md`) and `docs/ops/production-checks.md`; Phase 3 pins the canonical origin in `scripts/doc-truth.test.ts`.
+
+## Primary verification
+
+Primary ran independently after the subagent report:
+
+- Exact phase `Verification` via Git's POSIX shell (`'C:\Program Files\Git\bin\sh.exe' -c "git grep -c 'https://apex-api.ansyar.dev' -- README.md conductor/tech-stack.md conductor/workflow.md .env.example && ! git grep -q 'apex-api.ansyar-world.top' -- README.md conductor/tech-stack.md conductor/workflow.md .env.example"`): **exit 0**, counts `.env.example:1`, `README.md:4`, `conductor/tech-stack.md:1`, `conductor/workflow.md:3`, zero retired-host matches.
+- `verify_phase` (`bun run verify && bun run build`): **exit 0** — 2,147 files typecheck clean, 6,096 pass / 2 skip / 0 fail across 566 files, Biome 0 errors (25 pre-existing warnings), determinism gate OK, Vite build 512 modules exit 0.
+- `git status --porcelain`: clean. Squash guard: reported commits `acfb63ac,7767b319` match range `2ffe1366..HEAD`, no merge or unreported commits, no secret violations, `outside_touches: []`.
+
+## Guard override (plan-mandated `conductor/` documentation)
+
+The deterministic phase inspector reported `ok: false` with one blocker: `Subagent modified forbidden conductor state files: conductor/tech-stack.md, conductor/workflow.md`. Its state ownership rule blanket-flags every `conductor/**` path except the phase evidence file. Both flagged files are **explicitly listed in Phase 1 `Touches`** in `plan.md` and are project documentation, not Conductor state (`conductor/index.md`, `conductor/tracks.md`, `conductor/tracks/*/plan.md`, `metadata.json`, `review.md`, `pr.md`). No protected Conductor state file or secret file was modified (`secret_violations: []`, `outside_touches: []`). Primary records an explicit override for these two plan-mandated files on 2026-12-27; all other guard checks and both verification commands passed.
