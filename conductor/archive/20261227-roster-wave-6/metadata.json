@@ -1,0 +1,31 @@
+{
+  "id": "20261227-roster-wave-6",
+  "title": "Roster Wave 6 toward 40 species",
+  "type": "feature",
+  "status": "complete",
+  "priority": "medium",
+  "depends_on": [],
+  "created_at": "2026-12-27T08:09:09.397Z",
+  "updated_at": "2026-12-27T10:36:16.332Z",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "feat/20261227-roster-wave-6",
+  "base_branch": "main",
+  "base_sha": "b6ff97bc86937a43b78cf7ffcf412aac77a17297",
+  "progress": {
+    "phases_total": 4,
+    "phases_verified": 4,
+    "tasks_total": 28,
+    "tasks_done": 28
+  },
+  "last_checkpoint": "9bb9e88c",
+  "review_verdict": "PASS",
+  "review_rounds": 1,
+  "doc_sync": "updated",
+  "pr_url": "https://github.com/mansyar/apex-league/pull/135",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-27T10:36:16.332Z",
+  "archive_path": "conductor/archive/20261227-roster-wave-6"
+}

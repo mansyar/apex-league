@@ -78,23 +78,23 @@ describe("fixture audit — the four cells and the attribution (FR-8, FR-9)", ()
       reading.koCount,
     ])
     expect(pinned).toEqual([
-      // Roster Wave 5: the diagnostic cells below are read from the measured
-      // 24-species stride-13/offset-3 output. Nothing here is a bound or a
+      // Roster Wave 6: the diagnostic cells below are read from the measured
+      // 30-species stride-13/offset-3 output. Nothing here is a bound or a
       // target; the only ceiling in play is the telemetry gate's 3/5 cap share
       // (AC-7).
       //
       // A — the historical reference + split gate, now the named smoke sample.
-      // 11/42 (26.2%), median 36.97 s.
-      ["A", 11, 36_970, 31],
+      // 13/42 (31.0%), median 39.12 s.
+      ["A", 13, 39_120, 29],
       // B — A with the doctrine moved to press on both sides, stats reference.
-      // 15/42 (35.7%), median 41.40 s.
-      ["B", 15, 41_400, 27],
+      // 11/42 (26.2%), median 36.48 s.
+      ["B", 11, 36_480, 31],
       // C — A with the stat basis moved to bounds midpoints, doctrine split.
-      // 7/42 (16.7%), median 32.44 s.
-      ["C", 7, 32_440, 35],
+      // 9/42 (21.4%), median 32.89 s.
+      ["C", 9, 32_890, 33],
       // D — both variables moved: midpoint stats, press on both sides; the
-      // representative gate. 6/42 (14.3%), median 32.22 s.
-      ["D", 6, 32_220, 36],
+      // representative gate. 5/42 (11.9%), median 31.97 s.
+      ["D", 5, 31_970, 37],
     ])
   })
 

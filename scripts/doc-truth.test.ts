@@ -10,8 +10,10 @@
 import { describe, expect, test } from "bun:test"
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
+import { BRANCHES } from "../packages/sim/src/branch-catalog"
 import { SAVE_VERSION } from "../packages/sim/src/save/schema"
 import { ALL_SPECIES } from "../packages/sim/src/species/catalog"
+import { DISCOVERY_SPECIES } from "../packages/sim/src/species/discovery"
 
 const ROOT = join(import.meta.dir, "..")
 const WORKFLOWS_DIR = join(ROOT, ".github/workflows")
@@ -402,6 +404,18 @@ describe("living docs match their sources", () => {
   test("README roster count matches ALL_SPECIES.length", () => {
     expect(ALL_SPECIES.length).toBeGreaterThan(0)
     expect(checkSpeciesCount(read("README.md"), ALL_SPECIES.length)).toBeNull()
+  })
+
+  test("branch catalog has 60 unique signatures and README names every line", () => {
+    expect(BRANCHES.length).toBe(60)
+    expect(new Set(BRANCHES.map((b) => b.signatureMove)).size).toBe(60)
+    expect(DISCOVERY_SPECIES).toHaveLength(21)
+    const readme = read("README.md")
+    for (const species of DISCOVERY_SPECIES) {
+      expect(readme, `README names ${species.displayName}`).toContain(
+        species.displayName,
+      )
+    }
   })
 
   test("README and save-schema versions match SAVE_VERSION", () => {

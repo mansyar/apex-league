@@ -308,6 +308,56 @@ export const PROPORTION_BUDGETS: Record<string, ProportionBudget> = {
       "bodyLength/bodyHeight": { min: 1.0, max: 2.4 },
     },
   },
+  // Roster Wave 6: the six mastery archetypes calibrated on the 200-seed
+  // audit-lattice sweep across baby/juvenile/champion with slack.
+  phoenix: {
+    ratios: {
+      "legLength/bodyHeight": { min: 0.6, max: 1.5 },
+      "neckLength/bodyLength": { min: 0.0, max: 0.5 },
+      "headHeight/bodyHeight": { min: 0.25, max: 0.85 },
+      "bodyLength/bodyHeight": { min: 1.25, max: 2.1 },
+    },
+  },
+  serpent: {
+    ratios: {
+      "legLength/bodyHeight": { min: 0.05, max: 1.1 },
+      "neckLength/bodyLength": { min: 0.0, max: 0.4 },
+      "headHeight/bodyHeight": { min: 0.05, max: 0.95 },
+      "bodyLength/bodyHeight": { min: 1.6, max: 3.3 },
+    },
+  },
+  lynx: {
+    ratios: {
+      "legLength/bodyHeight": { min: 0.55, max: 1.7 },
+      "neckLength/bodyLength": { min: 0.0, max: 0.5 },
+      "headHeight/bodyHeight": { min: 0.05, max: 0.95 },
+      "bodyLength/bodyHeight": { min: 1.25, max: 2.7 },
+    },
+  },
+  stag: {
+    ratios: {
+      "legLength/bodyHeight": { min: 0.6, max: 1.4 },
+      "neckLength/bodyLength": { min: 0.0, max: 0.5 },
+      "headHeight/bodyHeight": { min: 0.05, max: 0.85 },
+      "bodyLength/bodyHeight": { min: 1.25, max: 2.15 },
+    },
+  },
+  wisp: {
+    ratios: {
+      "legLength/bodyHeight": { min: 0.3, max: 1.6 },
+      "neckLength/bodyLength": { min: 0.0, max: 0.95 },
+      "headHeight/bodyHeight": { min: 0.05, max: 1.2 },
+      "bodyLength/bodyHeight": { min: 0.9, max: 2.8 },
+    },
+  },
+  rhino: {
+    ratios: {
+      "legLength/bodyHeight": { min: 0.4, max: 1.0 },
+      "neckLength/bodyLength": { min: 0.0, max: 0.35 },
+      "headHeight/bodyHeight": { min: 0.05, max: 0.75 },
+      "bodyLength/bodyHeight": { min: 1.15, max: 2.15 },
+    },
+  },
 }
 
 /** Inclusive check: a measured ratio inside its budget range. */

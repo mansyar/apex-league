@@ -68,6 +68,12 @@ const SIBLINGS: Readonly<Record<string, string>> = Object.freeze({
   loam_badger: "plant_ox",
   surge_frog: "electric_hound",
   flint_pangolin: "earth_tortoise",
+  cinder_phoenix: "fire_drake",
+  reef_serpent: "water_axolotl",
+  zephyr_lynx: "wind_falcon",
+  bloom_stag: "plant_ox",
+  thunder_wisp: "electric_hound",
+  basalt_rhino: "earth_tortoise",
 })
 
 /**
@@ -167,7 +173,7 @@ function report(scores: Readonly<Record<string, number>>): void {
 }
 
 describe("discovery kit sustained band", () => {
-  test("the roster reads nine shipped kits plus the fifteen discovery kits", () => {
+  test("the roster reads nine shipped kits plus the twenty-one discovery kits", () => {
     expect([...STARTER_SPECIES, ...REWARD_SPECIES]).toHaveLength(9)
     expect(DISCOVERY_SPECIES.map((s) => s.id)).toEqual([
       "voltfox",
@@ -185,6 +191,12 @@ describe("discovery kit sustained band", () => {
       "loam_badger",
       "surge_frog",
       "flint_pangolin",
+      "cinder_phoenix",
+      "reef_serpent",
+      "zephyr_lynx",
+      "bloom_stag",
+      "thunder_wisp",
+      "basalt_rhino",
     ])
   })
 

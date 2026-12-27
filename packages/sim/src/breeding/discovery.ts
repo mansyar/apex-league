@@ -3,14 +3,17 @@
  * `20261225-roster-wave-5`): fixed
  * parent-element recipes evaluated as a pure breed-time lookup. Two retired
  * parents whose primary elements match a recipe reveal the discovery line;
- * every other pairing — same-element pairs and unlisted cross-element pairs
- * alike — inherits exactly as before. The lookup reads the parents'
+ * every other pairing inherits exactly as before. The lookup reads the parents'
  * elements only, rolls no random stream, and persists nothing: discovery
  * re-derives every time.
  *
- * The egg's species choices live here too: the parents' species in selection
- * order, then the discovered line when a recipe fires and it is not already
- * listed (a discovered parent breeding true needs no duplicate chip).
+ * Wave 6 adds six same-element mastery recipes: any two retired parents of one
+ * element reveal that element's mastery line. They share the same pure key
+ * lookup (a repeated element key cannot collide with a cross-element key, so
+ * the fifteen cross-element recipes keep precedence), and none draws a random
+ * stream. The egg's species choices live here too: the parents' species in
+ * selection order, then the discovered line when a recipe fires and it is not
+ * already listed (a discovered parent breeding true needs no duplicate chip).
  *
  * Pure data and pure functions only — no DOM, no rendering, no I/O.
  */
@@ -25,8 +28,9 @@ interface DiscoveryRecipe {
 }
 
 /**
- * The fifteen fixed recipes (all cross-element pairs). The table is the whole
- * seam — adding a line is adding a row, never touching the breeding flow.
+ * The fifteen fixed cross-element recipes, followed by the six same-element
+ * mastery recipes. The table is the whole seam — adding a line is adding a row,
+ * never touching the breeding flow.
  */
 const RECIPES: readonly DiscoveryRecipe[] = Object.freeze([
   { parents: ["electric", "wind"], speciesId: "voltfox" },
@@ -44,6 +48,13 @@ const RECIPES: readonly DiscoveryRecipe[] = Object.freeze([
   { parents: ["plant", "earth"], speciesId: "loam_badger" },
   { parents: ["water", "electric"], speciesId: "surge_frog" },
   { parents: ["electric", "earth"], speciesId: "flint_pangolin" },
+  // Same-element mastery recipes: any two retired parents of one element.
+  { parents: ["fire", "fire"], speciesId: "cinder_phoenix" },
+  { parents: ["water", "water"], speciesId: "reef_serpent" },
+  { parents: ["wind", "wind"], speciesId: "zephyr_lynx" },
+  { parents: ["plant", "plant"], speciesId: "bloom_stag" },
+  { parents: ["electric", "electric"], speciesId: "thunder_wisp" },
+  { parents: ["earth", "earth"], speciesId: "basalt_rhino" },
 ])
 
 /** The order-independent recipe key: the sorted element pair. */
@@ -60,8 +71,8 @@ const RECIPE_INDEX = new Map(
 
 /**
  * The species a parent-element pair discovers, or null when no recipe fires.
- * Order-independent: electric+wind and wind+electric read the same. Same
- * elements never match — no recipe lists a pair with itself.
+ * Order-independent: electric+wind and wind+electric read the same. Equal
+ * elements match the element's mastery recipe, never a cross-element one.
  */
 export function discoverySpeciesForElements(
   a: Element,
@@ -86,7 +97,8 @@ export function discoverySpeciesForParents(
 /**
  * The egg's species choices: both parents' species in selection order, then
  * the discovered line when a recipe fires and it is not already listed. An
- * unlisted or same-element pair reads exactly the parents, as before.
+ * unlisted pair reads exactly the parents; a same-element pair adds its
+ * mastery line while keeping the parent species selectable.
  */
 export function speciesOptions(pair: readonly RetiredRecord[]): string[] {
   const options: string[] = []

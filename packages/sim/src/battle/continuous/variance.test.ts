@@ -288,6 +288,6 @@ describe("the RNG cursor is part of the state hash (FR-21)", () => {
 
   test("every catalog move still exists and the basic is the floor", () => {
     expect(getMove(BASIC_MOVE.id)).toBe(BASIC_MOVE)
-    expect(CATALOG.length).toBe(48)
+    expect(CATALOG.length).toBe(60)
   })
 })

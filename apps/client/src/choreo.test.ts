@@ -36,6 +36,12 @@ const ARCHETYPES = [
   "badger",
   "frog",
   "pangolin",
+  "phoenix",
+  "serpent",
+  "lynx",
+  "stag",
+  "wisp",
+  "rhino",
 ] as const
 
 /** Every knob a profile carries, in table order. */

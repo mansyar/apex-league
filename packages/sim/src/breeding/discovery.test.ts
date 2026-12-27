@@ -104,16 +104,17 @@ describe("discoverySpeciesForElements", () => {
     )
   })
 
-  test("same-element pairs inherit — no recipe lists a pair with itself", () => {
-    for (const element of [
-      "fire",
-      "water",
-      "plant",
-      "electric",
-      "earth",
-      "wind",
-    ] as const) {
-      expect(discoverySpeciesForElements(element, element)).toBeNull()
+  test("same-element pairs resolve their mastery recipe in either order", () => {
+    const mastery: ReadonlyArray<readonly [Element, string]> = [
+      ["fire", "cinder_phoenix"],
+      ["water", "reef_serpent"],
+      ["wind", "zephyr_lynx"],
+      ["plant", "bloom_stag"],
+      ["electric", "thunder_wisp"],
+      ["earth", "basalt_rhino"],
+    ]
+    for (const [element, speciesId] of mastery) {
+      expect(discoverySpeciesForElements(element, element)).toBe(speciesId)
     }
   })
 
@@ -139,6 +140,37 @@ describe("discoverySpeciesForElements", () => {
       }
     }
     expect(matches.size).toBe(15)
+  })
+
+  test("all six same-element mastery recipes and all 21 keys are distinct", () => {
+    const pairs: Array<[Element, Element]> = [
+      ["electric", "wind"],
+      ["wind", "water"],
+      ["earth", "fire"],
+      ["fire", "plant"],
+      ["plant", "water"],
+      ["fire", "water"],
+      ["earth", "wind"],
+      ["fire", "electric"],
+      ["plant", "wind"],
+      ["plant", "electric"],
+      ["water", "earth"],
+      ["fire", "wind"],
+      ["plant", "earth"],
+      ["water", "electric"],
+      ["electric", "earth"],
+      ["fire", "fire"],
+      ["water", "water"],
+      ["wind", "wind"],
+      ["plant", "plant"],
+      ["electric", "electric"],
+      ["earth", "earth"],
+    ]
+    const keys = pairs.map(([a, b]) => [a, b].sort().join("+"))
+    expect(new Set(keys).size).toBe(21)
+    expect(
+      pairs.slice(0, 15).map(([a, b]) => discoverySpeciesForElements(a, b)),
+    ).not.toContain(null)
   })
 
   test("no two recipes share an order-independent key", () => {
@@ -174,15 +206,32 @@ describe("discoverySpeciesForParents", () => {
     expect(discoverySpeciesForParents([falcon, hound])).toBe("voltfox")
   })
 
-  test("returns null unless the pair is exactly two recipe records", () => {
+  test("returns null unless the pair is exactly two records", () => {
     const hound = record("electric_hound", 0)
     expect(discoverySpeciesForParents([hound])).toBeNull()
     expect(discoverySpeciesForParents([])).toBeNull()
-    expect(discoverySpeciesForParents([hound, hound])).toBeNull()
-    // All 15 cross-element pairs now have a recipe; same-element pairs do not.
+    // All 15 cross-element pairs and all 6 same-element mastery pairs resolve.
+    expect(discoverySpeciesForParents([hound, hound])).toBe("thunder_wisp")
     expect(
       discoverySpeciesForParents([hound, record("water_axolotl", 1)]),
     ).toBe("surge_frog")
+  })
+
+  test("two same-element retirees of any species resolve the mastery line", () => {
+    const cases: Array<[string, string, string]> = [
+      ["fire_drake", "emberwing", "cinder_phoenix"],
+      ["water_axolotl", "mistkit", "reef_serpent"],
+      ["wind_falcon", "gale_moth", "zephyr_lynx"],
+      ["plant_ox", "loam_badger", "bloom_stag"],
+      ["electric_hound", "voltfox", "thunder_wisp"],
+      ["earth_tortoise", "flint_pangolin", "basalt_rhino"],
+    ]
+    for (const [a, b, expected] of cases) {
+      const first = record(a, 2)
+      const second = record(b, 3)
+      expect(discoverySpeciesForParents([first, second])).toBe(expected)
+      expect(discoverySpeciesForParents([second, first])).toBe(expected)
+    }
   })
 })
 
@@ -253,13 +302,59 @@ describe("speciesOptions with discovery", () => {
     }
   })
 
-  test("a same-element pair reads one chip, as before", () => {
+  test("a same-element pair keeps the parent chip and adds its mastery line", () => {
     expect(
       speciesOptions([
         record("electric_hound", 0),
         record("electric_hound", 1),
       ]),
-    ).toEqual(["electric_hound"])
+    ).toEqual(["electric_hound", "thunder_wisp"])
+    expect(
+      speciesOptions([record("cinder_phoenix", 2), record("emberwing", 1)]),
+    ).toEqual(["cinder_phoenix", "emberwing"])
+    expect(
+      speciesOptions([
+        record("cinder_phoenix", 2),
+        record("cinder_phoenix", 3),
+      ]),
+    ).toEqual(["cinder_phoenix"])
+  })
+
+  test("cross-element recipes take precedence over same-element mastery", () => {
+    // Every cross-element pairing still resolves its unchanged recipe even when
+    // one or both parents are Wave 6 mastery lines.
+    expect(
+      discoverySpeciesForParents([
+        record("cinder_phoenix", 2),
+        record("bloom_stag", 3),
+      ]),
+    ).toBe("embercub")
+    expect(
+      discoverySpeciesForParents([
+        record("reef_serpent", 2),
+        record("basalt_rhino", 3),
+      ]),
+    ).toBe("siltback")
+  })
+
+  test("discovery lookup is pure: no drift RNG draw and no state mutation", () => {
+    const state = recipeState()
+    const before = JSON.stringify(state)
+    for (let i = 0; i < 8; i += 1) {
+      expect(
+        discoverySpeciesForParents([
+          record("fire_drake", i),
+          record("fire_drake", i + 1),
+        ]),
+      ).toBe("cinder_phoenix")
+      expect(
+        speciesOptions([
+          record("electric_hound", i),
+          record("wind_falcon", i + 1),
+        ]),
+      ).toEqual(["electric_hound", "wind_falcon", "voltfox"])
+    }
+    expect(JSON.stringify(state)).toBe(before)
   })
 
   test("a discovered parent breeding true needs no duplicate chip", () => {
@@ -301,12 +396,13 @@ describe("speciesOptions with discovery", () => {
     expect(
       speciesOptions([record("thornvolt", 2), record("electric_hound", 0)]),
     ).toEqual(["thornvolt", "electric_hound", "voltfox"])
+    // Same-element mastery fires, adding reef_serpent after both parents.
     expect(
       speciesOptions([record("siltback", 2), record("water_axolotl", 0)]),
-    ).toEqual(["siltback", "water_axolotl"])
+    ).toEqual(["siltback", "water_axolotl", "reef_serpent"])
     expect(
       speciesOptions([record("emberwing", 2), record("fire_drake", 0)]),
-    ).toEqual(["emberwing", "fire_drake"])
+    ).toEqual(["emberwing", "fire_drake", "cinder_phoenix"])
     expect(
       speciesOptions([record("loam_badger", 2), record("earth_tortoise", 0)]),
     ).toEqual(["loam_badger", "earth_tortoise"])

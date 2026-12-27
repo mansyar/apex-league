@@ -11,9 +11,10 @@
  * Pure data only — no DOM, no rendering, no I/O.
  */
 
+import { WAVE6_DISCOVERY_BRANCHES } from "./discoveries-wave6"
 import { type BranchDef, branchDef } from "./types"
 
-/** The thirty discovery forms: two champion branches for each of fifteen lines. */
+/** The forty-two discovery forms: two champion branches for each of 21 lines. */
 export const DISCOVERY_BRANCHES: readonly BranchDef[] = Object.freeze([
   branchDef({
     id: "arc_courser",
@@ -345,4 +346,5 @@ export const DISCOVERY_BRANCHES: readonly BranchDef[] = Object.freeze([
     signatureMove: "clay_burst",
     accentHue: 22,
   }),
+  ...WAVE6_DISCOVERY_BRANCHES,
 ])

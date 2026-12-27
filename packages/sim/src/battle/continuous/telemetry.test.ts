@@ -322,11 +322,11 @@ describe("telemetry — representative gate and historical smoke (20261124 D-4)"
       ),
     )
     expect(sample()).toEqual(representative)
-    expect(sample().cap.count).toBe(6)
+    expect(sample().cap.count).toBe(5)
     expect(sample().cap.total).toBe(42)
-    expect(sample().duration.min).toBe(14540)
-    expect(Math.round(sample().engagement.max)).toBe(5647)
-    expect(sample().distinct.min).toBe(19)
+    expect(sample().duration.min).toBe(12500)
+    expect(Math.round(sample().engagement.max)).toBe(6063)
+    expect(sample().distinct.min).toBe(26)
   })
 
   test("the two re-derived bounds cite the before and after readings (AC-4)", () => {
@@ -366,8 +366,8 @@ describe("telemetry — representative gate and historical smoke (20261124 D-4)"
       ),
     )
     expect(script.measureSmoke()).toEqual(historical)
-    expect(script.measureSmoke().cap.count).toBe(11)
-    expect(script.measureSmoke().duration.min).toBe(13040)
+    expect(script.measureSmoke().cap.count).toBe(13)
+    expect(script.measureSmoke().duration.min).toBe(9080)
     const lines: string[] = []
     expect(script.main(true, (line) => lines.push(line))).toBe(0)
     expect(lines.some((line) => line.includes("SMOKE"))).toBe(true)

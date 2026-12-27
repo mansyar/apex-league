@@ -119,7 +119,8 @@ function frame(
 /**
  * One authored row per catalog move, keyed by move id and ordered like
  * `moves.ts`: the innate basic strike, each element's six kit rows, then the
- * wider pool and the two branch signatures. A repeated key is a type error,
+ * wider pool, the two original branch signatures, and Wave 6's four appended
+ * mastery signatures per element. A repeated key is a type error,
  * and frames.test.ts proves the key set matches the catalog exactly.
  */
 export const FRAME_DATA: Readonly<Record<string, FrameData>> = Object.freeze({
@@ -209,6 +210,21 @@ export const FRAME_DATA: Readonly<Record<string, FrameData>> = Object.freeze({
 
   cyclone_dive: frame(460, 180, 1162, 6000, MID_FROM, MID_TO, 20, 14, 16, 90),
   zephyr_veil: frame(480, 420, 1112, 4400, LOW_FROM, LOW_TO, 14, 10, 12),
+
+  // Wave 6 branch signatures — appended in moves.ts order: a reliable 14/99/1
+  // row (cooldown band 1) and a heavy 15/80/2 row (cooldown band 2) per element.
+  solar_flare: frame(320, 140, 798, 5600, HIGH_FROM, HIGH_TO, 14, 8, 10, 90),
+  ashfall: frame(500, 200, 1186, 6000, HIGH_FROM, HIGH_TO, 12, 14, 16, 90),
+  petal_barrage: frame(340, 140, 822, 5600, MID_FROM, MID_TO, 9, 8, 10, 90),
+  canopy_wake: frame(520, 200, 1210, 5800, LOW_FROM, LOW_TO, 7, 14, 16, 90),
+  coral_surge: frame(300, 140, 798, 5600, LOW_FROM, LOW_TO, 11, 8, 10, 90),
+  abyssal_pull: frame(480, 180, 1186, 6000, LOW_FROM, LOW_TO, 9, 14, 16, 90),
+  chain_arc: frame(280, 140, 798, 5600, MID_FROM, MID_TO, 19, 8, 10, 90),
+  thunder_clap: frame(460, 180, 1162, 6000, HIGH_FROM, HIGH_TO, 17, 14, 16, 90),
+  crag_roll: frame(360, 140, 822, 5600, LOW_FROM, LOW_TO, 6, 8, 10, 90),
+  bedrock_roar: frame(520, 200, 1258, 5800, LOW_FROM, LOW_TO, 5, 14, 16, 90),
+  cloud_step: frame(280, 140, 798, 5600, MID_FROM, MID_TO, 18, 8, 10, 90),
+  squall_cut: frame(460, 180, 1162, 6000, HIGH_FROM, HIGH_TO, 20, 14, 16, 90),
 })
 
 /** The authored row for a move id, or undefined when the id is unknown. */

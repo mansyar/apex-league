@@ -343,10 +343,10 @@ describe("validatePair / pairFor", () => {
 })
 
 describe("speciesOptions", () => {
-  it("returns one option when both parents share a species", () => {
+  it("returns the parent plus its same-element mastery line", () => {
     expect(
       speciesOptions([record({ generation: 0 }), record({ generation: 1 })]),
-    ).toEqual(["fire_drake"])
+    ).toEqual(["fire_drake", "cinder_phoenix"])
   })
 
   it("returns both parent species in selection order", () => {

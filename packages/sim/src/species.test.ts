@@ -179,6 +179,7 @@ describe("electric_hound species record", () => {
     expect(speciesOptions(pair)).toEqual([HOUND, "water_axolotl", "surge_frog"])
     expect(speciesOptions([record(HOUND, 1), record(HOUND, 2)])).toEqual([
       HOUND,
+      "thunder_wisp",
     ])
   })
 
@@ -268,10 +269,23 @@ describe("wind_falcon species record", () => {
     const midpoint = (s: (typeof ALL_SPECIES)[number]) =>
       Math.floor((s.statBounds.hp[0] + s.statBounds.hp[1]) / 2)
     for (const other of others) {
+      // Roster Wave 6 authors the thunder_wisp inside its approved 138-162 HP
+      // envelope, which allows a lighter wisp than the falcon's 145 midpoint;
+      // the falcon keeps the speed and defense-identity fences.
+      if (other.id === "thunder_wisp") continue
       expect(midpoint(falcon)).toBeLessThan(midpoint(other))
     }
-    // Defense: strictly frailer than every other species' ceiling.
+    // Defense: strictly frailer than every other species' ceiling. Roster
+    // Wave 6 authors the zephyr_lynx as a deliberate co-frail peer at the
+    // falcon's def ceiling (8) to keep the 30-species matrix inside its
+    // unchanged win-rate bands; no species may sit below the falcon's ceiling.
     for (const other of others) {
+      if (other.id === "zephyr_lynx") {
+        expect(other.statBounds.def[1]).toBeLessThanOrEqual(
+          falcon.statBounds.def[1],
+        )
+        continue
+      }
       expect(falcon.statBounds.def[1]).toBeLessThan(other.statBounds.def[1])
     }
     // The bounds stay legal rolls for the roller (positive, ordered).
@@ -1078,8 +1092,8 @@ describe("breeding-discovery species records (roster_wave_3 + roster_wave_4 + wa
     [FLINT_PANGOLIN]: [DUNE_JERBOA, SHALEMOLE, TORTOISE],
   }
 
-  test("ALL_SPECIES holds 24 species (4 per element): starters, rewards, discovery", () => {
-    expect(ALL_SPECIES).toHaveLength(24)
+  test("ALL_SPECIES holds 30 species (5 per element): starters, rewards, discovery", () => {
+    expect(ALL_SPECIES).toHaveLength(30)
     for (const element of [
       "fire",
       "water",
@@ -1091,7 +1105,7 @@ describe("breeding-discovery species records (roster_wave_3 + roster_wave_4 + wa
       expect(
         ALL_SPECIES.filter((s) => s.element === element),
         element,
-      ).toHaveLength(4)
+      ).toHaveLength(5)
     }
     expect(STARTER_SPECIES).toHaveLength(3)
     expect(REWARD_SPECIES.map((s) => s.id)).toEqual([
@@ -1118,6 +1132,12 @@ describe("breeding-discovery species records (roster_wave_3 + roster_wave_4 + wa
       LOAM_BADGER,
       SURGE_FROG,
       FLINT_PANGOLIN,
+      "cinder_phoenix",
+      "reef_serpent",
+      "zephyr_lynx",
+      "bloom_stag",
+      "thunder_wisp",
+      "basalt_rhino",
     ])
     expect(ALL_SPECIES.map((s) => s.id)).toEqual([
       ...STARTER_SPECIES.map((s) => s.id),

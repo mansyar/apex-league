@@ -244,25 +244,25 @@ const SEEDS_PER_PAIRING = 1
 export const SAMPLE_SIZE = PAIRINGS * SEEDS_PER_PAIRING
 
 /**
- * The sample's matchups: 42 distinct pairings over the full 552-pair
- * enumeration (24 species x 23 opponents), one seed each, no mirrors.
+ * The sample's matchups: 42 ordered pairings over the full 870-pair
+ * enumeration (30 species x 29 opponents), one seed each, no mirrors.
  *
  * The pairing is drawn by a written rule, not a hand-picked list:
  *
  *     home = roster[i % roster.length]
  *     lap  = floor(i / roster.length)
- *     away = roster[(i * 13 + lap + 3) % roster.length]    // gcd(13, 24) = 1
+ *     away = roster[(i * 13 + lap + 3) % roster.length]    // gcd(13, 30) = 1
  *
- * **Distinctness.** `home` is fixed by `i % 24` and `lap` by `floor(i / 24)`,
+ * **Distinctness.** `home` is fixed by `i % 30` and `lap` by `floor(i / 30)`,
  * so the pair (home index, lap) is unique for every `i` below 42. For a fixed
- * home, `away = (13 * home + lap + 3) mod 24` differs between laps, and
- * different homes are different pairings, so no pairing can repeat.
+ * home, `away = (13 * home + lap + 3) mod 30` differs between laps, and
+ * different homes are different pairings, so no ordered pairing can repeat.
  *
  * **Coverage.** The stride is coprime to the roster, so lap 0 puts each of the
- * 24 species on the away side once and lap 1 covers the next 18. Because
- * `42 < 2 * 24`, every species appears 1–2 times on both home and away sides.
+ * 30 species on the away side once and lap 1 covers the next 12. Because
+ * `42 < 2 * 30`, every species appears 1–2 times on both home and away sides.
  *
- * **No mirrors.** With stride 13 and offset 3 on 24 species, the walk produces
+ * **No mirrors.** With stride 13 and offset 3 on 30 species, the walk produces
  * zero mirrors naturally without swapping away targets.
  *
  * **Seeds.** One contiguous seed per pairing from 20261108, so parity

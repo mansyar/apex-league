@@ -371,15 +371,43 @@ describe("the handbook's Raising page", () => {
       ["Loam Badger", "Breed Earth with Plant."],
       ["Surge Frog", "Breed Electric with Water."],
       ["Flint Pangolin", "Breed Earth with Electric."],
+      [
+        "Cinder Phoenix",
+        "Retire two Fire parents together; the matching element badges mark a mastery hatch.",
+      ],
+      [
+        "Reef Serpent",
+        "Retire two Water parents together; the matching element badges mark a mastery hatch.",
+      ],
+      [
+        "Zephyr Lynx",
+        "Retire two Wind parents together; the matching element badges mark a mastery hatch.",
+      ],
+      [
+        "Bloom Stag",
+        "Retire two Plant parents together; the matching element badges mark a mastery hatch.",
+      ],
+      [
+        "Thunder Wisp",
+        "Retire two Electric parents together; the matching element badges mark a mastery hatch.",
+      ],
+      [
+        "Basalt Rhino",
+        "Retire two Earth parents together; the matching element badges mark a mastery hatch.",
+      ],
     ]
-    expect(expected).toHaveLength(15)
-    expect(DISCOVERY_SPECIES).toHaveLength(15)
+    expect(expected).toHaveLength(21)
+    expect(DISCOVERY_SPECIES).toHaveLength(21)
     for (const [name, recipe] of expected) {
       expect(terms).toContain(name)
       expect(copies).toContain(recipe)
     }
     const breedingCopies = copies.filter((copy) => copy.startsWith("Breed "))
     expect(breedingCopies).toHaveLength(15)
+    const masteryCopies = copies.filter((copy) =>
+      copy.startsWith("Retire two "),
+    )
+    expect(masteryCopies).toHaveLength(6)
   })
 
   test("keep every added line to two sentences with caps stats", () => {
@@ -491,6 +519,61 @@ describe("the handbook's wave-5 breeding recipes", () => {
       expect(source).not.toContain(id)
     }
     expect(source).not.toMatch(/\bRECIPES\b/)
+  })
+})
+
+/**
+ * The six roster-wave-6 same-element mastery lines. Their recipe rows derive
+ * from the same production lookup — the client keeps no second recipe table.
+ */
+describe("the handbook's wave-6 mastery recipes", () => {
+  test("read the six same-element pairs from the sim lookup", () => {
+    expect(recipeFor("cinder_phoenix")).toEqual(["fire", "fire"])
+    expect(recipeFor("reef_serpent")).toEqual(["water", "water"])
+    expect(recipeFor("zephyr_lynx")).toEqual(["wind", "wind"])
+    expect(recipeFor("bloom_stag")).toEqual(["plant", "plant"])
+    expect(recipeFor("thunder_wisp")).toEqual(["electric", "electric"])
+    expect(recipeFor("basalt_rhino")).toEqual(["earth", "earth"])
+  })
+
+  test("teach mastery with a coach-voice badge cue, never color alone", () => {
+    expect(recipeLine("cinder_phoenix")).toBe(
+      "Retire two Fire parents together; the matching element badges mark a mastery hatch.",
+    )
+    expect(recipeLine("basalt_rhino")).toBe(
+      "Retire two Earth parents together; the matching element badges mark a mastery hatch.",
+    )
+    const source = readFileSync(
+      join(import.meta.dir, "handbook", "discovery.ts"),
+      "utf8",
+    )
+    expect(source).toContain("element badges")
+    for (const id of [
+      "cinder_phoenix",
+      "reef_serpent",
+      "zephyr_lynx",
+      "bloom_stag",
+      "thunder_wisp",
+      "basalt_rhino",
+    ]) {
+      expect(source).not.toContain(id)
+    }
+  })
+
+  test("show all six new display names on the Raising page", () => {
+    const terms = byClass(raisingBody(), "handbook-rule-term").map(
+      (node) => node.textContent,
+    )
+    for (const name of [
+      "Cinder Phoenix",
+      "Reef Serpent",
+      "Zephyr Lynx",
+      "Bloom Stag",
+      "Thunder Wisp",
+      "Basalt Rhino",
+    ]) {
+      expect(terms).toContain(name)
+    }
   })
 })
 
