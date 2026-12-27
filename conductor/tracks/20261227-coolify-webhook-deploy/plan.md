@@ -14,17 +14,17 @@
 - **Covers:** FR-1, FR-2, FR-3, NFR-1, NFR-2, NFR-3, AC-1, AC-2, AC-3
 - **Touches:** `.github/workflows/server-image.yml`
 - **Verification:** `bun run check && bun run test:fast`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Add the main-only Coolify deploy step** — covers: FR-1, FR-2, FR-3, NFR-1, NFR-2, NFR-3, AC-1, AC-2, AC-3
-  - [ ] **P1.T1.1: Place the step after SHA/latest pushes with env-only secrets and single-attempt `curl --fail-with-body --silent --show-error --max-time 30 -X POST`**
-  - [ ] **P1.T1.2: Update workflow header comments to describe automatic Coolify notification**
-- [ ] **P1.T2: Check YAML syntax and secret hygiene** — covers: NFR-1, NFR-3
+- [x] **P1.T1: Add the main-only Coolify deploy step** — covers: FR-1, FR-2, FR-3, NFR-1, NFR-2, NFR-3, AC-1, AC-2, AC-3
+  - [x] **P1.T1.1: Place the step after SHA/latest pushes with env-only secrets and single-attempt `curl --fail-with-body --silent --show-error --max-time 30 -X POST`**
+  - [x] **P1.T1.2: Update workflow header comments to describe automatic Coolify notification**
+- [x] **P1.T2: Check YAML syntax and secret hygiene** — covers: NFR-1, NFR-3
 
 <!--
 The primary appends after acceptance:
 **Result:** verified
-**Checkpoint:** <short-sha>
+**Checkpoint:** 9010e28c
 **Evidence:** conductor/tracks/20261227-coolify-webhook-deploy/verification/phase-1.md
 -->
 
