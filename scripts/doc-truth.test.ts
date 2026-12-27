@@ -16,6 +16,29 @@ import { ALL_SPECIES } from "../packages/sim/src/species/catalog"
 const ROOT = join(import.meta.dir, "..")
 const WORKFLOWS_DIR = join(ROOT, ".github/workflows")
 
+/**
+ * Single canonical production API origin. If it changes, update this constant
+ * and the living docs in the same commit.
+ */
+export const CANONICAL_API_ORIGIN = "https://apex-api.ansyar.dev"
+/** Retired host; any case, scheme, path, port, or query mention is drift. */
+export const RETIRED_API_HOST = "apex-api.ansyar-world.top"
+
+/** Living docs governed by the origin guard; `conductor/archive/**` is excluded. */
+export const LIVING_ORIGIN_DOCS = [
+  "README.md",
+  "conductor/tech-stack.md",
+  "conductor/workflow.md",
+  "docs/runbooks/live-pvp-launch.md",
+  ".env.example",
+  "docs/ops/production-checks.md",
+] as const
+
+const RETIRED_HOST_PATTERN = new RegExp(
+  RETIRED_API_HOST.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+  "i",
+)
+
 export type CapArea =
   | "client"
   | "sim"
@@ -46,6 +69,44 @@ function readWorkflows(): Record<string, string> {
     workflows[name] = readFileSync(join(WORKFLOWS_DIR, name), "utf8")
   }
   return workflows
+}
+
+/** Loads the six living docs from disk for the canonical-origin check. */
+export function readLivingOriginDocs(): Record<string, string> {
+  const docs: Record<string, string> = {}
+  for (const file of LIVING_ORIGIN_DOCS) docs[file] = read(file)
+  return docs
+}
+
+/**
+ * Returns one violation per offending living doc, naming the responsible file.
+ * The retired host is matched regardless of case, scheme, path, or query
+ * suffix; immutable `conductor/archive/**` history is skipped.
+ */
+export function checkCanonicalOrigins(docs: Record<string, string>): string[] {
+  const reports: string[] = []
+  for (const [file, content] of Object.entries(docs)) {
+    const normalized = file.replace(/\\/g, "/")
+    if (normalized.startsWith("conductor/archive/")) continue
+    if (!content.includes(CANONICAL_API_ORIGIN)) {
+      reports.push(
+        `${file} omits the canonical API origin ${CANONICAL_API_ORIGIN}`,
+      )
+    }
+    if (RETIRED_HOST_PATTERN.test(content)) {
+      reports.push(
+        `${file} mentions retired API host ${RETIRED_API_HOST} (case/protocol/query variants included)`,
+      )
+    }
+  }
+  return reports
+}
+
+function livingDocsWith(
+  target: string,
+  content: string,
+): Record<string, string> {
+  return { ...readLivingOriginDocs(), [target]: content }
 }
 
 /** Bun version literals pinned by each workflow (`bun-version:`). */
@@ -373,6 +434,15 @@ describe("living docs match their sources", () => {
       ),
     ).toBeNull()
   })
+
+  test("living docs name the canonical API origin and exclude the retired host", () => {
+    expect(
+      LIVING_ORIGIN_DOCS.every(
+        (file) => !file.replace(/\\/g, "/").startsWith("conductor/archive/"),
+      ),
+    ).toBe(true)
+    expect(checkCanonicalOrigins(readLivingOriginDocs())).toEqual([])
+  })
 })
 
 describe("drift fixtures fail clearly and name the responsible files", () => {
@@ -515,5 +585,75 @@ describe("drift fixtures fail clearly and name the responsible files", () => {
     expect(report).toContain("conductor/workflow.md")
     expect(report).toContain("package.json")
     expect(report).toContain("bun run verify && bun run build")
+  })
+
+  test("retired API host in a living doc is reported with the filename", () => {
+    const file = "docs/runbooks/live-pvp-launch.md"
+    const report = checkCanonicalOrigins(
+      livingDocsWith(
+        file,
+        read(file).replace(CANONICAL_API_ORIGIN, `https://${RETIRED_API_HOST}`),
+      ),
+    )
+    expect(report).toHaveLength(1)
+    expect(report[0]).toContain(file)
+    expect(report[0]).toContain(RETIRED_API_HOST)
+  })
+
+  test("retired host case, protocol, and query-suffix variants all fail", () => {
+    const file = "README.md"
+    const variants = [
+      `http://${RETIRED_API_HOST.toUpperCase()}/health`,
+      `wss://${RETIRED_API_HOST}/live`,
+      `https://${RETIRED_API_HOST}?probe=1`,
+    ]
+    for (const variant of variants) {
+      const report = checkCanonicalOrigins(
+        livingDocsWith(file, `${read(file)}\n${variant}\n`),
+      )
+      expect(report).toHaveLength(1)
+      expect(report[0]).toContain(file)
+      expect(report[0]).toContain(RETIRED_API_HOST)
+    }
+  })
+
+  test("a living doc missing the canonical origin is reported by name", () => {
+    const file = "docs/ops/production-checks.md"
+    const report = checkCanonicalOrigins(
+      livingDocsWith(file, read(file).replaceAll(CANONICAL_API_ORIGIN, "")),
+    )
+    expect(report).toHaveLength(1)
+    expect(report[0]).toContain(file)
+    expect(report[0]).toContain(CANONICAL_API_ORIGIN)
+  })
+
+  test("every living-doc target fails on retired-host and missing-origin drift", () => {
+    for (const file of LIVING_ORIGIN_DOCS) {
+      const content = read(file)
+      const retired = checkCanonicalOrigins(
+        livingDocsWith(
+          file,
+          `${content}\nhttps://${RETIRED_API_HOST}?probe=1\n`,
+        ),
+      )
+      expect(retired).toHaveLength(1)
+      expect(retired[0]).toContain(file)
+      const missing = checkCanonicalOrigins(
+        livingDocsWith(file, content.replaceAll(CANONICAL_API_ORIGIN, "")),
+      )
+      expect(missing).toHaveLength(1)
+      expect(missing[0]).toContain(file)
+    }
+  })
+
+  test("archived history with the retired host is excluded from the guard", () => {
+    const archive =
+      "conductor/archive/20261027-prod-api-wiring/verification/phase-3.md"
+    expect(
+      checkCanonicalOrigins({
+        ...readLivingOriginDocs(),
+        [archive]: `VITE_API_ORIGIN=https://${RETIRED_API_HOST}`,
+      }),
+    ).toEqual([])
   })
 })
