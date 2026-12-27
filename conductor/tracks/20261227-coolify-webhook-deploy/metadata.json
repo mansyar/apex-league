@@ -14,11 +14,11 @@
   "base_sha": "217569bd48f270724f46237f3711659ba9ad2e22",
   "progress": {
     "phases_total": 3,
-    "phases_verified": 1,
+    "phases_verified": 2,
     "tasks_total": 12,
-    "tasks_done": 4
+    "tasks_done": 8
   },
-  "last_checkpoint": "9010e28c",
+  "last_checkpoint": "43b52bac",
   "review_verdict": null,
   "review_rounds": 0,
   "doc_sync": "pending",

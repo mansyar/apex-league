@@ -35,12 +35,16 @@ The primary appends after acceptance:
 - **Covers:** FR-4, NFR-1, NFR-2, NFR-3, AC-4
 - **Touches:** `scripts/deploy/server-image.test.ts`
 - **Verification:** `bun test scripts/deploy/server-image.test.ts --timeout 120000`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P2.T1: Extend the server-image workflow contract assertions** — covers: FR-4, NFR-1, NFR-2, NFR-3, AC-4
-  - [ ] **P2.T1.1: Pin step order (`bun run verify` -> `docker build` -> SHA push -> `latest` push -> Coolify deploy) and the main-only condition**
-  - [ ] **P2.T1.2: Pin env-only secret wiring, no `${{ secrets.` inside any `run:` body, and `curl --fail-with-body` / `--max-time 30`**
-- [ ] **P2.T2: Run the deploy contract suite and fix any failures** — covers: FR-4, AC-4
+- [x] **P2.T1: Extend the server-image workflow contract assertions** — covers: FR-4, NFR-1, NFR-2, NFR-3, AC-4
+  - [x] **P2.T1.1: Pin step order (`bun run verify` -> `docker build` -> SHA push -> `latest` push -> Coolify deploy) and the main-only condition**
+  - [x] **P2.T1.2: Pin env-only secret wiring, no `${{ secrets.` inside any `run:` body, and `curl --fail-with-body` / `--max-time 30`**
+- [x] **P2.T2: Run the deploy contract suite and fix any failures** — covers: FR-4, AC-4
+
+**Result:** verified
+**Checkpoint:** 43b52bac
+**Evidence:** conductor/tracks/20261227-coolify-webhook-deploy/verification/phase-2.md
 
 <!--
 The primary appends after acceptance:
