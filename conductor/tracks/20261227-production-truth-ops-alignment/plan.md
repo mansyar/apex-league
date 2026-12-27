@@ -38,13 +38,16 @@ The primary appends after acceptance:
 - **Covers:** FR-1, FR-3, FR-4, AC-1, AC-3, AC-4
 - **Touches:** `docs/runbooks/live-pvp-launch.md`, `docs/ops/production-checks.md`
 - **Verification:** `! git grep -q 'apex-api.ansyar-world.top' -- docs/runbooks/live-pvp-launch.md docs/ops/production-checks.md && git grep -q 'production-checks.md' -- docs/runbooks/live-pvp-launch.md`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 1d36d284
+- **Evidence:** conductor/tracks/20261227-production-truth-ops-alignment/verification/phase-2.md
 
-- [ ] **P2.T1: Bring runbook §4, §6, and troubleshooting into line with production** - covers: FR-1, FR-3
-  - [ ] **P2.T1.1:** Point §4 branch-soak evidence at `conductor/archive/20261227-live-pvp-production-launch/verification/phase-3.md` and mark the production soak complete.
-  - [ ] **P2.T1.2:** Replace the "keep the flag off" instruction with the current owner-controlled state (`APEX_ENABLE_LIVE_PVP=1`) and update every troubleshooting origin reference.
-- [ ] **P2.T2: Record the 2026-12-27 production check in `docs/ops/production-checks.md` and link it from runbook §6** - covers: FR-4
-  - [ ] **P2.T2.1:** Include variables, deploy runs `52024918839` / `52054778159`, API health `0004_ghost_preview.sql`, bout/forfeit/rejection results, v1→v2 server recovery, and hygiene; no secret values.
+- [x] **P2.T1: Bring runbook §4, §6, and troubleshooting into line with production** - covers: FR-1, FR-3
+  - [x] **P2.T1.1:** Point §4 branch-soak evidence at `conductor/archive/20261227-live-pvp-production-launch/verification/phase-3.md` and mark the production soak complete.
+  - [x] **P2.T1.2:** Replace the "keep the flag off" instruction with the current owner-controlled state (`APEX_ENABLE_LIVE_PVP=1`) and update every troubleshooting origin reference.
+- [x] **P2.T2: Record the 2026-12-27 production check in `docs/ops/production-checks.md` and link it from runbook §6** - covers: FR-4
+  - [x] **P2.T2.1:** Include variables, deploy runs `52024918839` / `52054778159`, API health `0004_ghost_preview.sql`, bout/forfeit/rejection results, v1→v2 server recovery, and hygiene; no secret values.
 
 <!--
 The primary appends after acceptance:
