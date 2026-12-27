@@ -60,6 +60,16 @@ Before enabling production Live PvP, confirm all of the following:
       and on manual `workflow_dispatch`. The workflow runs `bun run verify`,
       builds, creates the Pages project if missing, uploads, and smoke-checks
       the deployed URL.
+- [ ] **Server image auto-deploy is understood.** `.github/workflows/server-image.yml`
+      runs `bun run verify`, builds the API image, pushes the `<sha>` and
+      `latest` tags, and on `main` only POSTs once to the Coolify `force=false`
+      deploy webhook in `Notify Coolify` (single `curl --fail-with-body
+      --silent --show-error --max-time 30 -X POST`). It uses the already
+      configured repository secrets `COOLIFY_DEPLOY_WEBHOOK` and
+      `COOLIFY_TOKEN` — no new secrets are needed, and neither value is printed
+      in the logs. A failed webhook turns the CI job red with the Coolify
+      response body; HTTP 2xx means the deployment is queued in Coolify, not
+      yet serving. A non-`main` `workflow_dispatch` never calls the webhook.
 - [ ] **The owner has decided to enable.** Keep `APEX_ENABLE_LIVE_PVP` unset
       until the owner chooses to flip the launch.
 
@@ -81,9 +91,13 @@ Before enabling production Live PvP, confirm all of the following:
    - open **Actions → Deploy → Run workflow**, choose the `main` branch, and
      run it. (`workflow_dispatch` on any other branch produces a preview
      deployment off the production URL and stays offline-only.)
+   - if the API image also changed, push to `main` (or run **Actions → Server
+     image → Run workflow** on `main`) to publish the SHA tag and queue the
+     Coolify redeploy automatically. Non-`main` dispatches never deploy.
 
-3. Wait for the `Deploy` run to go green. The workflow logs show only variable
-   *names*, never values; do not paste values into the workflow.
+3. Wait for the `Deploy` run (and, for API changes, the `Server image` run) to
+   go green. The workflow logs show only variable and secret *names*, never
+   values; do not paste values into the workflow.
 
 4. **What success looks like:**
    - The deploy run completes `Verify`, `Build (production)`, `Deploy to
@@ -215,7 +229,8 @@ with two real, independent browser sessions.
 | Live result "That room is full." (`room_full`) | Room already has two seated trainers, or the server hit `LIVE_MAX_ROOMS` (default 100 simultaneously open rooms) | Join with a different room or create your own. On the server, check `LIVE_MAX_ROOMS` if many rooms are open. |
 | Socket drops / panel shows "Channel closed. Back to the ranch." | Unexpected WebSocket close while waiting or mid-bout | The panel reopens, unlocks the form, clears the room card, and focuses the code input. Re-enter a fresh room code to retry. During a bout, the opponent receives a `forfeit` verdict if the other side leaves, or both return to the ranch cleanly. There is no automatic reconnect loop — the player retries. |
 | Rate limiting (`HTTP 429`, `rate_limited`) | More than `RATE_LIMIT_MAX` (default 60) requests per client per `RATE_LIMIT_WINDOW_MS` (default 60000 ms) on covered routes; response carries `Retry-After` in seconds | Wait for `Retry-After` seconds and retry; repeated 429s during a soak with many trainers indicate the default window is too small for the test — check server logs / tune `RATE_LIMIT_MAX` only for a scratch soak server, never casually in production. |
-| Need to investigate a deploy | — | Check the GitHub Actions `Deploy` run logs (variable *names* only, never values) and the Coolify server logs for the API container; verify Pages project `apex-league` and its deployment history. |
+| API still serves an old version after a server merge, or `Server image` is red | The `Notify Coolify` step failed (non-2xx response, missing/invalid `COOLIFY_TOKEN` → 401, or 30 s timeout), or the run was a non-`main` `workflow_dispatch` | Check the GitHub Actions `Server image` run on `main`: a failed webhook fails the job and prints the Coolify response body in the `Notify Coolify` step. Confirm `COOLIFY_DEPLOY_WEBHOOK` and `COOLIFY_TOKEN` are present in repository secrets, then re-run `Server image` on `main`. Non-`main` dispatches publish an image but never call the webhook. |
+| Need to investigate a deploy | — | Check the GitHub Actions `Deploy` run logs (variable *names* only, never values), the `Server image` run logs for the `Notify Coolify` step (secret *names* only, never values), and the Coolify server logs for the API container; verify Pages project `apex-league` and its deployment history. |
 
 ## 6. Post-merge owner production check
 

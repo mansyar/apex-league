@@ -203,8 +203,9 @@ Apex League's **client is live** at `https://apex-league.pages.dev/`
 
 ### One-time setup
 
-The two repository secrets plus one repository variable are the manual setup,
-and only the repository owner can create them:
+The two client-deploy repository secrets plus one repository variable are the
+manual setup, and only the repository owner can create them (the Coolify deploy
+secrets already exist; see [The API container](#the-api-container-coolify)):
 
 1. In Cloudflare, create an API token with the **Pages: Edit** permission (My
    Profile → API Tokens → Create Token → "Cloudflare Pages — Edit") and copy
@@ -241,9 +242,11 @@ After that, `main` deploys itself and no further setup is required.
 ### The API container (Coolify)
 
 The API is a single Bun container built by
-`.github/workflows/server-image.yml` and published to GHCR. Coolify runs it on
-its own, which is why the image has to be correct on its first boot — nothing
-here can observe it afterwards.
+`.github/workflows/server-image.yml` and published to GHCR. On a verified
+`main` build the same workflow notifies Coolify automatically, so merged server
+changes queue a redeployment without a manual webhook call. Coolify pulls the
+SHA tag and runs the image on its own; CI does not wait for the asynchronous
+deployment to finish, so the image still has to be correct on its first boot.
 
 - **The image.** `docker build -f apps/server/Dockerfile .` — the context is
   the repository root on purpose: `bun.lock` lives there and Bun installs each
@@ -251,9 +254,24 @@ here can observe it afterwards.
   server-only install would leave `elysia` and `drizzle-orm` unresolvable.
   There is no compile stage; Bun runs `apps/server/src/main.ts` directly.
 - **The tag Coolify pulls.** `ghcr.io/mansyar/apex-league-server:<commit sha>`.
-  CI pushes that tag on every push to `main`, after `bun run verify` passes. Pin
-  the SHA tag in Coolify — `latest` is published too, but it moves, and a
-  moving tag makes a rollback impossible.
+  CI pushes that tag on verified pushes to `main` (or a main
+  `workflow_dispatch`), after `bun run verify` passes. Pin the SHA tag in
+  Coolify — `latest` is published too, but it moves, and a moving tag makes a
+  rollback impossible.
+- **Automatic deploy.** After the SHA and `latest` pushes succeed on `main`,
+  the `Notify Coolify` step makes a single attempt with
+  `curl --fail-with-body --silent --show-error --max-time 30 -X POST` to the
+  existing `force=false` Coolify deploy webhook with
+  `Authorization: Bearer $COOLIFY_TOKEN`. A non-2xx response or timeout fails
+  the CI job and prints the Coolify response body; a non-`main`
+  `workflow_dispatch` publishes any allowed image steps but never calls the
+  webhook. HTTP 2xx means the deployment is **queued** in Coolify, not finished:
+  check `GET /health` and the Coolify logs for the new image.
+- **Secrets — no new secrets.** `COOLIFY_DEPLOY_WEBHOOK` (the existing
+  `force=false` webhook URL) and `COOLIFY_TOKEN` are already configured as
+  repository secrets on `mansyar/apex-league`. Both are passed to the step only
+  through `env:`, never interpolated into a `run:` body, so neither the URL nor
+  the token appears in CI logs.
 - **The port.** The container listens on `3000` (`PORT`); Coolify's proxy
   terminates TLS and forwards to it. `GET /health` is the probe: it is
   unauthenticated, read-only, and reports the applied migration.
