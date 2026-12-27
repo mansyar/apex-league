@@ -78,11 +78,15 @@ The primary appends after acceptance:
 - **Covers:** F-1 (FR-3, AC-3), F-2 (FR-4, NFR-2), F-3 (FR-5, AC-5)
 - **Touches:** `.github/workflows/server-image.yml`, `scripts/deploy/server-image.test.ts`, `docs/runbooks/live-pvp-launch.md`
 - **Verification:** `bun run verify && bun run build`, plus `bun test scripts/deploy/server-image.test.ts --timeout 120000` and `bun test scripts/doc-truth.test.ts --timeout 120000`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **R1.T1: Fail on HTTP 3xx / any non-2xx response** — covers: F-1
-- [ ] **R1.T2: Replace the comment-coupled `force=false` assertion** — covers: F-2
-- [ ] **R1.T3: Correct the runbook `latest` tag phrasing** — covers: F-3
+- [x] **R1.T1: Fail on HTTP 3xx / any non-2xx response** — covers: F-1
+- [x] **R1.T2: Replace the comment-coupled `force=false` assertion** — covers: F-2
+- [x] **R1.T3: Correct the runbook `latest` tag phrasing** — covers: F-3
+
+**Result:** verified
+**Checkpoint:** 39687fb0
+**Evidence:** conductor/tracks/20261227-coolify-webhook-deploy/verification/phase-R1.md
 
 ## Integrated Verification
 
