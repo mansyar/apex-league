@@ -512,8 +512,9 @@ Before a track PR is opened:
 The client and server are live.
 `.github/workflows/deploy.yml` publishes the built client to Cloudflare Pages
 when a push to `main` touches the client build/deploy/smoke inputs, and
-`.github/workflows/server-image.yml` publishes the API image to GHCR for
-Coolify when a push to `main` touches the server-image inputs.
+`.github/workflows/server-image.yml` publishes the API image to GHCR and
+notifies Coolify to queue a redeployment when a verified push to `main` touches
+the server-image inputs.
 
 - **Trigger.** A push to `main` whose changed paths match the workflow's
   explicit input allowlist, or a manual `workflow_dispatch`. A manual run on
@@ -562,6 +563,18 @@ Coolify when a push to `main` touches the server-image inputs.
   contract is test-guarded in `scripts/deploy/workflow.test.ts`; enabling,
   rollback, the two-trainer soak, and the post-merge owner production check are
   in `docs/runbooks/live-pvp-launch.md`.
+- **Automatic Coolify deploy.** After `bun run verify`, the Docker build, and
+  the SHA/`latest` GHCR pushes succeed on `main`, `server-image.yml` runs
+  `Notify Coolify`: a single `curl --fail-with-body --silent --show-error
+  --max-time 30 -X POST` to the existing `force=false` webhook with
+  `Authorization: Bearer $COOLIFY_TOKEN`. It uses the already-configured
+  `COOLIFY_DEPLOY_WEBHOOK` and `COOLIFY_TOKEN` repository secrets through `env:`
+  only (never `${{ secrets.* }}` in a `run:` body, no new secrets). A non-2xx
+  response or timeout fails the CI job with the Coolify response body; HTTP 2xx
+  means the deployment is queued, not finished, and non-`main`
+  `workflow_dispatch` runs never call the webhook. The step order, main-only
+  condition, and secret hygiene are pinned by
+  `scripts/deploy/server-image.test.ts`.
 
 ## Emergency Procedures
 
@@ -595,10 +608,11 @@ hotfix path.
   realtime rooms; SIGINT/SIGTERM shut the server down once, cleanly, logging
   the outcome. Save-schema regressions are caught by the determinism and
   unit layers plus `docs/save-schema.md` migrations.
-- **Security:** no secrets or credentials belong in the repo. The two deploy
-  secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) live in repository
-  secrets only, are referenced through `env:` blocks, and are never printed; the
-  workflow fails by name when either is missing. `APEX_API_ORIGIN` and the
+- **Security:** no secrets or credentials belong in the repo. The two client
+  deploy secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) and the two
+  existing Coolify deploy secrets (`COOLIFY_DEPLOY_WEBHOOK`, `COOLIFY_TOKEN`)
+  live in repository secrets only, are referenced through `env:` blocks, and are
+  never printed; `deploy.yml` fails by name when either client secret is missing. `APEX_API_ORIGIN` and the
   optional `APEX_ENABLE_LIVE_PVP` are public values and therefore repository
   *variables*, not secrets, likewise referenced through `env:` and never
   interpolated into `run:` bodies. The

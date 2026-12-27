@@ -1,17 +1,20 @@
 /**
- * The server image pipeline's contract (FR-10, NFR-3, NFR-7, AC-10).
+ * The server image pipeline's contract (FR-4, FR-6, FR-9, FR-10, NFR-1, NFR-2,
+ * NFR-3, NFR-5, NFR-7, AC-4, AC-9, AC-10).
  *
- * `server-image.yml` publishes a container that Coolify deploys on its own, out
- * of sight of this repository. That makes the workflow's order and its secret
- * hygiene load-bearing in a way a human reviewer cannot re-check from the
- * running system: a gate moved below the push ships an unverified image, and a
- * token inlined into a `run:` body is printed the first time someone turns on
- * `set -x`.
+ * `server-image.yml` publishes a container and notifies Coolify to deploy it,
+ * both out of sight of this repository. That makes the workflow's order, its
+ * main-only gate, and its secret hygiene load-bearing in a way a human reviewer
+ * cannot re-check from the running system: a gate moved below the push ships an
+ * unverified image, a deploy step without the main condition hits production
+ * from a manual branch dispatch, and a token inlined into a `run:` body is
+ * printed the first time someone turns on `set -x`.
  *
- * Like `workflow.test.ts` beside it, the step bodies are read as text — no YAML
- * parser dependency is added — while trigger/allow-list contracts parse the real
- * YAML through `Bun.YAML`, and every assertion is paired with the positive fact
- * it depends on so a deleted workflow cannot make the suite pass vacuously.
+ * Like `workflow.test.ts` beside it, step bodies are read as text — no YAML
+ * parser dependency is added — while step order, conditions, env, and
+ * trigger/allow-list contracts parse the real YAML through `Bun.YAML`. Every
+ * assertion is paired with the positive fact it depends on so a deleted
+ * workflow or step cannot make the suite pass vacuously.
  */
 import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
@@ -23,6 +26,13 @@ function read(name: string): string {
   return readFileSync(join(WORKFLOWS, name), "utf8")
 }
 
+type WorkflowStep = {
+  name?: string
+  if?: string
+  env?: Record<string, string>
+  run?: string
+}
+
 type TriggerWorkflow = {
   on?: {
     push?: {
@@ -32,9 +42,13 @@ type TriggerWorkflow = {
     }
     workflow_dispatch?: unknown
   }
+  concurrency?: {
+    group?: string
+    "cancel-in-progress"?: boolean
+  }
   jobs?: {
     image?: {
-      steps?: Array<{ run?: string }>
+      steps?: WorkflowStep[]
     }
   }
 }
@@ -129,6 +143,9 @@ describe("the token stays out of the log", () => {
     // being wired at all.
     for (const body of runBodies(workflow)) {
       expect(body).not.toMatch(/\$\{\{\s*secrets\./)
+    }
+    for (const step of parsedWorkflow.jobs?.image?.steps ?? []) {
+      expect(step.run ?? "").not.toMatch(/\$\{\{\s*secrets\./)
     }
     expect(workflow).toMatch(/\$\{\{\s*secrets\.GITHUB_TOKEN\s*\}\}/)
     expect(workflow).toContain("--password-stdin")
@@ -283,5 +300,104 @@ describe("the server image reacts only to its real build inputs", () => {
       .map((step) => step.run?.trim())
       .filter(Boolean)
     expect(runs.filter((run) => run === "bun run verify")).toHaveLength(1)
+  })
+})
+
+describe("the verified main image notifies Coolify", () => {
+  // FR-4 / NFR-2 / NFR-3 / AC-4: the webhook queues a redeployment of whatever
+  // SHA tag was just pushed. Ordering it above the gate or the SHA push would
+  // deploy an unverified or stale image; omitting the main condition would let
+  // a branch dispatch hit production.
+  const steps = parsedWorkflow.jobs?.image?.steps ?? []
+  const stepNamed = (name: string) => steps.find((step) => step.name === name)
+  const ORDER = [
+    "Verify",
+    "Build the image",
+    "Push the SHA tag",
+    "Push the latest tag",
+    "Notify Coolify",
+  ]
+
+  test("the deploy step comes after verify, build, SHA push and latest push", () => {
+    const positions = ORDER.map((name) =>
+      steps.findIndex((step) => step.name === name),
+    )
+    expect(positions.every((position) => position >= 0)).toBe(true)
+    for (let index = 1; index < positions.length; index++) {
+      expect(positions[index] ?? -1).toBeGreaterThan(positions[index - 1] ?? -1)
+    }
+    expect(stepNamed("Verify")?.run?.trim()).toBe("bun run verify")
+    expect(stepNamed("Build the image")?.run).toContain("docker build")
+    expect(stepNamed("Push the SHA tag")?.run).toMatch(
+      /docker push "\$IMAGE:\$\{\{ github\.sha \}\}"/,
+    )
+    expect(stepNamed("Push the latest tag")?.run).toContain(
+      'docker push "$IMAGE:latest"',
+    )
+    expect(stepNamed("Notify Coolify")?.run).toContain("curl")
+  })
+
+  test("only main queues a live deploy", () => {
+    const mainOnly = "github.ref == 'refs/heads/main'"
+    expect(stepNamed("Notify Coolify")?.if).toBe(mainOnly)
+    expect(stepNamed("Push the latest tag")?.if).toBe(mainOnly)
+  })
+
+  test("Coolify secrets reach the shell through env only", () => {
+    const deploy = stepNamed("Notify Coolify")
+    expect(Object.keys(deploy?.env ?? {}).sort()).toEqual([
+      "COOLIFY_DEPLOY_WEBHOOK",
+      "COOLIFY_TOKEN",
+    ])
+    expect(deploy?.env?.COOLIFY_DEPLOY_WEBHOOK).toMatch(
+      /\$\{\{\s*secrets\.COOLIFY_DEPLOY_WEBHOOK\s*\}\}/,
+    )
+    expect(deploy?.env?.COOLIFY_TOKEN).toMatch(
+      /\$\{\{\s*secrets\.COOLIFY_TOKEN\s*\}\}/,
+    )
+    const body = deploy?.run ?? ""
+    expect(body).toContain("$COOLIFY_DEPLOY_WEBHOOK")
+    expect(body).toContain('-H "Authorization: Bearer $COOLIFY_TOKEN"')
+    expect(body).not.toMatch(/\$\{\{\s*secrets\./)
+  })
+
+  test("a single bounded curl fails the job on non-2xx or timeout", () => {
+    // NFR-1 / NFR-2: --fail-with-body shows the Coolify error without printing
+    // the request, --max-time bounds an unreachable host, -w '%{http_code}'
+    // catches 3xx redirects that --fail-with-body alone treats as success, and
+    // no retries plus cancel-in-progress avoid duplicate deploy queues.
+    const body = stepNamed("Notify Coolify")?.run ?? ""
+    expect(body).toContain(
+      "curl --fail-with-body --silent --show-error --max-time 30 -X POST",
+    )
+    expect(body).toContain("-o \"$body\" -w '%{http_code}'")
+    expect(body).toContain('case "$code" in')
+    expect(body).toContain("2[0-9][0-9]) ;;")
+    expect(body).toContain("::error::Coolify webhook returned HTTP $code")
+    expect(body).toContain('cat "$body"')
+    expect(body).toContain("status=$?")
+    expect(body).toContain('exit "$status"')
+    expect(body).toContain(
+      '*) echo "::error::Coolify webhook returned HTTP $code" >&2; cat "$body"; exit 1 ;;',
+    )
+    expect(body).not.toMatch(/--retry\b/)
+    expect(parsedWorkflow.concurrency?.["cancel-in-progress"]).toBe(true)
+    expect(parsedWorkflow.concurrency?.group).toMatch(
+      /^server-image-\$\{\{\s*github\.ref\s*\}\}$/,
+    )
+  })
+
+  test("no run body overrides the force=false webhook", () => {
+    // NFR-2: the force=false setting lives in the existing webhook secret.
+    // Assert the executable invariant rather than matching YAML comments, so
+    // a comment reword cannot break the test while a real override goes unseen.
+    const deployBody = stepNamed("Notify Coolify")?.run ?? ""
+    const bodies = runBodies(workflow)
+    expect(bodies.length).toBeGreaterThan(0)
+    expect(deployBody).not.toContain("force=true")
+    for (const run of bodies) {
+      expect(run).not.toContain("force=true")
+      expect(run).not.toMatch(/\bCOOLIFY_DEPLOY_WEBHOOK\s*=/)
+    }
   })
 })

@@ -1,7 +1,10 @@
-# Builds the API container and pushes it to GHCR (AC-10).
+# Builds the API container, pushes it to GHCR (AC-10), and notifies Coolify on
+# verified `main` builds so the live API follows merged server changes.
 #
 # Coolify pulls the SHA tag; `latest` is a convenience for a human running the
-# image by hand, never the tag a deploy should pin.
+# image by hand, never the tag a deploy should pin. After the SHA and `latest`
+# pushes succeed, a main-only step POSTs to the configured `force=false`
+# Coolify deploy webhook to queue the redeployment automatically.
 name: Server image
 
 on:
@@ -99,3 +102,29 @@ jobs:
 
       - name: Report the published tag
         run: echo "Pushed $IMAGE:${{ github.sha }}"
+
+      # Only main queues a live deploy; non-main dispatches publish their image
+      # without touching Coolify. The secret already carries `force=false`, and
+      # this is a single curl attempt, so duplicate deploy queues are avoided.
+      # Both secrets travel through `env:`, never as `${{ secrets.* }}` inside
+      # the script, so neither the URL nor the bearer token reaches the log.
+      - name: Notify Coolify
+        if: github.ref == 'refs/heads/main'
+        env:
+          COOLIFY_DEPLOY_WEBHOOK: ${{ secrets.COOLIFY_DEPLOY_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: |
+          body="$(mktemp)"
+          trap 'rm -f "$body"' EXIT
+          code="$(curl --fail-with-body --silent --show-error --max-time 30 -X POST \
+            -H "Authorization: Bearer $COOLIFY_TOKEN" \
+            -o "$body" -w '%{http_code}' \
+            "$COOLIFY_DEPLOY_WEBHOOK")" || {
+              status=$?
+              cat "$body"
+              exit "$status"
+            }
+          case "$code" in
+            2[0-9][0-9]) ;;
+            *) echo "::error::Coolify webhook returned HTTP $code" >&2; cat "$body"; exit 1 ;;
+          esac
