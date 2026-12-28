@@ -45,6 +45,14 @@ Cup boss intro clearance uses `--arena-intro-bottom: calc(var(--arena-feed-botto
 4. `bun .conductor/evidence/phase-1/probe-after.ts` — 12/12 cells pass AC-1/AC-4/AC-5 and white-out bound.
 5. `bun test apps/client/src/css-size.test.ts` — 6 pass / 0 fail; all touched non-test TS/CSS modules ≤16 KB raw bytes (largest touched: `base.css` 14,206 B, `battle-hud.css` 11,498 B, `arena-hud-lanes.css` 5,426 B, `live.css` 12,814 B, `main.ts` 12,496 B).
 
+## Primary verification
+
+Independent primary-agent re-run of the mandatory phase command at `bc3503b2`:
+
+`bun run check && bun run lint && bun test apps/client/src/fx apps/client/src/arena && bun scripts/ui-regression/arena-evidence.ts --out .conductor/evidence/phase-1/arena-evidence-primary` — exit 0; 2,226 files typecheck clean; 0 Biome errors (25 pre-existing warnings); 213 pass / 0 fail (24,645 assertions); `webgl: true`, `consoleErrors: 0`, `failedRequests: 0` across all four harness cells.
+
+`git diff --stat fde2e33e HEAD -- packages/sim packages/voxel` — empty; `SAVE_VERSION = 27` and `LIVE_PROTOCOL_VERSION = 2` unchanged.
+
 ## Deviations
 
 - `apps/client/src/tell-wedge.ts` (outside Phase 1 `Touches`) was edited minimally to consume `tellCourtOuter` from `tell-scale.ts`; without that single consumer the court-clip calculation would not reach the rendered wedge geometry. Its golden tests (`dense-playback.test.ts`, `tell-scale.test.ts`) were updated to assert both committed `tellOuterWorld` reach and court-clipped drawn radius.

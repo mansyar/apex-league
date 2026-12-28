@@ -10,20 +10,20 @@
 - **Covers:** FR-1, FR-2, FR-3 · AC-1, AC-2, AC-4 · NFR-1
 - **Touches:** `apps/client/src/cup-frame.css`, `spar.css`, `battle-hud.css`, `cup-battle.css`, `base.css`, `live/live.css`, `scene-setup.ts`, `arena/paint.ts`, `fx/fx-data.ts`, `fx/bursts.ts`, `fx/projectiles.ts`, `fx/charge.ts`, `move-fx/looks.ts`, `tell-scale.ts`
 - **Verification:** `bun run check && bun run lint && bun test apps/client/src/fx apps/client/src/arena && bun scripts/ui-regression/arena-evidence.ts --out <dir>`
-- **Status:** `pending`
+- **Status:** `verified`
 
 <!--
-- **Result:**
-- **Checkpoint:**
+- **Result:** verified
+- **Checkpoint:** e4d99752
 - **Evidence:** `verification/phase-1.md`
 -->
 
-- [ ] **P1.T1: Remove 62% dark scrim from Cup/Spar overlays and retune bloom threshold/strength + court-paint luminance** — covers: FR-1
-- [ ] **P1.T2: Derive `SHOT_ORIGIN_Y`, `SHOT_TARGET_Y`, `PROJECTILE_RADIUS`, `PROJECTILE_ARC` from `MM_TO_WORLD` fighter body scale** — covers: FR-2
-- [ ] **P1.T3: Cap `flashShell` radius ≤0.42 world units with soft falloff and clip telegraph wedges inside the painted court** — covers: FR-2
-- [ ] **P1.T4: Build non-overlapping bottom HUD dock/controls lane for Spar and Cup (including log-open and `.cup-boss-intro` clearance)** — covers: FR-3
-- [ ] **P1.T5: Enforce ≥44 px touch targets for Cup, landscape Spar, Gear, and Live fighting controls, plus ≥11 px minimum HUD type** — covers: FR-3
-- [ ] **P1.T6: Capture before/after desktop, 393×852, 852×393, and reduced-motion evidence verifying AC-1/AC-2/AC-4** — covers: FR-1, FR-2, FR-3
+- [x] **P1.T1: Remove 62% dark scrim from Cup/Spar overlays and retune bloom threshold/strength + court-paint luminance** — covers: FR-1
+- [x] **P1.T2: Derive `SHOT_ORIGIN_Y`, `SHOT_TARGET_Y`, `PROJECTILE_RADIUS`, `PROJECTILE_ARC` from `MM_TO_WORLD` fighter body scale** — covers: FR-2
+- [x] **P1.T3: Cap `flashShell` radius ≤0.42 world units with soft falloff and clip telegraph wedges inside the painted court** — covers: FR-2
+- [x] **P1.T4: Build non-overlapping bottom HUD dock/controls lane for Spar and Cup (including log-open and `.cup-boss-intro` clearance)** — covers: FR-3
+- [x] **P1.T5: Enforce ≥44 px touch targets for Cup, landscape Spar, Gear, and Live fighting controls, plus ≥11 px minimum HUD type** — covers: FR-3
+- [x] **P1.T6: Capture before/after desktop, 393×852, 852×393, and reduced-motion evidence verifying AC-1/AC-2/AC-4** — covers: FR-1, FR-2, FR-3
 
 <!--
 ## Phase R1 Review Fixes
