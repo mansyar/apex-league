@@ -29,6 +29,12 @@ Tasks: P2.T1–P2.T5 · FR-4 · AC-3 · NFR-1, NFR-2, NFR-3
 3. `bun run build` — exit 0; Vite 521 modules transformed, `dist/index.html` 2.54 kB, CSS 181.79 kB, JS 1256.50 kB.
 4. NFR-1 module-size check on all touched non-test modules: largest `camera/rig.ts` 15,276 B and `scene-logic/framing.ts` 14,941 B, all ≤16,384 B; `module-size.test.ts` green in full verify.
 
+## Primary verification
+
+Independent primary-agent re-run at `a1c62771`:
+
+`bun test apps/client/src/camera apps/client/src/scene-logic apps/client/src/arena && bun scripts/ui-regression/spectator-evidence.ts --out .conductor/evidence/phase-2/spectator-evidence-primary && bun run verify && bun run build` — exit 0; 268 pass / 0 fail (52,163 assertions); spectator evidence written with `webgl true`, `consoleErrors 0`, `failedRequests 0` on desktop and phone; `bun run verify` typecheck clean (2,226 files), 6,194 pass / 2 skip / 0 fail, Biome 0 errors (25 pre-existing warnings), determinism gate OK for all 32 species stages + 5 props; Vite build 521 modules.
+
 ## Deviations
 
 - `apps/client/src/arena/haze.ts` (outside Phase 2 `Touches`) was minimally retuned (`ARENA_FOG_NEAR/FAR 21/43 → 14/32`; `ARENA_HAZE` shell/cone/mote radii and heights) so haze cones and motes track the tightened bowl envelope instead of floating outside the visible seats. Pure deterministic geometry/constants only; `arena-haze.test.ts` green.

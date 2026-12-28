@@ -37,19 +37,19 @@
 - **Covers:** FR-4 · AC-3 · NFR-3
 - **Touches:** `apps/client/src/camera/presets.ts`, `camera/rig.ts`, `scene-logic/framing.ts`, `swap.ts`, `pose-track.ts`, `dense-playback.ts`, `fighter-driver.ts`, `arena/params.ts`, `arena/bowl.ts`, `arena/shell.ts`, `arena/crowd.ts`, `scene/frame.ts`
 - **Verification:** `bun test apps/client/src/camera apps/client/src/scene-logic apps/client/src/arena && bun scripts/ui-regression/spectator-evidence.ts`
-- **Status:** `pending`
+- **Status:** `verified`
 
 <!--
-- **Result:**
-- **Checkpoint:**
+- **Result:** verified
+- **Checkpoint:** 36990aaa
 - **Evidence:** `verification/phase-2.md`
 -->
 
-- [ ] **P2.T1: Tighten Spectator camera and bowl apron/canopy proportions so fighters reach ≥75 px desktop / ≥55 px phone with upper stands visible** — covers: FR-4
-- [ ] **P2.T2: Restore eased Cinematic director glide (`azimuthDelta`/`elevationDelta`/`KO_ORBIT_SWEEP`, bounded shake) and smooth elevated Broadcast tracking** — covers: FR-4
-- [ ] **P2.T3: Enforce post-offset XZ separation ≥`(owned.bodyRadius + rival.bodyRadius) * 1.05` inside court bounds** — covers: FR-4
-- [ ] **P2.T4: Activate arena camera mode and composer from frame 1 of `swap.enterArena()` (remove 700 ms snap)** — covers: FR-4
-- [ ] **P2.T5: Upgrade crowd silhouette to merged two-part head+torso instancing within one draw call** — covers: FR-4
+- [x] **P2.T1: Tighten Spectator camera and bowl apron/canopy proportions so fighters reach ≥75 px desktop / ≥55 px phone with upper stands visible** — covers: FR-4
+- [x] **P2.T2: Restore eased Cinematic director glide (`azimuthDelta`/`elevationDelta`/`KO_ORBIT_SWEEP`, bounded shake) and smooth elevated Broadcast tracking** — covers: FR-4
+- [x] **P2.T3: Enforce post-offset XZ separation ≥`(owned.bodyRadius + rival.bodyRadius) * 1.05` inside court bounds** — covers: FR-4
+- [x] **P2.T4: Activate arena camera mode and composer from frame 1 of `swap.enterArena()` (remove 700 ms snap)** — covers: FR-4
+- [x] **P2.T5: Upgrade crowd silhouette to merged two-part head+torso instancing within one draw call** — covers: FR-4
 
 <!--
 ## Phase R1 Review Fixes
