@@ -2,7 +2,7 @@
   "id": "20261229-arena-visibility-camera-hud-fix",
   "title": "Fix Arena Visibility, FX Scale, Camera Framing, and Mobile Battle HUD Collisions",
   "type": "bug",
-  "status": "in_progress",
+  "status": "complete",
   "priority": "high",
   "depends_on": [],
   "created_at": "2026-12-28T13:53:56.303Z",
@@ -19,13 +19,14 @@
     "tasks_done": 21
   },
   "last_checkpoint": "1487b2bf",
-  "review_verdict": "pass",
+  "review_verdict": "PASS",
   "review_rounds": 2,
   "doc_sync": "complete",
-  "pr_url": null,
+  "pr_url": "https://github.com/mansyar/apex-league/pull/136",
+  "pr_state": "open",
   "reverted_at": null,
   "revert_commit": null,
   "revert_pr_url": null,
-  "archived_at": null,
-  "archive_path": null
+  "archived_at": "2026-12-29T01:25:00.000Z",
+  "archive_path": "conductor/archive/20261229-arena-visibility-camera-hud-fix"
 }
