@@ -63,20 +63,20 @@
 - **Covers:** FR-5, FR-6, FR-8 · AC-5, AC-6
 - **Touches:** `apps/client/src/staging.ts`, `dense-playback.ts`, `dense-runner.ts`, `scene/frame.ts`, `battleHud.ts`, `battleHudParts.ts`, `battle-hud.css`, `docs/reviews/2026-12-29-antigravity-neon-arena-critique.md`
 - **Verification:** `bun test apps/client/src/staging.test.ts apps/client/src/scene/frame.test.ts apps/client/src/dense-playback.test.ts && bun run check && bun run lint`
-- **Status:** `pending`
+- **Status:** `verified`
 
 <!--
-- **Result:**
-- **Checkpoint:**
+- **Result:** verified
+- **Checkpoint:** 6d972b71
 - **Evidence:** `verification/phase-3.md`
 -->
 
-- [ ] **P3.T1: Pass `pref: () => motionPref` into `createDenseStage` and prove `reduced-flash.ts` fires on reduced-motion dense replay** — covers: FR-6
-- [ ] **P3.T2: Pause/resume `driveRaf` and `actionRaf` in `staging.setPaused`, including hidden-tab pause** — covers: FR-6
-- [ ] **P3.T3: Clamp `dense-runner` `dt` and hold atmosphere/arena/creature-FX shader clocks during `hitStop`** — covers: FR-6
-- [ ] **P3.T4: Filter 120 ms movement filler from clobbering impact callouts and allow 2-line mobile announcer wrap** — covers: FR-5
-- [ ] **P3.T5: Drive VS rangefinder bidirectionally from live stream fighter distance** — covers: FR-5
-- [ ] **P3.T6: Commit condensed Neon critique, scorecard, findings, and phased resolution plan with evidence paths** — covers: FR-8
+- [x] **P3.T1: Pass `pref: () => motionPref` into `createDenseStage` and prove `reduced-flash.ts` fires on reduced-motion dense replay** — covers: FR-6
+- [x] **P3.T2: Pause/resume `driveRaf` and `actionRaf` in `staging.setPaused`, including hidden-tab pause** — covers: FR-6
+- [x] **P3.T3: Clamp `dense-runner` `dt` and hold atmosphere/arena/creature-FX shader clocks during `hitStop`** — covers: FR-6
+- [x] **P3.T4: Filter 120 ms movement filler from clobbering impact callouts and allow 2-line mobile announcer wrap** — covers: FR-5
+- [x] **P3.T5: Drive VS rangefinder bidirectionally from live stream fighter distance** — covers: FR-5
+- [x] **P3.T6: Commit condensed Neon critique, scorecard, findings, and phased resolution plan with evidence paths** — covers: FR-8
 
 <!--
 ## Phase R1 Review Fixes

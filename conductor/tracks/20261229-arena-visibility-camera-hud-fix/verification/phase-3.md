@@ -45,6 +45,12 @@
 - `.conductor/evidence/20261130-responsive-ui-regression/report.json` — `bun run test:ui` 15/15 result.
 - Baseline critique screenshots + `probe-report.json`: `C:\Users\Ansyar\AppData\Local\Temp\opencode\arena-critique\`.
 
+## Primary verification
+
+Independent primary-agent re-run at `f2f62ede`:
+
+`bun test apps/client/src/staging.test.ts apps/client/src/scene/frame.test.ts apps/client/src/dense-playback.test.ts && bun run check && bun run lint && bun run verify && bun run build && bun run test:ui` — exit 0; 33 pass / 0 fail (127 expect calls); tsc clean (2,227 files); Biome 0 errors (25 pre-existing warnings); `bun run verify` full gate + determinism green; Vite build 521 modules; `bun run test:ui` 15/15 cells pass (1,227 a11y pairs).
+
 ## Deviations
 
 - `apps/client/src/battle-session.ts` (outside Phase 3 `Touches`): 4-line `onFrame` wrapper calling `io.hud.updateRange(streamGapMm(stream, step))` before `io.onFrame?.(stream, step)`, the smallest seam that delivers live stream distance to the HUD without editing `spar.ts`/`cup.ts`.
