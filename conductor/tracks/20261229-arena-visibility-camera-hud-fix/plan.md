@@ -90,15 +90,15 @@
 - **Covers:** FR-7 · AC-7, AC-8 · NFR-1..4
 - **Touches:** `scripts/ui-regression/spar-probe.ts`, `run-cell-spar.ts`, `arena-evidence.test.ts`, `apps/client/src/fx/fx-data.test.ts`, `conductor/archive/` (on completion)
 - **Verification:** `bun run verify && bun run build && bun run test:ui:pr && bun scripts/ui-regression/arena-evidence.ts --out <dir>`
-- **Status:** `pending`
+- **Status:** `verified`
 
 <!--
-- **Result:**
-- **Checkpoint:**
-- **Evidence:** `verification/integrated.md`
+- **Result:** verified
+- **Checkpoint:** 5a0a85d2
+- **Evidence:** `verification/phase-4.md`, `verification/integrated.md`
 -->
 
-- [ ] **P4.T1: Add bounding-box collision assertions for `.battle-hud-lower`, `.spar-chips`, `.cup-battle-chips`, `.cup-boss-intro`, `.hud-rail`, `.battle-plate-*` across all required viewports** — covers: FR-7
+- [x] **P4.T1: Add bounding-box collision assertions for `.battle-hud-lower`, `.spar-chips`, `.cup-battle-chips`, `.cup-boss-intro`, `.hud-rail`, `.battle-plate-*` across all required viewports** — covers: FR-7
 - [ ] **P4.T2: Add ≥44 px touch-target assertions for both mobile orientations and Cup battle controls** — covers: FR-7
 - [ ] **P4.T3: Add unit FX-proportionality guard tying `SHOT_ORIGIN_Y`/`PROJECTILE_RADIUS` to `MM_TO_WORLD`** — covers: FR-7
 - [ ] **P4.T4: Run full gate (`bun run verify && bun run build && bun run test:ui:pr`) and record evidence + module sizes; sync docs and archive track** — covers: AC-8
