@@ -19,8 +19,8 @@
     "tasks_done": 21
   },
   "last_checkpoint": "5a0a85d2",
-  "review_verdict": null,
-  "review_rounds": 0,
+  "review_verdict": "block",
+  "review_rounds": 1,
   "doc_sync": "pending",
   "pr_url": null,
   "reverted_at": null,
