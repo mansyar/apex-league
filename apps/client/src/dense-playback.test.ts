@@ -23,6 +23,7 @@ import {
   streamOf,
 } from "@apex/sim"
 import * as THREE from "three"
+import { ARENA_HALF_X } from "./arena-scale"
 import { DEFAULT_PROFILE } from "./choreo"
 import {
   createDenseStage,
@@ -33,7 +34,12 @@ import {
 } from "./dense-playback"
 import { clampStage, type DriveFighter } from "./fighter-driver"
 import type { BattleEffects } from "./staging-fx"
-import { TELL_INNER, tellInnerWorld } from "./tell-scale"
+import {
+  TELL_INNER,
+  TELL_MAX_OUTER,
+  tellInnerWorld,
+  tellOuterWorld,
+} from "./tell-scale"
 
 /** A drive fighter with everything the pose loop reads, nothing else. */
 function fighter(name: string, x: number): DriveFighter {
@@ -427,9 +433,10 @@ describe("reach-derived telegraph", () => {
     const short = drive(basicTrace.steps, basicTrace)
     const lance = wedgeOf(arena)
     const jab = wedgeOf(short.arena)
-    // reach 6,500 mm overflows the show floor, so the lance clamps to the
-    // arena's half-diagonal — still many times the basic's wedge.
-    expect(lance.outer).toBe(4.0)
+    // reach 6,500 mm overflows the painted court, so the drawn wedge clips
+    // to its half-X edge — still many times the basic's wedge.
+    expect(tellOuterWorld(6500, 220)).toBe(TELL_MAX_OUTER)
+    expect(lance.outer).toBe(ARENA_HALF_X)
     expect(lance.outer).toBeGreaterThan(jab.outer * 4)
     expect(lance.arc).toBeLessThan(jab.arc)
   })
@@ -567,10 +574,14 @@ describe("reach-derived telegraph", () => {
         rest(1200),
       ])
     }
+    // The committed index keeps the wall's own 4,400 reach rather than the
+    // 6,200 bucket read; both overflow the court and clip to its border.
+    expect(tellOuterWorld(4400, 220)).toBeCloseTo((4400 + 220) * 0.0008)
+    expect(tellOuterWorld(6200, 220)).toBe(TELL_MAX_OUTER)
     const wallStage = drive(wallRun.length, stream(wallRun))
-    expect(wedgeOf(wallStage.arena).outer).toBeCloseTo((4400 + 220) * 0.0008)
+    expect(wedgeOf(wallStage.arena).outer).toBe(ARENA_HALF_X)
     const boltStage = drive(boltRun.length, stream(boltRun))
-    expect(wedgeOf(boltStage.arena).outer).toBe(4.0)
+    expect(wedgeOf(boltStage.arena).outer).toBe(ARENA_HALF_X)
   })
 
   test("a flagged dodge rolls below the travel threshold (R1/F1)", () => {

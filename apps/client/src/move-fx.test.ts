@@ -156,7 +156,7 @@ describe("move-fx barrel", () => {
   test("the shared flight contract is unchanged", () => {
     expect(CONTACT_T).toBe(0.46)
     expect(PROJECTILE_LIFE_MS).toBe(700)
-    expect(PROJECTILE_ARC).toBe(0.55)
+    expect(PROJECTILE_ARC).toBe(0.16)
   })
 })
 

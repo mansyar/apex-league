@@ -17,7 +17,7 @@ import {
   type FrameData,
 } from "../../../packages/sim/src/battle/frames"
 import { clamp01 } from "./anim"
-import { MM_TO_WORLD } from "./arena-scale"
+import { ARENA_HALF_X, ARENA_HALF_Z, MM_TO_WORLD } from "./arena-scale"
 
 /** The wedge's fixed inner radius, in world units (the body's own ground). */
 export const TELL_INNER = 0.3
@@ -180,6 +180,43 @@ export function tellInnerWorld(
 ): number {
   const edge = Math.max(TELL_INNER, (minReachMm + radiusMm) * MM_TO_WORLD)
   return Math.min(edge, outerWorld - TELL_BODY)
+}
+
+/**
+ * Largest wedge outer radius that fits the painted court from a body at
+ * `(x, z)` facing `(facingX, facingZ)`, sampling 9 rays across the wedge arc
+ * (matching the sector's 18 segments) against the exact court rectangle
+ * `±ARENA_HALF_X × ±ARENA_HALF_Z` (FR-2): no telegraph paints onto the dark.
+ */
+export function tellCourtOuter(
+  x: number,
+  z: number,
+  facingX: number,
+  facingZ: number,
+  outer: number,
+  halfAngle: number,
+): number {
+  const yaw = Math.atan2(facingX, facingZ)
+  let limit = outer
+  for (let i = 0; i < 9; i++) {
+    const angle = yaw - halfAngle + (2 * halfAngle * i) / 8
+    const dx = Math.sin(angle)
+    const dz = Math.cos(angle)
+    const tx =
+      dx > 1e-6
+        ? (ARENA_HALF_X - x) / dx
+        : dx < -1e-6
+          ? (-ARENA_HALF_X - x) / dx
+          : Number.POSITIVE_INFINITY
+    const tz =
+      dz > 1e-6
+        ? (ARENA_HALF_Z - z) / dz
+        : dz < -1e-6
+          ? (-ARENA_HALF_Z - z) / dz
+          : Number.POSITIVE_INFINITY
+    limit = Math.min(limit, Math.max(0, tx), Math.max(0, tz))
+  }
+  return limit
 }
 
 /**

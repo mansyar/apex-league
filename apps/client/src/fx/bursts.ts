@@ -1,6 +1,11 @@
 import * as THREE from "three"
 import { type BurstStyle, elementColor } from "../move-fx"
-import { burstPhysics, PROJECTILE_RADIUS, SHOT_TARGET_Y } from "./fx-data"
+import {
+  burstPhysics,
+  FLASH_SHELL_MAX_RADIUS,
+  PROJECTILE_RADIUS,
+  SHOT_TARGET_Y,
+} from "./fx-data"
 import { burstVelocity, fadeOver, swayDrift } from "./fx-math"
 import {
   FULL_CLOCK_OPTIONS,
@@ -135,7 +140,8 @@ export function createBurstLayer(host: BurstLayerHost): BurstLayer {
       if (burst.flash) {
         const flashMat = burst.flash.material as THREE.MeshBasicMaterial
         burst.flash.scale.setScalar(1 + k * burst.flashGrow)
-        flashMat.opacity = fadeOver(0.55, k)
+        // Soft quadratic falloff: the additive shell never white-outs a frame.
+        flashMat.opacity = fadeOver(0.32, k * k)
       }
       if (burst.ring && burst.ringMaterial) {
         setFxMaterialTime(burst.ringMaterial, time)
@@ -191,13 +197,23 @@ export function createBurstLayer(host: BurstLayerHost): BurstLayer {
     // group origin (feet/floor).
     if (style.grounded !== true) base.y += SHOT_TARGET_Y
     let flashShell: THREE.Mesh | null = null
+    let flashGrow = style.flashGrow ?? 2.4
     if (style.flash !== false) {
+      // Cap the peak world radius (base x (1 + growth)) so even a finisher
+      // row with a large authored grow stays inside the fighter's scale.
+      let baseRadius = PROJECTILE_RADIUS * 1.2 * size
+      if (baseRadius >= FLASH_SHELL_MAX_RADIUS * 0.5) {
+        baseRadius = FLASH_SHELL_MAX_RADIUS * 0.5
+        flashGrow = 1
+      } else {
+        flashGrow = Math.min(flashGrow, FLASH_SHELL_MAX_RADIUS / baseRadius - 1)
+      }
       flashShell = new THREE.Mesh(
-        new THREE.SphereGeometry(PROJECTILE_RADIUS * 1.2 * size, 12, 10),
+        new THREE.SphereGeometry(baseRadius, 12, 10),
         new THREE.MeshBasicMaterial({
           color,
           transparent: true,
-          opacity: 0.55,
+          opacity: 0.32,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         }),
@@ -220,7 +236,10 @@ export function createBurstLayer(host: BurstLayerHost): BurstLayer {
       setFxMaterialTime(ringMaterial, shaderClock.time)
       const ringProgress = ringMaterial.uniforms.uProgress
       if (ringProgress !== undefined) ringProgress.value = 0
-      const ringSize = PROJECTILE_RADIUS * 8 * size
+      const ringSize = Math.min(
+        FLASH_SHELL_MAX_RADIUS * 2,
+        PROJECTILE_RADIUS * 8 * size,
+      )
       ringMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(ringSize, ringSize),
         ringMaterial,
@@ -268,7 +287,7 @@ export function createBurstLayer(host: BurstLayerHost): BurstLayer {
       particles,
       elapsed: 0,
       life: style.life ?? 520,
-      flashGrow: style.flashGrow ?? 2.4,
+      flashGrow,
       gravity: style.gravity ?? physics.gravity,
       sway: style.sway ?? physics.sway,
     })

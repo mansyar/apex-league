@@ -46,6 +46,7 @@ import "./cup.css"
 import "./spar-setup.css"
 import "./spar.css"
 import "./battle-hud.css"
+import "./arena-hud-lanes.css"
 import "./cloud/cloud.css"
 import "./board/board.css"
 

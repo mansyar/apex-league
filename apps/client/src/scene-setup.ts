@@ -122,9 +122,9 @@ export function setupRanchScene(container: HTMLElement): RanchSetup {
     composer.addPass(
       new UnrealBloomPass(
         new THREE.Vector2(container.clientWidth, container.clientHeight),
-        0.32,
+        0.26,
         0.4,
-        0.72,
+        0.88,
       ),
     )
     composer.setSize(container.clientWidth, container.clientHeight)

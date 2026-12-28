@@ -1,4 +1,5 @@
 import * as THREE from "three"
+import { MM_TO_WORLD } from "../arena-scale"
 import { elementHue } from "../element"
 
 /**
@@ -19,7 +20,8 @@ export const elementColor = (element: string | undefined): string =>
 
 /** Flight + arc constants shared by the shot tables and the flight interpreter. */
 export const PROJECTILE_LIFE_MS = 700
-export const PROJECTILE_ARC = 0.55
+/** Mid-flight lift (200 sim mm), proportional to the body scale. */
+export const PROJECTILE_ARC = 200 * MM_TO_WORLD
 
 /**
  * How a shot reads in flight (FR5): geometry family, glow, flight

@@ -22,8 +22,8 @@ describe("fx math", () => {
 
   test("golden: shot arc lifts mid-flight by the element's arc factor", () => {
     expect(shotArc(0, undefined)).toBeCloseTo(0)
-    expect(shotArc(0.5, undefined)).toBeCloseTo(0.55)
-    expect(shotArc(0.5, 2)).toBeCloseTo(1.1)
+    expect(shotArc(0.5, undefined)).toBeCloseTo(0.16)
+    expect(shotArc(0.5, 2)).toBeCloseTo(0.32)
     expect(shotArc(1, undefined)).toBeCloseTo(0)
   })
 

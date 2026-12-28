@@ -6,6 +6,7 @@ import {
   decalRadius,
   decalRing,
   FLASH_MS,
+  FLASH_SHELL_MAX_RADIUS,
   PROJECTILE_RADIUS,
   SHOT_ORIGIN_Y,
   SHOT_TARGET_Y,
@@ -15,12 +16,14 @@ import {
 
 describe("fx data registry", () => {
   test("golden: the shared scale constants are pinned", () => {
-    expect(PROJECTILE_RADIUS).toBe(0.22)
+    // Derived from MM_TO_WORLD (0.0008) and the 900 mm default body height.
+    expect(PROJECTILE_RADIUS).toBe(0.08)
     expect(FLASH_MS).toBe(180)
+    expect(FLASH_SHELL_MAX_RADIUS).toBeCloseTo(0.42, 6)
     expect(DECAL_MAX).toBe(6)
     expect(DECAL_LIFE_MS).toBe(1800)
-    expect(SHOT_ORIGIN_Y).toBe(0.8)
-    expect(SHOT_TARGET_Y).toBe(0.6)
+    expect(SHOT_ORIGIN_Y).toBeCloseTo(0.36, 6)
+    expect(SHOT_TARGET_Y).toBeCloseTo(0.288, 6)
   })
 
   test("golden: element burst physics per element (FR7)", () => {
@@ -38,10 +41,10 @@ describe("fx data registry", () => {
   })
 
   test("golden: decal radius grows with blow strength and caps", () => {
-    expect(decalRadius(0)).toBe(0.22)
-    expect(decalRadius(10)).toBeCloseTo(0.42)
-    expect(decalRadius(16.5)).toBeCloseTo(0.55)
-    expect(decalRadius(100)).toBe(0.55)
+    expect(decalRadius(0)).toBe(0.08)
+    expect(decalRadius(10)).toBeCloseTo(0.2)
+    expect(decalRadius(16.5)).toBeCloseTo(0.278)
+    expect(decalRadius(100)).toBe(0.36)
   })
 
   test("golden: outline elements leave ring marks, others discs (FR-6)", () => {
@@ -56,9 +59,9 @@ describe("fx data registry", () => {
   })
 
   test("golden: trail segments taper toward the tail with a floor", () => {
-    expect(trailRadius(1, 0)).toBeCloseTo(0.187)
-    expect(trailRadius(1, 3)).toBeCloseTo(0.088)
-    expect(trailRadius(0.5, 3)).toBe(0.05)
+    expect(trailRadius(1, 0)).toBeCloseTo(0.068)
+    expect(trailRadius(1, 3)).toBeCloseTo(0.032)
+    expect(trailRadius(0.5, 3)).toBeCloseTo(0.016)
   })
 
   test("golden: trail opacity fades along the tail", () => {

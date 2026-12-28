@@ -159,12 +159,24 @@ function flatPaintMesh(
   return mesh
 }
 
+/**
+ * Luminance ceiling for flat court paint (FR-1): with the raised bloom
+ * threshold, unscaled ivory lines still clipped into a glow. Scaling the
+ * paint palette down keeps the markings crisp while leaving intentional
+ * emissives and elemental FX above the bloom threshold.
+ */
+export const ARENA_PAINT_LUMINANCE = 0.78
+
+function paintColor(color: number): THREE.Color {
+  return new THREE.Color(color).multiplyScalar(ARENA_PAINT_LUMINANCE)
+}
+
 function translucentPaint(
   color: number,
   opacity: number,
 ): THREE.MeshBasicMaterial {
   return new THREE.MeshBasicMaterial({
-    color,
+    color: paintColor(color),
     transparent: true,
     opacity,
     depthWrite: false,
@@ -179,7 +191,7 @@ function translucentPaint(
 export function createArenaPaint(): THREE.Mesh[] {
   const boundary = flatPaintMesh(
     rectFrameGeometry(ARENA_HALF_X, ARENA_HALF_Z, ARENA_BOUNDARY_WIDTH),
-    new THREE.MeshBasicMaterial({ color: ARENA_PALETTE.floorLine }),
+    new THREE.MeshBasicMaterial({ color: paintColor(ARENA_PALETTE.floorLine) }),
     "arena-boundary",
     ARENA_PAINT_Y.boundary,
   )
@@ -190,35 +202,35 @@ export function createArenaPaint(): THREE.Mesh[] {
       ARENA_HALF_Z + ARENA_BOUNDARY_WIDTH,
       ARENA_TRIM_WIDTH,
     ),
-    new THREE.MeshBasicMaterial({ color: ARENA_PALETTE.trim }),
+    new THREE.MeshBasicMaterial({ color: paintColor(ARENA_PALETTE.trim) }),
     "arena-boundary-trim",
     ARENA_PAINT_Y.trim,
   )
 
   const centerRing = flatPaintMesh(
     new THREE.RingGeometry(1.52, 1.62, 64),
-    translucentPaint(ARENA_PALETTE.floorLine, 0.85),
+    translucentPaint(ARENA_PALETTE.floorLine, 0.65),
     "arena-center-ring",
     ARENA_PAINT_Y.centerRing,
   )
 
   const centerRingInner = flatPaintMesh(
     new THREE.RingGeometry(0.9, 0.96, 48),
-    translucentPaint(ARENA_PALETTE.floorLine, 0.5),
+    translucentPaint(ARENA_PALETTE.floorLine, 0.38),
     "arena-center-ring-inner",
     ARENA_PAINT_Y.centerRingInner,
   )
 
   const emblem = flatPaintMesh(
     emblemGeometry(),
-    translucentPaint(ARENA_PALETTE.trim, 0.6),
+    translucentPaint(ARENA_PALETTE.trim, 0.45),
     "arena-center-emblem",
     ARENA_PAINT_Y.centerEmblem,
   )
 
   const markings = flatPaintMesh(
     courtMarkingsGeometry(ARENA_HALF_X, ARENA_HALF_Z),
-    translucentPaint(ARENA_PALETTE.floorLine, 0.45),
+    translucentPaint(ARENA_PALETTE.floorLine, 0.35),
     "arena-court-markings",
     ARENA_PAINT_Y.markings,
   )
