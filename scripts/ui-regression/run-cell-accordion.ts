@@ -17,12 +17,20 @@ import {
   swapViolations,
   tierRoundTripViolations,
 } from "./run-violations"
+import { probeCupBattleWhile } from "./spar-probe"
 
 /** Drive the ranch-accordion cell across panel orders and the tier round trip. */
 export async function runAccordionScenario(
   ctx: CellFlowContext,
 ): Promise<void> {
-  const { spec, requirePage, ranchProbe, runAction, scenarioFound } = ctx
+  const {
+    spec,
+    clearCallouts,
+    requirePage,
+    ranchProbe,
+    runAction,
+    scenarioFound,
+  } = ctx
 
   if (!spec.touch) {
     for (const key of PANEL_KEYS) {
@@ -142,4 +150,15 @@ export async function runAccordionScenario(
     // accordion - not the harness - closes More and rescues focus.
     scenarioFound.push(...swapViolations(await runAction("focus-swap")))
   }
+  // PR-tier coverage for live Cup HUD layout: this cell carries the mature
+  // fixture, so a real Cup battle is reachable without advancing days.
+  const cup = await probeCupBattleWhile(requirePage(), scenarioFound, () =>
+    runAction("play-full-cup"),
+  )
+  if (!cup.played) {
+    scenarioFound.push(
+      `live Cup battle could not be played: ${cup.failed ?? "unknown failure"}`,
+    )
+  }
+  await clearCallouts("cup")
 }

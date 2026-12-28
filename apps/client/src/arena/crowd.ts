@@ -169,7 +169,12 @@ export function createArenaCrowdMaterial(): THREE.MeshLambertMaterial {
 
 /** Concatenate indexed/non-indexed parts into one BufferGeometry (one draw). */
 function mergeParts(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const flat = parts.map((part) => (part.index ? part.toNonIndexed() : part))
+  const flat = parts.map((part) => {
+    if (!part.index) return part
+    const flattened = part.toNonIndexed()
+    part.dispose()
+    return flattened
+  })
   let total = 0
   for (const part of flat) total += part.getAttribute("position").count
   const position = new Float32Array(total * 3)

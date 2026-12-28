@@ -224,7 +224,7 @@ export function createOrbitCamera(
       camera.position.lerp(directorDesired, k)
       target.lerp(directorLook, k)
       if (guard) {
-        const delta = directorDesired.clone().sub(target)
+        const delta = camera.position.clone().sub(target)
         const contained = trackedFrameContainsPair(
           {
             ...frame,

@@ -86,11 +86,10 @@ const FALLBACK_BODY_RADIUS = 0.2
 export function separateStagePair(
   a: { x: number; z: number; bodyRadius?: number },
   b: { x: number; z: number; bodyRadius?: number },
+  radiusA = a.bodyRadius ?? FALLBACK_BODY_RADIUS,
+  radiusB = b.bodyRadius ?? FALLBACK_BODY_RADIUS,
 ): void {
-  const min =
-    ((a.bodyRadius ?? FALLBACK_BODY_RADIUS) +
-      (b.bodyRadius ?? FALLBACK_BODY_RADIUS)) *
-    BODY_SEPARATION_FACTOR
+  const min = (radiusA + radiusB) * BODY_SEPARATION_FACTOR
   for (let pass = 0; pass < 4; pass++) {
     const dx = a.x - b.x
     const dz = a.z - b.z
@@ -261,8 +260,8 @@ export function createFighterDriver(io: {
       if (seen.has(c) || seen.has(other)) continue
       seen.add(c)
       seen.add(other)
-      separateStagePair(c.smooth, other.smooth)
-      separateStagePair(c.stage, other.stage)
+      separateStagePair(c.smooth, other.smooth, c.bodyRadius, other.bodyRadius)
+      separateStagePair(c.stage, other.stage, c.bodyRadius, other.bodyRadius)
     }
   }
 

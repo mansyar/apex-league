@@ -188,6 +188,21 @@ describe("the millimetre mapping", () => {
 })
 
 describe("dense staging", () => {
+  test("a clinch separates stage targets by the rendered radii sum", () => {
+    const { stage } = stageFor()
+    const left = fighter("left", 0)
+    const right = fighter("right", 0)
+    left.bodyRadius = 0.236
+    right.bodyRadius = 0.236
+    const trace = stream([[rest(0), rest(20)]])
+    stage.apply(trace, 0, left, right)
+    const min = (left.bodyRadius + right.bodyRadius) * 1.05
+    expect(min).toBeCloseTo(0.4956, 6)
+    expect(
+      Math.hypot(left.stage.x - right.stage.x, left.stage.z - right.stage.z),
+    ).toBeGreaterThanOrEqual(min - 1e-6)
+  })
+
   test("sets a stage target instead of teleporting the body", () => {
     const { stage } = stageFor()
     const left = fighter("left", 0)

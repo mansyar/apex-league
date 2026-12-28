@@ -240,6 +240,22 @@ describe("stream poses in the driver", () => {
     expect(c.group.position.x).toBe(0)
   })
 
+  test("a clinch separates smooth and stage by the rendered radii sum", () => {
+    const a = fighterAt(0)
+    const b = fighterAt(0)
+    a.bodyRadius = 0.236
+    b.bodyRadius = 0.236
+    stepOnce(a, b)
+    const min = (a.bodyRadius + b.bodyRadius) * 1.05
+    expect(min).toBeCloseTo(0.4956, 6)
+    expect(
+      Math.hypot(a.smooth.x - b.smooth.x, a.smooth.z - b.smooth.z),
+    ).toBeGreaterThanOrEqual(min - 1e-6)
+    expect(
+      Math.hypot(a.stage.x - b.stage.x, a.stage.z - b.stage.z),
+    ).toBeGreaterThanOrEqual(min - 1e-6)
+  })
+
   test("a flinch leans the body back and recoils it along away", () => {
     const c = fighterAt(0)
     c.pose = "flinch"

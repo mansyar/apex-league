@@ -12,6 +12,7 @@ import {
   summarizeFailedRequests,
 } from "./arena-evidence"
 import { toRepoRelativePath } from "./atmosphere-evidence"
+import type { PageLike } from "./browser"
 import { summarizeFxFrameDeltas } from "./fx-evidence"
 import {
   ARENA_COLLISION_PAIRS,
@@ -19,7 +20,9 @@ import {
   ARENA_TOUCH_MIN_PX,
   ARENA_TOUCH_SELECTORS,
   type ArenaBox,
+  type ArenaLayoutObservation,
   arenaLayoutViolations,
+  probeCupBattleLayout,
 } from "./spar-probe"
 
 describe("arena evidence constants and paths", () => {
@@ -285,5 +288,62 @@ describe("arena layout regression guard (FR-7, AC-4, AC-7)", () => {
     obs.boxes[".cup-boss-intro"] = null
     obs.targets[".cup-pause"] = null
     expect(arenaLayoutViolations(obs)).toEqual([])
+  })
+
+  test("live Cup battle probing collects closed and boss-intro violations", async () => {
+    const shared: ArenaBox = {
+      left: 10,
+      top: 10,
+      right: 200,
+      bottom: 60,
+      width: 190,
+      height: 50,
+    }
+    let bossIntro = true
+    const page = {
+      async waitForFunction() {
+        return true
+      },
+      async evaluate(
+        _fn: (arg: unknown) => unknown,
+        arg?: unknown,
+      ): Promise<unknown> {
+        if (arg && typeof arg === "object" && "overlays" in arg) {
+          const obs: ArenaLayoutObservation = {
+            viewport: { width: 390, height: 844 },
+            touch: true,
+            boxes: {
+              ".cup-battle-chips": shared,
+              ".cup-boss-intro": bossIntro ? shared : null,
+            },
+            targets: {
+              ".cup-pause": {
+                left: 0,
+                top: 0,
+                right: 30,
+                bottom: 44,
+                width: 30,
+                height: 44,
+              },
+            },
+          }
+          return obs
+        }
+        const wasVisible = bossIntro
+        bossIntro = false
+        return wasVisible
+      },
+    } as unknown as PageLike
+    const found: string[] = []
+    const samples = await probeCupBattleLayout(page, found)
+    expect(samples).toBe(2)
+    expect(found).toContain(".cup-pause touch target is 30x44 px, below 44 px")
+    expect(
+      found.filter(
+        (v) =>
+          v ===
+          "arena overlay collision between .cup-battle-chips and .cup-boss-intro",
+      ),
+    ).toHaveLength(1)
   })
 })

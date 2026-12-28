@@ -8,6 +8,7 @@ import {
   sleep,
   waitFor,
 } from "./run-matrix"
+import { probeCupBattleWhile } from "./spar-probe"
 
 /** Drive the mature-ranch cell through real days, cups, gifts and hatching. */
 export async function runMatureScenario(ctx: CellFlowContext): Promise<void> {
@@ -87,11 +88,13 @@ export async function runMatureScenario(ctx: CellFlowContext): Promise<void> {
   }
 
   const playOneCup = async (): Promise<void> => {
-    const cup = await runAction("play-full-cup")
+    // Probe the live Cup battle in parallel with the real action flow:
+    // overlay collisions and undersized touch targets are scenario failures.
+    const cup = await probeCupBattleWhile(requirePage(), scenarioFound, () =>
+      runAction("play-full-cup"),
+    )
     if (!cup.played) {
-      throw new Error(
-        `scenario blocker: ${cup.failed ?? "the cup could not be played"}`,
-      )
+      throw new Error("scenario blocker: the cup could not be played")
     }
     cupEntered = true
     await waitFor(

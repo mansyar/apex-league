@@ -3,6 +3,7 @@
  * In-process observations for the spar-arena scenario.
  */
 
+import type { ActionOutcome } from "./action-outcome"
 import type { PageLike } from "./browser"
 import type { SparObservation } from "./spar"
 
@@ -147,6 +148,82 @@ export async function arenaLayoutProbePage(
     },
     { overlays: ARENA_OVERLAY_SELECTORS, targets: ARENA_TOUCH_SELECTORS },
   )
+}
+
+/**
+ * Measure the live Cup battle HUD from the moment `.cup-battle-chips` becomes
+ * visible, including the boss-intro lower-third when present. Returns the
+ * number of battle layouts sampled; zero means the live battle was never seen.
+ */
+export async function probeCupBattleLayout(
+  page: PageLike,
+  found: string[],
+  timeoutMs = 120_000,
+): Promise<number> {
+  await page.waitForFunction(
+    () => {
+      const chips = document.querySelector(".cup-battle-chips")
+      return Boolean(
+        chips &&
+          !chips.classList.contains("is-hidden") &&
+          chips.getBoundingClientRect().width > 0,
+      )
+    },
+    null,
+    { timeout: timeoutMs },
+  )
+  let samples = 0
+  const record = async (): Promise<void> => {
+    const obs = await arenaLayoutProbePage(page)
+    for (const violation of arenaLayoutViolations(obs)) {
+      if (!found.includes(violation)) found.push(violation)
+    }
+    samples += 1
+  }
+  await record()
+  // A boss final layers the extra `.cup-boss-intro` lower-third; measure it
+  // while open and again after it clears.
+  if (
+    await page.evaluate(() =>
+      Boolean(document.querySelector(".cup-boss-intro:not(.is-hidden)")),
+    )
+  ) {
+    await page
+      .waitForFunction(
+        () => {
+          const node = document.querySelector(".cup-boss-intro")
+          return (
+            !node ||
+            node.classList.contains("is-hidden") ||
+            node.getBoundingClientRect().width <= 0
+          )
+        },
+        null,
+        { timeout: 15_000 },
+      )
+      .catch(() => null)
+    await record()
+  }
+  return samples
+}
+
+/**
+ * Run a real Cup action while probing every live battle layout it renders.
+ * A played Cup that never showed the battle HUD is itself a scenario failure.
+ */
+export async function probeCupBattleWhile(
+  page: PageLike,
+  found: string[],
+  play: () => Promise<ActionOutcome>,
+  timeoutMs = 120_000,
+): Promise<ActionOutcome> {
+  const probe = probeCupBattleLayout(page, found, timeoutMs).catch(() => 0)
+  const outcome = await play()
+  const samples = await probe
+  if (outcome.played && samples === 0) {
+    found.push("no live Cup battle layout was probed")
+  }
+  return outcome
 }
 
 export async function sparProbePage(page: PageLike): Promise<SparObservation> {

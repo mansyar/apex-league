@@ -297,7 +297,12 @@ export function createDenseStage(io: {
       }
       // Post-offset separation: the clinch nudge is capped, so enforce the
       // rendered radii-sum gap directly on both stage targets inside bounds.
-      separateStagePair(owned.stage, rival.stage)
+      separateStagePair(
+        owned.stage,
+        rival.stage,
+        owned.bodyRadius,
+        rival.bodyRadius,
+      )
     },
     reset() {
       tells.reset()
