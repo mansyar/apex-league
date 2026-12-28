@@ -96,6 +96,23 @@
   chosen mode; reduced motion keeps the fixed Spectator framing and adds no
   camera shake or flash. Frame timings are diagnostic evidence only, never a CI
   gate.
+- **Arena visibility & battle HUD contract (2026-12-29,
+  `20261229-arena-visibility-camera-hud-fix`)**: battle HUD overlays stay
+  transparent (no full-screen dark scrim or `backdrop-filter`), so the neutral
+  court, crowd, and fighter silhouettes remain unobscured. Bloom stays subtle
+  (threshold `0.88`, strength `0.26`), and all combat FX scale from rendered
+  body size (`MM_TO_WORLD = 0.0008`, flash shell ≤`0.42`, burst peak ≤`0.45`
+  world units, telegraph wedges clipped inside the court) without ever washing
+  out >30% of the viewport. Spectator keeps both fighters ≥75 px on desktop and
+  ≥55 px on phone with the upper stands visible; Broadcast and Cinematic glide
+  smoothly, and clinch separation always uses rendered body radii.
+  On mobile battle screens (Spar and Cup), no HUD panel may overlap another
+  interactive panel or the fighters' action area, every touch target is ≥44 px,
+  and all HUD text is ≥11 px. Announcer callouts stay short (no movement
+  filler within 1.2 s of an impact) and wrap within two lines; the VS
+  rangefinder tracks distance bidirectionally. Pause, hidden-tab, and hit-stop
+  hold atmosphere, arena, and creature-FX shader clocks without snapping, and
+  reduced motion suppresses new flashes and bursts.
 - **UI**: flat panels over the 3D scene; big touchable targets; rank/ladder
   visuals echo a field-guide scorebook as much as a sports league.
 - **UI amendment (2026-12-20, `20261220-espresso-trailkeeper-ui` — Espresso

@@ -99,11 +99,24 @@
 -->
 
 - [x] **P4.T1: Add bounding-box collision assertions for `.battle-hud-lower`, `.spar-chips`, `.cup-battle-chips`, `.cup-boss-intro`, `.hud-rail`, `.battle-plate-*` across all required viewports** — covers: FR-7
-- [ ] **P4.T2: Add ≥44 px touch-target assertions for both mobile orientations and Cup battle controls** — covers: FR-7
-- [ ] **P4.T3: Add unit FX-proportionality guard tying `SHOT_ORIGIN_Y`/`PROJECTILE_RADIUS` to `MM_TO_WORLD`** — covers: FR-7
-- [ ] **P4.T4: Run full gate (`bun run verify && bun run build && bun run test:ui:pr`) and record evidence + module sizes; sync docs and archive track** — covers: AC-8
+- [x] **P4.T2: Add ≥44 px touch-target assertions for both mobile orientations and Cup battle controls** — covers: FR-7
+- [x] **P4.T3: Add unit FX-proportionality guard tying `SHOT_ORIGIN_Y`/`PROJECTILE_RADIUS` to `MM_TO_WORLD`** — covers: FR-7
+- [x] **P4.T4: Run full gate (`bun run verify && bun run build && bun run test:ui:pr`) and record evidence + module sizes; sync docs and archive track** — covers: AC-8
 
 <!--
 ## Phase R1 Review Fixes
-- **Status:** `pending`
+- **Goal:** Resolve strict-review findings F1–F4 (plus plan checkbox sync) so strict review passes.
+- **Depends on:** Phase 4
+- **Covers:** F1–F4, FR-3, FR-4, FR-7, AC-3, AC-4, AC-7, AC-8
+- **Verification:** `bun run verify && bun run build && bun run test:ui:pr && bun scripts/ui-regression/arena-evidence.ts --out <dir>`
+- **Status:** `verified`
+
+- [x] **R1.T1: Propagate rendered `bodyRadius` into `separateStagePair` at all production callers with clinch regression tests** (F1)
+- [x] **R1.T2: Measure mid-glide camera crop guard from interpolated `camera.position` with unit test** (F2)
+- [x] **R1.T3: Wire live Cup overlay collision and ≥44 px target probes into the PR-tier UI regression** (F3)
+- [x] **R1.T4: Dispose indexed `crowd.ts` source geometries after `toNonIndexed()`** (F4)
+
+- **Result:** verified
+- **Checkpoint:** 1487b2bf
+- **Evidence:** `review.md`, `verification/integrated.md`
 -->
