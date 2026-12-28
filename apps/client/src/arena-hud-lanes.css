@@ -15,6 +15,15 @@
   --arena-intro-bottom: calc(var(--arena-feed-bottom) + 68px);
 }
 
+/* The Apex feed line carries its own opaque chip so text contrast stays >= 4.5:1
+   over a transparent Cup/Live overlay and any arena canvas behind it. */
+.battle-hud-line {
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--espresso-surface);
+  color: var(--espresso-ivory);
+}
+
 /* The Apex feed is a dedicated shelf above the controls, never sharing a
    row with .spar-chips or .cup-battle-chips. */
 .app-in-arena .battle-hud-lower {

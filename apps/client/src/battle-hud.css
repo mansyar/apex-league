@@ -422,7 +422,6 @@
 
 @keyframes battle-hud-line-in {
   from {
-    opacity: 0.35;
     transform: translateY(4px);
   }
 }

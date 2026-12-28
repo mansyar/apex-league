@@ -4,9 +4,33 @@ import type { BoxLike, PageLike } from "./browser"
 
 export async function playCup(page: PageLike): Promise<ActionOutcome> {
   let occlusion: string | null = null
+  type Effect = "open" | "closed" | "battle" | "coach-done"
+  // On a loaded runner Playwright can time out while the click it just
+  // dispatched is still being acknowledged, even though the app already
+  // performed the transition (opening the overlay replaces the click target
+  // under the cursor). Verify the intended UI effect before treating a click
+  // exception as a failed click.
+  const effect = async (kind: Effect): Promise<boolean> =>
+    await page.evaluate((k) => {
+      const overlay = document.querySelector(".cup-overlay")
+      const visible = Boolean(
+        overlay &&
+          !overlay.classList.contains("is-hidden") &&
+          getComputedStyle(overlay).display !== "none",
+      )
+      const shown = (selector: string) => {
+        const node = document.querySelector(selector)
+        return Boolean(node && !node.classList.contains("is-hidden"))
+      }
+      if (k === "open") return visible
+      if (k === "closed") return !visible
+      if (k === "battle") return visible && shown(".cup-battle-chips")
+      return visible && !shown(".cup-screen-coach")
+    }, kind)
   const clickLabelInCup = async (
     selector: string,
     label: string,
+    settled?: Effect,
   ): Promise<boolean> => {
     // A cup screen renders before its CTA is laid out, so waiting for the
     // selector alone races the animation; wait until a labelled node really has
@@ -73,6 +97,7 @@ export async function playCup(page: PageLike): Promise<ActionOutcome> {
         } catch (error) {
           lastClickError =
             error instanceof Error ? error.message : String(error)
+          if (settled && (await effect(settled))) return true
           // No forced click: if the control is covered, say what covers it —
           // unless the cover is the previous cup screen still dismissing, in
           // which case wait for it to stop intercepting and try again.
@@ -215,7 +240,10 @@ export async function playCup(page: PageLike): Promise<ActionOutcome> {
     // The Compass Ribbon stays visible in the Espresso shell; nothing to fold
     // before clicking Enter Cup.
   }
-  if (!overlayOpen && !(await clickLabelInCup(".cup-button", "enter cup"))) {
+  if (
+    !overlayOpen &&
+    !(await clickLabelInCup(".cup-button", "enter cup", "open"))
+  ) {
     return failed("ranch", "the cup chip could not be clicked")
   }
   await page.waitForFunction(
@@ -231,6 +259,7 @@ export async function playCup(page: PageLike): Promise<ActionOutcome> {
     await clickLabelInCup(
       ".cup-screen-results:not(.is-hidden) .cup-cta-go",
       "back to the ranch",
+      "closed",
     )
     await page.waitForFunction(
       () => {
@@ -251,9 +280,10 @@ export async function playCup(page: PageLike): Promise<ActionOutcome> {
       !(await clickLabelInCup(
         ".cup-screen-bracket:not(.is-hidden) .cup-cta-go",
         "step into the arena",
+        "coach-done",
       ))
     ) {
-      if (await clickLabelInCup(".cup-cta-go", "back to the ranch")) {
+      if (await clickLabelInCup(".cup-cta-go", "back to the ranch", "closed")) {
         await page.waitForFunction(
           () => {
             const node = document.querySelector(".cup-overlay")
@@ -288,6 +318,7 @@ export async function playCup(page: PageLike): Promise<ActionOutcome> {
       !(await clickLabelInCup(
         ".cup-screen-coach:not(.is-hidden) .cup-cta-go",
         "step into the arena",
+        "battle",
       ))
     ) {
       return failed(state, "the visible coach CTA could not be clicked")

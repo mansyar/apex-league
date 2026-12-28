@@ -17,6 +17,13 @@
   box-sizing: border-box;
 }
 
+/* The Enter Cup chip sits under the overlay's top-right head actions once the
+   cup is open; hide it so the inert chip never overlaps or intercepts clicks
+   meant for the open overlay (and never shows through a transparent battle). */
+#app:has(.cup-overlay:not(.is-hidden)) .cup-button {
+  display: none;
+}
+
 /* Battling Cup plays full-bleed over the arena canvas, matching Live PvP:
    no scrim, no blur, so fighters and the show floor stay at full luminance. */
 .cup-overlay.cup-battling {
@@ -114,18 +121,17 @@
   letter-spacing: 0.11em;
   text-transform: uppercase;
   cursor: pointer;
-  transition:
-    transform 0.15s var(--espresso-ease),
-    filter 0.15s ease;
+  /* No transform on hover/active: a moving CTA can fail Playwright's
+     stability check under touch or concurrent WebGL load. */
+  transition: filter 0.15s ease;
 }
 
 .cup-cta-go:hover {
-  transform: translateY(-1px);
   filter: brightness(1.06);
 }
 
 .cup-cta-go:active {
-  transform: translateY(1px) scale(0.99);
+  filter: brightness(0.94);
 }
 
 .cup-cta-arrow {
