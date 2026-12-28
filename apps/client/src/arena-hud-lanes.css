@@ -1,0 +1,280 @@
+/* Arena bottom HUD lane (FR-3, AC-4, AC-5): the fight controls own the bottom
+   row, the Apex feed sits on its own shelf above, the Cup boss intro sits
+   above that, and the collapsible Spar log floats above the lane. Every
+   interactive control is >= 44px and every HUD label >= 11px on both phone
+   orientations. Split from battle-hud.css to honour the 16 KB module cap. */
+
+.app-in-arena {
+  --arena-lane-bottom: calc(10px + var(--kit-safe-bottom));
+  --arena-control-h: 44px;
+  --arena-feed-bottom: calc(
+    var(--arena-lane-bottom) +
+    var(--arena-control-h) +
+    10px
+  );
+  --arena-intro-bottom: calc(var(--arena-feed-bottom) + 68px);
+}
+
+/* The Apex feed line carries its own opaque chip so text contrast stays >= 4.5:1
+   over a transparent Cup/Live overlay and any arena canvas behind it. */
+.battle-hud-line {
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--espresso-surface);
+  color: var(--espresso-ivory);
+}
+
+/* The Apex feed is a dedicated shelf above the controls, never sharing a
+   row with .spar-chips or .cup-battle-chips. */
+.app-in-arena .battle-hud-lower {
+  position: absolute;
+  left: 50%;
+  bottom: var(--arena-feed-bottom);
+  align-self: auto;
+  width: min(560px, calc(100vw - 24px));
+  transform: translateX(-50%);
+}
+
+.app-in-arena .spar-chips,
+.app-in-arena .cup-battle-chips {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: var(--arena-lane-bottom);
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  width: auto;
+  max-width: none;
+  min-height: var(--arena-control-h);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+}
+
+/* The collapsible Spar log floats above the control lane, clear of the
+   Apex feed shelf; the log toggle itself stays a 44px row in the lane. */
+.app-in-arena .spar-logbox {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 60px);
+  width: min(300px, calc(100vw - 24px));
+  min-width: 0;
+}
+
+.app-in-arena .spar-log {
+  max-height: 140px;
+}
+
+.app-in-arena .cup-boss-intro {
+  bottom: var(--arena-intro-bottom);
+  max-width: min(620px, calc(100vw - 24px));
+}
+
+/* 44px minimum on every interactive arena control, 11px minimum type. */
+.app-in-arena .spar-pause,
+.app-in-arena .spar-fast,
+.app-in-arena .spar-replay,
+.app-in-arena .spar-close,
+.app-in-arena .spar-log-toggle,
+.app-in-arena .cup-pause,
+.app-in-arena .cup-speed,
+.app-in-arena .cup-replay,
+.app-in-arena .live-ghost {
+  min-height: var(--arena-control-h);
+  min-width: var(--arena-control-h);
+  padding: 0 14px;
+  font-size: 11px;
+}
+
+.app-in-arena .battle-hud-lower-tab,
+.app-in-arena .battle-hud-line,
+.app-in-arena .battle-hud-context,
+.app-in-arena .battle-hud-range,
+.app-in-arena .battle-hp-num,
+.app-in-arena .battle-hp-max,
+.app-in-arena .cup-boss-intro,
+.app-in-arena .spar-line,
+.app-in-arena .live-status {
+  font-size: 11px;
+}
+
+/* ---- Phone tier -------------------------------------------------------- */
+
+@media (max-width: 767.98px) {
+  .battle-hud {
+    padding: calc(112px + var(--kit-safe-top)) 12px 12px;
+  }
+
+  .battle-hud-context {
+    top: calc(86px + var(--kit-safe-top));
+    max-width: calc(100vw - 24px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .battle-hud-top {
+    gap: 6px;
+  }
+
+  .battle-plate {
+    gap: 7px;
+    padding: 8px 9px 9px 8px;
+    border-radius: 14px;
+  }
+
+  .battle-plate-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .battle-plate-right .battle-plate-head {
+    flex-direction: row;
+  }
+
+  .battle-plate-body {
+    gap: 4px;
+  }
+
+  .battle-hp-readout {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .battle-plate-right .battle-hp-readout {
+    justify-content: flex-end;
+  }
+
+  .battle-crest {
+    width: 28px;
+    height: 28px;
+  }
+
+  .battle-crest svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .battle-hud-name {
+    font-size: 14px;
+  }
+
+  .battle-hp-num,
+  .battle-hp-max {
+    font-size: 11px;
+  }
+
+  .battle-hp-bar {
+    height: 7px;
+  }
+
+  .battle-hud-vs {
+    width: 38px;
+    height: 38px;
+    font-size: 15px;
+  }
+
+  .battle-hud-range {
+    display: none;
+  }
+
+  .battle-hud-lower {
+    gap: 8px;
+    padding: 7px 10px 7px 7px;
+    border-radius: 14px;
+  }
+
+  .battle-hud-lower-tab {
+    padding: 5px 8px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+
+  .battle-hud-line {
+    font-size: 11px;
+  }
+
+  .battle-stamp-title {
+    font-size: clamp(40px, 13vw, 56px);
+  }
+
+  .battle-stamp-rule {
+    width: min(60vw, 260px);
+  }
+
+  .battle-stamp-sub {
+    font-size: 12.5px;
+  }
+
+  .app-in-arena .spar-chips,
+  .app-in-arena .cup-battle-chips {
+    left: 8px;
+    right: 8px;
+    gap: 6px;
+  }
+
+  .app-in-arena .spar-logbox {
+    width: min(280px, calc(100vw - 16px));
+  }
+
+  .app-in-arena .cup-boss-intro {
+    max-width: calc(100vw - 16px);
+    padding: 8px 12px;
+    font-size: 11px;
+  }
+}
+
+/* ---- Landscape-short phones: height is the constraint ------------------- */
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .kit-chip,
+  .kit-button,
+  .kit-icon-button,
+  .cup-close,
+  .spar-kit-move,
+  .spar-kit-reset {
+    min-height: 44px;
+  }
+
+  .hud-rail > .settings-chip {
+    width: 44px;
+    height: 44px;
+  }
+
+  .battle-hud {
+    padding: calc(52px + var(--kit-safe-top)) 14px 12px;
+  }
+
+  .battle-hud-context {
+    top: 8px;
+  }
+
+  .battle-stamp {
+    padding-bottom: 0;
+  }
+
+  .battle-stamp-title {
+    font-size: 34px;
+    max-width: 60%;
+    margin: 0 auto;
+  }
+
+  .app-in-arena .spar-logbox {
+    width: min(260px, 40vw);
+  }
+
+  .app-in-arena .spar-log {
+    max-height: 76px;
+  }
+
+  .app-in-arena .cup-boss-intro {
+    max-width: 50vw;
+    padding: 6px 12px;
+    font-size: 11px;
+  }
+}

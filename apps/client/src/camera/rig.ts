@@ -6,7 +6,8 @@ import {
   spectatorFraming,
   type TrackedFraming,
   trackedActionFraming,
-} from "../scene-logic"
+  trackedFrameContainsPair,
+} from "../scene-logic/framing"
 import { createOrbitInput } from "./input"
 import { ACTION_FRAMING, ARENA_FRAMING, BASE_FOV } from "./presets"
 import { createCameraShake } from "./shake"
@@ -26,6 +27,19 @@ const FALLBACK_BODY_HEIGHT = 1
 
 /** Authored rest lane (OPENING_GAP_MM * MM_TO_WORLD) until live feed. */
 const REST_X = 1.6
+
+/** Frame-rate-independent easing rates (higher = snappier). */
+const BROADCAST_EASE = 12
+const CINEMATIC_EASE = 10
+
+/** Director angle bounds keep eased swings inside the containment solve. */
+const MAX_AZIMUTH_DELTA = 0.45
+const MAX_ELEVATION_DELTA = 0.14
+const MAX_RADIUS_MULT = 1.35
+
+/** Cosmetic punch amplitude ceiling (world units) — never crops a body. */
+const MAX_ARENA_SHAKE = 0.012
+const ARENA_SHAKE_DECAY = 4.2
 
 export function createOrbitCamera(
   camera: THREE.PerspectiveCamera,
@@ -48,10 +62,15 @@ export function createOrbitCamera(
   // Live ground-plane half-widths; zero keeps hand-built intents legacy.
   let bodyRadiusA = 0
   let bodyRadiusB = 0
+  // Bounded arena punch, applied after the glide so it never random-walks.
+  let arenaShakeAmp = 0
   // Reusable scratch vectors (no per-frame allocations).
   const focusPoint = new THREE.Vector3()
   const directorDesired = new THREE.Vector3()
   const directorLook = new THREE.Vector3()
+
+  const clamp = (v: number, lo: number, hi: number): number =>
+    Math.min(hi, Math.max(lo, v))
 
   let viewportAspect = canvas.clientWidth / (canvas.clientHeight || 1)
   const viewAspect = (): number =>
@@ -85,36 +104,93 @@ export function createOrbitCamera(
   })
   const shake = createCameraShake({ camera })
 
-  /** Tracked action pose; offsets change angles/look, never the dolly base. */
+  /**
+   * Tracked action pose; director swings steer angles/look, then attenuate
+   * until the animated pair envelopes stay inside the frustum.
+   */
   const actionFrame = (
     azimuthDelta = 0,
     elevationDelta = 0,
     look?: { x: number; y: number; z: number },
+    radiusMult = 1,
   ): TrackedFraming => {
-    const pose: ActionFramingPose = {
-      azimuth: ACTION_FRAMING.azimuth + azimuthDelta,
-      elevation: ACTION_FRAMING.elevation + elevationDelta,
-      // High dramatic looks are clamped to the rendered bodies' midpoint.
-      targetY: look
-        ? Math.min(look.y, ACTION_FRAMING.targetY)
-        : ACTION_FRAMING.targetY,
-      fov: BASE_FOV,
-      margin: ACTION_FRAMING.margin,
-      minRadius: ACTION_FRAMING.minRadius,
-      maxRadius: ACTION_FRAMING.maxRadius,
+    const az = clamp(azimuthDelta, -MAX_AZIMUTH_DELTA, MAX_AZIMUTH_DELTA)
+    const el = clamp(elevationDelta, -MAX_ELEVATION_DELTA, MAX_ELEVATION_DELTA)
+    const mult = clamp(radiusMult, 1, MAX_RADIUS_MULT)
+    const aspect = viewAspect()
+    for (let scale = 1; scale > 0.01; scale *= 0.5) {
+      const pose: ActionFramingPose = {
+        azimuth: ACTION_FRAMING.azimuth,
+        elevation: ACTION_FRAMING.elevation + el * scale,
+        // High dramatic looks are clamped to the rendered bodies' midpoint.
+        targetY: look
+          ? Math.min(look.y, ACTION_FRAMING.targetY)
+          : ACTION_FRAMING.targetY,
+        fov: BASE_FOV,
+        margin: ACTION_FRAMING.margin,
+        minRadius: ACTION_FRAMING.minRadius * (1 + (mult - 1) * scale),
+        maxRadius: ACTION_FRAMING.maxRadius * (1 + (mult - 1) * scale),
+        azimuthDelta: az * scale,
+      }
+      const aim = look
+        ? {
+            x:
+              (focusA.x + focusB.x) / 2 +
+              (look.x - (focusA.x + focusB.x) / 2) * scale,
+            z:
+              (focusA.z + focusB.z) / 2 +
+              (look.z - (focusA.z + focusB.z) / 2) * scale,
+          }
+        : undefined
+      const frame = trackedActionFraming(
+        aspect,
+        focusA,
+        focusB,
+        pose,
+        heightA,
+        heightB,
+        aim,
+        bodyRadiusA,
+        bodyRadiusB,
+      )
+      if (
+        frame.fov >= 15 &&
+        frame.fov <= BASE_FOV &&
+        trackedFrameContainsPair(
+          frame,
+          aspect,
+          focusA,
+          focusB,
+          heightA,
+          heightB,
+          bodyRadiusA,
+          bodyRadiusB,
+        )
+      ) {
+        return frame
+      }
     }
-    const aim = look ? { x: look.x, z: look.z } : undefined
-    return trackedActionFraming(
-      viewAspect(),
+    // Fallback: base containment-safe pose.
+    const base = trackedActionFraming(
+      aspect,
       focusA,
       focusB,
-      pose,
+      {
+        azimuth: ACTION_FRAMING.azimuth,
+        elevation: ACTION_FRAMING.elevation,
+        targetY: ACTION_FRAMING.targetY,
+        fov: BASE_FOV,
+        margin: ACTION_FRAMING.margin,
+        minRadius: ACTION_FRAMING.minRadius,
+        maxRadius: ACTION_FRAMING.maxRadius,
+      },
       heightA,
       heightB,
-      aim,
+      undefined,
       bodyRadiusA,
       bodyRadiusB,
     )
+    return base
   }
 
   const desiredPosition = (frame: TrackedFraming, out: THREE.Vector3): void => {
@@ -127,8 +203,17 @@ export function createOrbitCamera(
     )
   }
 
-  /** Move toward a resolved orbit pose with an optional hard cut. */
-  const glide = (frame: TrackedFraming, k: number, cut: boolean): void => {
+  /**
+   * Move toward a resolved orbit pose. When `guard` is set (action glides),
+   * snap to the containment-safe pose if an intermediate lerp would crop a
+   * live fighter — e.g. after a discrete separation-candidate jump.
+   */
+  const glide = (
+    frame: TrackedFraming,
+    k: number,
+    cut: boolean,
+    guard = false,
+  ): void => {
     directorLook.set(frame.targetX, frame.targetY, frame.targetZ)
     desiredPosition(frame, directorDesired)
     if (cut) {
@@ -138,9 +223,45 @@ export function createOrbitCamera(
       // Frame-rate-independent film glide.
       camera.position.lerp(directorDesired, k)
       target.lerp(directorLook, k)
+      if (guard) {
+        const delta = camera.position.clone().sub(target)
+        const contained = trackedFrameContainsPair(
+          {
+            ...frame,
+            targetX: target.x,
+            targetY: target.y,
+            targetZ: target.z,
+            azimuth: Math.atan2(delta.x, delta.z),
+            elevation: Math.asin(delta.y / Math.max(delta.length(), 1e-6)),
+            radius: delta.length(),
+          },
+          viewAspect(),
+          focusA,
+          focusB,
+          heightA,
+          heightB,
+          bodyRadiusA,
+          bodyRadiusB,
+        )
+        if (!contained) {
+          camera.position.copy(directorDesired)
+          target.copy(directorLook)
+        }
+      }
     }
     setFov(frame.fov)
     camera.lookAt(target)
+  }
+
+  /** Bounded, decaying punch offset layered on the resolved arena pose. */
+  const applyShake = (t: number, dt: number, enabled: boolean): void => {
+    if (!enabled || arenaShakeAmp <= 0.001) {
+      arenaShakeAmp = 0
+      return
+    }
+    arenaShakeAmp = Math.max(0, arenaShakeAmp - ARENA_SHAKE_DECAY * dt)
+    camera.position.x += Math.sin(t * 26) * arenaShakeAmp
+    camera.position.y += Math.cos(t * 33.8) * arenaShakeAmp * 0.6
   }
 
   /** The wide venue shot: every painted corner, stable and shake-free. */
@@ -202,6 +323,7 @@ export function createOrbitCamera(
       if (cameraMode === "arena") {
         establishingStart = null
         establishingDone = true
+        arenaShakeAmp = 0
         shake.reset()
         applySpectator()
       }
@@ -209,8 +331,10 @@ export function createOrbitCamera(
     }
     // Style switch after the entry beat is a composition change: cut to a
     // measured pose. During the beat the wide shot stays undisturbed.
-    if (cameraMode === "arena" && establishingDone)
+    if (cameraMode === "arena" && establishingDone) {
+      arenaShakeAmp = 0
       glide(actionFrame(), 1, true)
+    }
     if (style === "broadcast") directorIntent = null
   }
 
@@ -246,25 +370,31 @@ export function createOrbitCamera(
       shake.update(t, dt, cameraMode)
       return
     }
-    // Arena shake would break the whole-body containment invariant: suppress
-    // it instead of letting an offset move the camera off the safe pose.
+    // Legacy shake writes to a stale pre-glide anchor; suppress it and use
+    // the bounded post-glide offset below instead.
     shake.reset()
+    // Frame-rate-independent damping; a coarse 0.5 s step must still settle
+    // onto the containment-safe pose instead of lingering mid-glide.
+    const dtSafe = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 1) : 1 / 60
     if (arenaStyle === "spectator") {
-      // Fixed wide shot for the whole battle: no beat, tracking or intent.
+      // Fixed venue seat for the whole battle: no beat, tracking or intent.
       establishingStart = null
       establishingDone = true
+      arenaShakeAmp = 0
       applySpectator()
       return
     }
     if (reducedMotion) {
       establishingStart = null
       establishingDone = true
+      arenaShakeAmp = 0
       glide(actionFrame(), 1, true)
       return
     }
     if (!establishingDone) {
       if (establishingStart === null) establishingStart = t
       if (t - establishingStart < 0.75) {
+        arenaShakeAmp = 0
         applyEstablishing()
         return
       }
@@ -276,13 +406,23 @@ export function createOrbitCamera(
         : null
     if (arenaStyle === "cinematic" && directorIntent) {
       const intent = directorIntent
-      // Only the victim look varies: no azimuth swing, elevation lift or
-      // radius multiplier, so the tracked solve stays the hard bound and
-      // heads never rise behind the HUD.
-      glide(actionFrame(0, 0, intent.look), 1, true)
+      // Eased director grammar: bounded azimuth swing (including the KO
+      // orbit sweep), elevation lift, victim look and wide-beat radius.
+      const frame = actionFrame(
+        intent.azimuthDelta,
+        intent.elevationDelta,
+        intent.look,
+        intent.radiusMult,
+      )
+      const cut = intent.cut
+      if (cut) arenaShakeAmp = 0
+      glide(frame, cut ? 1 : 1 - Math.exp(-CINEMATIC_EASE * dtSafe), cut, true)
+      applyShake(t, dtSafe, !cut)
       return
     }
-    glide(actionFrame(), 1, true)
+    // Broadcast: steady elevated eye-point tracking, smoothly damped.
+    glide(actionFrame(), 1 - Math.exp(-BROADCAST_EASE * dtSafe), false, true)
+    applyShake(t, dtSafe, true)
   }
 
   return {
@@ -290,8 +430,25 @@ export function createOrbitCamera(
     setMode,
     setArenaStyle,
     applyDirectorIntent,
-    shake: shake.shake,
-    resetShake: shake.reset,
+    shake(strength) {
+      // Bounded cosmetic punch layered after the glide (never crops a body).
+      if (
+        Number.isFinite(strength) &&
+        strength > 0 &&
+        cameraMode === "arena" &&
+        arenaStyle !== "spectator"
+      ) {
+        arenaShakeAmp = Math.min(
+          MAX_ARENA_SHAKE,
+          Math.max(arenaShakeAmp, strength),
+        )
+      }
+      shake.shake(strength)
+    },
+    resetShake() {
+      arenaShakeAmp = 0
+      shake.reset()
+    },
     track,
     updateArena,
     /** Resize cuts to a containment-safe action pose (pose + lens together);
@@ -305,6 +462,7 @@ export function createOrbitCamera(
           applySpectator()
         } else {
           establishingDone = true
+          arenaShakeAmp = 0
           glide(actionFrame(), 1, true)
         }
       } else {

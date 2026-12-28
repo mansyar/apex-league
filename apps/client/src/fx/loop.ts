@@ -50,6 +50,20 @@ export class HitStop {
 }
 
 /**
+ * Shared hit-stop sink for the scene frame clock: the staged fight owns the
+ * clock, and `scene/frame.ts` reads it to hold atmosphere/arena shaders (F6).
+ */
+let activeHitStop: (() => boolean) | null = null
+
+export function bindActiveHitStop(read: (() => boolean) | null): void {
+  activeHitStop = read
+}
+
+export function isHitStopActive(): boolean {
+  return activeHitStop?.() ?? false
+}
+
+/**
  * One loop for every effect subsystem: a single RAF drives each
  * registered step with the frame delta (frozen to 0 during a hit-stop),
  * and the loop stops itself the moment all steps report idle.

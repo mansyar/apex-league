@@ -19,6 +19,9 @@ import {
 import { denseSpeedFactor } from "./pacing"
 import type { PlaybackSpeed } from "./playbackSpeed"
 
+/** Upper bound on one frame's fight-time advance (ms) after a tab stall. */
+export const MAX_DENSE_DT_MS = 100
+
 /**
  * The display clock the dense path runs on: it samples fight time once per
  * animation frame. Injectable so the playback tests drive it by hand
@@ -115,7 +118,7 @@ export function createDenseRunner(
     if (!current) return
     current.handle = null
     const now = clock.now()
-    const dt = Math.max(0, now - current.lastNow)
+    const dt = Math.min(MAX_DENSE_DT_MS, Math.max(0, now - current.lastNow))
     current.lastNow = now
     current.elapsedMs += dt * current.factor
     const { input } = current

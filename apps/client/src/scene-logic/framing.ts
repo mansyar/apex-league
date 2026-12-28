@@ -1,4 +1,4 @@
-import { ARENA_FRAMING, BASE_FOV } from "../camera/presets"
+import { ARENA_FRAMING, BASE_FOV, SPECTATOR_FRAMING } from "../camera/presets"
 
 /**
  * Arena framing: aspect compensation for the wide establishing shot, plus
@@ -60,19 +60,28 @@ export interface SpectatorFraming {
 }
 
 /**
- * The Spectator shot: the full arena from the establishing angle, with
- * viewport-aspect compensation. Pure and independent of the live fight.
+ * The Spectator shot: a low, close venue seat that holds both fighters
+ * legibly while keeping the upper stands and fixtures in frame. Pure —
+ * depends only on aspect, never on fighter positions or intents.
  */
 export function spectatorFraming(aspect: number): SpectatorFraming {
-  const wide = establishingFraming(aspect)
+  const safe = aspect > 0 ? aspect : ARENA_ASPECT_FLOOR
+  // Smooth aspect blend from the three-quarter desktop seat to the
+  // down-the-long-axis portrait seat (aspect 1.2 → 0.45).
+  const t = Math.min(1, Math.max(0, (1.2 - safe) / 0.75))
+  const smooth = t * t * (3 - 2 * t)
   return {
     targetX: 0,
-    targetY: ARENA_FRAMING.targetY,
+    targetY: SPECTATOR_FRAMING.targetY,
     targetZ: 0,
-    azimuth: ARENA_FRAMING.azimuth,
-    elevation: ARENA_FRAMING.elevation,
-    radius: wide.radius,
-    fov: wide.fov,
+    azimuth:
+      SPECTATOR_FRAMING.azimuth +
+      (SPECTATOR_FRAMING.portraitAzimuth - SPECTATOR_FRAMING.azimuth) * smooth,
+    elevation: SPECTATOR_FRAMING.elevation,
+    radius:
+      SPECTATOR_FRAMING.radius +
+      (SPECTATOR_FRAMING.portraitRadius - SPECTATOR_FRAMING.radius) * smooth,
+    fov: SPECTATOR_FRAMING.fov,
   }
 }
 
@@ -91,6 +100,8 @@ export interface ActionFramingPose {
   readonly margin: number
   readonly minRadius: number
   readonly maxRadius: number
+  /** Director swing applied on top of any mixed-cast axis alignment. */
+  readonly azimuthDelta?: number
 }
 
 /** A resolved orbit pose for an action shot. */
@@ -193,6 +204,8 @@ export function trackedActionFraming(
     const dz = small.z - big.z
     if (dx !== 0 || dz !== 0) azimuth = Math.atan2(dx, dz)
   }
+  // Director swings steer the shot even when the pair axis fixes its base.
+  azimuth += pose.azimuthDelta ?? 0
   // Aim mid-pair (padded envelope), so the pullback stays balanced.
   const targetY = Math.min(
     pose.targetY,
@@ -367,4 +380,61 @@ export function trackedActionFraming(
   // Coincident pairs keep the containment-safe initial solve.
   if (bestScore < MIN_DISTINCT_SEPARATION) return initial.frame
   return best.frame
+}
+
+/**
+ * Guard for director-swung action poses: verify the animated envelopes of
+ * both fighters still sit inside the frustum before committing an eased glide.
+ */
+export function trackedFrameContainsPair(
+  frame: TrackedFraming,
+  aspect: number,
+  a: ArenaFocus,
+  b: ArenaFocus,
+  heightA = 1,
+  heightB = 1,
+  bodyRadiusA = 0,
+  bodyRadiusB = 0,
+): boolean {
+  const safeAspect = aspect > 0 ? aspect : 1
+  const sinAz = Math.sin(frame.azimuth)
+  const cosAz = Math.cos(frame.azimuth)
+  const sinEl = Math.sin(frame.elevation)
+  const cosEl = Math.cos(frame.elevation)
+  const dirX = cosEl * sinAz
+  const dirY = sinEl
+  const dirZ = cosEl * cosAz
+  const rightX = cosAz
+  const rightZ = -sinAz
+  const upX = -sinAz * sinEl
+  const upY = cosEl
+  const upZ = -cosAz * sinEl
+  const tan = Math.tan((frame.fov * Math.PI) / 360)
+  for (const e of [
+    { p: a, h: heightA, r: bodyRadiusA },
+    { p: b, h: heightB, r: bodyRadiusB },
+  ] as const) {
+    const top = (e.h > 0 ? e.h : 1) + ANIM_HEIGHT_PAD
+    const rad = e.r > 0 ? e.r : 0
+    for (const xOff of [-rad, rad]) {
+      for (const zOff of [-rad, rad]) {
+        for (const y of [0, top]) {
+          const vx = e.p.x + xOff - frame.targetX
+          const vy = y - frame.targetY
+          const vz = e.p.z + zOff - frame.targetZ
+          const depth = frame.radius - (vx * dirX + vy * dirY + vz * dirZ)
+          if (depth <= 0.05) return false
+          const lateral = vx * rightX + vz * rightZ
+          const vertical = vx * upX + vy * upY + vz * upZ
+          if (
+            Math.abs(lateral) > depth * tan * safeAspect ||
+            Math.abs(vertical) > depth * tan
+          ) {
+            return false
+          }
+        }
+      }
+    }
+  }
+  return true
 }

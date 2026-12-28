@@ -73,6 +73,43 @@ export function clampStage(x: number, z: number): { x: number; z: number } {
   }
 }
 
+/** Centre-distance factor over the two rendered body radii. */
+const BODY_SEPARATION_FACTOR = 1.05
+const FALLBACK_BODY_RADIUS = 0.2
+
+/**
+ * Enforce post-offset XZ separation between two bodies inside the court.
+ * Splitting the deficit half each on the first pass keeps both bodies
+ * symmetric; alternating full-deficit passes recover when a boundary clamps
+ * one side. Deterministic arithmetic — never feeds the sim.
+ */
+export function separateStagePair(
+  a: { x: number; z: number; bodyRadius?: number },
+  b: { x: number; z: number; bodyRadius?: number },
+  radiusA = a.bodyRadius ?? FALLBACK_BODY_RADIUS,
+  radiusB = b.bodyRadius ?? FALLBACK_BODY_RADIUS,
+): void {
+  const min = (radiusA + radiusB) * BODY_SEPARATION_FACTOR
+  for (let pass = 0; pass < 4; pass++) {
+    const dx = a.x - b.x
+    const dz = a.z - b.z
+    const gap = Math.hypot(dx, dz)
+    if (gap >= min) return
+    const ux = gap > 1e-6 ? dx / gap : 1
+    const uz = gap > 1e-6 ? dz / gap : 0
+    const push = (min - gap) * (pass === 0 ? 0.5 : 1)
+    const moveA = pass % 2 === 0
+    const from = moveA ? a : b
+    const sign = moveA ? 1 : -1
+    const next = clampStage(
+      from.x + sign * ux * push,
+      from.z + sign * uz * push,
+    )
+    from.x = next.x
+    from.z = next.z
+  }
+}
+
 /** The downed fighter's pose: toppled onto the back, body along the
  * floor, head away from the standing rival, at a slight lift so the body
  * reads on the floor. The KO reel (FR8) pitches the body back through
@@ -100,6 +137,8 @@ export interface DriveFighter {
   name: string
   /** Stable side key ("left"/"right") - wins over the name in mirror matches. */
   key?: string
+  /** Half the rendered body's widest ground span, in world units. */
+  bodyRadius?: number
   group: THREE.Group
   stage: THREE.Vector3
   smooth: THREE.Vector3
@@ -212,6 +251,17 @@ export function createFighterDriver(io: {
       // The upright pose math lives in pose-apply.ts (R2/F7 split) — the
       // driver keeps the glide, the lean, and the downed branch.
       applyUprightPose(c, other, { now, dt, life, speed })
+    }
+    // Post-glide separation: keep both rendered bodies (and their next
+    // stage targets) at least 1.05 radii-sum apart inside the painted court.
+    const pairs = io.pair()
+    const seen = new Set<DriveFighter>()
+    for (const [c, other] of pairs) {
+      if (seen.has(c) || seen.has(other)) continue
+      seen.add(c)
+      seen.add(other)
+      separateStagePair(c.smooth, other.smooth, c.bodyRadius, other.bodyRadius)
+      separateStagePair(c.stage, other.stage, c.bodyRadius, other.bodyRadius)
     }
   }
 

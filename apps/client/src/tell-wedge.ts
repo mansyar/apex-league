@@ -20,6 +20,8 @@ import {
   minReachForStartupMs,
   reachForMoveIdx,
   reachForStartupMs,
+  TELL_INNER,
+  tellCourtOuter,
   tellHalfAngle,
   tellInnerWorld,
   tellOuterWorld,
@@ -30,6 +32,8 @@ import {
 const TELL_COLOR = 0xffb347
 const TELL_LIFT = 0.03
 const WEDGE_SEGMENTS = 18
+/** Smallest sector kept when clipped by the court edge. */
+const TELL_MIN_OUTER = TELL_INNER + 0.05
 
 interface TellSide {
   group: THREE.Group
@@ -185,12 +189,22 @@ export function createTellSet(arenaGroup: THREE.Group): TellSet {
         }
       }
       const settled = tell.runSteps >= 2
-      tell.mesh.visible = settled
-      tell.ring.visible = settled
-      const outer = tellOuterWorld(tell.reachMm, radiusMm)
+      const halfAngle = tellHalfAngle(tell.reachMm)
+      // Clip the sector to the painted court along the fighter's facing:
+      // a long reach near the fence must not paint onto the dark run-off.
+      const outer = tellCourtOuter(
+        body.position.x,
+        body.position.z,
+        frame.facingX,
+        frame.facingZ,
+        tellOuterWorld(tell.reachMm, radiusMm),
+        halfAngle,
+      )
+      const fits = outer >= TELL_MIN_OUTER
+      tell.mesh.visible = settled && fits
+      tell.ring.visible = settled && fits
       // The dead zone the sim resolves inside, drawn from the same row.
       const inner = tellInnerWorld(tell.minReachMm, radiusMm, outer)
-      const halfAngle = tellHalfAngle(tell.reachMm)
       if (
         outer !== tell.outer ||
         inner !== tell.inner ||

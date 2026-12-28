@@ -6,9 +6,12 @@
 import {
   DOCTRINE_LABELS,
   type DoctrineId,
+  type FightStream,
   type PlaybackStep,
   RULE_LABELS,
   type RuleId,
+  STREAM_FIELD,
+  STREAM_FIELDS,
 } from "@apex/sim"
 
 /** The rangefinder's two states: bodies touching, or holding at range. */
@@ -16,13 +19,61 @@ export type RangeState = "close" | "hold"
 
 /**
  * Range after a step: only an approach closes the distance; every other kind
- * keeps the state, so the transition is monotonic hold→close.
+ * keeps the state, so the transition is monotonic hold→close. Used only on
+ * the legacy paced path; dense playback reads the live stream distance.
  */
 export function rangeAfterStep(
   kind: PlaybackStep["kind"],
   prev: RangeState,
 ): RangeState {
   return kind === "approach" ? "close" : prev
+}
+
+/** Center-to-center gap in sim mm at or below which fighters read "In close". */
+export const CLOSE_RANGE_MM = 1200
+
+/** Live horizontal separation of the two fighters in `stream` at `step` (mm). */
+export function streamGapMm(stream: FightStream, step: number): number {
+  const at = Math.max(0, Math.min(stream.steps - 1, Math.trunc(step)))
+  const a = at * 2 * STREAM_FIELDS
+  const b = a + STREAM_FIELDS
+  const dx =
+    (stream.data[a + STREAM_FIELD.x] as number) -
+    (stream.data[b + STREAM_FIELD.x] as number)
+  const dz =
+    (stream.data[a + STREAM_FIELD.z] as number) -
+    (stream.data[b + STREAM_FIELD.z] as number)
+  return Math.hypot(dx, dz)
+}
+
+/** Bidirectional range from the live stream's center gap (FR-5). */
+export function rangeFromGapMm(gapMm: number): RangeState {
+  return gapMm <= CLOSE_RANGE_MM ? "close" : "hold"
+}
+
+/**
+ * How long (in 20 ms sim steps) a landed callout outranks the 120 ms
+ * `"closes the gap."` / `"holds."` movement filler from the continuous report.
+ */
+export const CALLOUT_HOLD_STEPS = 60
+
+/** One decision tick's movement chatter, never a blow or a verdict. */
+export function isMovementFiller(line: string): boolean {
+  return line.endsWith(" closes the gap.") || line.endsWith(" holds.")
+}
+
+/**
+ * Whether `line` may replace the announcer's current callout at `stepTick`.
+ * Movement filler cannot clobber a real callout within `CALLOUT_HOLD_STEPS`.
+ */
+export function shouldAnnounceLine(
+  line: string,
+  stepTick: number,
+  lastCalloutTick: number,
+): boolean {
+  return (
+    !isMovementFiller(line) || stepTick - lastCalloutTick >= CALLOUT_HOLD_STEPS
+  )
 }
 
 /** HP bar fill 0..1; floored at 0 (overkill) and safe against a max of 0. */

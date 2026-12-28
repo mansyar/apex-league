@@ -17,8 +17,17 @@
   box-sizing: border-box;
 }
 
+/* The Enter Cup chip sits under the overlay's top-right head actions once the
+   cup is open; hide it so the inert chip never overlaps or intercepts clicks
+   meant for the open overlay (and never shows through a transparent battle). */
+#app:has(.cup-overlay:not(.is-hidden)) .cup-button {
+  display: none;
+}
+
+/* Battling Cup plays full-bleed over the arena canvas, matching Live PvP:
+   no scrim, no blur, so fighters and the show floor stay at full luminance. */
 .cup-overlay.cup-battling {
-  background: color-mix(in srgb, var(--espresso-deep) 62%, transparent);
+  background: transparent;
   backdrop-filter: none;
 }
 
@@ -112,18 +121,17 @@
   letter-spacing: 0.11em;
   text-transform: uppercase;
   cursor: pointer;
-  transition:
-    transform 0.15s var(--espresso-ease),
-    filter 0.15s ease;
+  /* No transform on hover/active: a moving CTA can fail Playwright's
+     stability check under touch or concurrent WebGL load. */
+  transition: filter 0.15s ease;
 }
 
 .cup-cta-go:hover {
-  transform: translateY(-1px);
   filter: brightness(1.06);
 }
 
 .cup-cta-go:active {
-  transform: translateY(1px) scale(0.99);
+  filter: brightness(0.94);
 }
 
 .cup-cta-arrow {
@@ -161,7 +169,7 @@
   color: var(--espresso-mist);
   font: inherit;
   font-family: var(--font-body);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -242,7 +250,7 @@
   clip-path: none;
   color: var(--espresso-gold);
   font-family: var(--font-body);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -284,7 +292,7 @@
   color: var(--espresso-mist);
   font: inherit;
   font-family: var(--font-body);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;

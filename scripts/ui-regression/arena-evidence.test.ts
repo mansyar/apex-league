@@ -12,7 +12,18 @@ import {
   summarizeFailedRequests,
 } from "./arena-evidence"
 import { toRepoRelativePath } from "./atmosphere-evidence"
+import type { PageLike } from "./browser"
 import { summarizeFxFrameDeltas } from "./fx-evidence"
+import {
+  ARENA_COLLISION_PAIRS,
+  ARENA_OVERLAY_SELECTORS,
+  ARENA_TOUCH_MIN_PX,
+  ARENA_TOUCH_SELECTORS,
+  type ArenaBox,
+  type ArenaLayoutObservation,
+  arenaLayoutViolations,
+  probeCupBattleLayout,
+} from "./spar-probe"
 
 describe("arena evidence constants and paths", () => {
   test("pins the versioned schema and >=120 frame sampler", () => {
@@ -178,5 +189,161 @@ describe("buildArenaEvidenceReport", () => {
       framesPerCell: 60,
     })
     expect(report.framesPerCell).toBe(60)
+  })
+})
+
+describe("arena layout regression guard (FR-7, AC-4, AC-7)", () => {
+  const lane = (index: number, width = 393): ArenaBox => ({
+    left: 0,
+    top: index * 60,
+    right: width,
+    bottom: index * 60 + 44,
+    width,
+    height: 44,
+  })
+
+  type MutableObservation = {
+    viewport: { width: number; height: number }
+    touch: boolean
+    boxes: Record<string, ArenaBox | null>
+    targets: Record<string, ArenaBox | null>
+  }
+
+  const cleanObservation = (): MutableObservation => ({
+    viewport: { width: 393, height: 852 },
+    touch: true,
+    boxes: Object.fromEntries<ArenaBox | null>(
+      ARENA_OVERLAY_SELECTORS.map((selector, index) => [selector, lane(index)]),
+    ),
+    targets: Object.fromEntries<ArenaBox | null>(
+      ARENA_TOUCH_SELECTORS.map((selector, index) => [
+        selector,
+        lane(index, 60),
+      ]),
+    ),
+  })
+
+  test("pins the AC-4 overlay layers and every unordered pair", () => {
+    expect(ARENA_OVERLAY_SELECTORS).toContain(".battle-hud-lower")
+    expect(ARENA_OVERLAY_SELECTORS).toContain(".spar-chips")
+    expect(ARENA_OVERLAY_SELECTORS).toContain(".cup-battle-chips")
+    expect(ARENA_OVERLAY_SELECTORS).toContain(".cup-boss-intro")
+    expect(ARENA_OVERLAY_SELECTORS).toContain(".hud-rail")
+    expect(ARENA_OVERLAY_SELECTORS).toContain(".battle-plate-left")
+    expect(ARENA_OVERLAY_SELECTORS).toContain(".battle-plate-right")
+    expect(ARENA_COLLISION_PAIRS.length).toBe(
+      (ARENA_OVERLAY_SELECTORS.length * (ARENA_OVERLAY_SELECTORS.length - 1)) /
+        2,
+    )
+    expect(ARENA_TOUCH_MIN_PX).toBe(44)
+    expect(ARENA_TOUCH_SELECTORS).toEqual(
+      expect.arrayContaining([
+        ".spar-pause",
+        ".spar-fast",
+        ".cup-pause",
+        ".cup-speed",
+        ".cup-replay",
+        ".cup-close",
+        ".hud-rail > .settings-chip",
+        ".live-close",
+      ]),
+    )
+  })
+
+  test("accepts disjoint lanes with full-size controls", () => {
+    expect(arenaLayoutViolations(cleanObservation())).toEqual([])
+  })
+
+  test("flags every guarded overlay pair when their boxes intersect", () => {
+    for (const [a, b] of ARENA_COLLISION_PAIRS) {
+      const obs = cleanObservation()
+      obs.boxes[b] = obs.boxes[a] ?? null
+      expect(arenaLayoutViolations(obs)).toContain(
+        `arena overlay collision between ${a} and ${b}`,
+      )
+    }
+  })
+
+  test("flags undersized mobile and Cup controls below 44 px", () => {
+    for (const selector of ARENA_TOUCH_SELECTORS) {
+      for (const axis of ["width", "height"] as const) {
+        const obs = cleanObservation()
+        const box = obs.targets[selector]
+        if (!box) throw new Error(`missing target ${selector}`)
+        const shrunk =
+          axis === "width"
+            ? { ...box, width: 30, right: box.left + 30 }
+            : { ...box, height: 30, bottom: box.top + 30 }
+        obs.targets[selector] = shrunk
+        expect(arenaLayoutViolations(obs)).toContain(
+          `${selector} touch target is ${shrunk.width}x${shrunk.height} px, below 44 px`,
+        )
+      }
+    }
+  })
+
+  test("allows adjacent edges and ignores absent or hidden boxes", () => {
+    const obs = cleanObservation()
+    obs.boxes[".spar-chips"] = { ...lane(0), top: 44, bottom: 88 }
+    obs.boxes[".cup-boss-intro"] = null
+    obs.targets[".cup-pause"] = null
+    expect(arenaLayoutViolations(obs)).toEqual([])
+  })
+
+  test("live Cup battle probing collects closed and boss-intro violations", async () => {
+    const shared: ArenaBox = {
+      left: 10,
+      top: 10,
+      right: 200,
+      bottom: 60,
+      width: 190,
+      height: 50,
+    }
+    let bossIntro = true
+    const page = {
+      async waitForFunction() {
+        return true
+      },
+      async evaluate(
+        _fn: (arg: unknown) => unknown,
+        arg?: unknown,
+      ): Promise<unknown> {
+        if (arg && typeof arg === "object" && "overlays" in arg) {
+          const obs: ArenaLayoutObservation = {
+            viewport: { width: 390, height: 844 },
+            touch: true,
+            boxes: {
+              ".cup-battle-chips": shared,
+              ".cup-boss-intro": bossIntro ? shared : null,
+            },
+            targets: {
+              ".cup-pause": {
+                left: 0,
+                top: 0,
+                right: 30,
+                bottom: 44,
+                width: 30,
+                height: 44,
+              },
+            },
+          }
+          return obs
+        }
+        const wasVisible = bossIntro
+        bossIntro = false
+        return wasVisible
+      },
+    } as unknown as PageLike
+    const found: string[] = []
+    const samples = await probeCupBattleLayout(page, found)
+    expect(samples).toBe(2)
+    expect(found).toContain(".cup-pause touch target is 30x44 px, below 44 px")
+    expect(
+      found.filter(
+        (v) =>
+          v ===
+          "arena overlay collision between .cup-battle-chips and .cup-boss-intro",
+      ),
+    ).toHaveLength(1)
   })
 })

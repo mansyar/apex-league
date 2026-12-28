@@ -9,6 +9,7 @@
 
 import { describe, expect, test } from "bun:test"
 import {
+  type BattleEvent,
   type BattleResult,
   createCreature,
   DODGE_PHASET_BIT,
@@ -23,6 +24,7 @@ import {
   streamOf,
 } from "@apex/sim"
 import * as THREE from "three"
+import { ARENA_HALF_X } from "./arena-scale"
 import { DEFAULT_PROFILE } from "./choreo"
 import {
   createDenseStage,
@@ -31,9 +33,20 @@ import {
   simX,
   simZ,
 } from "./dense-playback"
+import {
+  createDenseRunner,
+  type DenseClock,
+  type DenseRunInput,
+  MAX_DENSE_DT_MS,
+} from "./dense-runner"
 import { clampStage, type DriveFighter } from "./fighter-driver"
 import type { BattleEffects } from "./staging-fx"
-import { TELL_INNER, tellInnerWorld } from "./tell-scale"
+import {
+  TELL_INNER,
+  TELL_MAX_OUTER,
+  tellInnerWorld,
+  tellOuterWorld,
+} from "./tell-scale"
 
 /** A drive fighter with everything the pose loop reads, nothing else. */
 function fighter(name: string, x: number): DriveFighter {
@@ -175,6 +188,21 @@ describe("the millimetre mapping", () => {
 })
 
 describe("dense staging", () => {
+  test("a clinch separates stage targets by the rendered radii sum", () => {
+    const { stage } = stageFor()
+    const left = fighter("left", 0)
+    const right = fighter("right", 0)
+    left.bodyRadius = 0.236
+    right.bodyRadius = 0.236
+    const trace = stream([[rest(0), rest(20)]])
+    stage.apply(trace, 0, left, right)
+    const min = (left.bodyRadius + right.bodyRadius) * 1.05
+    expect(min).toBeCloseTo(0.4956, 6)
+    expect(
+      Math.hypot(left.stage.x - right.stage.x, left.stage.z - right.stage.z),
+    ).toBeGreaterThanOrEqual(min - 1e-6)
+  })
+
   test("sets a stage target instead of teleporting the body", () => {
     const { stage } = stageFor()
     const left = fighter("left", 0)
@@ -427,9 +455,10 @@ describe("reach-derived telegraph", () => {
     const short = drive(basicTrace.steps, basicTrace)
     const lance = wedgeOf(arena)
     const jab = wedgeOf(short.arena)
-    // reach 6,500 mm overflows the show floor, so the lance clamps to the
-    // arena's half-diagonal — still many times the basic's wedge.
-    expect(lance.outer).toBe(4.0)
+    // reach 6,500 mm overflows the painted court, so the drawn wedge clips
+    // to its half-X edge — still many times the basic's wedge.
+    expect(tellOuterWorld(6500, 220)).toBe(TELL_MAX_OUTER)
+    expect(lance.outer).toBe(ARENA_HALF_X)
     expect(lance.outer).toBeGreaterThan(jab.outer * 4)
     expect(lance.arc).toBeLessThan(jab.arc)
   })
@@ -567,10 +596,14 @@ describe("reach-derived telegraph", () => {
         rest(1200),
       ])
     }
+    // The committed index keeps the wall's own 4,400 reach rather than the
+    // 6,200 bucket read; both overflow the court and clip to its border.
+    expect(tellOuterWorld(4400, 220)).toBeCloseTo((4400 + 220) * 0.0008)
+    expect(tellOuterWorld(6200, 220)).toBe(TELL_MAX_OUTER)
     const wallStage = drive(wallRun.length, stream(wallRun))
-    expect(wedgeOf(wallStage.arena).outer).toBeCloseTo((4400 + 220) * 0.0008)
+    expect(wedgeOf(wallStage.arena).outer).toBe(ARENA_HALF_X)
     const boltStage = drive(boltRun.length, stream(boltRun))
-    expect(wedgeOf(boltStage.arena).outer).toBe(4.0)
+    expect(wedgeOf(boltStage.arena).outer).toBe(ARENA_HALF_X)
   })
 
   test("a flagged dodge rolls below the travel threshold (R1/F1)", () => {
@@ -646,5 +679,57 @@ describe("the replay is untouched (NFR-1, NFR-4)", () => {
       stage.apply(trace, step, left, right)
     }
     expect(streamHash(trace)).toBe(before)
+  })
+})
+
+describe("dense playhead stall clamp (FR-6, AC-6)", () => {
+  test("a 5 s hidden-tab stall advances fight time by at most MAX_DENSE_DT_MS", () => {
+    expect(MAX_DENSE_DT_MS).toBe(100)
+    let now = 0
+    let pending: (() => void) | null = null
+    const takePending = (): (() => void) | null => {
+      const fn = pending
+      pending = null
+      return fn
+    }
+    const clock: DenseClock = {
+      now: () => now,
+      request(fn) {
+        pending = () => fn()
+        return fn
+      },
+      cancel() {
+        pending = null
+      },
+    }
+    const records = Array.from(
+      { length: 200 },
+      () => [rest(0, 40), rest(1500, 44)] as [Rec, Rec],
+    )
+    const fight = stream(records)
+    let seen = 0
+    const input: DenseRunInput = {
+      stream: fight,
+      verdict: {} as BattleResult,
+      events: [] as BattleEvent[],
+      steps: [],
+      onLine() {},
+      onStep() {},
+      onFrame(_s, step) {
+        seen = step
+      },
+      holdMs: () => 1000,
+      slowBy: 1,
+      finish() {},
+    }
+    const runner = createDenseRunner(clock)
+    runner.start(input, "normal")
+    expect(seen).toBe(0)
+    now = 5000
+    const tick = takePending()
+    if (!tick) throw new Error("the runner must schedule a frame")
+    tick()
+    expect(seen).toBe(MAX_DENSE_DT_MS / fight.stepMs)
+    runner.stop()
   })
 })

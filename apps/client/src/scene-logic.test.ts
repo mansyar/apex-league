@@ -116,6 +116,7 @@ const EXPECTED_EXPORTS = [
   "swayAngle",
   "takeMorningAfter",
   "trackedActionFraming",
+  "trackedFrameContainsPair",
   "windBaseAmp",
   "wrapPi",
 ].sort()

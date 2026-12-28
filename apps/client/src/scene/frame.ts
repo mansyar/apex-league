@@ -6,6 +6,7 @@ import { setGrassTime } from "../atmosphere/grass"
 import { setPollenTime } from "../atmosphere/pollen"
 import { setSkyTime } from "../atmosphere/sky"
 import { resetCreatureFxClock, setCreatureFxClock } from "../creature-fx/clock"
+import { isHitStopActive } from "../fx/loop"
 import type { OrbitCameraRig } from "../orbit-camera"
 import type { RanchMotion } from "../ranch/motion"
 import type { ArenaFrameSink, SceneHooks } from "./types"
@@ -111,13 +112,16 @@ export function createSceneFrame(host: SceneFrameHost): SceneFrame {
     // most one clamped step, so phases can never be skipped.
     // A resume reports dt = 0 (F5): the hidden span is not game time, and
     // letting the clamp through would advance the walk by its maximum step
-    // the instant the player looked back.
-    const dt = resumedFrame ? 0 : Math.min(0.1, Math.max(0, t - lastT))
+    // the instant the player looked back. A big-hit stop holds every shared
+    // shader clock too (F6), and `lastT` still walks so there is no jump.
+    const dt =
+      resumedFrame || isHitStopActive()
+        ? 0
+        : Math.min(0.1, Math.max(0, t - lastT))
     resumedFrame = false
     lastT = t
     // Shared atmosphere clock: deterministic accumulated time, frozen
-    // under reduced motion (the resume frame's dt = 0 above also keeps
-    // the hidden span out of atmosphere time). Runs in arena mode too —
+    // under reduced motion and during hit-stop. Runs in arena mode too —
     // the sky is hidden there, and accumulating keeps the return to the
     // ranch jump-free.
     if (atmosphere) {

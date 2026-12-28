@@ -27,8 +27,8 @@ describe("the flight constants", () => {
     expect(PROJECTILE_LIFE_MS).toBe(700)
   })
 
-  test("PROJECTILE_ARC is 0.55", () => {
-    expect(PROJECTILE_ARC).toBe(0.55)
+  test("PROJECTILE_ARC is 0.16 (200mm x MM_TO_WORLD)", () => {
+    expect(PROJECTILE_ARC).toBe(0.16)
   })
 })
 

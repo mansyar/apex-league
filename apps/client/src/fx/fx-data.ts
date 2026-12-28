@@ -3,19 +3,31 @@
  * element-flavored burst physics (FR7), and the small param derivations
  * every visual subsystem reads. Kept data-only so the golden pins in
  * `fx-data.test.ts` travel with any future rebalance.
+ *
+ * FX dimensions are derived from the same `MM_TO_WORLD` mapping and authored
+ * body height that size the fighters on stage (FR-2), so shots leave the
+ * mouth line and bursts stay proportional to the body they strike.
  */
 
+import { bodyProfileOf, MM_TO_WORLD } from "../arena-scale"
+
+/** Authored standing height of the default body, in sim millimetres. */
+const DEFAULT_BODY_HEIGHT_MM = bodyProfileOf(undefined).heightMm
+
 /** Shared radius for shot cores, trail puffs, bursts, and the charge orb. */
-export const PROJECTILE_RADIUS = 0.22
+export const PROJECTILE_RADIUS = 100 * MM_TO_WORLD
+
+/** Hard ceiling on an expanding burst flash shell, in world units (AC-2). */
+export const FLASH_SHELL_MAX_RADIUS = 525 * MM_TO_WORLD
 
 /** How long a victim's cells flash white, in ms. */
 export const FLASH_MS = 180
 
-/** Launch height: the thrower's mouth line. */
-export const SHOT_ORIGIN_Y = 0.8
+/** Launch height: half the standing body height (the thrower's mouth line). */
+export const SHOT_ORIGIN_Y = DEFAULT_BODY_HEIGHT_MM * 0.5 * MM_TO_WORLD
 
 /** Landing height: the victim's chest line (also the burst base). */
-export const SHOT_TARGET_Y = 0.6
+export const SHOT_TARGET_Y = DEFAULT_BODY_HEIGHT_MM * 0.4 * MM_TO_WORLD
 
 /**
  * Element-flavored fragment physics (FR7): fire embers are buoyant and
@@ -58,12 +70,15 @@ export function decalRing(element: string | undefined): boolean {
 
 /** Floor-mark radius: grows with the blow's strength, hard-capped. */
 export function decalRadius(strength: number): number {
-  return Math.min(0.55, 0.22 + strength * 0.02)
+  return Math.min(0.36, PROJECTILE_RADIUS + strength * 0.012)
 }
 
 /** Trail segment radius: tapers toward the tail with a visibility floor. */
 export function trailRadius(size: number, index: number): number {
-  return Math.max(0.05, PROJECTILE_RADIUS * size - (index + 1) * 0.033)
+  return Math.max(
+    PROJECTILE_RADIUS * 0.2,
+    PROJECTILE_RADIUS * (size - (index + 1) * 0.15),
+  )
 }
 
 /** Trail segment opacity: fades along the tail. */

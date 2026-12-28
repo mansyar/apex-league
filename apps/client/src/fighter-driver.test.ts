@@ -9,6 +9,7 @@ import {
   createFighterDriver,
   type DriveFighter,
   leanTarget,
+  separateStagePair,
   shortestAngle,
   topplePose,
   yawStep,
@@ -143,6 +144,38 @@ describe("clampStage", () => {
   })
 })
 
+describe("separateStagePair", () => {
+  test("separates coincident and clinching bodies by 1.05x summed radius", () => {
+    for (const [ax, az, bx, bz] of [
+      [0, 0, 0, 0],
+      [0.05, 0, -0.05, 0],
+      [1.2, 0.3, 1.05, 0.25],
+    ] as const) {
+      const a = { x: ax, z: az, bodyRadius: 0.208 }
+      const b = { x: bx, z: bz, bodyRadius: 0.136 }
+      separateStagePair(a, b)
+      expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(
+        (a.bodyRadius + b.bodyRadius) * 1.05 - 1e-6,
+      )
+      expect(Math.abs(a.x)).toBeLessThanOrEqual(3.2)
+      expect(Math.abs(a.z)).toBeLessThanOrEqual(2.4)
+      expect(Math.abs(b.x)).toBeLessThanOrEqual(3.2)
+      expect(Math.abs(b.z)).toBeLessThanOrEqual(2.4)
+    }
+  })
+
+  test("recovers separation when one body is clamped against the court edge", () => {
+    const a = { x: 3.2, z: 2.4, bodyRadius: 0.236 }
+    const b = { x: 3.1, z: 2.3, bodyRadius: 0.208 }
+    separateStagePair(a, b)
+    expect(a.x).toBe(3.2)
+    expect(a.z).toBe(2.4)
+    expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(
+      (a.bodyRadius + b.bodyRadius) * 1.05 - 1e-6,
+    )
+  })
+})
+
 describe("topplePose", () => {
   test("mid-fall pitches onto the back away from the rival at a lift", () => {
     const p = topplePose(1, 0.5, 0.1)
@@ -205,6 +238,22 @@ describe("stream poses in the driver", () => {
     expect(c.group.rotation.x).toBe(0)
     expect(c.group.rotation.z).toBe(0)
     expect(c.group.position.x).toBe(0)
+  })
+
+  test("a clinch separates smooth and stage by the rendered radii sum", () => {
+    const a = fighterAt(0)
+    const b = fighterAt(0)
+    a.bodyRadius = 0.236
+    b.bodyRadius = 0.236
+    stepOnce(a, b)
+    const min = (a.bodyRadius + b.bodyRadius) * 1.05
+    expect(min).toBeCloseTo(0.4956, 6)
+    expect(
+      Math.hypot(a.smooth.x - b.smooth.x, a.smooth.z - b.smooth.z),
+    ).toBeGreaterThanOrEqual(min - 1e-6)
+    expect(
+      Math.hypot(a.stage.x - b.stage.x, a.stage.z - b.stage.z),
+    ).toBeGreaterThanOrEqual(min - 1e-6)
   })
 
   test("a flinch leans the body back and recoils it along away", () => {

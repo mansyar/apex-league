@@ -224,12 +224,15 @@ describe("arena ownership and disposal (FR-11, NFR-5)", () => {
 
       const enter1 = swap.enterArena()
       expect(swap.isArena()).toBe(true)
+      // Frame 1: arena camera mode/composer activate before the 700 ms dissolve.
+      expect(mode as string).toBe("arena")
       expect(queue.size).toBe(1)
       const exit1 = swap.exitArena()
       expect(swap.isArena()).toBe(false)
       await enter1
       expect(queue.size).toBe(1)
       const enter2 = swap.enterArena()
+      expect(mode as string).toBe("arena")
       await exit1
       expect(queue.size).toBe(1)
       expect(() => swap.enterArena()).not.toThrow()

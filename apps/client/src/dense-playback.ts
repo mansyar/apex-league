@@ -8,7 +8,7 @@ import type * as THREE from "three"
 import { clamp01 } from "./anim"
 import { bodyProfileOf, MM_TO_WORLD, simX, simZ } from "./arena-scale"
 import { CONTACT_MARGIN_MM } from "./choreo-poses"
-import type { DriveFighter } from "./fighter-driver"
+import { type DriveFighter, separateStagePair } from "./fighter-driver"
 import type { BurstStyle } from "./move-fx"
 import {
   contactOffset,
@@ -295,6 +295,14 @@ export function createDenseStage(io: {
         }
         lastHp[side] = frame.hp
       }
+      // Post-offset separation: the clinch nudge is capped, so enforce the
+      // rendered radii-sum gap directly on both stage targets inside bounds.
+      separateStagePair(
+        owned.stage,
+        rival.stage,
+        owned.bodyRadius,
+        rival.bodyRadius,
+      )
     },
     reset() {
       tells.reset()

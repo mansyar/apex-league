@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import * as THREE from "three"
-import { PROJECTILE_RADIUS, SHOT_ORIGIN_Y } from "./fx-data"
+import { PROJECTILE_RADIUS, SHOT_ORIGIN_Y, SHOT_TARGET_Y } from "./fx-data"
 import { pulseScale, shotArc } from "./fx-math"
 import { FX_ELEMENT_MODES } from "./glsl/element-modes"
 import { EffectLoop } from "./loop"
@@ -273,9 +273,11 @@ describe("timing, size, arc and spread contract", () => {
     const travel = 100 / 300
     frame()
     expect(mesh.position.x).toBeCloseTo(4 * travel, 6)
-    // Target chest sits 0.2 below the mouth line, then the arc lifts.
+    // Target chest sits below the mouth line, then the arc lifts.
     expect(mesh.position.y).toBeCloseTo(
-      SHOT_ORIGIN_Y - 0.2 * travel + shotArc(travel, 0.7),
+      SHOT_ORIGIN_Y -
+        (SHOT_ORIGIN_Y - SHOT_TARGET_Y) * travel +
+        shotArc(travel, 0.7),
       6,
     )
     expect(mesh.position.z).toBeCloseTo(0.5 * travel, 6)

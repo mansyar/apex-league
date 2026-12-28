@@ -11,7 +11,7 @@ import {
  * seating bands, fascia panel with an emissive trim strip, and a concourse
  * circulation band. Every piece is a single surface of revolution (one
  * LatheGeometry per material, merged across all tiers/bands), stays at or
- * outside the 8.6-radius show-floor apron, and owns its geometry/material
+ * outside the show-floor apron, and owns its geometry/material
  * so the arena facade can dispose the set exactly once.
  */
 
@@ -63,7 +63,10 @@ function bowlPiece(
 /** Stepped stands profile: inner riser then each band's tread + riser. */
 function standsProfile(): ProfilePoint[] {
   const points: ProfilePoint[] = [
-    [ARENA_SEATING_BANDS[0]?.innerRadius ?? 10.4, 0],
+    [
+      ARENA_SEATING_BANDS[0]?.innerRadius ?? ARENA_GEOMETRY_BUDGET.floorRadius,
+      0,
+    ],
   ]
   for (const band of ARENA_SEATING_BANDS) {
     points.push([band.innerRadius, band.topY], [band.outerRadius, band.topY])
@@ -77,6 +80,8 @@ export function createArenaBowl(): THREE.Mesh[] {
   const wallOuter = apron + ARENA_BOWL.barrierThickness
   const fasciaR = ARENA_BOWL.fasciaRadius
   const fasciaTop = ARENA_BOWL.fasciaTopY
+  const topTierY =
+    ARENA_SEATING_BANDS[ARENA_SEATING_BANDS.length - 1]?.topY ?? 2.15
 
   // Barrier body: inner face, cap, outer face.
   const barrier = bowlPiece(
@@ -119,13 +124,10 @@ export function createArenaBowl(): THREE.Mesh[] {
   const fascia = bowlPiece(
     "arena-bowl-fascia",
     lathe([
-      [
-        fasciaR,
-        ARENA_SEATING_BANDS[ARENA_SEATING_BANDS.length - 1]?.topY ?? 3.55,
-      ],
+      [fasciaR, topTierY],
       [fasciaR, fasciaTop],
       [fasciaR + 0.35, fasciaTop],
-      [fasciaR + 0.35, fasciaTop - 1.1],
+      [fasciaR + 0.35, fasciaTop - 0.8],
     ]),
     lambert(ARENA_PALETTE.fascia, ARENA_PALETTE.backdropDeep, 0.45),
   )
@@ -134,8 +136,8 @@ export function createArenaBowl(): THREE.Mesh[] {
   const fasciaTrim = bowlPiece(
     "arena-bowl-fascia-trim",
     lathe([
-      [fasciaR - 0.01, 4.02],
-      [fasciaR - 0.01, 4.16],
+      [fasciaR - 0.01, fasciaTop - 0.34],
+      [fasciaR - 0.01, fasciaTop - 0.2],
     ]),
     lambert(
       ARENA_PALETTE.fasciaGlow,
