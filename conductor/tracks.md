@@ -106,3 +106,4 @@
 - [x] **Track: Coolify Webhook Backend Deploy** - [20261227-coolify-webhook-deploy](./archive/20261227-coolify-webhook-deploy/index.md) - chore - high
 - [x] **Track: Production Truth & Ops Alignment** - [20261227-production-truth-ops-alignment](./archive/20261227-production-truth-ops-alignment/index.md) - chore - high
 - [x] **Track: Roster Wave 6 toward 40 species** - [20261227-roster-wave-6](./archive/20261227-roster-wave-6/index.md) - feature - medium
+- [ ] **Track: Fix Arena Visibility, FX Scale, Camera Framing, and Mobile Battle HUD Collisions** - [20261229-arena-visibility-camera-hud-fix](./tracks/20261229-arena-visibility-camera-hud-fix/index.md) - bug - high
