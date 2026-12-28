@@ -13,23 +13,30 @@ import {
   chevronsFor,
   hitReaction,
   hpFraction,
+  isMovementFiller,
   LOW_HP_FRACTION,
   plateName,
   RANGE_LABELS,
   type RangeState,
   rangeAfterStep,
+  rangeFromGapMm,
+  shouldAnnounceLine,
 } from "./battleHudParts"
 import { crestGlyph, elementHue } from "./element"
 import { buildStampView } from "./verdict/stamp"
 
 export {
   type BattleHudFighter,
+  CALLOUT_HOLD_STEPS,
   chevronsFor,
   hitReaction,
   hpFraction,
+  isMovementFiller,
   plateName,
   type RangeState,
   rangeAfterStep,
+  rangeFromGapMm,
+  shouldAnnounceLine,
 } from "./battleHudParts"
 
 export interface BattleHud {
@@ -39,6 +46,8 @@ export interface BattleHud {
   setContext(text: string): void
   /** Sync bars, jolts, rangefinder, and lower-third to one playback step. */
   update(step: PlaybackStep): void
+  /** Drive the VS rangefinder from the live stream's center gap (mm). */
+  updateRange(gapMm: number): void
   /** Land the verdict as a broadcast stamp over the arena. */
   stamp(title: string, sub: string): void
   /** Clear the stamp (replay). */
@@ -145,6 +154,10 @@ export function createBattleHud(overlay: HTMLElement): BattleHud {
     rival: null,
   }
   let rangeState: RangeState = "hold"
+  /** True once the live stream owns the rangefinder (FR-5). */
+  let streamRange = false
+  /** Fight-time tick of the last impact/break callout (1.2 s hold). */
+  let lastCalloutTick = -Infinity
 
   const buildSide = (f: BattleHudFighter, mirror: boolean): Side => {
     const el = document.createElement("div")
@@ -271,6 +284,8 @@ export function createBattleHud(overlay: HTMLElement): BattleHud {
       sides.owned = ownedSide
       sides.rival = rivalSide
       rangeState = "hold"
+      streamRange = false
+      lastCalloutTick = -Infinity
       applyRange()
       line.textContent = ""
       stamp.classList.remove("battle-stamp-in")
@@ -291,9 +306,19 @@ export function createBattleHud(overlay: HTMLElement): BattleHud {
         applyHp(side, hp)
       }
       joltVictims(victims, reaction)
-      rangeState = rangeAfterStep(step.kind, rangeState)
+      if (!streamRange) {
+        rangeState = rangeAfterStep(step.kind, rangeState)
+        applyRange()
+      }
+      if (!isMovementFiller(step.line)) lastCalloutTick = step.tick
+      if (shouldAnnounceLine(step.line, step.tick, lastCalloutTick)) {
+        setLine(step.line)
+      }
+    },
+    updateRange(gapMm) {
+      streamRange = true
+      rangeState = rangeFromGapMm(gapMm)
       applyRange()
-      setLine(step.line)
     },
     stamp(title, sub) {
       stampTitle.textContent = title

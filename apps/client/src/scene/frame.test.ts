@@ -6,6 +6,7 @@ import {
   CREATURE_FX_TIME_UNIFORM,
   resetCreatureFxClock,
 } from "../creature-fx/clock"
+import { bindActiveHitStop } from "../fx/loop"
 import type { OrbitCameraRig } from "../orbit-camera"
 import type { RanchMotion } from "../ranch/motion"
 import { createSceneFrame } from "./frame"
@@ -151,6 +152,7 @@ describe("scene frame shared creature FX clock (FR-6, AC-6)", () => {
     win = null
     raf?.restore()
     raf = null
+    bindActiveHitStop(null)
     resetCreatureFxClock()
   })
 
@@ -212,6 +214,26 @@ describe("scene frame shared creature FX clock (FR-6, AC-6)", () => {
     raf.runFrame(30)
     expect(CREATURE_FX_TIME_UNIFORM.value).toBe(held)
     raf.runFrame(30.1)
+    expect(CREATURE_FX_TIME_UNIFORM.value).toBeGreaterThan(held)
+    expect(CREATURE_FX_TIME_UNIFORM.value - held).toBeLessThanOrEqual(0.11)
+  })
+
+  test("hit-stop holds the shared FX clock without a jump on release", () => {
+    const atmosphere = new AtmosphereController()
+    const now = { value: 0 }
+    raf = stubRaf(now)
+    win = stubWindow()
+    const built = createHost({ atmosphere, reduced: () => false })
+    frames = createSceneFrame(built.host)
+    raf.runFrame(0.1)
+    const held = CREATURE_FX_TIME_UNIFORM.value
+    expect(held).toBeCloseTo(0.1, 6)
+    bindActiveHitStop(() => true)
+    raf.runFrame(0.2)
+    raf.runFrame(0.3)
+    expect(CREATURE_FX_TIME_UNIFORM.value).toBe(held)
+    bindActiveHitStop(() => false)
+    raf.runFrame(0.4)
     expect(CREATURE_FX_TIME_UNIFORM.value).toBeGreaterThan(held)
     expect(CREATURE_FX_TIME_UNIFORM.value - held).toBeLessThanOrEqual(0.11)
   })

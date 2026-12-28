@@ -4,6 +4,7 @@ import { isArenaKoPulseStep } from "./arena/pulse"
 import { createDenseStage, type DenseStage } from "./dense-playback"
 import type { DirectorContext } from "./director"
 import { createFighterDriver, type DriveFighter } from "./fighter-driver"
+import { bindActiveHitStop } from "./fx/loop"
 import {
   buildSpotPair,
   type Combatant,
@@ -124,6 +125,10 @@ export function createStaging(
   let castToken = 0
   let actionRaf: number | null = null
   let driveRaf: number | null = null
+  /** Held action clock: start, elapsed ms, and resumable tick (F6). */
+  let actionStart = 0
+  let actionElapsed = 0
+  let actionTick: (() => void) | null = null
   /** Dense playback machinery (created on the first streamed frame). */
   let dense: DenseStage | null = null
   /** This cast's sim body radii in mm for the contact distance. */
@@ -163,6 +168,7 @@ export function createStaging(
     pref: () => motionPref,
     onBigHit,
   })
+  bindActiveHitStop(() => effects.hitStop.active())
 
   /** Big-hit punch: freeze the frame briefly and shake the broadcast cam. */
   const bigHit = (damage: number | undefined): void => {
@@ -236,6 +242,8 @@ export function createStaging(
       cancelAnimationFrame(actionRaf)
       actionRaf = null
     }
+    actionTick = null
+    actionElapsed = 0
     if (driveRaf !== null) {
       cancelAnimationFrame(driveRaf)
       driveRaf = null
@@ -262,6 +270,7 @@ export function createStaging(
         cancelAnimationFrame(actionRaf)
         actionRaf = null
       }
+      actionTick = null
     },
     animMs,
     paceRatio: () => paceMs / NORMAL_STEP_MS,
@@ -276,7 +285,8 @@ export function createStaging(
     o: DriveFighter,
     r: DriveFighter,
   ): number => {
-    const start = performance.now()
+    actionStart = performance.now()
+    actionElapsed = 0
     const tick = (): void => {
       // Micro hit-stop: while the freeze window is open, action time
       // holds still (the window itself keeps draining on wall time).
@@ -284,16 +294,23 @@ export function createStaging(
         actionRaf = requestAnimationFrame(tick)
         return
       }
-      const t = Math.min(1, (performance.now() - start) / animMs())
+      const span = animMs()
+      actionElapsed = Math.min(
+        span,
+        Math.max(0, performance.now() - actionStart),
+      )
+      const t = actionElapsed / span
       run(t, o, r)
       if (t < 1) {
         actionRaf = requestAnimationFrame(tick)
       } else {
         actionRaf = null
+        actionTick = null
       }
     }
     // Every reschedule writes the CURRENT frame id into the shared slot,
     // so a cancel from the next step always reaches the live loop.
+    actionTick = tick
     actionRaf = requestAnimationFrame(tick)
     return actionRaf
   }
@@ -356,6 +373,7 @@ export function createStaging(
               onBigHit.current(strength)
             }
           },
+          pref: () => motionPref,
         })
       }
       denseMode = true
@@ -378,6 +396,26 @@ export function createStaging(
     },
     setPaused(paused) {
       effects.setPaused(paused)
+      if (paused) {
+        if (actionRaf !== null && actionTick !== null) {
+          cancelAnimationFrame(actionRaf)
+          actionRaf = null
+          actionElapsed = Math.min(
+            animMs(),
+            Math.max(0, performance.now() - actionStart),
+          )
+        }
+        if (driveRaf !== null) {
+          cancelAnimationFrame(driveRaf)
+          driveRaf = null
+        }
+      } else {
+        startDrive()
+        if (actionTick !== null && actionRaf === null) {
+          actionStart = performance.now() - actionElapsed
+          actionRaf = requestAnimationFrame(actionTick)
+        }
+      }
     },
     clear() {
       castToken += 1

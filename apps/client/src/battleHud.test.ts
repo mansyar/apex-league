@@ -2,14 +2,26 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import {
+  type FightStream,
+  PLAYBACK_PHASES,
+  type PlaybackStep,
+  STREAM_FIELD,
+  STREAM_FIELDS,
+} from "@apex/sim"
+import {
+  CALLOUT_HOLD_STEPS,
   chevronsFor,
   createBattleHud,
   hitReaction,
   hpFraction,
+  isMovementFiller,
   plateName,
   type RangeState,
   rangeAfterStep,
+  rangeFromGapMm,
+  shouldAnnounceLine,
 } from "./battleHud"
+import { streamGapMm } from "./battleHudParts"
 
 describe("rangeAfterStep", () => {
   const cases: Array<{
@@ -458,5 +470,116 @@ describe("Espresso battle HUD chrome (Phase 4)", () => {
     expect(find(right, "battle-hp-max").textContent).toBe(" / 44 HP")
     expect(find(left, "battle-hp-num").textContent).toBe("40")
     expect(find(root, "battle-hud-lower-tab").textContent).toBe("Apex feed")
+  })
+})
+
+describe("announcer callout priority and live rangefinder (FR-5, AC-5)", () => {
+  const stepFor = (
+    tick: number,
+    line: string,
+    kind: PlaybackStep["kind"] = "idle",
+    damage?: number,
+  ): PlaybackStep => ({
+    tick,
+    kind,
+    actor: "left",
+    damage,
+    hpAfter: { left: 40, right: 44 },
+    line,
+    beats: 6,
+    phases: PLAYBACK_PHASES[kind],
+  })
+
+  const streamFor = (gapMm: number): FightStream => {
+    const data = new Int16Array(2 * STREAM_FIELDS)
+    data[STREAM_FIELD.x] = -gapMm / 2
+    data[STREAM_FIELDS + STREAM_FIELD.x] = gapMm / 2
+    return {
+      steps: 1,
+      stepMs: 20,
+      bounds: { minX: -4000, maxX: 4000, minZ: -3000, maxZ: 3000 },
+      keys: ["left", "right"],
+      data,
+    }
+  }
+
+  test("120 ms movement filler never clobbers a recent impact callout", () => {
+    expect(isMovementFiller("Ember Drake closes the gap.")).toBe(true)
+    expect(isMovementFiller("Tide Axolotl holds.")).toBe(true)
+    expect(isMovementFiller("Ember Drake lands a heavy blow.")).toBe(false)
+    expect(shouldAnnounceLine("Ember Drake holds.", 10, 6)).toBe(false)
+    expect(
+      shouldAnnounceLine("Ember Drake holds.", 6 + CALLOUT_HOLD_STEPS, 6),
+    ).toBe(true)
+    expect(shouldAnnounceLine("Ember Drake lands a heavy blow.", 7, 6)).toBe(
+      true,
+    )
+
+    const overlay = new FakeElement()
+    const hud = createBattleHud(overlay as unknown as HTMLElement)
+    hud.show(FIGHT)
+    hud.update(stepFor(10, "Ember Drake lands a heavy blow.", "impact", 18))
+    const line = find(
+      overlay.children[0] ?? new FakeElement(),
+      "battle-hud-line",
+    )
+    expect(line.textContent).toBe("Ember Drake lands a heavy blow.")
+    hud.update(stepFor(12, "Ember Drake closes the gap."))
+    expect(line.textContent).toBe("Ember Drake lands a heavy blow.")
+    hud.update(stepFor(14, "Tide Axolotl holds."))
+    expect(line.textContent).toBe("Ember Drake lands a heavy blow.")
+    hud.update(stepFor(70, "Tide Axolotl holds."))
+    expect(line.textContent).toBe("Tide Axolotl holds.")
+  })
+
+  test("rangefinder reads the live stream distance in both directions", () => {
+    expect(streamGapMm(streamFor(1600), 0)).toBe(1600)
+    expect(rangeFromGapMm(1600)).toBe("hold")
+    expect(rangeFromGapMm(1200)).toBe("close")
+    expect(rangeFromGapMm(600)).toBe("close")
+
+    const overlay = new FakeElement()
+    const hud = createBattleHud(overlay as unknown as HTMLElement)
+    hud.show(FIGHT)
+    const root = overlay.children[0] ?? new FakeElement()
+    const label = find(root, "battle-hud-range-label")
+    const chevrons = find(root, "battle-hud-chevrons").children
+    expect(chevrons.length).toBe(3)
+
+    hud.updateRange(streamGapMm(streamFor(1600), 0))
+    expect(label.textContent).toBe("At range")
+    expect(
+      chevrons.filter((c) => c.classList.contains("battle-hud-chevron-lit")),
+    ).toHaveLength(1)
+
+    hud.updateRange(streamGapMm(streamFor(700), 0))
+    expect(label.textContent).toBe("In close")
+    expect(
+      chevrons.filter((c) => c.classList.contains("battle-hud-chevron-lit")),
+    ).toHaveLength(3)
+
+    // Step updates must not drag a live-derived range back to "close" forever.
+    hud.update(stepFor(20, "Hold."))
+    expect(label.textContent).toBe("In close")
+    hud.updateRange(streamGapMm(streamFor(2200), 0))
+    expect(label.textContent).toBe("At range")
+    hud.update(stepFor(22, "Close."))
+    expect(label.textContent).toBe("At range")
+  })
+
+  test("announcer wraps without ellipsis and HUD text stays at least 11 px", () => {
+    const css = readFileSync(join(import.meta.dir, "battle-hud.css"), "utf8")
+    const lineRule = css.match(/\.battle-hud-line\s*\{([^}]*)\}/)?.[1] ?? ""
+    expect(lineRule).toMatch(/white-space\s*:\s*normal/)
+    expect(lineRule).not.toMatch(/text-overflow\s*:\s*ellipsis/)
+    for (const size of css.matchAll(/font-size\s*:\s*([\d.]+)px/g)) {
+      expect(Number(size[1])).toBeGreaterThanOrEqual(11)
+    }
+    for (const size of readFileSync(
+      join(import.meta.dir, "arena-hud-lanes.css"),
+      "utf8",
+    ).matchAll(/font-size\s*:\s*([\d.]+)px/g)) {
+      expect(Number(size[1])).toBeGreaterThanOrEqual(11)
+    }
   })
 })

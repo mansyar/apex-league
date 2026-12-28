@@ -1,5 +1,6 @@
 import type { BattleResult, FightStream, PlaybackStep } from "@apex/sim"
 import type { createBattleHud } from "./battleHud"
+import { streamGapMm } from "./battleHudParts"
 import { reasonLine, renderSpeedButton } from "./battleUI"
 import {
   createPlaybackDriver,
@@ -150,7 +151,10 @@ export function createBattleSession(io: BattleSessionIo): BattleSession {
       io.hud.update(step)
     },
     onLine: io.onLine,
-    onFrame: io.onFrame,
+    onFrame: (stream, step) => {
+      io.hud.updateRange(streamGapMm(stream, step))
+      io.onFrame?.(stream, step)
+    },
     onReplayStart: io.onReplayStart,
     onFinish: ({ verdict, replayed, instant }) => {
       // Verdict as a broadcast stamp over the full-bleed arena; the

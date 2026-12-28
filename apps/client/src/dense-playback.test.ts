@@ -9,6 +9,7 @@
 
 import { describe, expect, test } from "bun:test"
 import {
+  type BattleEvent,
   type BattleResult,
   createCreature,
   DODGE_PHASET_BIT,
@@ -32,6 +33,12 @@ import {
   simX,
   simZ,
 } from "./dense-playback"
+import {
+  createDenseRunner,
+  type DenseClock,
+  type DenseRunInput,
+  MAX_DENSE_DT_MS,
+} from "./dense-runner"
 import { clampStage, type DriveFighter } from "./fighter-driver"
 import type { BattleEffects } from "./staging-fx"
 import {
@@ -657,5 +664,57 @@ describe("the replay is untouched (NFR-1, NFR-4)", () => {
       stage.apply(trace, step, left, right)
     }
     expect(streamHash(trace)).toBe(before)
+  })
+})
+
+describe("dense playhead stall clamp (FR-6, AC-6)", () => {
+  test("a 5 s hidden-tab stall advances fight time by at most MAX_DENSE_DT_MS", () => {
+    expect(MAX_DENSE_DT_MS).toBe(100)
+    let now = 0
+    let pending: (() => void) | null = null
+    const takePending = (): (() => void) | null => {
+      const fn = pending
+      pending = null
+      return fn
+    }
+    const clock: DenseClock = {
+      now: () => now,
+      request(fn) {
+        pending = () => fn()
+        return fn
+      },
+      cancel() {
+        pending = null
+      },
+    }
+    const records = Array.from(
+      { length: 200 },
+      () => [rest(0, 40), rest(1500, 44)] as [Rec, Rec],
+    )
+    const fight = stream(records)
+    let seen = 0
+    const input: DenseRunInput = {
+      stream: fight,
+      verdict: {} as BattleResult,
+      events: [] as BattleEvent[],
+      steps: [],
+      onLine() {},
+      onStep() {},
+      onFrame(_s, step) {
+        seen = step
+      },
+      holdMs: () => 1000,
+      slowBy: 1,
+      finish() {},
+    }
+    const runner = createDenseRunner(clock)
+    runner.start(input, "normal")
+    expect(seen).toBe(0)
+    now = 5000
+    const tick = takePending()
+    if (!tick) throw new Error("the runner must schedule a frame")
+    tick()
+    expect(seen).toBe(MAX_DENSE_DT_MS / fight.stepMs)
+    runner.stop()
   })
 })
