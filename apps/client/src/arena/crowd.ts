@@ -99,7 +99,7 @@ export function computeCrowdPlacements(
       const scaleZ = 0.88 + rng.next() * 0.24
       const rotationY = angle + Math.PI + (rng.next() - 0.5) * 0.5
       const brightness = 0.85 + rng.next() * 0.3
-      const warm = (rng.next() - 0.5) * 0.22
+      const warm = (rng.next() - 0.5) * 0.34
       const tintR = Math.min(1.2, Math.max(0.75, brightness + warm))
       const tintG = Math.min(1.2, Math.max(0.75, brightness + warm * 0.2))
       const tintB = Math.min(1.2, Math.max(0.75, brightness - warm * 0.5))
@@ -167,16 +167,62 @@ export function createArenaCrowdMaterial(): THREE.MeshLambertMaterial {
   return material
 }
 
+/** Concatenate indexed/non-indexed parts into one BufferGeometry (one draw). */
+function mergeParts(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const flat = parts.map((part) => (part.index ? part.toNonIndexed() : part))
+  let total = 0
+  for (const part of flat) total += part.getAttribute("position").count
+  const position = new Float32Array(total * 3)
+  const normal = new Float32Array(total * 3)
+  const uv = new Float32Array(total * 2)
+  let offset = 0
+  for (const part of flat) {
+    const p = part.getAttribute("position") as THREE.BufferAttribute
+    const n = part.getAttribute("normal") as THREE.BufferAttribute
+    const u = part.getAttribute("uv") as THREE.BufferAttribute
+    position.set(p.array as Float32Array, offset * 3)
+    normal.set(n.array as Float32Array, offset * 3)
+    uv.set(u.array as Float32Array, offset * 2)
+    offset += p.count
+    part.dispose()
+  }
+  const merged = new THREE.BufferGeometry()
+  merged.setAttribute("position", new THREE.BufferAttribute(position, 3))
+  merged.setAttribute("normal", new THREE.BufferAttribute(normal, 3))
+  merged.setAttribute("uv", new THREE.BufferAttribute(uv, 2))
+  return merged
+}
+
+/**
+ * One merged head+torso silhouette for a spectator: a narrower rounded
+ * torso and a distinct spherical head, both inside the capsule envelope so
+ * placement, lift and shader sway stay unchanged. Two parts, one draw call.
+ */
+export function createCrowdSilhouetteGeometry(): THREE.BufferGeometry {
+  const radius = ARENA_CROWD_CAPSULE.radius * 0.9
+  const length = ARENA_CROWD_CAPSULE.length * 0.62
+  const torso = new THREE.CapsuleGeometry(
+    radius,
+    length,
+    2,
+    ARENA_GEOMETRY_BUDGET.crowdCapsuleSegments,
+  )
+  torso.translate(0, -ARENA_CROWD_CAPSULE.halfHeight + radius + length / 2, 0)
+  const headRadius = ARENA_CROWD_CAPSULE.radius * 0.72
+  const head = new THREE.SphereGeometry(
+    headRadius,
+    ARENA_GEOMETRY_BUDGET.crowdCapsuleSegments + 2,
+    6,
+  )
+  head.translate(0, ARENA_CROWD_CAPSULE.halfHeight - headRadius, 0)
+  return mergeParts([torso, head])
+}
+
 /** Build the single instanced crowd mesh for all seating bands. */
 export function createArenaCrowd(): THREE.InstancedMesh {
   const placements = computeCrowdPlacements()
   const count = arenaCrowdCapacity()
-  const geometry = new THREE.CapsuleGeometry(
-    ARENA_CROWD_CAPSULE.radius,
-    ARENA_CROWD_CAPSULE.length,
-    2,
-    ARENA_GEOMETRY_BUDGET.crowdCapsuleSegments,
-  )
+  const geometry = createCrowdSilhouetteGeometry()
   const crowd = new THREE.InstancedMesh(
     geometry,
     createArenaCrowdMaterial(),

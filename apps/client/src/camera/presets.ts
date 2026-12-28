@@ -37,3 +37,20 @@ export const ACTION_FRAMING = {
   minRadius: 1.4,
   maxRadius: 60,
 } as const
+
+/**
+ * Venue-seat Spectator composition. Tight enough that a 0.30–0.45-unit
+ * fighter fills ≥75 px on 1280×800 and ≥55 px on 393×852, low enough that
+ * the upper seating tiers, fascia, scoreboards and canopy lip all read above
+ * the court. On portrait the seat rotates down the arena's long axis so the
+ * rest-lane pair separates in depth instead of cropping off the sides.
+ */
+export const SPECTATOR_FRAMING = {
+  azimuth: 0.12,
+  portraitAzimuth: Math.PI / 2,
+  elevation: 0.1,
+  targetY: 0.42,
+  radius: 4.8,
+  portraitRadius: 4.5,
+  fov: 40,
+} as const

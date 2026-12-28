@@ -55,7 +55,9 @@ export function createSwap(scene: SceneHandle, arena: ArenaHandle): Swap {
     const finish = (): void => {
       scene.setRanchBlend(towardArena ? 0 : 1)
       arena.setBlend(towardArena ? 1 : 0)
-      scene.setCameraMode(towardArena ? "arena" : "ranch")
+      // Entering arena already switched mode on frame 1; leaving waits for
+      // the dissolve so the ranch orbit returns only once the set is gone.
+      if (!towardArena) scene.setCameraMode("ranch")
       raf = null
     }
     return new Promise((resolve) => {
@@ -81,6 +83,9 @@ export function createSwap(scene: SceneHandle, arena: ArenaHandle): Swap {
       if (inArena) return Promise.resolve()
       inArena = true
       stopFade()
+      // The arena composer and camera grammar are gated on mode === "arena":
+      // enable them now, not 700 ms later at the end of the dissolve.
+      scene.setCameraMode("arena")
       if (reduced()) {
         // Reduced motion: the swaps are cuts, no dissolve (FR envelope).
         scene.setCameraMode("arena")

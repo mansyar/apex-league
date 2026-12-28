@@ -80,7 +80,7 @@ export const ARENA_GEOMETRY_BUDGET = Object.freeze({
   maxCrowdTiers: 4,
   crowdPerTier: 80,
   crowdTierCount: 4,
-  floorRadius: 10.4,
+  floorRadius: 6.8,
   floorSegments: 64,
   wallTubularSegments: 10,
   wallRadialSegments: 64,
@@ -102,13 +102,13 @@ export function arenaCrowdCapacity(): number {
 
 /** Bowl envelope: apron, barrier, fascia, shell drum and enclosing dome. */
 export const ARENA_BOWL = Object.freeze({
-  apronRadius: 8.6,
-  barrierHeight: 0.58,
-  barrierThickness: 0.18,
-  fasciaRadius: 14.0,
-  fasciaTopY: 4.5,
-  shellDrumRadius: 17.2,
-  backdropRadius: 21.5,
+  apronRadius: 5.8,
+  barrierHeight: 0.42,
+  barrierThickness: 0.16,
+  fasciaRadius: 10.5,
+  fasciaTopY: 3.25,
+  shellDrumRadius: 12.6,
+  backdropRadius: 17.0,
 } as const)
 
 /** One stepped seating band: terraced tread + the crowd's seated radius. */
@@ -124,31 +124,31 @@ export interface ArenaSeatingBand {
 export const ARENA_SEATING_BANDS: readonly ArenaSeatingBand[] = Object.freeze([
   Object.freeze({
     index: 0,
-    innerRadius: 10.4,
-    outerRadius: 11.3,
-    topY: 1.0,
-    crowdRadius: 10.82,
+    innerRadius: 6.8,
+    outerRadius: 7.55,
+    topY: 0.65,
+    crowdRadius: 7.18,
   }),
   Object.freeze({
     index: 1,
-    innerRadius: 11.3,
-    outerRadius: 12.2,
-    topY: 1.85,
-    crowdRadius: 11.72,
+    innerRadius: 7.55,
+    outerRadius: 8.3,
+    topY: 1.15,
+    crowdRadius: 7.93,
   }),
   Object.freeze({
     index: 2,
-    innerRadius: 12.2,
-    outerRadius: 13.1,
-    topY: 2.7,
-    crowdRadius: 12.62,
+    innerRadius: 8.3,
+    outerRadius: 9.05,
+    topY: 1.65,
+    crowdRadius: 8.68,
   }),
   Object.freeze({
     index: 3,
-    innerRadius: 13.1,
-    outerRadius: 14.0,
-    topY: 3.55,
-    crowdRadius: 13.52,
+    innerRadius: 9.05,
+    outerRadius: 9.8,
+    topY: 2.15,
+    crowdRadius: 9.43,
   }),
 ])
 

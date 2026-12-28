@@ -92,7 +92,7 @@ describe("arena geometry budget", () => {
     expect(ARENA_GEOMETRY_BUDGET.fixtureTrussRibs).toBe(24)
     expect(ARENA_GEOMETRY_BUDGET.fixtureScoreboards).toBe(4)
     expect(ARENA_GEOMETRY_BUDGET.maxInstancedDraws).toBeGreaterThanOrEqual(5)
-    expect(ARENA_GEOMETRY_BUDGET.floorRadius).toBeCloseTo(10.4, 6)
+    expect(ARENA_GEOMETRY_BUDGET.floorRadius).toBeCloseTo(6.8, 6)
     expect(ARENA_GEOMETRY_BUDGET.floorSegments).toBe(64)
     expect(ARENA_BOUNDARY_WIDTH).toBeCloseTo(0.18, 6)
     expect(Object.isFrozen(ARENA_GEOMETRY_BUDGET)).toBe(true)

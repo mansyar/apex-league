@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { Group, PerspectiveCamera, Vector3 } from "three"
 
 import { ARENA_HALF_X, ARENA_HALF_Z } from "../arena-scale"
-import { ACTION_FRAMING } from "../camera/presets"
+import { ACTION_FRAMING, ARENA_FRAMING } from "../camera/presets"
 import { createOrbitCamera } from "../camera/rig"
 import { nextShot } from "../director"
 import { buildSpot } from "../roster"
@@ -1094,8 +1094,8 @@ describe("R2 — hard-cut action and deterministic establishing beat", () => {
   const movingPair = (
     i: number,
   ): { a: { x: number; z: number }; b: { x: number; z: number } } => ({
-    a: { x: -1.6 + i * 0.12, z: -0.4 + i * 0.12 },
-    b: { x: 1.6 - i * 0.12, z: 0.4 - i * 0.12 },
+    a: { x: -1.6 + i * 0.03, z: -0.4 + i * 0.03 },
+    b: { x: 1.6 - i * 0.03, z: 0.4 - i * 0.03 },
   })
 
   const feed = (
@@ -1152,49 +1152,51 @@ describe("R2 — hard-cut action and deterministic establishing beat", () => {
     expectLiveContained(camera, b, drake)
   }
 
-  const expectSafeAction = (
-    camera: PerspectiveCamera,
+  /** Exact tracked-action pose, for hard cuts (reduced motion / style cut). */
+  const exactActionFrame = (
     aspect: number,
     a: { x: number; z: number },
     b: { x: number; z: number },
-    cinematic: boolean,
-  ): void => {
-    const frame = trackedActionFraming(
+  ): TrackedFraming =>
+    trackedActionFraming(
       aspect,
       a,
       b,
-      {
-        ...actionPose,
-        // Choreography is bounded: no azimuth swing, no radius multiplier.
-        azimuth: actionPose.azimuth,
-        elevation: actionPose.elevation,
-        targetY: cinematic
-          ? Math.min(0.7, actionPose.targetY)
-          : actionPose.targetY,
-      },
+      actionPose,
       ray.height,
       drake.height,
-      cinematic ? { x: b.x, z: b.z } : undefined,
+      undefined,
       ray.radius,
       drake.radius,
     )
-    expect(camera.position.distanceTo(framePosition(frame))).toBeLessThan(1e-6)
-    expect(camera.fov).toBeCloseTo(frame.fov, 6)
+
+  /** Every eased or damped arena frame still contains both bodies. */
+  const expectContainedAction = (
+    camera: PerspectiveCamera,
+    a: { x: number; z: number },
+    b: { x: number; z: number },
+    readable = false,
+    tolerance = 1e-6,
+  ): void => {
+    expect(Number.isFinite(camera.fov)).toBe(true)
+    expect(camera.fov).toBeGreaterThanOrEqual(15)
+    expect(camera.fov).toBeLessThanOrEqual(BASE_FOV + 1e-6)
     for (const [p, body] of [
       [a, ray],
       [b, drake],
     ] as const) {
       const box = liveBodyBox(camera, p, body)
-      expect(box.minX).toBeGreaterThanOrEqual(-1 - 1e-6)
-      expect(box.maxX).toBeLessThanOrEqual(1 + 1e-6)
-      expect(box.minY).toBeGreaterThanOrEqual(-1 - 1e-6)
-      expect(box.maxY).toBeLessThanOrEqual(1 + 1e-6)
-      const fraction = (box.maxY - box.minY) / 2
-      expect(fraction).toBeGreaterThanOrEqual(0.08)
+      expect(box.minX).toBeGreaterThanOrEqual(-1 - tolerance)
+      expect(box.maxX).toBeLessThanOrEqual(1 + tolerance)
+      expect(box.minY).toBeGreaterThanOrEqual(-1 - tolerance)
+      expect(box.maxY).toBeLessThanOrEqual(1 + tolerance)
+      if (readable) {
+        expect((box.maxY - box.minY) / 2).toBeGreaterThanOrEqual(0.08)
+      }
     }
   }
 
-  test("0.75-second establishing beat holds the whole arena, then hard-cuts", () => {
+  test("0.75-second establishing beat holds the whole arena, then transitions to action", () => {
     for (const vp of VIEWPORTS) {
       const aspect = vp.width / vp.height
       const camera = new PerspectiveCamera(BASE_FOV, aspect, 0.1, 200)
@@ -1209,8 +1211,20 @@ describe("R2 — hard-cut action and deterministic establishing beat", () => {
         rig.updateArena(0.02 + step * 0.06, 1 / 60, false)
         expectWide(camera, aspect, a, b)
       }
+      const widePosition = camera.position.clone()
       rig.updateArena(0.8, 1 / 60, false)
-      expectSafeAction(camera, aspect, a, b, false)
+      // After the beat the camera transitions into the contained action pose.
+      expect(camera.position.distanceTo(widePosition)).toBeGreaterThan(0.05)
+      // Coarse settling steps converge onto the readable action pose.
+      rig.updateArena(0.85, 0.5, false)
+      rig.updateArena(0.9, 0.5, false)
+      expectContainedAction(camera, a, b, true)
+      // A resize is a composition cut to the exact containment-safe pose.
+      rig.resize(vp.width, vp.height)
+      const exact = exactActionFrame(aspect, a, b)
+      expect(camera.position.distanceTo(framePosition(exact))).toBeLessThan(
+        1e-6,
+      )
       rig.dispose()
     }
   })
@@ -1228,12 +1242,16 @@ describe("R2 — hard-cut action and deterministic establishing beat", () => {
       feed(rig, a, b, false)
       rig.updateArena(0, 1 / 60, true)
       expect(camera.fov).not.toBeCloseTo(establishingFraming(aspect).fov, 3)
-      expectSafeAction(camera, aspect, a, b, false)
+      const exact = exactActionFrame(aspect, a, b)
+      expect(camera.position.distanceTo(framePosition(exact))).toBeLessThan(
+        1e-6,
+      )
+      expectContainedAction(camera, a, b, true)
       rig.dispose()
     }
   })
 
-  test("moving broadcast pair cuts to the exact safe pose on every frame", () => {
+  test("moving broadcast pair damps smoothly with readable bodies on every frame", () => {
     for (const vp of VIEWPORTS) {
       const aspect = vp.width / vp.height
       const camera = new PerspectiveCamera(BASE_FOV, aspect, 0.1, 200)
@@ -1243,17 +1261,23 @@ describe("R2 — hard-cut action and deterministic establishing beat", () => {
       )
       rig.setMode("arena")
       skipBeat(rig)
+      feed(rig, movingPair(0).a, movingPair(0).b, false)
+      rig.resize(vp.width, vp.height)
+      let prev = camera.position.clone()
       for (let i = 0; i < 7; i++) {
         const { a, b } = movingPair(i)
         feed(rig, a, b, false)
         rig.updateArena(1 + i / 60, 1 / 60, false)
-        expectSafeAction(camera, aspect, a, b, false)
+        expectContainedAction(camera, a, b, true)
+        // Smooth tracking: no teleport between adjacent frames.
+        expect(camera.position.distanceTo(prev)).toBeLessThan(1.2)
+        prev = camera.position.clone()
       }
       rig.dispose()
     }
   })
 
-  test("moving cinematic pair has no intermediate easing crop at any viewport", () => {
+  test("moving cinematic pair eases director swings with bounded shake", () => {
     for (const vp of VIEWPORTS) {
       const aspect = vp.width / vp.height
       const camera = new PerspectiveCamera(BASE_FOV, aspect, 0.1, 200)
@@ -1262,49 +1286,97 @@ describe("R2 — hard-cut action and deterministic establishing beat", () => {
         fakeCanvas(vp.width, vp.height) as unknown as HTMLElement,
       )
       rig.setMode("arena")
-      rig.setArenaStyle("cinematic")
       skipBeat(rig)
+      feed(rig, movingPair(0).a, movingPair(0).b, true)
+      rig.setArenaStyle("cinematic")
+      rig.resize(vp.width, vp.height)
+      let prev = camera.position.clone()
       for (let i = 0; i < 7; i++) {
         const { a, b } = movingPair(i)
         feed(rig, a, b, true)
         rig.shake(20)
         rig.updateArena(1 + i / 60, 1 / 60, false)
-        expectSafeAction(camera, aspect, a, b, true)
+        expectContainedAction(camera, a, b, i > 0)
+        expect(camera.position.distanceTo(prev)).toBeLessThan(1.2)
+        prev = camera.position.clone()
       }
+      rig.dispose()
+    }
+  })
+
+  test("director azimuth/elevation deltas and KO orbit sweep move the eased shot", () => {
+    for (const vp of VIEWPORTS) {
+      const aspect = vp.width / vp.height
+      const camera = new PerspectiveCamera(BASE_FOV, aspect, 0.1, 200)
+      const rig = createOrbitCamera(
+        camera,
+        fakeCanvas(vp.width, vp.height) as unknown as HTMLElement,
+      )
+      rig.setMode("arena")
+      skipBeat(rig)
+      const { a, b } = movingPair(0)
+      feed(rig, a, b, true)
+      rig.setArenaStyle("cinematic")
+      rig.updateArena(1, 1 / 60, false)
+      const straight = camera.position.clone()
+      rig.applyDirectorIntent({
+        look: { x: b.x, y: 0.7, z: b.z },
+        radiusMult: 1.1,
+        azimuthDelta: 0.4, // KO_ORBIT_SWEEP at the end of the KO beat
+        elevationDelta: 0.08,
+        cut: false,
+        focusA: { x: a.x, y: 0, z: a.z },
+        focusB: { x: b.x, y: 0, z: b.z },
+        heightA: ray.height,
+        heightB: drake.height,
+        bodyRadiusA: ray.radius,
+        bodyRadiusB: drake.radius,
+      })
+      rig.updateArena(1 + 0.2, 0.2, false)
+      expect(camera.position.distanceTo(straight)).toBeGreaterThan(0.01)
+      expectContainedAction(camera, a, b)
       rig.dispose()
     }
   })
 })
 
-describe("spectator framing — pure wide shot (FR-1, NFR-1, NFR-4)", () => {
-  test("resolves the establishing wide pose for desktop and phone aspects", () => {
+describe("spectator framing — close venue seat (FR-1, NFR-1, NFR-4)", () => {
+  test("resolves a tight low seat with upper tiers and fixtures in frame", () => {
     for (const vp of VIEWPORTS) {
       const aspect = vp.width / vp.height
       const frame = spectatorFraming(aspect)
-      const wide = establishingFraming(aspect)
-      const adjust = arenaFramingAdjust(aspect)
       expect(frame.targetX).toBe(0)
-      expect(frame.targetY).toBe(BASE.targetY)
+      expect(frame.targetY).toBeLessThan(ARENA_FRAMING.targetY)
       expect(frame.targetZ).toBe(0)
-      expect(frame.azimuth).toBe(BASE.azimuth)
-      expect(frame.elevation).toBe(BASE.elevation)
-      expect(frame.radius).toBeCloseTo(BASE.radius * adjust.radiusMult, 9)
-      expect(frame.fov).toBeCloseTo(BASE_FOV + adjust.fovAdd, 9)
-      expect(frame.radius).toBeCloseTo(wide.radius, 9)
-      expect(frame.fov).toBeCloseTo(wide.fov, 9)
-      for (const corner of ARENA_CORNERS) {
-        const ndc = projectTracked(aspect, frame, corner)
-        expect(Math.abs(ndc.x)).toBeLessThanOrEqual(1 + 1e-6)
-        expect(Math.abs(ndc.y)).toBeLessThanOrEqual(1 + 1e-6)
+      expect(frame.elevation).toBeLessThan(ARENA_FRAMING.elevation)
+      expect(frame.radius).toBeLessThan(ARENA_FRAMING.radius)
+      expect(frame.fov).toBeLessThan(BASE_FOV)
+      const camera = new PerspectiveCamera(frame.fov, aspect, 0.1, 200)
+      camera.position.copy(spectatorPosition(frame))
+      camera.lookAt(frame.targetX, frame.targetY, frame.targetZ)
+      camera.updateMatrixWorld()
+      // Far-side upper seating tier, fascia lip and scoreboard all read.
+      const forwardX = -Math.sin(frame.azimuth)
+      const forwardZ = -Math.cos(frame.azimuth)
+      for (const [radius, y] of [
+        [9.8, 2.15],
+        [10.5, 3.25],
+        [11.8, 3.1],
+      ] as const) {
+        const ndc = new Vector3(
+          forwardX * radius,
+          y,
+          forwardZ * radius,
+        ).project(camera)
+        expect(Math.abs(ndc.x)).toBeLessThan(1)
+        expect(ndc.y).toBeGreaterThan(-1)
+        expect(ndc.y).toBeLessThan(1)
       }
     }
     const desktop = spectatorFraming(1440 / 900)
     const portrait = spectatorFraming(393 / 852)
-    const landscape = spectatorFraming(852 / 393)
-    expect(portrait.radius).toBeGreaterThan(desktop.radius)
-    expect(portrait.fov).toBeGreaterThan(desktop.fov)
-    expect(landscape.radius).toBeGreaterThanOrEqual(desktop.radius)
-    expect(landscape.fov).toBeGreaterThanOrEqual(desktop.fov)
+    expect(portrait.azimuth).toBeGreaterThan(desktop.azimuth)
+    expect(portrait.radius).toBeLessThan(desktop.radius)
   })
 
   test("keeps FOV and distance finite and bounded for degenerate aspects", () => {
@@ -1332,10 +1404,10 @@ describe("spectator framing — pure wide shot (FR-1, NFR-1, NFR-4)", () => {
       ]) {
         expect(Number.isFinite(value)).toBe(true)
       }
-      expect(frame.radius).toBeGreaterThanOrEqual(BASE.radius - 1e-9)
-      expect(frame.radius).toBeLessThanOrEqual(BASE.radius * 1.5 + 1e-9)
-      expect(frame.fov).toBeGreaterThanOrEqual(BASE_FOV - 1e-9)
-      expect(frame.fov).toBeLessThanOrEqual(BASE_FOV + 12 + 1e-9)
+      expect(frame.radius).toBeGreaterThanOrEqual(4 - 1e-9)
+      expect(frame.radius).toBeLessThanOrEqual(6 + 1e-9)
+      expect(frame.fov).toBeGreaterThanOrEqual(30 - 1e-9)
+      expect(frame.fov).toBeLessThanOrEqual(BASE_FOV + 1e-9)
     }
   })
 
@@ -1369,18 +1441,24 @@ function expectSpectatorPose(
     1e-6,
   )
   camera.updateMatrixWorld()
-  for (const corner of ARENA_CORNERS) {
-    const ndc = projectTracked(aspect, frame, corner)
-    expect(Math.abs(ndc.x)).toBeLessThanOrEqual(1 + 1e-6)
-    expect(Math.abs(ndc.y)).toBeLessThanOrEqual(1 + 1e-6)
-  }
   if (pair) {
     expectLiveContained(camera, pair.a, MEASURED_BODIES.ray)
     expectLiveContained(camera, pair.b, MEASURED_BODIES.draconic)
   }
 }
 
-describe("spectator camera rig — fixed wide lifecycle (FR-1/FR-2/AC-1/AC-2)", () => {
+/** Projected fighter height in CSS pixels through the live camera. */
+function spectatorHeightPx(
+  camera: PerspectiveCamera,
+  viewportHeight: number,
+  p: { x: number; z: number },
+  body: { height: number; radius: number },
+): number {
+  const box = liveBodyBox(camera, p, body)
+  return ((box.maxY - box.minY) / 2) * viewportHeight
+}
+
+describe("spectator camera rig — fixed close seat (FR-1/FR-2/AC-1/AC-2)", () => {
   const ray = MEASURED_BODIES.ray
   const drake = MEASURED_BODIES.draconic
 
@@ -1414,7 +1492,28 @@ describe("spectator camera rig — fixed wide lifecycle (FR-1/FR-2/AC-1/AC-2)", 
     bodyRadiusB: drake.radius,
   })
 
-  test("holds the fixed wide pose across frames, hits, KO intents and shake", () => {
+  test("keeps fighters >=75 px desktop and >=55 px phone (AC-3)", () => {
+    for (const [width, height, floor] of [
+      [1280, 800, 75],
+      [393, 852, 55],
+    ] as const) {
+      const { camera, rig, aspect } = makeRig(width, height)
+      rig.setArenaStyle("spectator")
+      rig.setMode("arena")
+      camera.updateMatrixWorld()
+      const px = spectatorHeightPx(
+        camera,
+        height,
+        { x: -1.6, z: 0 },
+        MEASURED_BODIES.draconic,
+      )
+      expect(px).toBeGreaterThanOrEqual(floor)
+      expect(aspect).toBeGreaterThan(0)
+      rig.dispose()
+    }
+  })
+
+  test("holds the fixed close seat across frames, hits, KO intents and shake", () => {
     for (const vp of VIEWPORTS) {
       const { camera, rig, aspect } = makeRig(vp.width, vp.height)
       rig.setArenaStyle("spectator")

@@ -9,6 +9,7 @@ import {
   createFighterDriver,
   type DriveFighter,
   leanTarget,
+  separateStagePair,
   shortestAngle,
   topplePose,
   yawStep,
@@ -140,6 +141,38 @@ describe("clampStage", () => {
     const s = clampStage(9, -7)
     expect(s.x).toBe(3.2)
     expect(s.z).toBe(-2.4)
+  })
+})
+
+describe("separateStagePair", () => {
+  test("separates coincident and clinching bodies by 1.05x summed radius", () => {
+    for (const [ax, az, bx, bz] of [
+      [0, 0, 0, 0],
+      [0.05, 0, -0.05, 0],
+      [1.2, 0.3, 1.05, 0.25],
+    ] as const) {
+      const a = { x: ax, z: az, bodyRadius: 0.208 }
+      const b = { x: bx, z: bz, bodyRadius: 0.136 }
+      separateStagePair(a, b)
+      expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(
+        (a.bodyRadius + b.bodyRadius) * 1.05 - 1e-6,
+      )
+      expect(Math.abs(a.x)).toBeLessThanOrEqual(3.2)
+      expect(Math.abs(a.z)).toBeLessThanOrEqual(2.4)
+      expect(Math.abs(b.x)).toBeLessThanOrEqual(3.2)
+      expect(Math.abs(b.z)).toBeLessThanOrEqual(2.4)
+    }
+  })
+
+  test("recovers separation when one body is clamped against the court edge", () => {
+    const a = { x: 3.2, z: 2.4, bodyRadius: 0.236 }
+    const b = { x: 3.1, z: 2.3, bodyRadius: 0.208 }
+    separateStagePair(a, b)
+    expect(a.x).toBe(3.2)
+    expect(a.z).toBe(2.4)
+    expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(
+      (a.bodyRadius + b.bodyRadius) * 1.05 - 1e-6,
+    )
   })
 })
 

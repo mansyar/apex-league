@@ -13,8 +13,8 @@ import { arenaSeed } from "./params"
  */
 
 /** Tuned arena fog distances: deeper venue haze on the stands/dome only. */
-export const ARENA_FOG_NEAR = 21
-export const ARENA_FOG_FAR = 43
+export const ARENA_FOG_NEAR = 14
+export const ARENA_FOG_FAR = 32
 
 export const ARENA_HAZE_FOG = Object.freeze({
   near: ARENA_FOG_NEAR,
@@ -23,23 +23,23 @@ export const ARENA_HAZE_FOG = Object.freeze({
 
 export const ARENA_HAZE = Object.freeze({
   hideThreshold: 0.001,
-  shellBottomY: 3.1,
-  shellTopY: 8.55,
-  shellBottomRadius: 14.7,
-  shellTopRadius: 16.2,
+  shellBottomY: 2.1,
+  shellTopY: 4.45,
+  shellBottomRadius: 10.6,
+  shellTopRadius: 12.1,
   shellSegments: 32,
   shellOpacity: 0.16,
   coneCount: 6,
-  coneRadius: 14.6,
-  coneBottomY: 1.35,
-  coneTopY: 8.35,
-  coneBottomRadius: 1.5,
+  coneRadius: 11.2,
+  coneBottomY: 0.8,
+  coneTopY: 3.7,
+  coneBottomRadius: 1.1,
   coneOpacity: 0.085,
   moteCount: 96,
-  moteMinRadius: 8.8,
-  moteMaxRadius: 15.6,
-  moteMinY: 0.8,
-  moteMaxY: 8.2,
+  moteMinRadius: 7.0,
+  moteMaxRadius: 12.0,
+  moteMinY: 0.6,
+  moteMaxY: 4.3,
   moteOpacity: 0.36,
   motePointScale: 46,
 } as const)
