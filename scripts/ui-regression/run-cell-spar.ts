@@ -1,5 +1,5 @@
 import type { CellFlowContext } from "./run-cell-support"
-import { BOUT_TIMEOUT_MS, DRAFT_TIMEOUT_MS, waitFor } from "./run-matrix"
+import { BOUT_TIMEOUT_MS, DRAFT_TIMEOUT_MS, sleep, waitFor } from "./run-matrix"
 import {
   arenaViolations,
   armViolations,
@@ -7,6 +7,7 @@ import {
   returnViolations,
   setupViolations,
 } from "./spar"
+import { arenaLayoutProbePage, arenaLayoutViolations } from "./spar-probe"
 
 /** Drive the spar-arena cell from setup through the bout and back to the ranch. */
 export async function runSparScenario(ctx: CellFlowContext): Promise<void> {
@@ -73,6 +74,21 @@ export async function runSparScenario(ctx: CellFlowContext): Promise<void> {
       return state.arena && state.hudVisible
     })
     scenarioFound.push(...arenaViolations(await sparProbe()))
+    const page = ctx.requirePage()
+    scenarioFound.push(
+      ...arenaLayoutViolations(await arenaLayoutProbePage(page)),
+    )
+    // The battle log opens in its own lane on desktop and both phone
+    // orientations; assert the same overlay and 44 px guards with it open.
+    const logToggle = page.locator(".spar-log-toggle")
+    if (await logToggle.isVisible()) {
+      await logToggle.click()
+      await sleep(150)
+      scenarioFound.push(
+        ...arenaLayoutViolations(await arenaLayoutProbePage(page)),
+      )
+      await logToggle.click()
+    }
     await shot("spar-bout")
     // The exit only exists after the verdict; the real fast-forward pill
     // shortens the paced playback without skipping an event.

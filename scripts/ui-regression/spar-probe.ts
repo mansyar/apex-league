@@ -6,6 +6,149 @@
 import type { PageLike } from "./browser"
 import type { SparObservation } from "./spar"
 
+/** A rendered element's rounded viewport bounding box. */
+export interface ArenaBox {
+  readonly left: number
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
+  readonly width: number
+  readonly height: number
+}
+
+/** Sibling battle-HUD layers that must never share screen space (AC-4). */
+export const ARENA_OVERLAY_SELECTORS = [
+  ".battle-hud-lower",
+  ".spar-chips",
+  ".cup-battle-chips",
+  ".cup-boss-intro",
+  ".hud-rail",
+  ".battle-plate-left",
+  ".battle-plate-right",
+  ".battle-hud-vs",
+] as const
+
+export type ArenaOverlaySelector = (typeof ARENA_OVERLAY_SELECTORS)[number]
+
+/** Every unordered pair of overlay layers AC-4 requires to stay disjoint. */
+export const ARENA_COLLISION_PAIRS: readonly (readonly [
+  ArenaOverlaySelector,
+  ArenaOverlaySelector,
+])[] = ARENA_OVERLAY_SELECTORS.flatMap((a, i) =>
+  ARENA_OVERLAY_SELECTORS.slice(i + 1).map((b) => [a, b] as const),
+)
+
+/** Interactive arena controls, including Cup and mobile battle controls (AC-4). */
+export const ARENA_TOUCH_SELECTORS = [
+  ".spar-pause",
+  ".spar-fast",
+  ".spar-replay",
+  ".spar-log-toggle",
+  ".spar-close",
+  ".cup-pause",
+  ".cup-speed",
+  ".cup-replay",
+  ".cup-close",
+  ".hud-rail > .settings-chip",
+  ".hud-rail > .kit-chip",
+  ".live-close",
+] as const
+
+/** Minimum width and height of every interactive arena control, in px. */
+export const ARENA_TOUCH_MIN_PX = 44
+
+export interface ArenaLayoutObservation {
+  readonly viewport: { readonly width: number; readonly height: number }
+  readonly touch: boolean
+  readonly boxes: Readonly<Record<string, ArenaBox | null>>
+  readonly targets: Readonly<Record<string, ArenaBox | null>>
+}
+
+function boxesOverlap(a: ArenaBox | null, b: ArenaBox | null): boolean {
+  if (
+    !a ||
+    !b ||
+    a.width <= 0 ||
+    a.height <= 0 ||
+    b.width <= 0 ||
+    b.height <= 0
+  ) {
+    return false
+  }
+  return !(
+    a.right <= b.left ||
+    b.right <= a.left ||
+    a.bottom <= b.top ||
+    b.bottom <= a.top
+  )
+}
+
+/**
+ * Pure layout guard shared by the live UI matrix and the arena evidence probe:
+ * any sibling-overlay intersection or undersized arena control is a violation.
+ */
+export function arenaLayoutViolations(obs: ArenaLayoutObservation): string[] {
+  const found: string[] = []
+  for (const [a, b] of ARENA_COLLISION_PAIRS) {
+    if (boxesOverlap(obs.boxes[a] ?? null, obs.boxes[b] ?? null)) {
+      found.push(`arena overlay collision between ${a} and ${b}`)
+    }
+  }
+  for (const selector of ARENA_TOUCH_SELECTORS) {
+    const box = obs.targets[selector]
+    if (!box || box.width <= 0 || box.height <= 0) continue
+    if (box.width < ARENA_TOUCH_MIN_PX || box.height < ARENA_TOUCH_MIN_PX) {
+      found.push(
+        `${selector} touch target is ${box.width}x${box.height} px, below ${ARENA_TOUCH_MIN_PX} px`,
+      )
+    }
+  }
+  return found
+}
+
+/** Measure all AC-4 overlay boxes and arena control boxes in the live DOM. */
+export async function arenaLayoutProbePage(
+  page: PageLike,
+): Promise<ArenaLayoutObservation> {
+  return await page.evaluate(
+    (arg: { overlays: readonly string[]; targets: readonly string[] }) => {
+      const boxOf = (selector: string): ArenaBox | null => {
+        const node = document.querySelector<HTMLElement>(selector)
+        if (!node) return null
+        const style = getComputedStyle(node)
+        if (
+          style.display === "none" ||
+          style.visibility === "hidden" ||
+          node.hidden
+        ) {
+          return null
+        }
+        const rect = node.getBoundingClientRect()
+        if (rect.width <= 0 || rect.height <= 0) return null
+        return {
+          left: Math.round(rect.left),
+          top: Math.round(rect.top),
+          right: Math.round(rect.right),
+          bottom: Math.round(rect.bottom),
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+        }
+      }
+      return {
+        viewport: { width: window.innerWidth, height: window.innerHeight },
+        touch: window.matchMedia("(pointer: coarse)").matches,
+        boxes: Object.fromEntries(
+          arg.overlays.map((selector) => [selector, boxOf(selector)]),
+        ),
+        targets: Object.fromEntries(
+          arg.targets.map((selector) => [selector, boxOf(selector)]),
+        ),
+      }
+    },
+    { overlays: ARENA_OVERLAY_SELECTORS, targets: ARENA_TOUCH_SELECTORS },
+  )
+}
+
 export async function sparProbePage(page: PageLike): Promise<SparObservation> {
   return await page.evaluate(() => {
     const one = <T extends Element = HTMLElement>(selector: string) =>

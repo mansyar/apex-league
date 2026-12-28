@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { bodyProfileOf, MM_TO_WORLD } from "../arena-scale"
 import {
   burstPhysics,
   DECAL_LIFE_MS,
@@ -24,6 +25,21 @@ describe("fx data registry", () => {
     expect(DECAL_LIFE_MS).toBe(1800)
     expect(SHOT_ORIGIN_Y).toBeCloseTo(0.36, 6)
     expect(SHOT_TARGET_Y).toBeCloseTo(0.288, 6)
+  })
+
+  test("golden: FX scale derives from MM_TO_WORLD and attacker body height (AC-2, FR-7)", () => {
+    expect(MM_TO_WORLD).toBe(0.0008)
+    const bodyHeightWorld = bodyProfileOf(undefined).heightMm * MM_TO_WORLD
+    const originRatio = SHOT_ORIGIN_Y / bodyHeightWorld
+    expect(SHOT_ORIGIN_Y).toBeCloseTo(bodyHeightWorld * 0.5, 6)
+    expect(originRatio).toBeGreaterThanOrEqual(0.35)
+    expect(originRatio).toBeLessThanOrEqual(0.85)
+    expect(SHOT_TARGET_Y / bodyHeightWorld).toBeCloseTo(0.4, 6)
+    const radiusRatio = PROJECTILE_RADIUS / bodyHeightWorld
+    expect(PROJECTILE_RADIUS).toBeCloseTo(100 * MM_TO_WORLD, 6)
+    expect(radiusRatio).toBeGreaterThan(0.05)
+    expect(radiusRatio).toBeLessThan(0.25)
+    expect(FLASH_SHELL_MAX_RADIUS).toBeLessThanOrEqual(0.45)
   })
 
   test("golden: element burst physics per element (FR7)", () => {
