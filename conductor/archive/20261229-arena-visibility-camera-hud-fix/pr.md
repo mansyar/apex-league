@@ -71,6 +71,12 @@ Baselines for comparison live in `C:\Users\Ansyar\AppData\Local\Temp\opencode\ar
 - **Fixed:** F1 (High) live `bodyRadius` separation, F2 (Medium) interpolated-pose camera crop guard, F3 (Medium) live Cup PR-tier layout assertions, F4 (Low) `toNonIndexed()` geometry disposal, F5 (Low) plan/doc sync
 - **Accepted/deferred:** 0
 
+## CI rework (post-archive)
+
+- Failed CI run `52355706217` surfaced three `ranch-accordion` regressions: `.cup-head-actions` intercepting the inert `.cup-button`, `.cup-cta-go` click-ack timeout on phone-portrait, and 2.93:1 contrast on `.battle-hud-line.kit-surface`. Fixed in `e29ee9fd`: hide `.cup-button` while the cup overlay is open, remove CTA hover/active transforms, make click-success acknowledge the intended UI effect only, drop the animated `opacity: 0.35` keyframe start, and give `.battle-hud-line` an opaque 15.96:1 chip.
+- Failed CI run `52365312425` (slow software-WebGL runner) showed the desktop fast-speed toggle was never engaged and the phone-portrait bracket→coach click was misclassified on Playwright's post-click recheck. Fixed in `scripts/ui-regression/action-cup.ts`: wait for the speed pill to lay out, converge on `aria-pressed="true"` against a 20 s deadline without parity-flipping double taps, and distinguish the `"coach"` effect (bracket→coach) from `"coach-done"` (coach→battle). No assertion was weakened; all 148 a11y pairs and live Cup layout probes still run.
+- Re-verified locally: `bun run verify && bun run build` (6,212 pass / 2 skip / 0 fail, determinism OK, 521 modules) and `UI_SCENARIO=ranch-accordion bun run test:ui:pr` (3/3 cells pass, 148 a11y pairs).
+
 ## Deviations and risks
 
 - `apps/client/src/tell-wedge.ts` (Phase 1) consumes `tellCourtOuter` so court-clipped telegraph radii reach the rendered `RingGeometry`, required by AC-2.

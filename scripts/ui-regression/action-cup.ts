@@ -4,7 +4,7 @@ import type { BoxLike, PageLike } from "./browser"
 
 export async function playCup(page: PageLike): Promise<ActionOutcome> {
   let occlusion: string | null = null
-  type Effect = "open" | "closed" | "battle" | "coach-done"
+  type Effect = "open" | "closed" | "battle" | "coach" | "coach-done"
   // On a loaded runner Playwright can time out while the click it just
   // dispatched is still being acknowledged, even though the app already
   // performed the transition (opening the overlay replaces the click target
@@ -25,6 +25,7 @@ export async function playCup(page: PageLike): Promise<ActionOutcome> {
       if (k === "open") return visible
       if (k === "closed") return !visible
       if (k === "battle") return visible && shown(".cup-battle-chips")
+      if (k === "coach") return visible && shown(".cup-screen-coach")
       return visible && !shown(".cup-screen-coach")
     }, kind)
   const clickLabelInCup = async (
@@ -280,7 +281,7 @@ export async function playCup(page: PageLike): Promise<ActionOutcome> {
       !(await clickLabelInCup(
         ".cup-screen-bracket:not(.is-hidden) .cup-cta-go",
         "step into the arena",
-        "coach-done",
+        "coach",
       ))
     ) {
       if (await clickLabelInCup(".cup-cta-go", "back to the ranch", "closed")) {
@@ -324,6 +325,18 @@ export async function playCup(page: PageLike): Promise<ActionOutcome> {
       return failed(state, "the visible coach CTA could not be clicked")
     }
     const speed = page.locator(".cup-battle-chips:not(.is-hidden) .cup-speed")
+    await page
+      .waitForFunction(
+        () => {
+          const node = document.querySelector(
+            ".cup-battle-chips:not(.is-hidden) .cup-speed",
+          )
+          return Boolean(node && node.getBoundingClientRect().width > 0)
+        },
+        null,
+        { timeout: 10_000 },
+      )
+      .catch(() => null)
     let speedMissed = false
     // The pill can re-render between reads, so every read is bounded and a
     // vanished pill reads as "no pill" rather than a 30 s locator timeout.
@@ -340,16 +353,18 @@ export async function playCup(page: PageLike): Promise<ActionOutcome> {
     if ((await speed.count()) > 0 && (await speed.isVisible())) {
       // The pill is a two-way toggle and publishes its state: aria-pressed
       // true means the run is already fast ("Normal speed" is the way back).
-      // Counting taps would flip parity, so converge instead, bounded per try
-      // because a slow runner may never see it "stable". A miss is cosmetic -
-      // the bout still has to finish inside the cup wait below.
-      for (let tap = 0; tap < 4; tap += 1) {
-        if ((await pressed()) === "true") break
+      // Counting taps would flip parity, so converge against a deadline: a
+      // click that threw while the app still acknowledged it is settled by
+      // the next aria-pressed read, not by a second blind tap. Fast speed is
+      // what keeps a bout inside the wait on a slow software-WebGL runner.
+      const deadline = Date.now() + 20_000
+      while (Date.now() < deadline) {
+        const state = await pressed()
+        if (state === "true" || state === null) break
         try {
           await speed.first().click({ timeout: 5000 })
         } catch {
-          speedMissed = true
-          break
+          // Recheck parity on the next turn instead of giving up.
         }
       }
       if ((await pressed()) !== "true") speedMissed = true
