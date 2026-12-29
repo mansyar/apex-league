@@ -43,7 +43,7 @@
   max-width: calc(100vw - 32px);
   min-height: var(--arena-control-h, 44px);
   max-height: none;
-  padding: 0 0 0 14px;
+  padding: 0 14px 0 0;
   overflow: visible;
   border-radius: var(--radius-pill);
   pointer-events: auto;

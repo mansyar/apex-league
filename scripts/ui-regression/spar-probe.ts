@@ -27,6 +27,7 @@ export const ARENA_OVERLAY_SELECTORS = [
   ".battle-plate-left",
   ".battle-plate-right",
   ".battle-hud-vs",
+  '.live-modal[data-status="fighting"] .live-box',
 ] as const
 
 export type ArenaOverlaySelector = (typeof ARENA_OVERLAY_SELECTORS)[number]
@@ -53,6 +54,7 @@ export const ARENA_TOUCH_SELECTORS = [
   ".hud-rail > .settings-chip",
   ".hud-rail > .kit-chip",
   ".live-close",
+  '.live-modal[data-status="fighting"] .live-match-controls .live-ghost',
 ] as const
 
 /** Minimum width and height of every interactive arena control, in px. */
