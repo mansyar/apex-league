@@ -60,15 +60,18 @@
 - **Covers:** FR-6, FR-7, AC-5, NFR-1, NFR-3
 - **Touches:** `apps/client/src/move-fx/moves/fire.ts`, `apps/client/src/move-fx/moves/plant.ts`, `apps/client/src/move-fx/moves/water.ts`, `apps/client/src/move-fx/moves/electric.ts`, `apps/client/src/move-fx/moves/earth.ts`, `apps/client/src/move-fx/moves/wind.ts`, `apps/client/src/move-fx/moves.ts`, `apps/client/src/move-fx.test.ts`
 - **Verification:** `bun test apps/client/src/move-fx.test.ts apps/client/src/move-fx/moves/fallback.test.ts apps/client/src/movelab/catalog.test.ts && bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** be8dcd0a
+- **Evidence:** conductor/tracks/20261230-deterministic-fx/verification/phase-3.md
 
-- [ ] **P3.T1: Add failing `CATALOG`↔`MOVE_FX` completeness guard** — covers: FR-7
-  - [ ] **P3.T1.1: Assert every move in `CATALOG` (60/60) has a bespoke row in `MOVE_FX` distinct from `DEFAULT_FX` and its element fallback body in `apps/client/src/move-fx.test.ts`**
-- [ ] **P3.T2: Author Fire, Plant, and Water Wave-6 mastery rows** — covers: FR-6
-  - [ ] **P3.T2.1: Add `solar_flare` and `ashfall` to `apps/client/src/move-fx/moves/fire.ts`**
-  - [ ] **P3.T2.2: Add `petal_barrage` and `canopy_wake` to `apps/client/src/move-fx/moves/plant.ts`**
-  - [ ] **P3.T2.3: Add `coral_surge` and `abyssal_pull` to `apps/client/src/move-fx/moves/water.ts`**
-- [ ] **P3.T3: Author Electric, Earth, and Wind Wave-6 mastery rows & sync comment** — covers: FR-6, FR-7
-  - [ ] **P3.T3.1: Add `chain_arc` and `thunder_clap` to `apps/client/src/move-fx/moves/electric.ts`**
-  - [ ] **P3.T3.2: Add `crag_roll` and `bedrock_roar` to `apps/client/src/move-fx/moves/earth.ts`**
-  - [ ] **P3.T3.3: Add `cloud_step` and `squall_cut` to `apps/client/src/move-fx/moves/wind.ts` and update `apps/client/src/move-fx/moves.ts` comment from 48 to 60 catalog specials**
+- [x] **P3.T1: Add failing `CATALOG`↔`MOVE_FX` completeness guard** — covers: FR-7
+  - [x] **P3.T1.1: Assert every move in `CATALOG` (60/60) has a bespoke row in `MOVE_FX` distinct from `DEFAULT_FX` and its element fallback body in `apps/client/src/move-fx.test.ts`**
+- [x] **P3.T2: Author Fire, Plant, and Water Wave-6 mastery rows** — covers: FR-6
+  - [x] **P3.T2.1: Add `solar_flare` and `ashfall` to `apps/client/src/move-fx/moves/fire.ts`**
+  - [x] **P3.T2.2: Add `petal_barrage` and `canopy_wake` to `apps/client/src/move-fx/moves/plant.ts`**
+  - [x] **P3.T2.3: Add `coral_surge` and `abyssal_pull` to `apps/client/src/move-fx/moves/water.ts`**
+- [x] **P3.T3: Author Electric, Earth, and Wind Wave-6 mastery rows & sync comment** — covers: FR-6, FR-7
+  - [x] **P3.T3.1: Add `chain_arc` and `thunder_clap` to `apps/client/src/move-fx/moves/electric.ts`**
+  - [x] **P3.T3.2: Add `crag_roll` and `bedrock_roar` to `apps/client/src/move-fx/moves/earth.ts`**
+  - [x] **P3.T3.3: Add `cloud_step` and `squall_cut` to `apps/client/src/move-fx/moves/wind.ts` and update `apps/client/src/move-fx/moves.ts` comment from 48 to 60 catalog specials**
