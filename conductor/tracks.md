@@ -107,3 +107,4 @@
 - [x] **Track: Production Truth & Ops Alignment** - [20261227-production-truth-ops-alignment](./archive/20261227-production-truth-ops-alignment/index.md) - chore - high
 - [x] **Track: Roster Wave 6 toward 40 species** - [20261227-roster-wave-6](./archive/20261227-roster-wave-6/index.md) - feature - medium
 - [x] **Track: Fix Arena Visibility, FX Scale, Camera Framing, and Mobile Battle HUD Collisions** - [20261229-arena-visibility-camera-hud-fix](./archive/20261229-arena-visibility-camera-hud-fix/index.md) - bug - high
+- [ ] **Track: Live PvP Presentation Parity** — [20261229-live-pvp-presentation-parity](./tracks/20261229-live-pvp-presentation-parity/index.md) — feature — high
