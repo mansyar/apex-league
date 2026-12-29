@@ -16,17 +16,20 @@
 - **Covers:** FR-1, FR-2, FR-3, AC-1, AC-2, AC-3, NFR-2, NFR-3
 - **Touches:** `apps/client/src/fx/bursts.ts`, `apps/client/src/fx/bursts.test.ts`, `apps/client/src/camera/shake.ts`, `apps/client/src/camera/shake.test.ts`, `apps/client/src/roster.ts`, `apps/client/src/roster.test.ts`
 - **Verification:** `bun test apps/client/src/fx/bursts.test.ts apps/client/src/camera/shake.test.ts apps/client/src/roster.test.ts && bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 33cfc2f1
+- **Evidence:** conductor/tracks/20261230-deterministic-fx/verification/phase-1.md
 
-- [ ] **P1.T1: Make burst fragment scatter and sway phase deterministic** — covers: FR-1
-  - [ ] **P1.T1.1: Add failing determinism & no-`Math.random` audit tests in `apps/client/src/fx/bursts.test.ts`**
-  - [ ] **P1.T1.2: Replace `Math.random()` in `apps/client/src/fx/bursts.ts` with a pure deterministic hash/counter reset on `disposeAll()`**
-- [ ] **P1.T2: Make camera shake phase deterministic** — covers: FR-2
-  - [ ] **P1.T2.1: Create `apps/client/src/camera/shake.test.ts` with determinism, reset, and no-`Math.random` audit tests**
-  - [ ] **P1.T2.2: Replace `Math.random()` in `apps/client/src/camera/shake.ts` with a pure deterministic phase counter reset on `clear()`**
-- [ ] **P1.T3: Make combatant idle phase deterministic** — covers: FR-3
-  - [ ] **P1.T3.1: Add determinism & no-`Math.random` audit tests in `apps/client/src/roster.test.ts`**
-  - [ ] **P1.T3.2: Replace `Math.random()` in `apps/client/src/roster.ts` with `phaseHash(HOME_X * away, 0, info.seed)`**
+- [x] **P1.T1: Make burst fragment scatter and sway phase deterministic** — covers: FR-1
+  - [x] **P1.T1.1: Add failing determinism & no-`Math.random` audit tests in `apps/client/src/fx/bursts.test.ts`**
+  - [x] **P1.T1.2: Replace `Math.random()` in `apps/client/src/fx/bursts.ts` with a pure deterministic hash/counter reset on `disposeAll()`**
+- [x] **P1.T2: Make camera shake phase deterministic** — covers: FR-2
+  - [x] **P1.T2.1: Create `apps/client/src/camera/shake.test.ts` with determinism, reset, and no-`Math.random` audit tests**
+  - [x] **P1.T2.2: Replace `Math.random()` in `apps/client/src/camera/shake.ts` with a pure deterministic phase counter reset on `clear()`**
+- [x] **P1.T3: Make combatant idle phase deterministic** — covers: FR-3
+  - [x] **P1.T3.1: Add determinism & no-`Math.random` audit tests in `apps/client/src/roster.test.ts`**
+  - [x] **P1.T3.2: Replace `Math.random()` in `apps/client/src/roster.ts` with `phaseHash(HOME_X * away, 0, info.seed)`**
 
 ## Phase 2: Camera-Facing Trail Ribbon Orientation
 
