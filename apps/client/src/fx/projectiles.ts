@@ -45,6 +45,8 @@ export interface ProjectileLayerHost {
   loop: EffectLoop
   /** Motion preference provider; reduced motion freezes shader flow. */
   pref?: () => "full" | "reduced"
+  /** Active camera position provider for camera-facing trail ribbons. */
+  viewPosition?: () => THREE.Vector3
   /** Trail representation: shader quad strip (default) or legacy segments. */
   trailStyle?: "ribbon" | "segments"
 }
@@ -72,7 +74,7 @@ export interface ProjectileLayer {
 export function createProjectileLayer(
   host: ProjectileLayerHost,
 ): ProjectileLayer {
-  const { arenaGroup, loop } = host
+  const { arenaGroup, loop, viewPosition } = host
   const pref = host.pref ?? (() => "full")
   const trailStyle = host.trailStyle ?? "ribbon"
   const projectiles: Projectile[] = []
@@ -144,7 +146,7 @@ export function createProjectileLayer(
         p.mesh.scale.setScalar(s)
       }
       if (p.ribbon !== undefined) {
-        p.ribbon.update(p.from, shotDir, travel, p.look.arc)
+        p.ribbon.update(p.from, shotDir, travel, p.look.arc, viewPosition?.())
       } else {
         // Trail lags behind it along the same line, with the same arc lift.
         for (let s = 0; s < p.trail.length; s++) {
@@ -210,7 +212,7 @@ export function createProjectileLayer(
       ribbon = buildTrailRibbon(look, size, trailMaterial)
       trail = [ribbon.mesh]
       shotDir.copy(target).sub(origin)
-      ribbon.update(origin, shotDir, 0, look.arc)
+      ribbon.update(origin, shotDir, 0, look.arc, viewPosition?.())
       arenaGroup.add(ribbon.mesh)
     } else {
       trail = buildTrail(look, size, element, trailMaterial)

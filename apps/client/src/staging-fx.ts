@@ -79,6 +79,8 @@ export function createBattleEffects(host: {
   arenaGroup: THREE.Group
   /** Motion preference provider (reduced keeps visuals calm). */
   pref: () => "full" | "reduced"
+  /** Active camera position provider for camera-facing trail ribbons. */
+  viewPosition?: () => THREE.Vector3
   /** Broadcast camera punch sink, wired by staging.setBigHitHandler. */
   onBigHit: { current: ((strength: number) => void) | null }
   /** Injectable frame clock/scheduler for deterministic tests. */
@@ -106,6 +108,9 @@ export function createBattleEffects(host: {
     arenaGroup,
     loop,
     pref: host.pref,
+    ...(host.viewPosition !== undefined
+      ? { viewPosition: host.viewPosition }
+      : {}),
   })
   const bursts = createBurstLayer({
     arenaGroup,

@@ -89,7 +89,7 @@ try {
 document.getElementById("boot-plate")?.remove()
 const arena = buildArena(scene.sceneRoot)
 scene.attachArena?.(arena)
-const staging = createStaging(arena.group)
+const staging = createStaging(arena.group, undefined, scene.cameraPosition)
 const swap = createSwap(scene, arena)
 
 // Dev-only Move Lab (elemental-identity FR-8, NFR-6): `?movelab` mounts the

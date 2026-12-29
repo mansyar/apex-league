@@ -119,6 +119,7 @@ export function shouldTriggerArenaKoPulse(
 export function createStaging(
   arenaGroup: THREE.Group,
   broker?: GeometryBroker,
+  viewPosition?: () => THREE.Vector3,
 ): Staging {
   let owned: Combatant | null = null
   let rival: Combatant | null = null
@@ -167,6 +168,7 @@ export function createStaging(
     arenaGroup,
     pref: () => motionPref,
     onBigHit,
+    ...(viewPosition !== undefined ? { viewPosition } : {}),
   })
   bindActiveHitStop(() => effects.hitStop.active())
 
