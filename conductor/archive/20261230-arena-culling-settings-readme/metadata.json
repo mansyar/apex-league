@@ -1,0 +1,31 @@
+{
+  "id": "20261230-arena-culling-settings-readme",
+  "title": "Arena Culling, Settings Chrome Polish, and README Roadmap Sync",
+  "type": "chore",
+  "status": "complete",
+  "priority": "low",
+  "depends_on": [],
+  "created_at": "2026-12-29T20:24:28.597Z",
+  "updated_at": "2026-12-29T20:41:32.002Z",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "chore/20261230-arena-culling-settings-readme",
+  "base_branch": "main",
+  "base_sha": "9c764faadd64b6ad38b1ccfd1f1d9677fef1ddee",
+  "progress": {
+    "phases_total": 1,
+    "phases_verified": 1,
+    "tasks_total": 7,
+    "tasks_done": 7
+  },
+  "last_checkpoint": "6229da96",
+  "review_verdict": "PASS",
+  "review_rounds": 1,
+  "doc_sync": "none",
+  "pr_url": "https://github.com/mansyar/apex-league/pull/139",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-29T20:41:32.002Z",
+  "archive_path": "conductor/archive/20261230-arena-culling-settings-readme"
+}

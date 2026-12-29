@@ -172,7 +172,9 @@ export function buildArena(scene: THREE.Scene): ArenaHandle {
       if (disposed) return
       const blend = Number.isFinite(k) ? Math.min(1, Math.max(0, k)) : 0
       blendValue = blend
-      group.visible = blend > 0.001
+      const visible = blend > 0.001
+      group.visible = visible
+      if (!visible) lastTime = null
       haze.setBlend(blend)
       ambient.intensity = RIG.ambient.intensity * blend
       hemi.intensity = RIG.hemi.intensity * blend
@@ -186,7 +188,10 @@ export function buildArena(scene: THREE.Scene): ArenaHandle {
       }
     },
     update(time, reducedMotion = false) {
-      if (disposed) return
+      if (disposed || blendValue <= 0.001) {
+        lastTime = null
+        return
+      }
       reduced = reducedMotion
       if (reducedMotion) {
         stepArenaPulse(pulseState, 0, true)

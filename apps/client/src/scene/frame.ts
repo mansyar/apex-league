@@ -132,9 +132,13 @@ export function createSceneFrame(host: SceneFrameHost): SceneFrame {
       if (grass) setGrassTime(grass, atmosphereTime)
       if (pollen) setPollenTime(pollen, atmosphereTime)
       const arenaSink = arena?.()
-      if (arenaSink) arenaSink.update(atmosphereTime, reduced)
+      const arenaVisible = arenaSink
+        ? arenaSink.group?.visible !== false
+        : false
+      if (arenaSink && arenaVisible) arenaSink.update(atmosphereTime, reduced)
       if (grade?.current) {
-        const energy = arenaSink?.pulseEnergy ? arenaSink.pulseEnergy() : 0
+        const energy =
+          arenaVisible && arenaSink?.pulseEnergy ? arenaSink.pulseEnergy() : 0
         grade.current.update(atmosphereTime, reduced, energy)
       }
     }
