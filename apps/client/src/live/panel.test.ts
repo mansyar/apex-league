@@ -340,6 +340,40 @@ describe("live invite panel reset", () => {
     )
   })
 
+  test("duplicate_code rejection unlocks invite controls, keeps typed code, and allows immediate retry", () => {
+    const panel = createLivePanel(noopActions())
+    const root = panel.root
+
+    panel.open()
+    panel.room("DUP123")
+    panel.status("connecting")
+
+    const saySpy = spyOn(announcer(), "say")
+    try {
+      panel.reject("duplicate_code")
+      expect(saySpy).toHaveBeenCalledTimes(1)
+      expect(saySpy).toHaveBeenCalledWith(errorCopy("duplicate_code"))
+    } finally {
+      saySpy.mockRestore()
+    }
+
+    expect(one(root, "live-code-input").value).toBe("DUP123")
+    expect(one(root, "live-code-input").disabled).toBe(false)
+    expect(namedButton(root, "Create room").disabled).toBe(false)
+    expect(namedButton(root, "Join room").disabled).toBe(false)
+    expect(one(root, "live-room-card").classList.contains("is-hidden")).toBe(
+      true,
+    )
+    expect(one(root, "live-result").textContent).toBe(
+      errorCopy("duplicate_code"),
+    )
+    expect(fakeOf(root).dataset.status).toBe("error")
+
+    panel.room("NEW456")
+    expect(one(root, "live-room-code").textContent).toBe("NEW456")
+    expect(one(root, "live-result").classList.contains("is-hidden")).toBe(true)
+  })
+
   test("fighting keeps the leave control focused without leaving; verdict announces the result once", () => {
     let leaveCalls = 0
     const actions: LivePanelActions = {

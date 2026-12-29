@@ -1,0 +1,132 @@
+/* Live arena overlay and fighting-state controls bar (FR-2, FR-5, FR-6, AC-5).
+   Split from live.css to stay under the 16 KB raw-byte cap. Colours come only
+   from ui/tokens.css; the overlay itself stays transparent with no scrim or
+   backdrop-filter so the arena canvas keeps full luminance. */
+
+.live-arena-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: transparent;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+
+.live-arena-overlay.is-hidden {
+  display: none;
+}
+
+.live-arena-overlay .battle-hud {
+  pointer-events: none;
+}
+
+/* Live bout: keep only a compact "Fight live." bar with the leave control in
+   the shared bottom controls lane so the arena is fully visible, .hud-rail
+   owns top-left unobstructed, and the player can still forfeit mid-bout. */
+.live-modal[data-status="fighting"],
+.app-in-arena .live-modal[data-status="fighting"] {
+  box-sizing: border-box;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 16px var(--arena-lane-bottom, calc(10px + var(--kit-safe-bottom)));
+  background: transparent;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+
+.live-modal[data-status="fighting"] .live-box {
+  box-sizing: border-box;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  max-width: calc(100vw - 32px);
+  min-height: var(--arena-control-h, 44px);
+  max-height: none;
+  padding: 0 0 0 14px;
+  overflow: visible;
+  border-radius: var(--radius-pill);
+  pointer-events: auto;
+}
+
+.live-modal[data-status="fighting"] .live-head,
+.live-modal[data-status="fighting"] .live-foot,
+.live-modal[data-status="fighting"] .live-code-row,
+.live-modal[data-status="fighting"] .live-note,
+.live-modal[data-status="fighting"] .live-room,
+.live-modal[data-status="fighting"] .live-optional-note,
+.live-modal[data-status="fighting"] .live-result {
+  display: none;
+}
+
+.live-modal[data-status="fighting"] .live-body {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.live-modal[data-status="fighting"] .live-room-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.live-modal[data-status="fighting"] .live-match-controls {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.live-modal[data-status="fighting"]
+  .live-match-controls
+  .kit-button:not(.live-ghost) {
+  display: none;
+}
+
+.live-modal[data-status="fighting"] .live-match-controls .kit-button {
+  flex: 0 1 auto;
+  min-width: var(--arena-control-h, 44px);
+  min-height: var(--arena-control-h, 44px);
+  padding: 0 14px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.live-modal[data-status="fighting"] .live-status {
+  margin: 0;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+  .live-modal[data-status="fighting"],
+  .app-in-arena .live-modal[data-status="fighting"] {
+    padding: 0 8px var(--arena-lane-bottom, calc(10px + var(--kit-safe-bottom)));
+  }
+
+  .live-modal[data-status="fighting"] .live-box {
+    max-width: calc(100vw - 16px);
+  }
+}
+
+@media (max-height: 480px) {
+  .live-modal[data-status="fighting"],
+  .app-in-arena .live-modal[data-status="fighting"] {
+    padding: 0 16px
+      var(--arena-lane-bottom, calc(10px + var(--kit-safe-bottom)));
+  }
+
+  .live-modal[data-status="fighting"] .live-box {
+    width: auto;
+    max-width: calc(100vw - 32px);
+    max-height: none;
+  }
+}

@@ -4,11 +4,20 @@
  * the transport stays ignorant of rendering, and the arena stays ignorant of
  * sockets. A verdict or an unexpected close always runs the same exit path.
  */
-import type { FightStream, LiveFighterCast, StartMessage } from "@apex/sim"
+import type {
+  FightStream,
+  LiveFighterCast,
+  PlaybackStep,
+  StartMessage,
+} from "@apex/sim"
 import type { Arena } from "../app/arena"
+import type { AudioWiring } from "../app/audio"
+import { type BattleHudFighter, createBattleHud } from "../battleHud"
+import { streamGapMm } from "../battleHudParts"
 import { castFighter } from "../battleUI"
 import { readCredentials, type TrainerCredentials } from "../cloud/credentials"
 import type { FightCasting, Staging } from "../staging"
+import { dockArenaRail, restoreArenaRail } from "../ui/arena-rail"
 import { livePvpEnabled } from "./flag"
 import { createLivePanel, type LivePanel } from "./panel"
 import {
@@ -18,9 +27,11 @@ import {
   type ServerEvent,
   socketUrl,
 } from "./protocol"
-import { isRoomEntryError, type LiveStatus } from "./state"
+import { isRoomEntryError, type LiveStatus, verdictCopy } from "./state"
+import { createLiveStepAdapter, type LiveStepAdapter } from "./step-adapter"
 import { createLiveTransport, type LiveTransport } from "./transport"
 import "./live.css"
+import "./live-arena.css"
 
 const INTENT_INTERVAL_MS = 50
 const MAX_PENDING_FRAMES = 60
@@ -34,6 +45,8 @@ export interface LiveInviteDeps {
   apiOrigin: string | null
   /** Raw `VITE_ENABLE_LIVE_PVP` value; missing/non-truthy disables Live. */
   livePvpFlag: string | null | undefined
+  /** Optional battle audio bridge (FR-4); omitted callers stay silent. */
+  audio?: Pick<AudioWiring, "playStepCue">
 }
 
 interface PendingFrame {
@@ -42,7 +55,12 @@ interface PendingFrame {
 }
 
 export interface LiveFrameHooks {
-  enterArena(casting: FightCasting): void
+  enterArena(casting: FightCasting, fighters?: StartMessage["fighters"]): void
+  finishBout?(
+    verdict: LiveVerdict,
+    selfSeat: 0 | 1 | null,
+    names: readonly [string, string],
+  ): void
   exitArena(): void
   applyFrame(stream: FightStream, step: number): void
   status(next: LiveStatus): void
@@ -149,7 +167,11 @@ export function createLiveFrameController(
         finished = true
         pendingFrames = []
         hooks.stopIntents()
-        exitIfInArena()
+        if (inArena) {
+          hooks.finishBout?.(event.verdict, selfSeat, names)
+          hooks.exitArena()
+          inArena = false
+        }
         hooks.verdict(event.verdict, selfSeat, names)
         hooks.status("verdict")
         hooks.closeTransport()
@@ -171,7 +193,7 @@ export function createLiveFrameController(
         started = true
         selfSeat = event.fighters[1].trainerId === selfId ? 1 : 0
         names = [event.fighters[0].name, event.fighters[1].name]
-        hooks.enterArena(casting)
+        hooks.enterArena(casting, event.fighters)
         inArena = true
         hooks.status("fighting")
         hooks.startIntents()
@@ -218,6 +240,13 @@ export function createLiveInvite(
   if (!livePvpEnabled(origin, deps.livePvpFlag)) return null
 
   const url = socketUrl(origin)
+  const overlay = document.createElement("div")
+  overlay.className = "live-arena-overlay is-hidden"
+  const battleHud = createBattleHud(overlay)
+  battleHud.hide()
+  let activeFighters: StartMessage["fighters"] | null = null
+  let stepAdapter: LiveStepAdapter | null = null
+  let hudShown = false
   let transport: LiveTransport | null = null
   let intentTimer: number | null = null
   let seq = 0
@@ -234,15 +263,58 @@ export function createLiveInvite(
     transport = null
   }
 
+  function playSteps(steps: readonly PlaybackStep[]): void {
+    for (const beat of steps) {
+      if (hudShown) battleHud.update(beat)
+      deps.staging.applyStep(beat, false)
+      deps.audio?.playStepCue(beat, false)
+    }
+  }
+
   const controller = createLiveFrameController({
-    enterArena(casting) {
+    enterArena(casting, fighters) {
+      activeFighters = fighters ?? null
+      stepAdapter = activeFighters
+        ? createLiveStepAdapter(activeFighters)
+        : null
+      hudShown = false
+      battleHud.setContext("Live spar")
+      overlay.classList.remove("is-hidden")
       deps.arena.enterArena(casting)
+      dockArenaRail(overlay)
+    },
+    finishBout(verdict, selfSeat, names) {
+      if (stepAdapter && hudShown) {
+        playSteps(stepAdapter.finish(verdict))
+      }
+      const copy = verdictCopy(verdict, selfSeat, names)
+      battleHud.stamp(copy.title, copy.sub)
     },
     exitArena() {
+      battleHud.hide()
+      overlay.classList.add("is-hidden")
+      restoreArenaRail(overlay, { keepIsolated: false })
       deps.arena.exitArena()
+      stepAdapter?.reset()
+      stepAdapter = null
+      activeFighters = null
+      hudShown = false
     },
     applyFrame(stream, step) {
       deps.staging.applyFrame(stream, step)
+      if (!stepAdapter || !activeFighters) return
+      const snap = stepAdapter.push(stream, step)
+      if (!snap) return
+      if (snap.opened && !hudShown) {
+        battleHud.show({
+          owned: hudFighter(activeFighters[0], snap.maxHp[0]),
+          rival: hudFighter(activeFighters[1], snap.maxHp[1]),
+        })
+        hudShown = true
+      }
+      if (!hudShown) return
+      battleHud.updateRange(streamGapMm(stream, step))
+      playSteps(snap.steps)
     },
     status(next) {
       panel.status(next)
@@ -318,8 +390,17 @@ export function createLiveInvite(
     },
     leave,
   })
-  deps.app.append(panel.root)
+  deps.app.append(overlay, panel.root)
   panel.chip.addEventListener("click", () => panel.open())
 
   return panel.chip
+}
+
+function hudFighter(fighter: LiveFighterCast, maxHp: number): BattleHudFighter {
+  return {
+    name: fighter.name,
+    key: fighter.trainerId,
+    element: fighter.element,
+    maxHp,
+  }
 }
