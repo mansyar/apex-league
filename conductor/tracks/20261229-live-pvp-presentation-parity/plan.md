@@ -75,9 +75,12 @@
 - **Covers:** F1, F2, F3, F4, F5
 - **Touches:** `apps/client/src/live/invite.ts`, `apps/client/src/live/invite.test.ts`, `apps/client/src/live/step-adapter.ts`, `apps/client/src/live/live-arena.css`
 - **Verification:** `bun test apps/client/src/live/ && bun run verify && bun run build && bun run test:ui:pr`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** ac21b49c
+- **Evidence:** conductor/tracks/20261229-live-pvp-presentation-parity/verification/phase-R1.md
 
-- [ ] **R1.T1: Hold verdict stamp before arena exit using `createFinishHold` (F1)** — covers: F1
-- [ ] **R1.T2: Preserve `.hud-rail` background isolation on verdict/close exits (F2)** — covers: F2
-- [ ] **R1.T3: Add fighting-state Tab/Shift+Tab bridge to docked `.hud-rail` (F3)** — covers: F3
-- [ ] **R1.T4: Document single-slot `lastMove` trade-off and align short-landscape breakpoint (F4, F5)** — covers: F4, F5
+- [x] **R1.T1: Hold verdict stamp before arena exit using `createFinishHold` (F1)** — covers: F1
+- [x] **R1.T2: Preserve `.hud-rail` background isolation on verdict/close exits (F2)** — covers: F2
+- [x] **R1.T3: Add fighting-state Tab/Shift+Tab bridge to docked `.hud-rail` (F3)** — covers: F3
+- [x] **R1.T4: Document single-slot `lastMove` trade-off and align short-landscape breakpoint (F4, F5)** — covers: F4, F5
