@@ -34,6 +34,11 @@ describe("errorCopy", () => {
     expect(errorCopy("no_save")).not.toContain("no_save")
     expect(errorCopy("invalid_save").toLowerCase()).toContain("cloud save")
     expect(errorCopy("invalid_save")).not.toContain("invalid_save")
+    expect(errorCopy("duplicate_code").toLowerCase()).toContain("room code")
+    expect(errorCopy("duplicate_code")).not.toContain("duplicate_code")
+    expect(errorCopy("duplicate_code")).not.toBe(
+      "The channel could not complete that request.",
+    )
   })
 
   test("an unknown code never echoes server text", () => {
@@ -52,6 +57,7 @@ describe("isRoomEntryError", () => {
       "invalid_save",
       "room_not_found",
       "room_full",
+      "duplicate_code",
       "duplicate_join",
       "malformed",
       "transport",

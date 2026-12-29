@@ -231,6 +231,9 @@ describe("arena layout regression guard (FR-7, AC-4, AC-7)", () => {
     expect(ARENA_OVERLAY_SELECTORS).toContain(".hud-rail")
     expect(ARENA_OVERLAY_SELECTORS).toContain(".battle-plate-left")
     expect(ARENA_OVERLAY_SELECTORS).toContain(".battle-plate-right")
+    expect(ARENA_OVERLAY_SELECTORS).toContain(
+      '.live-modal[data-status="fighting"] .live-box',
+    )
     expect(ARENA_COLLISION_PAIRS.length).toBe(
       (ARENA_OVERLAY_SELECTORS.length * (ARENA_OVERLAY_SELECTORS.length - 1)) /
         2,
@@ -246,6 +249,7 @@ describe("arena layout regression guard (FR-7, AC-4, AC-7)", () => {
         ".cup-close",
         ".hud-rail > .settings-chip",
         ".live-close",
+        '.live-modal[data-status="fighting"] .live-match-controls .live-ghost',
       ]),
     )
   })
@@ -288,6 +292,77 @@ describe("arena layout regression guard (FR-7, AC-4, AC-7)", () => {
     obs.boxes[".cup-boss-intro"] = null
     obs.targets[".cup-pause"] = null
     expect(arenaLayoutViolations(obs)).toEqual([])
+  })
+
+  test("guards the Live fighting bar against overlap and undersized leave targets", () => {
+    const liveBar = '.live-modal[data-status="fighting"] .live-box'
+    const liveLeave =
+      '.live-modal[data-status="fighting"] .live-match-controls .live-ghost'
+
+    // Positive: disjoint bottom-lane bar with 44px+ Back to ranch control.
+    const clean = cleanObservation()
+    clean.boxes[liveBar] = {
+      left: 160,
+      top: 746,
+      right: 377,
+      bottom: 790,
+      width: 217,
+      height: 44,
+    }
+    clean.boxes[".hud-rail"] = {
+      left: 12,
+      top: 12,
+      right: 56,
+      bottom: 56,
+      width: 44,
+      height: 44,
+    }
+    clean.boxes[".battle-hud-lower"] = {
+      left: 12,
+      top: 678,
+      right: 381,
+      bottom: 736,
+      width: 369,
+      height: 58,
+    }
+    clean.targets[liveLeave] = {
+      left: 245,
+      top: 746,
+      right: 377,
+      bottom: 790,
+      width: 132,
+      height: 44,
+    }
+    expect(arenaLayoutViolations(clean)).toEqual([])
+
+    // Negative: fighting bar colliding with .hud-rail or .battle-hud-lower.
+    for (const blocker of [".hud-rail", ".battle-hud-lower"] as const) {
+      const obs = cleanObservation()
+      obs.boxes[liveBar] = obs.boxes[blocker] ?? null
+      expect(arenaLayoutViolations(obs)).toContain(
+        `arena overlay collision between ${blocker} and ${liveBar}`,
+      )
+    }
+
+    // Negative: Back to ranch below 44 px on either axis.
+    const shortLeave = cleanObservation()
+    shortLeave.targets[liveLeave] = {
+      left: 245,
+      top: 746,
+      right: 377,
+      bottom: 782,
+      width: 132,
+      height: 36,
+    }
+    expect(arenaLayoutViolations(shortLeave)).toContain(
+      `${liveLeave} touch target is 132x36 px, below 44 px`,
+    )
+
+    // Ignored when Live fighting modal is not active/visible.
+    const inactive = cleanObservation()
+    inactive.boxes[liveBar] = null
+    inactive.targets[liveLeave] = null
+    expect(arenaLayoutViolations(inactive)).toEqual([])
   })
 
   test("live Cup battle probing collects closed and boss-intro violations", async () => {

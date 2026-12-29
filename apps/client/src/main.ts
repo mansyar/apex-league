@@ -244,6 +244,7 @@ const liveChip = createLiveInvite({
   app,
   arena: arenaEntry,
   staging,
+  audio,
   storage,
   apiOrigin: import.meta.env.VITE_API_ORIGIN ?? null,
   livePvpFlag: import.meta.env.VITE_ENABLE_LIVE_PVP ?? null,
