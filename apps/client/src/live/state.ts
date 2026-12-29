@@ -44,6 +44,7 @@ const ROOM_ENTRY_ERRORS = new Set([
   "invalid_save",
   "room_not_found",
   "room_full",
+  "duplicate_code",
   "duplicate_join",
   "malformed",
   "transport",
@@ -69,6 +70,8 @@ export function errorCopy(code: string): string {
       return "No room has that code."
     case "room_full":
       return "That room is full."
+    case "duplicate_code":
+      return "That room code is already in use. Try a new code."
     case "duplicate_join":
       return "You are already seated in that room."
     case "not_ready":
