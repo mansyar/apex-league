@@ -33,8 +33,8 @@ describe("movelab catalog", () => {
       "squall_cut",
     ])
     for (const id of Object.keys(MOVE_FX)) {
-      // The innate Strike is authored outside the 48 kit moves: it has no
-      // element, so it never appears in the lab's element groups.
+      // Innate Strike and the 12 Wave-6 branch signatures sit outside the
+      // 48 species-kit moves, so they do not appear in the lab's element groups.
       expect(ids.has(id) || id === "basic" || wave6Ids.has(id)).toBe(true)
     }
   })

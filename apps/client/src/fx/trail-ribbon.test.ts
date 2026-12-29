@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import * as THREE from "three"
-import { lookFor, type ShotLook } from "../move-fx"
+import { lookFor, PROJECTILE_ARC, type ShotLook } from "../move-fx"
 import { MOVE_SHOT_LOOK } from "../move-fx/looks"
 import { trailRadius } from "./fx-data"
 import { shotArc, trailLag } from "./fx-math"
@@ -228,6 +228,43 @@ describe("shader-driven trail ribbon (FR-2, FR-8)", () => {
       const expectedWidth = trailRadius(1, i) * (profile[i] ?? 0)
       expect(span.length()).toBeCloseTo(2 * expectedWidth, 6)
       expect(span.dot(dir.clone().normalize())).toBeCloseTo(0, 6)
+      expect(span.dot(toCam)).toBeCloseTo(0, 6)
+    }
+  })
+
+  test("arc > 0 billboard orientation stays orthogonal to analytical arc tangent", () => {
+    const material = createFxShaderMaterial({
+      kind: "trail",
+      element: "fire",
+    })
+    const look = minimalLook("embers")
+    const ribbon = buildTrailRibbon(look, 1, material)
+    const from = new THREE.Vector3(0, 0, 0)
+    const dir = new THREE.Vector3(4, 0, 0)
+    const cameraPos = new THREE.Vector3(0, 8, 6)
+    ribbon.update(from, dir, 1, 1, cameraPos)
+    const p = positionsOf(ribbon.mesh)
+    const profile = trailRibbonProfile("embers")
+    for (let i = 0; i < TRAIL_RIBBON_SAMPLES; i++) {
+      const o = i * 6
+      const top = new THREE.Vector3(p[o] ?? 0, p[o + 1] ?? 0, p[o + 2] ?? 0)
+      const bottom = new THREE.Vector3(
+        p[o + 3] ?? 0,
+        p[o + 4] ?? 0,
+        p[o + 5] ?? 0,
+      )
+      const span = top.clone().sub(bottom)
+      const center = top.clone().add(bottom).multiplyScalar(0.5)
+      const toCam = cameraPos.clone().sub(center).normalize()
+      const lag = trailLag(1, i)
+      const expectedTangent = new THREE.Vector3(
+        dir.x,
+        dir.y + Math.cos(lag * Math.PI) * Math.PI * PROJECTILE_ARC,
+        dir.z,
+      ).normalize()
+      const expectedWidth = trailRadius(1, i) * (profile[i] ?? 0)
+      expect(span.length()).toBeCloseTo(2 * expectedWidth, 6)
+      expect(span.dot(expectedTangent)).toBeCloseTo(0, 6)
       expect(span.dot(toCam)).toBeCloseTo(0, 6)
     }
   })
