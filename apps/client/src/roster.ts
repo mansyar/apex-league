@@ -9,6 +9,7 @@ import {
 import { attachCreatureFx, type CreatureFxHandle } from "./creature-fx"
 import { findEyes } from "./face-motion"
 import type { DriveFighter } from "./fighter-driver"
+import { phaseHash } from "./scene-logic"
 import { disposeObject3D, lambertMaterialOf } from "./scene-utils"
 import { composeStageProfile } from "./stage-motion"
 import type { GeometryBroker } from "./voxel/broker"
@@ -134,7 +135,7 @@ export async function buildSpot(
     squash: { s: 0, v: 0 },
     lean: { pitch: 0, roll: 0 },
     fall: 0,
-    phase: Math.random() * Math.PI * 2,
+    phase: phaseHash(HOME_X * away, 0, info.seed),
     baseScale: group.scale.x,
     eyes: findEyes(group),
     faceSeed: info.seed,

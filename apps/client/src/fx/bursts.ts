@@ -87,11 +87,39 @@ export interface BurstLayer {
 /** Most impact bursts kept alive at once (FR-8): the oldest is recycled first. */
 export const BURST_MAX = 8
 
+/** Pure 32-bit mix returning a deterministic unit value in [0, 1). */
+function unitHash(a: number, b: number, c: number, d: number): number {
+  let h =
+    (Math.imul(a | 0, 0x9e3779b1) ^
+      Math.imul(b | 0, 0x85ebca6b) ^
+      Math.imul(c | 0, 0xc2b2ae35) ^
+      Math.imul(d | 0, 0x27d4eb2f)) >>>
+    0
+  h ^= h >>> 15
+  h = Math.imul(h, 0x2c1b3c6d) >>> 0
+  h ^= h >>> 12
+  h = Math.imul(h, 0x297a2d39) >>> 0
+  h = (h ^ (h >>> 15)) >>> 0
+  return h / 4294967296
+}
+
+/** Stable 32-bit salt for element names (0 when omitted). */
+function elementSalt(element: string | undefined): number {
+  if (!element) return 0
+  let h = 2166136261
+  for (let i = 0; i < element.length; i++) {
+    h ^= element.charCodeAt(i)
+    h = Math.imul(h, 16777619) >>> 0
+  }
+  return h | 0
+}
+
 export function createBurstLayer(host: BurstLayerHost): BurstLayer {
   const { arenaGroup, loop, killMesh } = host
   const bursts: Burst[] = []
   const materials: FxMaterialCache = createFxMaterialCache()
   const shaderClock = new ShaderClock()
+  let spawnCount = 0
 
   /** Pick a ring seed slot no live ring burst currently holds. */
   const pickRingSeed = (): number => {
@@ -248,6 +276,17 @@ export function createBurstLayer(host: BurstLayerHost): BurstLayer {
       ringMesh.position.copy(base)
       arenaGroup.add(ringMesh)
     }
+    const isRing = style.ring === true
+    const spawnSeq = spawnCount++
+    const qx = Math.round(base.x * 32) | 0
+    const qy = Math.round(base.y * 32) | 0
+    const qz = Math.round(base.z * 32) | 0
+    const posKey =
+      (Math.imul(qx, 0x1b873593) ^
+        Math.imul(qy, 0x5bd1e995) ^
+        Math.imul(qz, 0x7feb352d)) |
+      0
+    const styleKey = (elementSalt(element) ^ (isRing ? 0x517cc1b7 : 0)) | 0
     const particles: BurstParticle[] = []
     for (let i = 0; i < puffs; i++) {
       const mesh = new THREE.Mesh(
@@ -261,20 +300,21 @@ export function createBurstLayer(host: BurstLayerHost): BurstLayer {
         }),
       )
       mesh.position.copy(base)
+      const pKey = i << 3
       const vel = burstVelocity({
         index: i,
         puffs,
-        ring: style.ring === true,
-        j1: Math.random(),
-        j2: Math.random(),
-        j3: Math.random(),
-        j4: Math.random(),
+        ring: isRing,
+        j1: unitHash(spawnSeq, pKey | 0, styleKey, posKey),
+        j2: unitHash(spawnSeq, pKey | 1, styleKey, posKey),
+        j3: unitHash(spawnSeq, pKey | 2, styleKey, posKey),
+        j4: unitHash(spawnSeq, pKey | 3, styleKey, posKey),
       })
       particles.push({
         mesh,
         vel: new THREE.Vector3(vel.vx, vel.vy, vel.vz),
         spin: vel.spin,
-        swayPhase: Math.random() * Math.PI * 2,
+        swayPhase: unitHash(spawnSeq, pKey | 4, styleKey, posKey) * Math.PI * 2,
       })
       arenaGroup.add(mesh)
     }
@@ -301,6 +341,7 @@ export function createBurstLayer(host: BurstLayerHost): BurstLayer {
       bursts.length = 0
       materials.releaseAll()
       shaderClock.reset()
+      spawnCount = 0
     },
     live: () => bursts.length,
   }

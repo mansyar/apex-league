@@ -6,6 +6,8 @@
  */
 
 import { describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import * as THREE from "three"
 import { EARTH_DUST_TINT } from "../move-fx/moves/fallback"
 import { BURST_MAX, type BurstLayer, createBurstLayer } from "./bursts"
@@ -340,5 +342,112 @@ describe("shader impact rings (FR-3, FR-6, FR-7, FR-9)", () => {
     expect(disposed).toBe(2)
     layer.disposeAll()
     expect(disposed).toBe(2)
+  })
+})
+
+describe("deterministic burst scatter (FR-1, AC-1)", () => {
+  interface ParticleSnapshot {
+    pos: number[]
+    rot: number[]
+    scale: number[]
+  }
+
+  function snapshotParticles(arena: THREE.Group): ParticleSnapshot[] {
+    return arena.children.map((child) => ({
+      pos: child.position.toArray(),
+      rot: [child.rotation.x, child.rotation.y, child.rotation.z],
+      scale: child.scale.toArray(),
+    }))
+  }
+
+  function runBurstSequence(
+    rig: ReturnType<typeof layerFor>,
+  ): ParticleSnapshot[][] {
+    const snapshots: ParticleSnapshot[][] = []
+    rig.layer.spawn(new THREE.Vector3(-1.2, 0.3, 0.4), "fire", {
+      flash: false,
+      puffs: 5,
+      ring: false,
+      sway: 1.4,
+      life: 600,
+    })
+    rig.layer.spawn(new THREE.Vector3(2.1, 0, -0.5), "water", {
+      flash: false,
+      puffs: 4,
+      ring: true,
+      sway: 0.9,
+      life: 600,
+    })
+    snapshots.push(snapshotParticles(rig.arena))
+    for (let step = 0; step < 3; step++) {
+      rig.frame(80)
+      snapshots.push(snapshotParticles(rig.arena))
+    }
+    return snapshots
+  }
+
+  test("two fresh layers given identical spawns produce bit-identical trajectories and sway", () => {
+    const a = layerFor()
+    const b = layerFor()
+    const traceA = runBurstSequence(a)
+    const traceB = runBurstSequence(b)
+    expect(traceA).toEqual(traceB)
+    a.layer.disposeAll()
+    b.layer.disposeAll()
+  })
+
+  test("disposeAll resets the deterministic sequence identically", () => {
+    const rig = layerFor()
+    const first = runBurstSequence(rig)
+    rig.layer.disposeAll()
+    const second = runBurstSequence(rig)
+    expect(second).toEqual(first)
+    rig.layer.disposeAll()
+  })
+
+  test("scatter varies with element, ring flag, and quantized position", () => {
+    const fire = layerFor()
+    const water = layerFor()
+    const ring = layerFor()
+    const moved = layerFor()
+    const base = { flash: false, puffs: 4, sway: 1.2, life: 600 }
+    fire.layer.spawn(new THREE.Vector3(0, 0, 0), "fire", {
+      ...base,
+      ring: false,
+    })
+    water.layer.spawn(new THREE.Vector3(0, 0, 0), "water", {
+      ...base,
+      ring: false,
+    })
+    ring.layer.spawn(new THREE.Vector3(0, 0, 0), "fire", {
+      ...base,
+      ring: true,
+    })
+    moved.layer.spawn(new THREE.Vector3(1.5, 0, 0), "fire", {
+      ...base,
+      ring: false,
+    })
+    fire.frame(100)
+    water.frame(100)
+    ring.frame(100)
+    moved.frame(100)
+    expect(snapshotParticles(water.arena)).not.toEqual(
+      snapshotParticles(fire.arena),
+    )
+    expect(snapshotParticles(ring.arena)).not.toEqual(
+      snapshotParticles(fire.arena),
+    )
+    expect(snapshotParticles(moved.arena)).not.toEqual(
+      snapshotParticles(fire.arena),
+    )
+    fire.layer.disposeAll()
+    water.layer.disposeAll()
+    ring.layer.disposeAll()
+    moved.layer.disposeAll()
+  })
+
+  test("bursts.ts contains no Math.random", () => {
+    const source = readFileSync(join(import.meta.dir, "bursts.ts"), "utf8")
+    expect(source).not.toMatch(/Math\.random/)
   })
 })
