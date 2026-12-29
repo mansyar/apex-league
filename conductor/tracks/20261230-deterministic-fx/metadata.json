@@ -6,7 +6,7 @@
   "priority": "medium",
   "depends_on": [],
   "created_at": "2026-12-29T19:14:38.937Z",
-  "updated_at": "2026-12-29T19:26:00.000Z",
+  "updated_at": "2026-12-29T19:32:00.000Z",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "chore/20261230-deterministic-fx",
@@ -14,11 +14,11 @@
   "base_sha": "6d660a038de4b34431a0bcd831d779eacd8ccebc",
   "progress": {
     "phases_total": 3,
-    "phases_verified": 1,
+    "phases_verified": 2,
     "tasks_total": 8,
-    "tasks_done": 3
+    "tasks_done": 5
   },
-  "last_checkpoint": "33cfc2f1",
+  "last_checkpoint": "e908c8be",
   "review_verdict": null,
   "review_rounds": 0,
   "doc_sync": "pending",

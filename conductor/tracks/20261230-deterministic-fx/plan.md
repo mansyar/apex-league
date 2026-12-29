@@ -40,13 +40,16 @@
 - **Covers:** FR-4, FR-5, AC-4, NFR-1, NFR-2, NFR-3
 - **Touches:** `apps/client/src/fx/trail-ribbon.ts`, `apps/client/src/fx/trail-ribbon.test.ts`, `apps/client/src/fx/projectiles.ts`, `apps/client/src/fx/projectiles.test.ts`, `apps/client/src/staging-fx.ts`, `apps/client/src/staging.ts`, `apps/client/src/main.ts`
 - **Verification:** `bun test apps/client/src/fx/trail-ribbon.test.ts apps/client/src/fx/projectiles.test.ts && bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** e908c8be
+- **Evidence:** conductor/tracks/20261230-deterministic-fx/verification/phase-2.md
 
-- [ ] **P2.T1: Add camera-facing billboard orientation with fallback to `trail-ribbon.ts`** — covers: FR-4
-  - [ ] **P2.T1.1: Add tests for elevated camera (`+Y/+Z` over `+X`), Z-axis shot (`+X` side camera), collinear/zero-dir fallback, and omitted `cameraPos` legacy XY parity in `apps/client/src/fx/trail-ribbon.test.ts`**
-  - [ ] **P2.T1.2: Implement tangent × view-ray billboard orientation with hoisted scratch vectors in `apps/client/src/fx/trail-ribbon.ts`**
-- [ ] **P2.T2: Wire optional `viewPosition` getter from arena camera to projectile ribbons** — covers: FR-5
-  - [ ] **P2.T2.1: Thread `viewPosition?: () => THREE.Vector3` through `projectiles.ts`, `staging-fx.ts`, `staging.ts`, and `main.ts`, adding a `projectiles.test.ts` assertion and verifying visually under Spectator and Broadcast views**
+- [x] **P2.T1: Add camera-facing billboard orientation with fallback to `trail-ribbon.ts`** — covers: FR-4
+  - [x] **P2.T1.1: Add tests for elevated camera (`+Y/+Z` over `+X`), Z-axis shot (`+X` side camera), collinear/zero-dir fallback, and omitted `cameraPos` legacy XY parity in `apps/client/src/fx/trail-ribbon.test.ts`**
+  - [x] **P2.T1.2: Implement tangent × view-ray billboard orientation with hoisted scratch vectors in `apps/client/src/fx/trail-ribbon.ts`**
+- [x] **P2.T2: Wire optional `viewPosition` getter from arena camera to projectile ribbons** — covers: FR-5
+  - [x] **P2.T2.1: Thread `viewPosition?: () => THREE.Vector3` through `projectiles.ts`, `staging-fx.ts`, `staging.ts`, and `main.ts`, adding a `projectiles.test.ts` assertion and verifying visually under Spectator and Broadcast views**
 
 ## Phase 3: Wave-6 Mastery `MOVE_FX` Rows & `CATALOG` Completeness Guard
 
