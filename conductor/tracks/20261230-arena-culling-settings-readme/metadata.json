@@ -6,7 +6,7 @@
   "priority": "low",
   "depends_on": [],
   "created_at": "2026-12-29T20:24:28.597Z",
-  "updated_at": "2026-12-29T20:25:52.405Z",
+  "updated_at": "2026-12-29T20:36:53.144Z",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "chore/20261230-arena-culling-settings-readme",
@@ -14,11 +14,11 @@
   "base_sha": "9c764faadd64b6ad38b1ccfd1f1d9677fef1ddee",
   "progress": {
     "phases_total": 1,
-    "phases_verified": 0,
-    "tasks_total": 3,
-    "tasks_done": 0
+    "phases_verified": 1,
+    "tasks_total": 7,
+    "tasks_done": 7
   },
-  "last_checkpoint": null,
+  "last_checkpoint": "6229da96",
   "review_verdict": null,
   "review_rounds": 0,
   "doc_sync": "pending",
