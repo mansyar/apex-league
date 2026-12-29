@@ -183,6 +183,10 @@ export function createLiveStepAdapter(
         attackLaunched[side] = true
         launchedMoveIdx[side] = moveIdx
         const resolved = resolveMove(moveIdx, attacker.element)
+        // Single-slot attribution trade-off: snapshots carry no projectile
+        // track, so if an attacker opens a melee swing before an in-flight
+        // ranged projectile's HP drop lands, the later move overwrites this
+        // slot and claims that damage beat.
         lastMove[side] = resolved
 
         if (resolved.melee) continue

@@ -12,12 +12,19 @@ import type {
 } from "@apex/sim"
 import type { Arena } from "../app/arena"
 import type { AudioWiring } from "../app/audio"
+import {
+  createFinishHold,
+  defaultTimerPort,
+  type TimerPort,
+} from "../battle-session"
 import { type BattleHudFighter, createBattleHud } from "../battleHud"
 import { streamGapMm } from "../battleHudParts"
 import { castFighter } from "../battleUI"
 import { readCredentials, type TrainerCredentials } from "../cloud/credentials"
+import { prefersReducedMotionOs } from "../motion"
 import type { FightCasting, Staging } from "../staging"
 import { dockArenaRail, restoreArenaRail } from "../ui/arena-rail"
+import { focusablesIn, trapTarget } from "../ui/focus"
 import { livePvpEnabled } from "./flag"
 import { createLivePanel, type LivePanel } from "./panel"
 import {
@@ -36,6 +43,16 @@ import "./live-arena.css"
 const INTENT_INTERVAL_MS = 50
 const MAX_PENDING_FRAMES = 60
 const DEFAULT_NAMES: readonly [string, string] = ["Trainer 1", "Trainer 2"]
+export const VERDICT_HOLD_MS = 2200
+export const VERDICT_HOLD_REDUCED_MS = 900
+
+function defaultReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    prefersReducedMotionOs()
+  )
+}
 
 export interface LiveInviteDeps {
   app: HTMLElement
@@ -47,6 +64,15 @@ export interface LiveInviteDeps {
   livePvpFlag: string | null | undefined
   /** Optional battle audio bridge (FR-4); omitted callers stay silent. */
   audio?: Pick<AudioWiring, "playStepCue">
+  /** Optional timer port for the verdict stamp hold. */
+  timers?: TimerPort
+  /** Optional reduced-motion read shortening the verdict hold. */
+  reducedMotion?: () => boolean
+}
+
+export interface LiveFrameControllerOptions {
+  timers?: TimerPort
+  reducedMotion?: () => boolean
 }
 
 interface PendingFrame {
@@ -61,7 +87,7 @@ export interface LiveFrameHooks {
     selfSeat: 0 | 1 | null,
     names: readonly [string, string],
   ): void
-  exitArena(): void
+  exitArena(keepIsolated?: boolean): void
   applyFrame(stream: FightStream, step: number): void
   status(next: LiveStatus): void
   error(code: string): void
@@ -119,7 +145,10 @@ export function castingFor(
  */
 export function createLiveFrameController(
   hooks: LiveFrameHooks,
+  options: LiveFrameControllerOptions = {},
 ): LiveFrameController {
+  const hold = createFinishHold(options.timers ?? defaultTimerPort)
+  const reducedMotion = options.reducedMotion ?? defaultReducedMotion
   let selfId = ""
   let selfSeat: 0 | 1 | null = null
   let names: readonly [string, string] = DEFAULT_NAMES
@@ -129,6 +158,7 @@ export function createLiveFrameController(
   let pendingFrames: PendingFrame[] = []
 
   function reset(): void {
+    hold.cancel()
     started = false
     finished = false
     selfSeat = null
@@ -136,9 +166,9 @@ export function createLiveFrameController(
     pendingFrames = []
   }
 
-  function exitIfInArena(): void {
+  function exitIfInArena(keepIsolated: boolean): void {
     if (!inArena) return
-    hooks.exitArena()
+    hooks.exitArena(keepIsolated)
     inArena = false
   }
 
@@ -167,14 +197,23 @@ export function createLiveFrameController(
         finished = true
         pendingFrames = []
         hooks.stopIntents()
+        hooks.closeTransport()
         if (inArena) {
-          hooks.finishBout?.(event.verdict, selfSeat, names)
-          hooks.exitArena()
-          inArena = false
+          const seat = selfSeat
+          const boutNames = names
+          const holdMs = reducedMotion()
+            ? VERDICT_HOLD_REDUCED_MS
+            : VERDICT_HOLD_MS
+          hooks.finishBout?.(event.verdict, seat, boutNames)
+          hold.begin(() => {
+            exitIfInArena(true)
+            hooks.verdict(event.verdict, seat, boutNames)
+            hooks.status("verdict")
+          }, holdMs)
+          return
         }
         hooks.verdict(event.verdict, selfSeat, names)
         hooks.status("verdict")
-        hooks.closeTransport()
         return
       }
 
@@ -217,15 +256,17 @@ export function createLiveFrameController(
     },
 
     leave() {
+      hold.cancel()
       hooks.stopIntents()
-      exitIfInArena()
+      exitIfInArena(false)
       hooks.closeTransport()
       reset()
     },
 
     onClosed() {
+      hold.cancel()
       hooks.stopIntents()
-      exitIfInArena()
+      exitIfInArena(true)
       reset()
     },
   }
@@ -249,7 +290,41 @@ export function createLiveInvite(
   let hudShown = false
   let transport: LiveTransport | null = null
   let intentTimer: number | null = null
+  let bridgeMounted = false
   let seq = 0
+
+  function onFightKeydown(event: KeyboardEvent): void {
+    if (event.key !== "Tab") return
+    if (panel.root.dataset.status !== "fighting") return
+    const rail = overlay.querySelector<HTMLElement>(":scope > .hud-rail")
+    const box = panel.root.querySelector<HTMLElement>(".live-box")
+    if (!rail || !box) return
+    const items = [...focusablesIn(rail), ...focusablesIn(box)]
+    if (items.length === 0) return
+    const active = document.activeElement
+    const target =
+      trapTarget(items, active, event.shiftKey) ??
+      items[items.indexOf(active as HTMLElement) + (event.shiftKey ? -1 : 1)] ??
+      null
+    if (!target) return
+    event.preventDefault()
+    event.stopPropagation()
+    target.focus()
+  }
+
+  function mountFocusBridge(): void {
+    if (bridgeMounted) return
+    bridgeMounted = true
+    panel.root.addEventListener("keydown", onFightKeydown, true)
+    overlay.addEventListener("keydown", onFightKeydown, true)
+  }
+
+  function unmountFocusBridge(): void {
+    if (!bridgeMounted) return
+    bridgeMounted = false
+    panel.root.removeEventListener("keydown", onFightKeydown, true)
+    overlay.removeEventListener("keydown", onFightKeydown, true)
+  }
 
   function stopIntents(): void {
     if (intentTimer !== null) {
@@ -271,73 +346,78 @@ export function createLiveInvite(
     }
   }
 
-  const controller = createLiveFrameController({
-    enterArena(casting, fighters) {
-      activeFighters = fighters ?? null
-      stepAdapter = activeFighters
-        ? createLiveStepAdapter(activeFighters)
-        : null
-      hudShown = false
-      battleHud.setContext("Live spar")
-      overlay.classList.remove("is-hidden")
-      deps.arena.enterArena(casting)
-      dockArenaRail(overlay)
+  const controller = createLiveFrameController(
+    {
+      enterArena(casting, fighters) {
+        activeFighters = fighters ?? null
+        stepAdapter = activeFighters
+          ? createLiveStepAdapter(activeFighters)
+          : null
+        hudShown = false
+        battleHud.setContext("Live spar")
+        overlay.classList.remove("is-hidden")
+        deps.arena.enterArena(casting)
+        dockArenaRail(overlay)
+        mountFocusBridge()
+      },
+      finishBout(verdict, selfSeat, names) {
+        if (stepAdapter && hudShown) {
+          playSteps(stepAdapter.finish(verdict))
+        }
+        const copy = verdictCopy(verdict, selfSeat, names)
+        battleHud.stamp(copy.title, copy.sub)
+      },
+      exitArena(keepIsolated = false) {
+        unmountFocusBridge()
+        battleHud.hide()
+        overlay.classList.add("is-hidden")
+        restoreArenaRail(overlay, { keepIsolated })
+        deps.arena.exitArena()
+        stepAdapter?.reset()
+        stepAdapter = null
+        activeFighters = null
+        hudShown = false
+      },
+      applyFrame(stream, step) {
+        deps.staging.applyFrame(stream, step)
+        if (!stepAdapter || !activeFighters) return
+        const snap = stepAdapter.push(stream, step)
+        if (!snap) return
+        if (snap.opened && !hudShown) {
+          battleHud.show({
+            owned: hudFighter(activeFighters[0], snap.maxHp[0]),
+            rival: hudFighter(activeFighters[1], snap.maxHp[1]),
+          })
+          hudShown = true
+        }
+        if (!hudShown) return
+        battleHud.updateRange(streamGapMm(stream, step))
+        playSteps(snap.steps)
+      },
+      status(next) {
+        panel.status(next)
+      },
+      error(code) {
+        panel.error(code)
+      },
+      reject(code) {
+        panel.reject(code)
+      },
+      verdict(verdict, selfSeat, names) {
+        panel.verdict(verdict, selfSeat, names)
+      },
+      startIntents() {
+        stopIntents()
+        intentTimer = window.setInterval(() => {
+          seq += 1
+          transport?.intent(seq)
+        }, INTENT_INTERVAL_MS)
+      },
+      stopIntents,
+      closeTransport,
     },
-    finishBout(verdict, selfSeat, names) {
-      if (stepAdapter && hudShown) {
-        playSteps(stepAdapter.finish(verdict))
-      }
-      const copy = verdictCopy(verdict, selfSeat, names)
-      battleHud.stamp(copy.title, copy.sub)
-    },
-    exitArena() {
-      battleHud.hide()
-      overlay.classList.add("is-hidden")
-      restoreArenaRail(overlay, { keepIsolated: false })
-      deps.arena.exitArena()
-      stepAdapter?.reset()
-      stepAdapter = null
-      activeFighters = null
-      hudShown = false
-    },
-    applyFrame(stream, step) {
-      deps.staging.applyFrame(stream, step)
-      if (!stepAdapter || !activeFighters) return
-      const snap = stepAdapter.push(stream, step)
-      if (!snap) return
-      if (snap.opened && !hudShown) {
-        battleHud.show({
-          owned: hudFighter(activeFighters[0], snap.maxHp[0]),
-          rival: hudFighter(activeFighters[1], snap.maxHp[1]),
-        })
-        hudShown = true
-      }
-      if (!hudShown) return
-      battleHud.updateRange(streamGapMm(stream, step))
-      playSteps(snap.steps)
-    },
-    status(next) {
-      panel.status(next)
-    },
-    error(code) {
-      panel.error(code)
-    },
-    reject(code) {
-      panel.reject(code)
-    },
-    verdict(verdict, selfSeat, names) {
-      panel.verdict(verdict, selfSeat, names)
-    },
-    startIntents() {
-      stopIntents()
-      intentTimer = window.setInterval(() => {
-        seq += 1
-        transport?.intent(seq)
-      }, INTENT_INTERVAL_MS)
-    },
-    stopIntents,
-    closeTransport,
-  })
+    { timers: deps.timers, reducedMotion: deps.reducedMotion },
+  )
 
   function leave(): void {
     controller.leave()

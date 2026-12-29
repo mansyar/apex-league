@@ -31,6 +31,7 @@ import {
   STREAM_PHASE,
   type StartMessage,
 } from "@apex/sim"
+import type { TimerPort } from "../battle-session"
 import type { FightCasting } from "../staging"
 import { announcer } from "../ui/announcer"
 import {
@@ -39,6 +40,8 @@ import {
   createLiveInvite,
   type LiveFrameHooks,
   type LiveInviteDeps,
+  VERDICT_HOLD_MS,
+  VERDICT_HOLD_REDUCED_MS,
 } from "./invite"
 import type { LiveVerdict } from "./protocol"
 import { errorCopy, type LiveStatus, statusCopy } from "./state"
@@ -120,6 +123,42 @@ describe("castingFor", () => {
   })
 })
 
+function fakeTimers(): TimerPort & {
+  advanceAll(): void
+  readonly pending: number
+  readonly lastMs: number | null
+} {
+  const jobs: Array<{ fn: () => void; ms: number } | undefined> = []
+  let next = 0
+  let lastMs: number | null = null
+  return {
+    set(fn, ms) {
+      const token = next++
+      lastMs = ms
+      jobs[token] = { fn, ms }
+      return token
+    },
+    clear(handle) {
+      delete jobs[handle as number]
+    },
+    advanceAll() {
+      const fns: Array<() => void> = []
+      for (let i = 0; i < jobs.length; i++) {
+        const job = jobs[i]
+        if (job) fns.push(job.fn)
+        delete jobs[i]
+      }
+      for (const fn of fns) fn()
+    },
+    get pending() {
+      return jobs.filter(Boolean).length
+    },
+    get lastMs() {
+      return lastMs
+    },
+  }
+}
+
 function recordHooks(): {
   hooks: LiveFrameHooks
   readonly entered: FightCasting[]
@@ -132,6 +171,8 @@ function recordHooks(): {
     seat: 0 | 1 | null
     names: readonly [string, string]
   }>
+  readonly exitKeepIsolated: Array<boolean | undefined>
+  readonly finishedCount: number
   readonly exited: number
   readonly intentsStarted: number
   readonly intentsStopped: number
@@ -148,6 +189,8 @@ function recordHooks(): {
       seat: 0 | 1 | null
       names: readonly [string, string]
     }>,
+    exitKeepIsolated: [] as Array<boolean | undefined>,
+    finishedCount: 0,
     exited: 0,
     intentsStarted: 0,
     intentsStopped: 0,
@@ -157,8 +200,12 @@ function recordHooks(): {
     enterArena(casting) {
       state.entered.push(casting)
     },
-    exitArena() {
+    finishBout() {
+      state.finishedCount += 1
+    },
+    exitArena(keepIsolated) {
       state.exited += 1
+      state.exitKeepIsolated.push(keepIsolated)
     },
     applyFrame(_stream, step) {
       state.applied.push(step)
@@ -193,6 +240,10 @@ function recordHooks(): {
     errors: state.errors,
     rejections: state.rejections,
     verdicts: state.verdicts,
+    exitKeepIsolated: state.exitKeepIsolated,
+    get finishedCount() {
+      return state.finishedCount
+    },
     get exited() {
       return state.exited
     },
@@ -209,9 +260,13 @@ function recordHooks(): {
 }
 
 describe("createLiveFrameController", () => {
-  test("buffers snapshots before start, enters once on start, and flushes in order", () => {
+  test("buffers snapshots before start, enters once on start, and holds verdict before exit", () => {
     const rec = recordHooks()
-    const ctrl = createLiveFrameController(rec.hooks)
+    const timers = fakeTimers()
+    const ctrl = createLiveFrameController(rec.hooks, {
+      timers,
+      reducedMotion: () => false,
+    })
     ctrl.begin("guest-trainer")
 
     ctrl.onEvent({ kind: "snapshot", stream: makeStream(0), step: 0 })
@@ -240,6 +295,17 @@ describe("createLiveFrameController", () => {
       kind: "verdict",
       verdict: { code: "APEX19", reason: "ko", winnerSeat: 1 },
     })
+    expect(rec.intentsStopped).toBe(1)
+    expect(rec.closed).toBe(1)
+    expect(rec.finishedCount).toBe(1)
+    expect(rec.exited).toBe(0)
+    expect(rec.verdicts).toHaveLength(0)
+    expect(rec.statuses).toEqual(["fighting"])
+    expect(timers.pending).toBe(1)
+    expect(timers.lastMs).toBe(VERDICT_HOLD_MS)
+
+    timers.advanceAll()
+    expect(timers.pending).toBe(0)
     expect(rec.verdicts).toEqual([
       {
         verdict: { code: "APEX19", reason: "ko", winnerSeat: 1 },
@@ -248,9 +314,55 @@ describe("createLiveFrameController", () => {
       },
     ])
     expect(rec.exited).toBe(1)
-    expect(rec.intentsStopped).toBe(1)
-    expect(rec.closed).toBe(1)
+    expect(rec.exitKeepIsolated).toEqual([true])
     expect(rec.statuses).toEqual(["fighting", "verdict"])
+  })
+
+  test("reduced motion shortens verdict hold and leave/onClosed cancel pending hold without double-exit", () => {
+    const recLeave = recordHooks()
+    const leaveTimers = fakeTimers()
+    const leaveCtrl = createLiveFrameController(recLeave.hooks, {
+      timers: leaveTimers,
+      reducedMotion: () => true,
+    })
+    const { v: _v, ...startEvent } = START_EVENT
+    leaveCtrl.begin("host-trainer")
+    leaveCtrl.onEvent(startEvent)
+    leaveCtrl.onEvent({
+      kind: "verdict",
+      verdict: { code: "APEX19", reason: "ko", winnerSeat: 0 },
+    })
+    expect(leaveTimers.pending).toBe(1)
+    expect(leaveTimers.lastMs).toBe(VERDICT_HOLD_REDUCED_MS)
+    leaveCtrl.leave()
+    expect(leaveTimers.pending).toBe(0)
+    expect(recLeave.exited).toBe(1)
+    expect(recLeave.exitKeepIsolated).toEqual([false])
+    leaveTimers.advanceAll()
+    expect(recLeave.exited).toBe(1)
+    expect(recLeave.verdicts).toHaveLength(0)
+
+    const recClose = recordHooks()
+    const closeTimers = fakeTimers()
+    const closeCtrl = createLiveFrameController(recClose.hooks, {
+      timers: closeTimers,
+      reducedMotion: () => false,
+    })
+    closeCtrl.begin("host-trainer")
+    closeCtrl.onEvent(startEvent)
+    closeCtrl.onEvent({
+      kind: "verdict",
+      verdict: { code: "APEX19", reason: "ko", winnerSeat: 0 },
+    })
+    expect(closeTimers.pending).toBe(1)
+    expect(closeTimers.lastMs).toBe(VERDICT_HOLD_MS)
+    closeCtrl.onClosed()
+    expect(closeTimers.pending).toBe(0)
+    expect(recClose.exited).toBe(1)
+    expect(recClose.exitKeepIsolated).toEqual([true])
+    closeTimers.advanceAll()
+    expect(recClose.exited).toBe(1)
+    expect(recClose.verdicts).toHaveLength(0)
   })
 
   test("caps pending pre-start snapshots by dropping oldest frames", () => {
@@ -271,13 +383,15 @@ describe("createLiveFrameController", () => {
 
   test("verdict before start exits cleanly with neutral names and never enters arena", () => {
     const rec = recordHooks()
-    const ctrl = createLiveFrameController(rec.hooks)
+    const timers = fakeTimers()
+    const ctrl = createLiveFrameController(rec.hooks, { timers })
     ctrl.begin("host-trainer")
     ctrl.onEvent({ kind: "snapshot", stream: makeStream(0), step: 0 })
     ctrl.onEvent({
       kind: "verdict",
       verdict: { code: "APEX19", reason: "forfeit", winnerSeat: 0 },
     })
+    expect(timers.pending).toBe(0)
     expect(rec.entered).toHaveLength(0)
     expect(rec.applied).toHaveLength(0)
     expect(rec.exited).toBe(0)
@@ -433,7 +547,7 @@ class FakeElement {
   }
   dataset: Record<string, string> = {}
   attributes: Record<string, string> = {}
-  listeners: Record<string, Listener[]> = {}
+  listeners: Record<string, Array<{ fn: Listener; capture: boolean }>> = {}
   classList: {
     add: (...tokens: string[]) => void
     remove: (...tokens: string[]) => void
@@ -496,22 +610,55 @@ class FakeElement {
     delete this.attributes[name]
   }
 
-  fire(kind: string, event: Record<string, unknown> = {}): void {
-    for (const listener of this.listeners[kind] ?? []) {
-      listener({ stopPropagation: () => {}, target: this, ...event })
+  fire(
+    kind: string,
+    event: Record<string, unknown> = {},
+  ): {
+    defaultPrevented: boolean
+    stopped: boolean
+  } {
+    const state = { defaultPrevented: false, stopped: false }
+    const evt = {
+      target: this,
+      ...event,
+      preventDefault: () => {
+        state.defaultPrevented = true
+      },
+      stopPropagation: () => {
+        state.stopped = true
+      },
     }
+    const entries = this.listeners[kind] ?? []
+    for (const entry of entries) {
+      if (!entry.capture) continue
+      entry.fn(evt)
+      if (state.stopped) return state
+    }
+    for (const entry of entries) {
+      if (entry.capture) continue
+      entry.fn(evt)
+      if (state.stopped) return state
+    }
+    return state
   }
 
-  addEventListener(kind: string, listener: Listener): void {
+  addEventListener(kind: string, listener: Listener, capture = false): void {
     const known = this.listeners[kind] ?? []
-    known.push(listener)
+    known.push({ fn: listener, capture: Boolean(capture) })
     this.listeners[kind] = known
   }
 
-  removeEventListener(kind: string, listener: Listener): void {
+  removeEventListener(kind: string, listener: Listener, capture = false): void {
+    const want = Boolean(capture)
     this.listeners[kind] = (this.listeners[kind] ?? []).filter(
-      (known) => known !== listener,
+      (known) => !(known.fn === listener && known.capture === want),
     )
+  }
+
+  getClientRects(): readonly object[] {
+    if (this.hidden || this.classList.contains("is-hidden")) return []
+    if (this.style.display === "none") return []
+    return [{}]
   }
 
   private detachFromParent(node: FakeElement): void {
@@ -576,8 +723,37 @@ class FakeElement {
     // Rejection/close recovery selects the room code input.
   }
 
-  querySelectorAll(): FakeElement[] {
-    return []
+  querySelectorAll(selector = ""): FakeElement[] {
+    if (!selector) return []
+    const found: FakeElement[] = []
+    const isFocusable = (node: FakeElement): boolean => {
+      if (node.disabled) return false
+      const tag = node.tagName
+      if (
+        tag === "BUTTON" ||
+        tag === "INPUT" ||
+        tag === "SELECT" ||
+        tag === "TEXTAREA"
+      ) {
+        return true
+      }
+      if (tag === "A" && node.hasAttribute("href")) return true
+      const tab = node.getAttribute("tabindex")
+      return tab !== null && tab !== "-1"
+    }
+    const walk = (node: FakeElement): void => {
+      if (
+        node.hidden ||
+        node.classList.contains("is-hidden") ||
+        node.style.display === "none"
+      ) {
+        return
+      }
+      if (isFocusable(node)) found.push(node)
+      for (const child of node.children) walk(child)
+    }
+    for (const child of this.children) walk(child)
+    return found
   }
 
   querySelector(selector: string): FakeElement | null {
@@ -786,7 +962,7 @@ function namedButton(root: FakeElement, label: string): FakeElement {
 
 function click(node: FakeElement): void {
   for (const listener of node.listeners.click ?? []) {
-    listener({ stopPropagation: () => {}, target: node })
+    listener.fn({ stopPropagation: () => {}, target: node })
   }
 }
 
@@ -946,17 +1122,26 @@ function liveRoot(): {
   root: FakeElement
   overlay: FakeElement
   rail: FakeElement
+  settingsBtn: FakeElement
+  timers: ReturnType<typeof fakeTimers>
   socket(): CountingSocket
   chip: FakeElement
 } {
+  const timers = fakeTimers()
   const rail = new FakeElement("div")
   rail.className = "hud-rail rail"
+  const settingsBtn = new FakeElement("button")
+  settingsBtn.className = "settings-chip"
+  settingsBtn.setAttribute("aria-label", "Settings")
+  rail.append(settingsBtn)
   const value = deps({
     storage: fakeStorage({
       id: "host-trainer",
       name: "Ada",
       passphrase: "secret",
     }),
+    timers,
+    reducedMotion: () => false,
     arena: {
       enterArena: () => {},
       exitArena: () => {},
@@ -977,6 +1162,8 @@ function liveRoot(): {
     root,
     overlay,
     rail,
+    settingsBtn,
+    timers,
     chip,
     socket() {
       const socket = sockets[sockets.length - 1]
@@ -991,8 +1178,8 @@ function send(socket: CountingSocket, message: unknown): void {
 }
 
 describe("createLiveInvite bout focus, announcements and recovery", () => {
-  test("fighting keeps a leave control, and verdict announces the result once", () => {
-    const { root, chip, socket } = liveRoot()
+  test("fighting keeps a leave control, and verdict announces the result once after hold", () => {
+    const { root, rail, chip, timers, socket } = liveRoot()
     click(chip)
     click(namedButton(root, "Create room"))
     const ws = socket()
@@ -1013,6 +1200,14 @@ describe("createLiveInvite bout focus, announcements and recovery", () => {
         reason: "ko",
         winnerSeat: 0,
       })
+      // Hold keeps fighting bar up while stamp plays unobstructed.
+      expect(ws.closed).toBe(1)
+      expect(timers.pending).toBe(1)
+      expect(timers.lastMs).toBe(VERDICT_HOLD_MS)
+      expect(root.dataset.status).toBe("fighting")
+      expect(saySpy).toHaveBeenCalledTimes(0)
+
+      timers.advanceAll()
       expect(root.dataset.status).toBe("verdict")
       expect(root.classList.contains("is-hidden")).toBe(false)
       expect(one(root, "live-result").textContent).toBe(
@@ -1024,10 +1219,83 @@ describe("createLiveInvite bout focus, announcements and recovery", () => {
         "Victory. Your creature takes the bout.",
       )
       expect(namedButton(root, "Back to ranch").focused).toBe(true)
+      expect(rail.inert).toBe(true)
+      expect(rail.getAttribute("aria-hidden")).toBe("true")
     } finally {
       saySpy.mockRestore()
     }
-    expect(ws.closed).toBe(1)
+    click(namedButton(root, "Back to ranch"))
+    expect(rail.inert).toBe(false)
+    expect(rail.getAttribute("aria-hidden")).toBeNull()
+  })
+
+  test("fighting-state Tab/Shift+Tab bridge cycles docked rail Settings and Back to ranch without hijacking Escape", () => {
+    const { root, overlay, rail, settingsBtn, chip, socket } = liveRoot()
+    click(chip)
+    click(namedButton(root, "Create room"))
+    const ws = socket()
+    ws.onopen?.()
+    send(ws, START_EVENT)
+
+    // Mirror live-arena.css display:none rules while data-status="fighting" so
+    // focusablesIn(liveBox) sees only the compact Back to ranch control.
+    for (const cls of [
+      "live-head",
+      "live-foot",
+      "live-code-row",
+      "live-note",
+      "live-room",
+      "live-optional-note",
+      "live-result",
+    ]) {
+      one(root, cls).style.display = "none"
+    }
+    namedButton(root, "Ready").style.display = "none"
+
+    const leaveBtn = namedButton(root, "Back to ranch")
+    const active = (): unknown => globalThis.document.activeElement
+    expect(root.dataset.status).toBe("fighting")
+    expect(rail.parentElement).toBe(overlay)
+    expect(active()).toBe(leaveBtn)
+
+    // Tab from Back to ranch moves into the docked rail Settings button.
+    const tabForward = root.fire("keydown", { key: "Tab", shiftKey: false })
+    expect(tabForward.defaultPrevented).toBe(true)
+    expect(tabForward.stopped).toBe(true)
+    expect(active()).toBe(settingsBtn)
+
+    // Tab from Settings wraps back to Back to ranch.
+    const tabFromRail = overlay.fire("keydown", {
+      key: "Tab",
+      shiftKey: false,
+    })
+    expect(tabFromRail.defaultPrevented).toBe(true)
+    expect(tabFromRail.stopped).toBe(true)
+    expect(active()).toBe(leaveBtn)
+
+    // Shift+Tab from Back to ranch moves back to Settings.
+    const shiftTab = root.fire("keydown", { key: "Tab", shiftKey: true })
+    expect(shiftTab.defaultPrevented).toBe(true)
+    expect(shiftTab.stopped).toBe(true)
+    expect(active()).toBe(settingsBtn)
+
+    // Shift+Tab from Settings wraps back to Back to ranch.
+    const shiftFromRail = overlay.fire("keydown", {
+      key: "Tab",
+      shiftKey: true,
+    })
+    expect(shiftFromRail.defaultPrevented).toBe(true)
+    expect(shiftFromRail.stopped).toBe(true)
+    expect(active()).toBe(leaveBtn)
+
+    // Escape is NOT hijacked and leaves the bout cleanly, unmounting listeners.
+    root.fire("keydown", { key: "Escape" })
+    expect(root.dataset.status).toBe("idle")
+    expect(overlay.classList.contains("is-hidden")).toBe(true)
+    expect(rail.inert).toBe(false)
+    expect(rail.getAttribute("aria-hidden")).toBeNull()
+    expect(chip.focused).toBe(true)
+    expect(overlay.listeners.keydown ?? []).toHaveLength(0)
   })
 
   test("Escape while waiting leaves the room, closes the socket and returns focus", () => {
@@ -1123,18 +1391,23 @@ function makeRichStream(opts: {
   }
 }
 
-function paritySetup(withAudio: boolean): {
+function paritySetup(
+  withAudio: boolean,
+  reduced = false,
+): {
   overlay: FakeElement
   root: FakeElement
   chip: FakeElement
   rail: FakeElement
   app: FakeElement
+  timers: ReturnType<typeof fakeTimers>
   appliedFrames: number[]
   appliedSteps: Array<{ step: PlaybackStep; instant: boolean | undefined }>
   audioSteps: Array<{ step: PlaybackStep; instant: boolean }>
   getArenaExits(): number
   socket(): CountingSocket
 } {
+  const timers = fakeTimers()
   const appliedFrames: number[] = []
   const appliedSteps: Array<{
     step: PlaybackStep
@@ -1150,6 +1423,8 @@ function paritySetup(withAudio: boolean): {
       name: "Ada",
       passphrase: "secret",
     }),
+    timers,
+    reducedMotion: () => reduced,
     arena: {
       enterArena: () => {},
       exitArena: () => {
@@ -1186,6 +1461,7 @@ function paritySetup(withAudio: boolean): {
     chip,
     rail,
     app: value.app,
+    timers,
     appliedFrames,
     appliedSteps,
     audioSteps,
@@ -1270,7 +1546,8 @@ describe("createLiveInvite presentation parity", () => {
       "impact",
     ])
 
-    // Verdict emits terminal step, stamps HUD, hides overlay, and restores rail cleanly.
+    // Verdict emits terminal step, holds stamped HUD visible, then hides overlay
+    // and restores rail isolated behind the open verdict modal.
     send(ws, {
       v: LIVE_PROTOCOL_VERSION,
       kind: "verdict",
@@ -1283,12 +1560,23 @@ describe("createLiveInvite presentation parity", () => {
     )
     expect(ctx.audioSteps[ctx.audioSteps.length - 1]?.step.kind).toBe("down")
     expect(one(ctx.overlay, "battle-stamp-title").textContent).toBe("Victory")
+    expect(one(ctx.overlay, "battle-hud").style.display).toBe("")
+    expect(ctx.overlay.classList.contains("is-hidden")).toBe(false)
+    expect(ctx.getArenaExits()).toBe(0)
+    expect(ctx.timers.pending).toBe(1)
+    expect(ctx.timers.lastMs).toBe(VERDICT_HOLD_MS)
+
+    ctx.timers.advanceAll()
     expect(one(ctx.overlay, "battle-hud").style.display).toBe("none")
     expect(ctx.overlay.classList.contains("is-hidden")).toBe(true)
     expect(ctx.rail.parentElement).toBe(ctx.app)
+    expect(ctx.rail.inert).toBe(true)
+    expect(ctx.rail.getAttribute("aria-hidden")).toBe("true")
+    expect(ctx.getArenaExits()).toBe(1)
+
+    click(namedButton(ctx.root, "Back to ranch"))
     expect(ctx.rail.inert).toBe(false)
     expect(ctx.rail.getAttribute("aria-hidden")).toBeNull()
-    expect(ctx.getArenaExits()).toBe(1)
   })
 
   test("omitting audio stays silent without throwing", () => {
@@ -1347,9 +1635,13 @@ describe("createLiveInvite presentation parity", () => {
     expect(ctx.overlay.classList.contains("is-hidden")).toBe(true)
     expect(one(ctx.overlay, "battle-hud").style.display).toBe("none")
     expect(ctx.rail.parentElement).toBe(ctx.app)
+    expect(ctx.rail.inert).toBe(true)
+    expect(ctx.rail.getAttribute("aria-hidden")).toBe("true")
+    expect(ctx.getArenaExits()).toBe(1)
+
+    click(namedButton(ctx.root, "Close"))
     expect(ctx.rail.inert).toBe(false)
     expect(ctx.rail.getAttribute("aria-hidden")).toBeNull()
-    expect(ctx.getArenaExits()).toBe(1)
   })
 
   test("forfeit before first snapshot stamps safely without initializing BattleHud plates", () => {
@@ -1375,10 +1667,17 @@ describe("createLiveInvite presentation parity", () => {
       "Opponent forfeited",
     )
     expect(one(ctx.overlay, "battle-stamp-sub").textContent).toContain("Gale")
+    expect(ctx.timers.pending).toBe(1)
+    ctx.timers.advanceAll()
     expect(ctx.overlay.classList.contains("is-hidden")).toBe(true)
     expect(ctx.rail.parentElement).toBe(ctx.app)
-    expect(ctx.rail.inert).toBe(false)
+    expect(ctx.rail.inert).toBe(true)
+    expect(ctx.rail.getAttribute("aria-hidden")).toBe("true")
     expect(ctx.getArenaExits()).toBe(1)
+
+    click(namedButton(ctx.root, "Back to ranch"))
+    expect(ctx.rail.inert).toBe(false)
+    expect(ctx.rail.getAttribute("aria-hidden")).toBeNull()
   })
 
   test("live-arena.css places fighting bar in the bottom lane with >=44px target, >=11px type, and no scrim or hexes", () => {

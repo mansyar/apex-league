@@ -106,18 +106,9 @@
   white-space: nowrap;
 }
 
-@media (max-width: 767.98px) {
-  .live-modal[data-status="fighting"],
-  .app-in-arena .live-modal[data-status="fighting"] {
-    padding: 0 8px var(--arena-lane-bottom, calc(10px + var(--kit-safe-bottom)));
-  }
-
-  .live-modal[data-status="fighting"] .live-box {
-    max-width: calc(100vw - 16px);
-  }
-}
-
-@media (max-height: 480px) {
+/* Short-landscape rule sits before max-width: 767.98px so narrow
+   landscape phones keep their 8px horizontal gutter from the phone tier. */
+@media (orientation: landscape) and (max-height: 500px) {
   .live-modal[data-status="fighting"],
   .app-in-arena .live-modal[data-status="fighting"] {
     padding: 0 16px
@@ -128,5 +119,16 @@
     width: auto;
     max-width: calc(100vw - 32px);
     max-height: none;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .live-modal[data-status="fighting"],
+  .app-in-arena .live-modal[data-status="fighting"] {
+    padding: 0 8px var(--arena-lane-bottom, calc(10px + var(--kit-safe-bottom)));
+  }
+
+  .live-modal[data-status="fighting"] .live-box {
+    max-width: calc(100vw - 16px);
   }
 }
