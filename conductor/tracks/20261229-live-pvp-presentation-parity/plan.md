@@ -55,12 +55,15 @@
 - **Covers:** FR-8, NFR-1, NFR-2, AC-5, AC-7
 - **Touches:** `scripts/ui-regression/spar-probe.ts`, `scripts/ui-regression/arena-evidence.test.ts`, `conductor/tech-stack.md`
 - **Verification:** `bun run verify && bun run build && bun run test:ui:pr`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 20ce9763
+- **Evidence:** conductor/tracks/20261229-live-pvp-presentation-parity/verification/phase-3.md
 
-- [ ] **P3.T1: Add Live fighting bar selectors to `spar-probe.ts` collision/touch checks and unit tests** — covers: FR-8, AC-7
-  - [ ] **P3.T1.1:** Register the Live fighting bar selector in `ARENA_OVERLAY_SELECTORS` and `Back to ranch` fighting control in `ARENA_TOUCH_SELECTORS` (keeping existing shard counts intact) and add positive/negative tests in `arena-evidence.test.ts`.
-- [ ] **P3.T2: Verify CSS/layout across `1280×800`, `393×852`, and `852×393` + visual evidence** — covers: FR-6, AC-5, AC-7
-  - [ ] **P3.T2.1:** Capture desktop, phone portrait, and phone landscape evidence of the Live fighting overlay layout with zero console errors / failed requests (synthetic local preview or Playwright drive of the real `.live-arena-overlay` + `.live-modal[data-status="fighting"]` styles if no live server pair is attached) and record measurements in phase evidence.
-- [ ] **P3.T3: Sync `conductor/tech-stack.md` and run full verification gate** — covers: FR-8, NFR-1, NFR-2, AC-7
-  - [ ] **P3.T3.1:** Update the Cloud/Live client summary in `conductor/tech-stack.md` to document Live PvP presentation parity (stream-diff HUD/FX/audio, docked rail, `duplicate_code` recovery).
-  - [ ] **P3.T3.2:** Run `bun run verify && bun run build && bun run test:ui:pr` and confirm `git diff --stat` leaves `packages/sim`, `packages/voxel`, and `apps/server` untouched.
+- [x] **P3.T1: Add Live fighting bar selectors to `spar-probe.ts` collision/touch checks and unit tests** — covers: FR-8, AC-7
+  - [x] **P3.T1.1:** Register the Live fighting bar selector in `ARENA_OVERLAY_SELECTORS` and `Back to ranch` fighting control in `ARENA_TOUCH_SELECTORS` (keeping existing shard counts intact) and add positive/negative tests in `arena-evidence.test.ts`.
+- [x] **P3.T2: Verify CSS/layout across `1280×800`, `393×852`, and `852×393` + visual evidence** — covers: FR-6, AC-5, AC-7
+  - [x] **P3.T2.1:** Capture desktop, phone portrait, and phone landscape evidence of the Live fighting overlay layout with zero console errors / failed requests (synthetic local preview or Playwright drive of the real `.live-arena-overlay` + `.live-modal[data-status="fighting"]` styles if no live server pair is attached) and record measurements in phase evidence.
+- [x] **P3.T3: Sync `conductor/tech-stack.md` and run full verification gate** — covers: FR-8, NFR-1, NFR-2, AC-7
+  - [x] **P3.T3.1:** Update the Cloud/Live client summary in `conductor/tech-stack.md` to document Live PvP presentation parity (stream-diff HUD/FX/audio, docked rail, `duplicate_code` recovery).
+  - [x] **P3.T3.2:** Run `bun run verify && bun run build && bun run test:ui:pr` and confirm `git diff --stat` leaves `packages/sim`, `packages/voxel`, and `apps/server` untouched.
