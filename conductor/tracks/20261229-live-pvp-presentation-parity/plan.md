@@ -32,18 +32,21 @@
 - **Covers:** FR-2, FR-3, FR-4, FR-5, FR-6, FR-7, NFR-1, NFR-2, NFR-4, AC-2, AC-3, AC-4, AC-5, AC-6
 - **Touches:** `apps/client/src/live/invite.ts`, `apps/client/src/live/invite.test.ts`, `apps/client/src/live/panel.ts`, `apps/client/src/live/panel.test.ts`, `apps/client/src/live/live.css`, `apps/client/src/live/live-arena.css`, `apps/client/src/arena-hud-lanes.css`, `apps/client/src/main.ts`
 - **Verification:** `bun test apps/client/src/live/ && bun run test:fast && bun run check && bun run lint`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 3503da2c
+- **Evidence:** conductor/tracks/20261229-live-pvp-presentation-parity/verification/phase-2.md
 
-- [ ] **P2.T1: Mount `.live-arena-overlay` with `createBattleHud` and `dockArenaRail`/`restoreArenaRail`** — covers: FR-2, FR-5, NFR-4, AC-2, AC-4
-  - [ ] **P2.T1.1:** Create the overlay (hidden outside fighting), initialize `BattleHud` with context `"Live spar"` on `start` + first snapshot, stamp on `verdict`, and tear down cleanly on `verdict`/`leave`/`onClosed`.
-  - [ ] **P2.T1.2:** Call `dockArenaRail(overlay)` on entering the Live arena and `restoreArenaRail(overlay, { keepIsolated: false })` on exit so Settings, camera cycling, mute, and reduced motion work mid-bout and back on the ranch.
-- [ ] **P2.T2: Wire `createLiveStepAdapter` into `invite.ts` and optional `audio` from `main.ts`** — covers: FR-3, FR-4, NFR-4, AC-2, AC-3
-  - [ ] **P2.T2.1:** Replay buffered pre-`start` snapshots and live snapshots through the adapter, feeding `battleHud.updateRange(streamGapMm(stream, step))`, `battleHud.update(step)`, `staging.applyStep(step, false)`, and optional `audio?.playStepCue(step, false)`.
-  - [ ] **P2.T2.2:** Pass `audio` into `createLiveInvite` in `apps/client/src/main.ts` while keeping `audio` optional for existing tests/callers.
-- [ ] **P2.T3: Move `.live-modal[data-status="fighting"]` into the bottom controls lane** — covers: FR-6, NFR-2, AC-5
-  - [ ] **P2.T3.1:** Relocate the compact `Fight live.` + `Back to ranch` bar out of top-right into the `.app-in-arena` bottom lane (keeping ≥44×44 px target and ≥11 px type across `1280×800`, `393×852`, and `852×393`, splitting `live-arena.css` if `live.css` nears 16 KB).
-- [ ] **P2.T4: Expand `invite.test.ts` and `panel.test.ts` for parity lifecycle & `duplicate_code` retry** — covers: FR-2, FR-3, FR-4, FR-5, FR-7, AC-2, AC-3, AC-4, AC-6
-  - [ ] **P2.T4.1:** Cover `start` + buffered snapshots, HP/range/verdict stamp, `staging.applyStep` + `audio.playStepCue` (and omitted `audio`), `.hud-rail` dock/restore on `verdict`/`leave`/`onClosed`, forfeit before first snapshot, and `duplicate_code` modal unlock/retry.
+- [x] **P2.T1: Mount `.live-arena-overlay` with `createBattleHud` and `dockArenaRail`/`restoreArenaRail`** — covers: FR-2, FR-5, NFR-4, AC-2, AC-4
+  - [x] **P2.T1.1:** Create the overlay (hidden outside fighting), initialize `BattleHud` with context `"Live spar"` on `start` + first snapshot, stamp on `verdict`, and tear down cleanly on `verdict`/`leave`/`onClosed`.
+  - [x] **P2.T1.2:** Call `dockArenaRail(overlay)` on entering the Live arena and `restoreArenaRail(overlay, { keepIsolated: false })` on exit so Settings, camera cycling, mute, and reduced motion work mid-bout and back on the ranch.
+- [x] **P2.T2: Wire `createLiveStepAdapter` into `invite.ts` and optional `audio` from `main.ts`** — covers: FR-3, FR-4, NFR-4, AC-2, AC-3
+  - [x] **P2.T2.1:** Replay buffered pre-`start` snapshots and live snapshots through the adapter, feeding `battleHud.updateRange(streamGapMm(stream, step))`, `battleHud.update(step)`, `staging.applyStep(step, false)`, and optional `audio?.playStepCue(step, false)`.
+  - [x] **P2.T2.2:** Pass `audio` into `createLiveInvite` in `apps/client/src/main.ts` while keeping `audio` optional for existing tests/callers.
+- [x] **P2.T3: Move `.live-modal[data-status="fighting"]` into the bottom controls lane** — covers: FR-6, NFR-2, AC-5
+  - [x] **P2.T3.1:** Relocate the compact `Fight live.` + `Back to ranch` bar out of top-right into the `.app-in-arena` bottom lane (keeping ≥44×44 px target and ≥11 px type across `1280×800`, `393×852`, and `852×393`, splitting `live-arena.css` if `live.css` nears 16 KB).
+- [x] **P2.T4: Expand `invite.test.ts` and `panel.test.ts` for parity lifecycle & `duplicate_code` retry** — covers: FR-2, FR-3, FR-4, FR-5, FR-7, AC-2, AC-3, AC-4, AC-6
+  - [x] **P2.T4.1:** Cover `start` + buffered snapshots, HP/range/verdict stamp, `staging.applyStep` + `audio.playStepCue` (and omitted `audio`), `.hud-rail` dock/restore on `verdict`/`leave`/`onClosed`, forfeit before first snapshot, and `duplicate_code` modal unlock/retry.
 
 ## Phase 3: UI regression guards, visual verification & docs sync
 
