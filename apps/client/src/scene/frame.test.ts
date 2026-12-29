@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import type * as THREE from "three"
+import type { ArenaGrade } from "../arena/grade"
 import { AtmosphereController } from "../atmosphere/controller"
 import {
   CREATURE_FX_REDUCED_UNIFORM,
@@ -94,6 +95,7 @@ function createHost(options: {
   atmosphere?: AtmosphereController
   reduced: () => boolean
   arena?: () => ArenaFrameSink | null
+  grade?: { current: ArenaGrade | null }
 }) {
   let renders = 0
   const renderer = {
@@ -134,6 +136,7 @@ function createHost(options: {
       reducedMotion: options.reduced,
       ...(options.atmosphere ? { atmosphere: options.atmosphere } : {}),
       ...(options.arena ? { arena: options.arena } : {}),
+      ...(options.grade ? { grade: options.grade } : {}),
     },
     renders: () => renders,
   }
@@ -327,5 +330,61 @@ describe("scene frame shared creature FX clock (FR-6, AC-6)", () => {
 
     raf.runFrame(0.1)
     expect(calls).toBe(1)
+  })
+
+  test("skips pulseEnergy reads and passes zero energy to grade while hidden", () => {
+    const atmosphere = new AtmosphereController()
+    const now = { value: 0 }
+    raf = stubRaf(now)
+    win = stubWindow()
+    const group = { visible: false }
+    let pulseReads = 0
+    const sink: ArenaFrameSink = {
+      group,
+      update() {},
+      pulseEnergy() {
+        pulseReads += 1
+        return 0.75
+      },
+    }
+    const gradeCalls: Array<{
+      time: number
+      reduced: boolean
+      energy: number
+    }> = []
+    const grade = {
+      current: {
+        update(time: number, reduced: boolean, energy: number) {
+          gradeCalls.push({ time, reduced, energy })
+        },
+        dispose() {},
+      } as unknown as ArenaGrade,
+    }
+    const built = createHost({
+      atmosphere,
+      reduced: () => false,
+      arena: () => sink,
+      grade,
+    })
+    frames = createSceneFrame(built.host)
+
+    raf.runFrame(0.1)
+    expect(pulseReads).toBe(0)
+    expect(gradeCalls).toHaveLength(1)
+    expect(gradeCalls[0]).toEqual({ time: 0.1, reduced: false, energy: 0 })
+
+    group.visible = true
+    raf.runFrame(0.2)
+    expect(pulseReads).toBe(1)
+    expect(gradeCalls).toHaveLength(2)
+    expect(gradeCalls[1]?.time).toBeCloseTo(0.2, 6)
+    expect(gradeCalls[1]?.reduced).toBe(false)
+    expect(gradeCalls[1]?.energy).toBe(0.75)
+
+    group.visible = false
+    raf.runFrame(0.3)
+    expect(pulseReads).toBe(1)
+    expect(gradeCalls).toHaveLength(3)
+    expect(gradeCalls[2]?.energy).toBe(0)
   })
 })

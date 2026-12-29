@@ -32,3 +32,12 @@ All four configured layers (`static`, `unit`, `determinism`, `visual`) ran on th
 ## Summary
 
 Integrated verification passes across all configured layers with zero regressions and zero frozen-boundary changes.
+
+## Post-Review Update (`phase-R1`)
+
+Review finding `F1` (Medium, test-only) added a hidden-arena `pulseEnergy()` / `grade.current.update()` gating test to `apps/client/src/scene/frame.test.ts`. Affected checks were re-run (`verification/phase-R1.md`):
+
+- `bun test apps/client/src/scene/frame.test.ts` — exit 0 (9 pass, 0 fail, 48 expect() calls, 70.00 ms)
+- `bun run check` — exit 0 (0 type errors in 2,232 files)
+- `bun run lint` — exit 0 (1435 files checked, 0 errors)
+- `bun run build` — exit 0 (`@apex/client` built in 492 ms)

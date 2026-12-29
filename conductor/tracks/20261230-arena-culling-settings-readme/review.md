@@ -5,11 +5,11 @@
 - **Branch:** `chore/20261230-arena-culling-settings-readme`
 - **Range:** `9c764faadd64b6ad38b1ccfd1f1d9677fef1ddee..f4e23e1c08798253eabfb5b1da2105fe00d0359b`
 - **Date:** `2026-12-29T20:39:25.537Z`
-- **Verdict:** `PASS WITH FINDINGS`
+- **Verdict:** `PASS`
 
 ## Summary
 
-All functional requirements, module-size caps (`arena.ts` 8,618 B, `types.ts` 7,839 B, `frame.ts` 8,336 B, `base.css` 14,307 B), visual checks (desktop `1280×720`, phone portrait `393×852`, phone landscape `852×393`), determinism gate, and `README.md` roadmap updates match `spec.md` and `plan.md` cleanly with zero regressions. Under `strict: true`, one Medium test-gap finding (`F1`) remains: the new `arenaVisible` guard on the `grade.current` / `pulseEnergy()` branch in `apps/client/src/scene/frame.ts` is not yet exercised by `apps/client/src/scene/frame.test.ts`.
+All functional requirements, module-size caps (`arena.ts` 8,618 B, `types.ts` 7,839 B, `frame.ts` 8,336 B, `base.css` 14,307 B), visual checks (desktop `1280×720`, phone portrait `393×852`, phone landscape `852×393`), determinism gate, and `README.md` roadmap updates match `spec.md` and `plan.md` cleanly with zero regressions. Round 1 surfaced one Medium test-gap finding (`F1`), resolved via the Trivial-Fix Fast Path in `apps/client/src/scene/frame.test.ts` (`verification/phase-R1.md`). All configured checks pass; ready for PR.
 
 ## Verification
 
@@ -25,7 +25,7 @@ All functional requirements, module-size caps (`arena.ts` 8,618 B, `types.ts` 7,
 
 | ID | Implemented by | Verified by | Status |
 | --- | --- | --- | --- |
-| FR-1 | P1.T1 (`arena.ts`, `scene/types.ts`, `scene/frame.ts`) | `frame.test.ts`, `arena-build.test.ts`, `arena-timing.test.ts`, `arena-hardening.test.ts` | partial (`F1` — `pulseEnergy()` / `grade.current` guard untested) |
+| FR-1 | P1.T1 (`arena.ts`, `scene/types.ts`, `scene/frame.ts`) | `frame.test.ts` (incl. `F1` fix), `arena-build.test.ts`, `arena-timing.test.ts`, `arena-hardening.test.ts` | covered |
 | FR-2 | P1.T2 (`base.css`) | `css-size.test.ts`, Playwright visual checks (`1280×720`, `393×852`, `852×393`) | covered |
 | FR-3 | P1.T3 (`README.md`) | `scripts/doc-truth.test.ts` | covered |
 | NFR-1 | P1.T1, P1.T2 | `module-size.test.ts` / `css-size.test.ts` (all ≤ 16,384 B) | covered |
@@ -48,7 +48,7 @@ All functional requirements, module-size caps (`arena.ts` 8,618 B, `types.ts` 7,
 
 ### Medium
 
-- **F1 — Missing unit test for hidden-arena `pulseEnergy()` and grade energy gating**
+- **F1 — Missing unit test for hidden-arena `pulseEnergy()` and grade energy gating** *(resolved in `verification/phase-R1.md`)*
   - **File:** `apps/client/src/scene/frame.ts:140`
   - **What:** The diff adds an `arenaVisible` guard to the `grade?.current` branch (`arenaVisible && arenaSink?.pulseEnergy ? arenaSink.pulseEnergy() : 0`), but `apps/client/src/scene/frame.test.ts` never passes a `grade` host field or a `pulseEnergy` stub, leaving the new branch untested.
   - **Why:** If `arenaVisible &&` were later dropped from `frame.ts:141`, no test in `frame.test.ts` would catch stale `pulseEnergy()` reads or non-zero energy passed to `grade.current.update()` while hidden. Under `strict: true`, missing coverage on a newly introduced branch should be fixed before PR.
@@ -80,10 +80,11 @@ Matches `plan.md` and `spec.md` across `P1.T1`–`P1.T3` (`FR-1`..`FR-3`, `NFR-1
 
 ## Doc sync
 
-`pending`
+`none` — Round 1 fix (`F1`) is test-only; no spec, tech-stack, product, or guideline contracts changed.
 
 ## History
 
 | Round | Verdict | Critical | High | Medium | Low | Fixed |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | PASS WITH FINDINGS | 0 | 0 | 1 | 0 | 0 |
+| 1 | PASS WITH FINDINGS | 0 | 0 | 1 | 0 | 1 |
+| 1 (post-fix) | PASS | 0 | 0 | 0 | 0 | 1 |
