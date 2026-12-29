@@ -67,3 +67,17 @@
 - [x] **P3.T3: Sync `conductor/tech-stack.md` and run full verification gate** — covers: FR-8, NFR-1, NFR-2, AC-7
   - [x] **P3.T3.1:** Update the Cloud/Live client summary in `conductor/tech-stack.md` to document Live PvP presentation parity (stream-diff HUD/FX/audio, docked rail, `duplicate_code` recovery).
   - [x] **P3.T3.2:** Run `bun run verify && bun run build && bun run test:ui:pr` and confirm `git diff --stat` leaves `packages/sim`, `packages/voxel`, and `apps/server` untouched.
+
+## Phase R1: Review Fixes
+
+- **Goal:** Resolve review findings F1, F2, F3, F4, and F5 (round 1 strict review).
+- **Depends on:** Phase 3
+- **Covers:** F1, F2, F3, F4, F5
+- **Touches:** `apps/client/src/live/invite.ts`, `apps/client/src/live/invite.test.ts`, `apps/client/src/live/step-adapter.ts`, `apps/client/src/live/live-arena.css`
+- **Verification:** `bun test apps/client/src/live/ && bun run verify && bun run build && bun run test:ui:pr`
+- **Status:** pending
+
+- [ ] **R1.T1: Hold verdict stamp before arena exit using `createFinishHold` (F1)** — covers: F1
+- [ ] **R1.T2: Preserve `.hud-rail` background isolation on verdict/close exits (F2)** — covers: F2
+- [ ] **R1.T3: Add fighting-state Tab/Shift+Tab bridge to docked `.hud-rail` (F3)** — covers: F3
+- [ ] **R1.T4: Document single-slot `lastMove` trade-off and align short-landscape breakpoint (F4, F5)** — covers: F4, F5
