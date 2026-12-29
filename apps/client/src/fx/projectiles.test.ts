@@ -36,6 +36,7 @@ interface LayerOptions {
   pref?: () => "full" | "reduced"
   frozen?: () => boolean
   trailStyle?: "ribbon" | "segments"
+  viewPosition?: () => THREE.Vector3
 }
 
 /** A layer on a fake clock whose frames advance 100ms per pump. */
@@ -53,6 +54,9 @@ function makeLayer(opts: LayerOptions = {}) {
     loop,
     ...(opts.pref !== undefined ? { pref: opts.pref } : {}),
     ...(opts.trailStyle !== undefined ? { trailStyle: opts.trailStyle } : {}),
+    ...(opts.viewPosition !== undefined
+      ? { viewPosition: opts.viewPosition }
+      : {}),
   })
   const fighter = (x: number, z: number) => {
     const group = new THREE.Group()
@@ -504,5 +508,41 @@ describe("shader clock freeze (FR-7)", () => {
     frame()
     expect(core.uniforms.uTime?.value).toBeCloseTo(0.2, 6)
     expect(trail.uniforms.uTime?.value).toBeCloseTo(0.2, 6)
+  })
+})
+
+describe("camera-facing trail ribbon wiring (FR-5)", () => {
+  test("passes live viewPosition into ribbon update on spawn and each frame", () => {
+    const camPos = new THREE.Vector3(0, 8, 6)
+    const { layer, fighter, frame } = makeLayer({
+      viewPosition: () => camPos,
+    })
+    spawnShot(layer, fighter(0, 0), fighter(4, 0), "wind")
+    const trailMesh = layer.firstTrailMesh()
+    if (!(trailMesh instanceof THREE.Mesh)) throw new Error("no trail mesh")
+    const positions = trailMesh.geometry.getAttribute("position")
+      .array as Float32Array
+    const spawnSpanZ = Math.abs((positions[2] ?? 0) - (positions[5] ?? 0))
+    expect(spawnSpanZ).toBeGreaterThan(0.01)
+
+    // Move camera directly overhead (+Y); next frame re-orients ribbon span toward Z.
+    camPos.set(2, 10, 0)
+    frame()
+    const top = new THREE.Vector3(
+      positions[0] ?? 0,
+      positions[1] ?? 0,
+      positions[2] ?? 0,
+    )
+    const bottom = new THREE.Vector3(
+      positions[3] ?? 0,
+      positions[4] ?? 0,
+      positions[5] ?? 0,
+    )
+    const span = top.clone().sub(bottom)
+    const center = top.clone().add(bottom).multiplyScalar(0.5)
+    const toCam = camPos.clone().sub(center).normalize()
+    expect(span.dot(toCam)).toBeCloseTo(0, 5)
+    expect(Math.abs(span.z)).toBeGreaterThan(Math.abs(span.y))
+    layer.disposeAll()
   })
 })

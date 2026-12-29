@@ -328,4 +328,86 @@ export const EARTH_FX: Record<string, MoveFx> = {
       shove: 0,
     },
   },
+  // Crag Roll (Wave 6 reliable, 14/99/1): a crisp low rolling stone —
+  // quick held ground coil loosing one compact fast rock into a tight
+  // dust ring.
+  crag_roll: {
+    wind: 0.38,
+    shots: [{ size: 1.15, life: 560, at: 0.38 }],
+    muzzle: {
+      puffs: 5,
+      size: 0.9,
+      life: 260,
+      gravity: 12,
+      flashGrow: 2.3,
+      flash: false,
+      tint: EARTH_DUST_TINT,
+    },
+    kick: -0.4,
+    pose: {
+      windup: {
+        pitch: -0.18,
+        hold: true,
+        roll: 0.1,
+        rise: -0.07,
+        coilX: 0.16,
+      },
+      recoil: { pitchOut: 0.11, sweepX: [0.16, -0.42] },
+    },
+    arrival: {
+      burst: {
+        puffs: 8,
+        ring: true,
+        size: 1.2,
+        life: 420,
+        gravity: 12,
+        flashGrow: 2.5,
+        flash: false,
+        tint: EARTH_DUST_TINT,
+      },
+      shove: -0.46,
+    },
+  },
+  // Bedrock Roar (Wave 6 heavy, 15/80/2): a heavy ground-shaking roar —
+  // long deep ground coil swelling a charge into one massive slab that
+  // splits a wide dust ring across three lanes.
+  bedrock_roar: {
+    wind: 0.6,
+    shots: [{ size: 2.0, life: 780, at: 0.6 }],
+    muzzle: {
+      puffs: 7,
+      size: 1.15,
+      life: 360,
+      gravity: 12,
+      flashGrow: 2.7,
+      flash: false,
+      tint: EARTH_DUST_TINT,
+    },
+    kick: -0.6,
+    charge: { from: 0.3, to: 1.45 },
+    pose: {
+      windup: {
+        pitch: -0.3,
+        hold: true,
+        roll: 0.11,
+        rise: -0.1,
+        coilX: 0.28,
+      },
+      recoil: { pitchOut: 0.18, sweepX: [0.28, -0.62] },
+    },
+    arrival: {
+      burst: {
+        puffs: 16,
+        ring: true,
+        size: 1.8,
+        life: 700,
+        gravity: 12,
+        flashGrow: 3.1,
+        flash: false,
+        tint: EARTH_DUST_TINT,
+      },
+      lanes: [-0.45, 0, 0.45],
+      shove: -0.58,
+    },
+  },
 }

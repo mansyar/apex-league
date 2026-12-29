@@ -281,4 +281,69 @@ export const FIRE_FX: Record<string, MoveFx> = {
       shove: 0,
     },
   },
+  // Solar Flare (Wave 6 reliable, 14/99/1): a crisp buoyant flash pulse —
+  // quick held coil with an upward lift, one snappy fast flare, and a
+  // bright rising burst.
+  solar_flare: {
+    wind: 0.36,
+    shots: [{ size: 1.0, life: 480, at: 0.36 }],
+    muzzle: {
+      puffs: 5,
+      size: 0.9,
+      life: 240,
+      gravity: -2.4,
+      sway: 0.4,
+      flashGrow: 2.8,
+    },
+    kick: -0.38,
+    pose: {
+      windup: { pitch: -0.18, hold: true, roll: 0.06, rise: 0.08, coilX: 0.16 },
+      recoil: { pitchOut: 0.11, sweepX: [0.16, -0.4], riseOut: 0.04 },
+    },
+    arrival: {
+      burst: {
+        puffs: 8,
+        size: 1.1,
+        life: 360,
+        gravity: -2.4,
+        sway: 0.4,
+        flashGrow: 3.4,
+      },
+      shove: -0.42,
+    },
+  },
+  // Ashfall (Wave 6 heavy, 15/80/2): a charged overhead cinder shower —
+  // deeper coil swelling a charge into one heavy lob that rains down as a
+  // wide falling-ash ring across three lanes.
+  ashfall: {
+    wind: 0.58,
+    shots: [{ size: 1.8, life: 780, at: 0.58 }],
+    muzzle: {
+      puffs: 7,
+      size: 1.1,
+      life: 340,
+      gravity: 4,
+      sway: 0.8,
+      flashGrow: 2.8,
+    },
+    kick: -0.58,
+    charge: { from: 0.25, to: 1.35 },
+    pose: {
+      windup: { pitch: -0.28, hold: true, roll: 0.09, rise: 0.1, coilX: 0.26 },
+      recoil: { pitchOut: 0.17, sweepX: [0.26, -0.58] },
+    },
+    arrival: {
+      burst: {
+        puffs: 14,
+        ring: true,
+        size: 1.75,
+        life: 660,
+        gravity: 6.5,
+        sway: 0.9,
+        flashGrow: 3.1,
+      },
+      lanes: [-0.42, 0, 0.42],
+      shove: -0.55,
+    },
+  },
 }

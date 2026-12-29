@@ -26,16 +26,19 @@ export interface CameraShake {
 export function createCameraShake(host: CameraShakeHost): CameraShake {
   const { camera } = host
 
+  const SHAKE_DECAY_PER_S = 4.2
+  const SHAKE_FREQ = 26
+  /** Golden-angle phase step so consecutive kicks stay evenly distributed. */
+  const PHASE_STEP = Math.PI * (3 - Math.sqrt(5))
   let shakeAmp = 0
-  let shakePhase = Math.PI * 2 * Math.random()
+  let shakeSeq = 0
+  let shakePhase = 0
   /**
    * The camera's resting position when the shake began. The shake writes
    * position = base + offset every frame (never `+=`), so the residual
    * can't random-walk the broadcast framing off its mark.
    */
   let shakeBase: THREE.Vector3 | null = null
-  const SHAKE_DECAY_PER_S = 4.2
-  const SHAKE_FREQ = 26
 
   const active = (): boolean => shakeAmp > 0.001 && shakeBase !== null
 
@@ -43,7 +46,10 @@ export function createCameraShake(host: CameraShakeHost): CameraShake {
     shake(strength) {
       if (shakeAmp <= 0.001) shakeBase = camera.position.clone()
       if (strength > shakeAmp) shakeAmp = strength
-      if (shakeAmp > 0) shakePhase = Math.PI * 2 * Math.random()
+      if (shakeAmp > 0) {
+        shakeSeq += 1
+        shakePhase = (shakeSeq * PHASE_STEP) % (Math.PI * 2)
+      }
     },
     reset() {
       shakeAmp = 0
@@ -51,6 +57,8 @@ export function createCameraShake(host: CameraShakeHost): CameraShake {
     clear() {
       shakeAmp = 0
       shakeBase = null
+      shakeSeq = 0
+      shakePhase = 0
     },
     active,
     update(t, dt, mode) {

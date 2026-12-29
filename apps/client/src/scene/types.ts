@@ -16,6 +16,8 @@ export interface SceneHandle {
   attachArena?(arena: ArenaFrameSink | null): void
   /** Fixed broadcast framing for battle playback (and back to free orbit). */
   setCameraMode(mode: "ranch" | "arena"): void
+  /** Live camera world position (borrowed reference, no allocation). */
+  readonly cameraPosition?: () => THREE.Vector3
   /** Cross-fade the ranch set (lighting rig + sunset dome), 1 → 0. */
   setRanchBlend(k: number): void
   /**

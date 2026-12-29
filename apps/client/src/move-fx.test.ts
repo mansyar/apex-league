@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { type Element, getMove, getSpecies } from "@apex/sim"
 import * as THREE from "three"
+import { CATALOG } from "../../../packages/sim/src/battle/moves"
 import { elementHue } from "./element"
 import { buildShotCore, buildTrail } from "./fx/shot-geometry"
 import {
@@ -337,6 +338,30 @@ describe("move table", () => {
   test("every authored move id exists in the sim catalog", () => {
     for (const moveId of Object.keys(MOVE_FX)) {
       expect(getMove(moveId)).toBeDefined()
+    }
+  })
+
+  test("every move in CATALOG (60/60) has a bespoke MOVE_FX row distinct from fallbacks", () => {
+    expect(CATALOG).toHaveLength(60)
+    const missing = CATALOG.filter(
+      (move) => MOVE_FX[move.id] === undefined,
+    ).map((move) => move.id)
+    expect(missing).toEqual([])
+    for (const move of CATALOG) {
+      const row = MOVE_FX[move.id]
+      if (row === undefined) throw new Error(`missing MOVE_FX row: ${move.id}`)
+      expect(row).not.toBe(DEFAULT_FX)
+      expect(row).not.toEqual(DEFAULT_FX)
+      if (move.element === undefined) {
+        throw new Error(`catalog special missing element: ${move.id}`)
+      }
+      const fallback = ELEMENT_FALLBACK_FX[move.element]
+      if (fallback === undefined) {
+        throw new Error(`missing element fallback: ${move.element}`)
+      }
+      expect(row).not.toBe(fallback)
+      expect(row).not.toEqual(fallback)
+      expect(fxFor(move.id, move.element)).toBe(row)
     }
   })
 

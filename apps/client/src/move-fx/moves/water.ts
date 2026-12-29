@@ -194,4 +194,56 @@ export const WATER_FX: Record<string, MoveFx> = {
       shove: 0,
     },
   },
+  // Coral Surge (Wave 6 reliable, 14/99/1): a crisp twin-beat reef jet —
+  // quick low crouch loosing two tight fast droplets into a brisk foam
+  // ring splash.
+  coral_surge: {
+    wind: 0.34,
+    shots: [
+      { size: 0.95, life: 520, spread: -0.22, at: 0.34 },
+      { size: 0.95, life: 520, spread: 0.22, at: 0.42 },
+    ],
+    muzzle: { puffs: 4, size: 0.85, life: 240, gravity: 10, flashGrow: 2.5 },
+    kick: -0.34,
+    pose: {
+      windup: { pitch: -0.16, hold: true, rise: -0.06, coilX: 0.15 },
+      recoil: { pitchOut: 0.1, sweepX: [0.15, -0.38] },
+    },
+    arrival: {
+      burst: {
+        puffs: 8,
+        ring: true,
+        size: 1.1,
+        life: 380,
+        gravity: 10,
+        flashGrow: 2.7,
+      },
+      shove: -0.42,
+    },
+  },
+  // Abyssal Pull (Wave 6 heavy, 15/80/2): a heavy deep-trench surge —
+  // long crouch swelling a charge orb, loosing one massive droplet into a
+  // wide crushing foam ring.
+  abyssal_pull: {
+    wind: 0.58,
+    shots: [{ size: 1.9, life: 780, at: 0.58 }],
+    muzzle: { puffs: 7, size: 1.2, life: 360, gravity: 10, flashGrow: 2.9 },
+    kick: -0.58,
+    charge: { from: 0.28, to: 1.45 },
+    pose: {
+      windup: { pitch: -0.28, hold: true, rise: -0.1, coilX: 0.26 },
+      recoil: { pitchOut: 0.17, sweepX: [0.26, -0.58] },
+    },
+    arrival: {
+      burst: {
+        puffs: 15,
+        ring: true,
+        size: 1.8,
+        life: 600,
+        gravity: 10,
+        flashGrow: 3.1,
+      },
+      shove: -0.56,
+    },
+  },
 }

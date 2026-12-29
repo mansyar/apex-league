@@ -9,6 +9,7 @@ import { applyBranchTint, buildCreatureGroup } from "./creature"
 import { createRanchMotion } from "./ranch/motion"
 import { buildSpot, HOME_X } from "./roster"
 import { createRanchDressing } from "./scene/dressing"
+import { phaseHash } from "./scene-logic/math"
 import { CHAMPION_SCALE } from "./scene-logic/stage"
 import { disposeObject3D } from "./scene-utils"
 import { createStaging } from "./staging"
@@ -514,5 +515,33 @@ describe("no direct synchronous generation in runtime modules (AC-7)", () => {
       }
     }
     expect(offenders).toEqual([])
+  })
+})
+
+describe("deterministic combatant idle phase (FR-3, AC-3)", () => {
+  test("buildSpot derives phase deterministically from HOME_X * away and info.seed", async () => {
+    const first = await buildSpot(info, 1, new THREE.Group())
+    const second = await buildSpot(info, 1, new THREE.Group())
+    expect(first.phase).toBe(second.phase)
+    expect(first.phase).toBe(phaseHash(HOME_X * 1, 0, info.seed))
+    expect(first.phase).toBeGreaterThanOrEqual(0)
+    expect(first.phase).toBeLessThan(Math.PI * 2)
+
+    const awaySide = await buildSpot(info, -1, new THREE.Group())
+    expect(awaySide.phase).toBe(phaseHash(HOME_X * -1, 0, info.seed))
+    expect(awaySide.phase).not.toBe(first.phase)
+
+    const otherSeed = await buildSpot(
+      { ...info, seed: info.seed + 1 },
+      1,
+      new THREE.Group(),
+    )
+    expect(otherSeed.phase).toBe(phaseHash(HOME_X * 1, 0, info.seed + 1))
+    expect(otherSeed.phase).not.toBe(first.phase)
+  })
+
+  test("roster.ts contains no Math.random", () => {
+    const source = readFileSync(join(import.meta.dir, "roster.ts"), "utf8")
+    expect(source).not.toMatch(/Math\.random/)
   })
 })

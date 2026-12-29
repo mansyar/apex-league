@@ -184,6 +184,7 @@ export function createScene(
       arenaSink = arena
     },
     setCameraMode: (mode) => cameraRig.setMode(mode),
+    cameraPosition: () => camera.position,
     shake: (strength) => cameraRig.shake(strength),
     /** Choose the arena camera style (FR6). */
     setArenaCameraStyle(style: ArenaStyle) {
