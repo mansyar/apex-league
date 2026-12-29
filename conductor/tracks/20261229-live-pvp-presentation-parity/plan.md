@@ -14,13 +14,16 @@
 - **Covers:** FR-1, FR-7, NFR-1, NFR-2, NFR-3, AC-1, AC-6
 - **Touches:** `apps/client/src/live/step-adapter.ts`, `apps/client/src/live/step-adapter.test.ts`, `apps/client/src/live/state.ts`, `apps/client/src/live/state.test.ts`
 - **Verification:** `bun test apps/client/src/live/step-adapter.test.ts apps/client/src/live/state.test.ts && bun run check && bun run lint`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 432f2d48
+- **Evidence:** conductor/tracks/20261229-live-pvp-presentation-parity/verification/phase-1.md
 
-- [ ] **P1.T1: Build `apps/client/src/live/step-adapter.ts` under TDD** — covers: FR-1, NFR-3, AC-1
-  - [ ] **P1.T1.1:** Write failing unit tests covering opening `maxHp` capture, deduplicated `projectile` launches (`startup`/`active` with `STREAM_MOVE_IDS[moveIdx - 1]` and legacy `moveIdx === 0` fallback), HP-drop → `melee`/`impact` steps with mirror-safe `trainerId` keys, out-of-order/stale/zero-HP snapshots, and terminal `verdict` steps (`ko`/`forfeit`/`draw`).
-  - [ ] **P1.T1.2:** Implement pure `createLiveStepAdapter` reusing `readFrame`, `STREAM_MOVE_IDS`, and `STREAM_PHASE` from `@apex/sim` (≤16 KB, zero DOM/I/O).
-- [ ] **P1.T2: Add `"duplicate_code"` to `ROOM_ENTRY_ERRORS` and `errorCopy`** — covers: FR-7, AC-6
-  - [ ] **P1.T2.1:** Add failing cases in `state.test.ts`, then add `"duplicate_code"` handling in `state.ts` returning coach copy.
+- [x] **P1.T1: Build `apps/client/src/live/step-adapter.ts` under TDD** — covers: FR-1, NFR-3, AC-1
+  - [x] **P1.T1.1:** Write failing unit tests covering opening `maxHp` capture, deduplicated `projectile` launches (`startup`/`active` with `STREAM_MOVE_IDS[moveIdx - 1]` and legacy `moveIdx === 0` fallback), HP-drop → `melee`/`impact` steps with mirror-safe `trainerId` keys, out-of-order/stale/zero-HP snapshots, and terminal `verdict` steps (`ko`/`forfeit`/`draw`).
+  - [x] **P1.T1.2:** Implement pure `createLiveStepAdapter` reusing `readFrame`, `STREAM_MOVE_IDS`, and `STREAM_PHASE` from `@apex/sim` (≤16 KB, zero DOM/I/O).
+- [x] **P1.T2: Add `"duplicate_code"` to `ROOM_ENTRY_ERRORS` and `errorCopy`** — covers: FR-7, AC-6
+  - [x] **P1.T2.1:** Add failing cases in `state.test.ts`, then add `"duplicate_code"` handling in `state.ts` returning coach copy.
 
 ## Phase 2: Live arena overlay, `BattleHud`, Settings/Camera rail, FX & audio wiring
 
