@@ -119,8 +119,9 @@ export interface MoveFx {
  *
  * Split by element (battle_choreography_20261024): each `./moves/<element>`
  * table owns that element's rows and this record only assembles them, so the
- * element seam is also the size seam. All 48 catalog specials are bespoke
- * (elemental-identity track); unknown ids fall back to their element body.
+ * element seam is also the size seam. All 60 catalog specials are bespoke
+ * (48 base kit moves + 12 Wave-6 branch signatures); unknown ids fall back
+ * to their element body.
  * The innate Strike is element-less, so its authored row sits alongside the
  * six element tables rather than inside one of them.
  */

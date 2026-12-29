@@ -254,4 +254,74 @@ export const PLANT_FX: Record<string, MoveFx> = {
       shove: 0,
     },
   },
+  // Petal Barrage (Wave 6 reliable, 14/99/1): a crisp staggered three-petal
+  // volley — tight windup, swift fanned petals drifting sideways into a
+  // quick bramble ring.
+  petal_barrage: {
+    wind: 0.34,
+    shots: [
+      { size: 0.8, life: 520, spread: -0.4, at: 0.34 },
+      { size: 0.8, life: 520, spread: 0, at: 0.44 },
+      { size: 0.8, life: 520, spread: 0.4, at: 0.54 },
+    ],
+    muzzle: {
+      puffs: 4,
+      size: 0.8,
+      life: 240,
+      gravity: 1.4,
+      sway: 1.2,
+      flashGrow: 2.5,
+    },
+    kick: -0.28,
+    pose: {
+      windup: { pitch: -0.15, hold: true, rise: -0.04, coilX: 0.14 },
+      recoil: { pitchOut: 0.09, sweepX: [0.14, -0.36] },
+    },
+    arrival: {
+      burst: {
+        puffs: 7,
+        ring: true,
+        size: 1.0,
+        life: 420,
+        gravity: 1.4,
+        sway: 1.3,
+        flashGrow: 2.5,
+      },
+      shove: -0.38,
+    },
+  },
+  // Canopy Wake (Wave 6 heavy, 15/80/2): a heavy ground-sweeping wave —
+  // long deep coil with a swelling charge, releasing one massive mass that
+  // spreads a wide drifting ring across three lanes.
+  canopy_wake: {
+    wind: 0.58,
+    shots: [{ size: 1.9, life: 800, at: 0.58 }],
+    muzzle: {
+      puffs: 7,
+      size: 1.15,
+      life: 360,
+      gravity: 1.8,
+      sway: 1.2,
+      flashGrow: 2.8,
+    },
+    kick: -0.58,
+    charge: { from: 0.25, to: 1.4 },
+    pose: {
+      windup: { pitch: -0.28, hold: true, rise: -0.08, coilX: 0.26 },
+      recoil: { pitchOut: 0.17, sweepX: [0.26, -0.58] },
+    },
+    arrival: {
+      burst: {
+        puffs: 14,
+        ring: true,
+        size: 1.75,
+        life: 680,
+        gravity: 1.8,
+        sway: 1.2,
+        flashGrow: 3.1,
+      },
+      lanes: [-0.45, 0, 0.45],
+      shove: -0.56,
+    },
+  },
 }

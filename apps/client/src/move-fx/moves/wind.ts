@@ -257,4 +257,72 @@ export const WIND_FX: Record<string, MoveFx> = {
       shove: 0,
     },
   },
+  // Cloud Step (Wave 6 reliable, 14/99/1): a crisp airy dash-streak —
+  // quick rising windup releasing one swift needle into a brisk drifting
+  // gust ring.
+  cloud_step: {
+    wind: 0.32,
+    shots: [{ size: 0.9, life: 520, at: 0.32 }],
+    muzzle: {
+      puffs: 4,
+      size: 0.8,
+      life: 240,
+      gravity: 2,
+      sway: 1.6,
+      flashGrow: 2.4,
+    },
+    kick: -0.34,
+    pose: {
+      windup: { pitch: -0.16, hold: true, roll: 0.14, rise: 0.18, coilX: 0.14 },
+      recoil: { pitchOut: 0.1, sweepX: [0.14, -0.4], riseOut: 0.08 },
+    },
+    arrival: {
+      burst: {
+        puffs: 7,
+        ring: true,
+        size: 1.05,
+        life: 380,
+        gravity: 2.2,
+        sway: 1.6,
+        flashGrow: 2.6,
+      },
+      shove: -0.38,
+    },
+  },
+  // Squall Cut (Wave 6 heavy, 15/80/2): a heavy twin cross-slash —
+  // charged rising coil releasing two wide simultaneous streaks into a
+  // broad gust ring.
+  squall_cut: {
+    wind: 0.56,
+    shots: [
+      { size: 1.6, life: 680, spread: -0.36, at: 0.56 },
+      { size: 1.6, life: 680, spread: 0.36, at: 0.56 },
+    ],
+    muzzle: {
+      puffs: 7,
+      size: 1.2,
+      life: 360,
+      gravity: 2,
+      sway: 1.8,
+      flashGrow: 2.8,
+    },
+    kick: -0.58,
+    charge: { from: 0.26, to: 1.4 },
+    pose: {
+      windup: { pitch: -0.26, hold: true, roll: 0.15, rise: 0.16, coilX: 0.26 },
+      recoil: { pitchOut: 0.18, sweepX: [0.26, -0.64], riseOut: 0.06 },
+    },
+    arrival: {
+      burst: {
+        puffs: 14,
+        ring: true,
+        size: 1.7,
+        life: 620,
+        gravity: 2.4,
+        sway: 1.8,
+        flashGrow: 3.2,
+      },
+      shove: -0.52,
+    },
+  },
 }

@@ -225,4 +225,71 @@ export const ELECTRIC_FX: Record<string, MoveFx> = {
       shove: 0,
     },
   },
+  // Chain Arc (Wave 6 reliable, 14/99/1): a crisp two-beat jumping arc —
+  // quick jittery windup releasing twin rapid tendrils into a brisk
+  // crackling snap.
+  chain_arc: {
+    wind: 0.32,
+    shots: [
+      { size: 0.85, life: 480, spread: -0.28, at: 0.32 },
+      { size: 0.85, life: 480, spread: 0.28, at: 0.4 },
+    ],
+    muzzle: {
+      puffs: 4,
+      size: 0.8,
+      life: 220,
+      gravity: 4,
+      sway: 2.2,
+      flashGrow: 2.6,
+    },
+    kick: -0.34,
+    pose: {
+      windup: { pitch: -0.15, hold: true, roll: 0.11, rise: 0.04, coilX: 0.14 },
+      recoil: { pitchOut: 0.09, sweepX: [0.14, -0.38] },
+    },
+    arrival: {
+      burst: {
+        puffs: 8,
+        size: 1.05,
+        life: 360,
+        gravity: 4,
+        sway: 2.2,
+        flashGrow: 2.9,
+      },
+      shove: -0.4,
+    },
+  },
+  // Thunder Clap (Wave 6 heavy, 15/80/2): a heavy booming shockwave —
+  // long jittering charge orb into one thick bolt that detonates as a
+  // wide crackling ring.
+  thunder_clap: {
+    wind: 0.56,
+    shots: [{ size: 1.85, life: 600, at: 0.56 }],
+    muzzle: {
+      puffs: 7,
+      size: 1.2,
+      life: 340,
+      gravity: 4,
+      sway: 2.4,
+      flashGrow: 3.0,
+    },
+    kick: -0.6,
+    charge: { from: 0.28, to: 1.45 },
+    pose: {
+      windup: { pitch: -0.28, hold: true, roll: 0.12, rise: 0.06, coilX: 0.26 },
+      recoil: { pitchOut: 0.18, sweepX: [0.26, -0.6] },
+    },
+    arrival: {
+      burst: {
+        puffs: 15,
+        ring: true,
+        size: 1.8,
+        life: 540,
+        gravity: 4,
+        sway: 2.4,
+        flashGrow: 3.5,
+      },
+      shove: -0.58,
+    },
+  },
 }

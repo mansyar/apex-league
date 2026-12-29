@@ -15,10 +15,27 @@ describe("movelab catalog", () => {
 
   it("lists every shipped MOVE_FX row exactly once", () => {
     const ids = new Set(labMoveIds())
+    // Wave-6 branch signatures are authored in sim CATALOG outside species
+    // kits (like basic), so they carry bespoke MOVE_FX rows outside the
+    // 48-move Move Lab kit list.
+    const wave6Ids = new Set([
+      "solar_flare",
+      "ashfall",
+      "petal_barrage",
+      "canopy_wake",
+      "coral_surge",
+      "abyssal_pull",
+      "chain_arc",
+      "thunder_clap",
+      "crag_roll",
+      "bedrock_roar",
+      "cloud_step",
+      "squall_cut",
+    ])
     for (const id of Object.keys(MOVE_FX)) {
       // The innate Strike is authored outside the 48 kit moves: it has no
       // element, so it never appears in the lab's element groups.
-      expect(ids.has(id) || id === "basic").toBe(true)
+      expect(ids.has(id) || id === "basic" || wave6Ids.has(id)).toBe(true)
     }
   })
 
