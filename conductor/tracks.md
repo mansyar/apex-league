@@ -109,3 +109,4 @@
 - [x] **Track: Fix Arena Visibility, FX Scale, Camera Framing, and Mobile Battle HUD Collisions** - [20261229-arena-visibility-camera-hud-fix](./archive/20261229-arena-visibility-camera-hud-fix/index.md) - bug - high
 - [x] **Track: Live PvP Presentation Parity** — [20261229-live-pvp-presentation-parity](./archive/20261229-live-pvp-presentation-parity/index.md) — feature — high
 - [x] **Track: Deterministic FX, Trail Ribbons, and Wave-6 Move FX Completeness** — [20261230-deterministic-fx](./archive/20261230-deterministic-fx/index.md) — chore — medium
+- [ ] **Track: Arena Culling, Settings Chrome Polish, and README Roadmap Sync** — [20261230-arena-culling-settings-readme](./tracks/20261230-arena-culling-settings-readme/index.md) — chore — low
