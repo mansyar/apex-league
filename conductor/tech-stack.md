@@ -144,9 +144,16 @@ conductor/  product definition, this reference, workflow, roadmap, tracks
   harness.
 - **Cloud/Live client:** `cloud/` handles identity, save sync, leaderboards,
   ghosts, pending import, and status; `live/` holds the opt-in Live PvP v2
-  protocol/transport/panel behind `VITE_API_ORIGIN` plus
+  protocol/transport/panel/presentation layer behind `VITE_API_ORIGIN` plus
   `VITE_ENABLE_LIVE_PVP` (decoding `start` casting frames, buffering pre-start
-  snapshots, and mapping `no_save`/`invalid_save` to coach copy).
+  snapshots, mapping `no_save`/`invalid_save`/`duplicate_code` to coach copy
+  with retry unlock, and achieving Spar/Cup presentation parity via pure
+  `step-adapter.ts` `FightStream`-diff synthesis, a dedicated
+  `.live-arena-overlay` mounting `BattleHud` (`"Live spar"` context,
+  bidirectional `streamGapMm` rangefinder, verdict stamp), docked/restored
+  `.hud-rail` controls, elemental `staging.applyStep` FX + optional
+  `audio.playStepCue`, and a compact bottom-lane fighting bar guarded by
+  `scripts/ui-regression/spar-probe.ts`).
 
 ## Voxel Pipeline (`@apex/voxel`)
 
