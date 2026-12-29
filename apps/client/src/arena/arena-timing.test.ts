@@ -45,6 +45,7 @@ describe("arena ambient crowd timing", () => {
   test("freezes shader time under reduced motion without resetting", () => {
     const scene = new THREE.Scene()
     const handle = buildArena(scene)
+    handle.setBlend(1)
     const controller = new AtmosphereController()
     const uniforms = uniformsOf(crowdOf(handle))
 
@@ -69,6 +70,7 @@ describe("arena ambient crowd timing", () => {
   test("pause/resume has no snap because the resume frame carries dt = 0", () => {
     const scene = new THREE.Scene()
     const handle = buildArena(scene)
+    handle.setBlend(1)
     const controller = new AtmosphereController()
     const uniforms = uniformsOf(crowdOf(handle))
 
@@ -105,6 +107,7 @@ describe("arena ambient crowd timing", () => {
 
     const scene = new THREE.Scene()
     const handle = buildArena(scene)
+    handle.setBlend(1)
     const crowd = crowdOf(handle)
     const uniforms = uniformsOf(crowd)
     expect(uniforms.uArenaSeed.value).toBe(ARENA_CROWD_SWAY.seed)
@@ -127,6 +130,7 @@ describe("arena ambient crowd timing", () => {
   test("update allocates nothing per frame and reuses buffers", () => {
     const scene = new THREE.Scene()
     const handle = buildArena(scene)
+    handle.setBlend(1)
     const crowd = crowdOf(handle)
     const material = crowd.material as THREE.MeshLambertMaterial
     const uniforms = uniformsOf(crowd)
@@ -187,7 +191,7 @@ describe("arena ambient crowd timing", () => {
     handle.setBlend(0)
     expect(handle.group.visible).toBe(false)
     handle.update(3.5)
-    expect(uniforms.uArenaTime.value).toBe(3.5)
+    expect(uniforms.uArenaTime.value).toBe(2.25)
     handle.dispose()
     expect(scene.children).toHaveLength(0)
     expect(() => handle.dispose()).not.toThrow()

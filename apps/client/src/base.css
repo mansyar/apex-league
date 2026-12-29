@@ -240,7 +240,7 @@ body,
 
 .setting-copy span {
   color: var(--espresso-muted);
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.35;
 }
 
@@ -255,7 +255,7 @@ body,
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--espresso-surface) 50%, transparent);
   color: var(--espresso-muted);
-  font-size: 9.5px;
+  font-size: 11px;
   letter-spacing: 0.09em;
   white-space: normal;
 }
@@ -282,6 +282,7 @@ body,
   display: flex;
   flex: 0 1 200px;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
   min-width: 0;
 }
@@ -305,9 +306,9 @@ body,
 .settings-save {
   display: grid;
   gap: 10px;
-  padding: 13px 14px;
+  padding: 14px 16px;
   border: 1px solid var(--espresso-line-soft);
-  border-radius: 13px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--espresso-surface) 46%, transparent);
 }
 
@@ -333,7 +334,7 @@ body,
 
 .settings-save-meta {
   color: var(--espresso-muted);
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -351,7 +352,7 @@ body,
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
-  padding: 13px 14px;
+  padding: 14px 16px;
   border: 1px solid var(--espresso-line-soft);
   border-radius: 16px;
   background: color-mix(in srgb, var(--espresso-surface) 55%, transparent);
@@ -598,6 +599,11 @@ body,
 
   .kit-panel.settings-panel {
     padding: 2px 12px;
+  }
+
+  .settings-save,
+  .kit-panel.settings-newgame {
+    padding: 12px;
   }
 
   .setting-row {

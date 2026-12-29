@@ -145,4 +145,75 @@ describe("buildArena lifecycle contract", () => {
     second.dispose()
     expect(scene.children).toHaveLength(0)
   })
+
+  test("update skips crowd, haze, and glow work while hidden and re-anchors lastTime on show", () => {
+    const scene = new THREE.Scene()
+    const handle = buildArena(scene)
+    const crowd = handle.group.children.find(
+      (child): child is THREE.InstancedMesh =>
+        child instanceof THREE.InstancedMesh &&
+        child.userData.arenaRole === "crowd",
+    )
+    if (!crowd) throw new Error("crowd instanced mesh missing")
+    const crowdUniforms = (crowd.material as THREE.MeshLambertMaterial).userData
+      .arenaCrowdUniforms as {
+      uArenaTime: { value: number }
+      uArenaPulse: { value: number }
+    }
+    const hazeTimeUniforms: Array<{ value: number }> = []
+    for (const child of handle.group.children) {
+      if (!(child instanceof THREE.Mesh || child instanceof THREE.Points))
+        continue
+      if (child.userData.arenaRole !== "haze") continue
+      const uniforms = (child.material as THREE.ShaderMaterial).userData
+        .arenaHazeUniforms as { uTime: { value: number } } | undefined
+      if (uniforms) hazeTimeUniforms.push(uniforms.uTime)
+    }
+    const glows = glowMaterialsIn(handle.group)
+    expect(hazeTimeUniforms.length).toBeGreaterThan(0)
+    expect(glows.length).toBeGreaterThan(0)
+
+    // At initial blend 0, direct update() calls must skip all shader/glow work.
+    handle.update(5)
+    expect(crowdUniforms.uArenaTime.value).toBe(0)
+    for (const uTime of hazeTimeUniforms) expect(uTime.value).toBe(0)
+    for (const glow of glows) expect(glow.emissiveIntensity).toBe(0)
+
+    // Enter arena, update, and trigger a pulse.
+    handle.setBlend(1)
+    handle.update(1)
+    handle.pulse(0.9)
+    const pulsed = handle.pulseEnergy()
+    expect(pulsed).toBeGreaterThan(0)
+    expect(crowdUniforms.uArenaTime.value).toBe(1)
+    for (const uTime of hazeTimeUniforms) expect(uTime.value).toBe(1)
+    const activeGlows = glows.map((glow) => glow.emissiveIntensity)
+
+    // Hide back to ranch (blend <= 0.001) and simulate long elapsed ranch time.
+    handle.setBlend(0)
+    expect(handle.group.visible).toBe(false)
+    handle.update(61)
+    expect(crowdUniforms.uArenaTime.value).toBe(1)
+    for (const uTime of hazeTimeUniforms) expect(uTime.value).toBe(1)
+    for (const glow of glows) expect(glow.emissiveIntensity).toBe(0)
+    expect(handle.pulseEnergy()).toBeCloseTo(pulsed, 10)
+
+    // Re-enter arena: first update re-anchors lastTime with no dt spike.
+    handle.setBlend(1)
+    handle.update(61.016)
+    expect(crowdUniforms.uArenaTime.value).toBeCloseTo(61.016, 6)
+    for (const uTime of hazeTimeUniforms) {
+      expect(uTime.value).toBeCloseTo(61.016, 6)
+    }
+    expect(handle.pulseEnergy()).toBeCloseTo(pulsed, 10)
+    glows.forEach((glow, i) => {
+      expect(glow.emissiveIntensity).toBeCloseTo(activeGlows[i] ?? 0, 10)
+    })
+
+    // Subsequent visible update decays normally over its own small dt.
+    handle.update(61.116)
+    expect(handle.pulseEnergy()).toBeLessThan(pulsed)
+    expect(handle.pulseEnergy()).toBeGreaterThan(0)
+    handle.dispose()
+  })
 })

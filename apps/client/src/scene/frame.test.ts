@@ -10,6 +10,7 @@ import { bindActiveHitStop } from "../fx/loop"
 import type { OrbitCameraRig } from "../orbit-camera"
 import type { RanchMotion } from "../ranch/motion"
 import { createSceneFrame } from "./frame"
+import type { ArenaFrameSink } from "./types"
 
 interface RafStub {
   restore(): void
@@ -92,6 +93,7 @@ function stubWindow(): WindowStub {
 function createHost(options: {
   atmosphere?: AtmosphereController
   reduced: () => boolean
+  arena?: () => ArenaFrameSink | null
 }) {
   let renders = 0
   const renderer = {
@@ -131,6 +133,7 @@ function createHost(options: {
       cameraRig,
       reducedMotion: options.reduced,
       ...(options.atmosphere ? { atmosphere: options.atmosphere } : {}),
+      ...(options.arena ? { arena: options.arena } : {}),
     },
     renders: () => renders,
   }
@@ -267,5 +270,62 @@ describe("scene frame shared creature FX clock (FR-6, AC-6)", () => {
     expect(CREATURE_FX_TIME_UNIFORM.value).toBe(0)
     expect(CREATURE_FX_REDUCED_UNIFORM.value).toBe(0)
     expect(raf.pending()).toBe(false)
+  })
+
+  test("skips arenaSink.update while group.visible is false and resumes when visible", () => {
+    const atmosphere = new AtmosphereController()
+    const now = { value: 0 }
+    raf = stubRaf(now)
+    win = stubWindow()
+    const group = { visible: false }
+    const calls: Array<{ time: number; reduced?: boolean }> = []
+    const sink: ArenaFrameSink = {
+      group,
+      update(time, reducedMotion) {
+        calls.push({ time, reduced: reducedMotion })
+      },
+    }
+    const built = createHost({
+      atmosphere,
+      reduced: () => false,
+      arena: () => sink,
+    })
+    frames = createSceneFrame(built.host)
+
+    raf.runFrame(0.1)
+    raf.runFrame(0.2)
+    expect(calls).toHaveLength(0)
+
+    group.visible = true
+    raf.runFrame(0.3)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.time).toBeCloseTo(0.3, 6)
+    expect(calls[0]?.reduced).toBe(false)
+
+    group.visible = false
+    raf.runFrame(0.4)
+    expect(calls).toHaveLength(1)
+  })
+
+  test("treats lightweight arena sinks without group as visible", () => {
+    const atmosphere = new AtmosphereController()
+    const now = { value: 0 }
+    raf = stubRaf(now)
+    win = stubWindow()
+    let calls = 0
+    const sink: ArenaFrameSink = {
+      update() {
+        calls += 1
+      },
+    }
+    const built = createHost({
+      atmosphere,
+      reduced: () => false,
+      arena: () => sink,
+    })
+    frames = createSceneFrame(built.host)
+
+    raf.runFrame(0.1)
+    expect(calls).toBe(1)
   })
 })

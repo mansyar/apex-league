@@ -330,6 +330,7 @@ describe("arena motion, clock, and overlap edge cases (FR-10, AC-10)", () => {
   test("hidden-tab resume dt=0 holds pulse/time and the next frame steps only its delta", () => {
     const scene = new THREE.Scene()
     const handle = buildArena(scene)
+    handle.setBlend(1)
     const controller = new AtmosphereController()
     const crowd = crowdOf(handle)
     const uniforms = crowdUniforms(crowd)
