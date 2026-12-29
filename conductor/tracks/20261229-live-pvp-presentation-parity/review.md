@@ -3,13 +3,13 @@
 - **Track:** `20261229-live-pvp-presentation-parity`
 - **Type:** `feature`
 - **Branch:** `feat/20261229-live-pvp-presentation-parity`
-- **Range:** `071a0a21b043201f4a83dc5cbc56b4ec538b790d..b3aed49d`
-- **Date:** `2026-12-29T08:12:00Z`
-- **Verdict:** `PASS WITH FINDINGS`
+- **Range:** `071a0a21b043201f4a83dc5cbc56b4ec538b790d..7702c92a`
+- **Date:** `2026-12-29T08:34:00Z`
+- **Verdict:** `PASS`
 
 ## Summary
 
-Implementation matches the approved Phase 1–3 contracts with clean TypeScript/CSS, strict module-size compliance, zero frozen-package edits, and passing checks across all four verification layers (`bun run verify`, `bun run build`, `bun run test:ui:pr`, and Playwright captures across desktop/portrait/landscape). Review found 3 Medium issues (synchronous verdict-stamp teardown, `.hud-rail` background isolation behind open modals on verdict/close, and keyboard Tab access to `.hud-rail` Settings during fighting) plus 2 Low notes. Under `review.strict: true`, all 5 findings are scheduled in **Phase R1: Review Fixes** before opening the PR.
+All 3 phases (9 tasks) and Phase R1 review fixes (F1–F5) are complete and verified. Round 2 delta re-review confirmed every finding is resolved with zero new findings: verdict stamp hold (`createFinishHold`, `2200 ms` / `900 ms` reduced-motion), modal background isolation (`keepIsolated: true` on verdict/close), fighting-state keyboard `Tab`/`Shift+Tab` bridge to the docked `.hud-rail`, `lastMove` single-slot attribution comment, and aligned short-landscape breakpoint (`@media (orientation: landscape) and (max-height: 500px)`). Frozen packages (`packages/sim`, `packages/voxel`, `apps/server`) remain untouched and all modules remain ≤ 16 KB.
 
 ## Verification
 
@@ -29,10 +29,10 @@ Implementation matches the approved Phase 1–3 contracts with clean TypeScript/
 | ID | Implemented by | Verified by | Status |
 | --- | --- | --- | --- |
 | FR-1 / AC-1 | P1.T1 | `step-adapter.test.ts` | covered (F4 Low note) |
-| FR-2 / AC-2 | P2.T1 | `invite.test.ts` | partial (F1 Medium) |
+| FR-2 / AC-2 | P2.T1, R1.T1 | `invite.test.ts` (fake `TimerPort` hold) | covered |
 | FR-3 / AC-2 | P2.T2 | `invite.test.ts` | covered |
 | FR-4 / AC-3 | P2.T2 | `invite.test.ts` | covered |
-| FR-5 / AC-4 | P2.T1 | `invite.test.ts` | partial (F2, F3 Medium) |
+| FR-5 / AC-4 | P2.T1, R1.T2, R1.T3 | `invite.test.ts` (`keepIsolated`, Tab bridge) | covered |
 | FR-6 / AC-5 | P2.T3 | `live-arena.css`, Playwright captures | covered (F5 Low note) |
 | FR-7 / AC-6 | P1.T2, P2.T4 | `state.test.ts`, `panel.test.ts`, `invite.test.ts` | covered |
 | FR-8 / AC-7 | P3.T1, P3.T3 | `arena-evidence.test.ts`, `integrated.md` | covered |
@@ -110,10 +110,11 @@ All 3 phases and 9 tasks are verified with checkpoints (`432f2d48`, `3503da2c`, 
 
 ## Doc sync
 
-`pending` — will be finalized after Phase R1 completes.
+`none` — Phase R1 fixes match the already-synced `conductor/tech-stack.md` contract without new dependencies, schema bumps, or API changes.
 
 ## History
 
 | Round | Verdict | Critical | High | Medium | Low | Fixed |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | PASS WITH FINDINGS | 0 | 0 | 3 | 2 | 0 |
+| 2 | PASS | 0 | 0 | 0 | 0 | 5 |
