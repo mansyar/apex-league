@@ -108,4 +108,4 @@
 - [x] **Track: Roster Wave 6 toward 40 species** - [20261227-roster-wave-6](./archive/20261227-roster-wave-6/index.md) - feature - medium
 - [x] **Track: Fix Arena Visibility, FX Scale, Camera Framing, and Mobile Battle HUD Collisions** - [20261229-arena-visibility-camera-hud-fix](./archive/20261229-arena-visibility-camera-hud-fix/index.md) - bug - high
 - [x] **Track: Live PvP Presentation Parity** — [20261229-live-pvp-presentation-parity](./archive/20261229-live-pvp-presentation-parity/index.md) — feature — high
-- [ ] **Track: Deterministic FX, Trail Ribbons, and Wave-6 Move FX Completeness** — [20261230-deterministic-fx](./tracks/20261230-deterministic-fx/index.md) — chore — medium
+- [~] **Track: Deterministic FX, Trail Ribbons, and Wave-6 Move FX Completeness** — [20261230-deterministic-fx](./tracks/20261230-deterministic-fx/index.md) — chore — medium
