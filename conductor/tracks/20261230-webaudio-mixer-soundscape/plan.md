@@ -65,3 +65,17 @@
   - [x] **P3.T2.1: Drive scene crossfades, ducking, mute, volume, and hidden-tab pause purely through `mixer.ts` while keeping `MusicBeds` / `createMusicBeds` public contracts identical**
 - [x] **P3.T3: Retire obsolete `.ogg` assets, update `CREDITS.md`, and verify** — covers: FR-8, AC-6, AC-7, AC-8
   - [x] **P3.T3.1: Remove obsolete clashing `.ogg` files under `apps/client/public/audio/`, update `CREDITS.md` for procedural Web Audio synthesis, confirm all audio modules stay under 16 KB, and run `bun run test:fast && bun run verify && bun run build`**
+
+## Phase R1: Review Fixes
+
+- **Goal:** Resolve Round 1 review findings F1, F2, F3, F4, and F7.
+- **Depends on:** Phase 3
+- **Covers:** F1, F2, F3, F4, F7
+- **Touches:** `apps/client/src/audio/synth-beds.ts`, `apps/client/src/audio/synth-beds.test.ts`, `apps/client/src/audio/musicBeds.ts`, `apps/client/src/audio/musicBeds.test.ts`, `apps/client/src/audio/mixer.ts`, `apps/client/src/audio/mixer.test.ts`, `apps/client/src/audio/cueUrls.ts`, `apps/client/src/audio/cueUrls.test.ts`, `apps/client/src/audio/cues.ts`, `apps/client/src/audio/careCues.ts`, `apps/client/src/audio/player.ts`
+- **Verification:** `bun run check && bun run test:fast && bun run lint && bun run build`
+- **Status:** pending
+
+- [ ] **R1.T1: Resolve F1 (`BedScheduler.active` node cleanup on `onended`)** — covers: F1
+- [ ] **R1.T2: Resolve F2 (cancel pending fade-out timer when `setVolume` > 0 or `resume()` runs mid-fade)** — covers: F2
+- [ ] **R1.T3: Resolve F3 (`WebAudioMixer` resume from `"interrupted"` state within 16 KB cap)** — covers: F3
+- [ ] **R1.T4: Resolve F4 & F7 (remove dead `cueUrl` `.ogg` map, add `.ogg` literal audit, refresh stale JSDoc)** — covers: F4, F7
