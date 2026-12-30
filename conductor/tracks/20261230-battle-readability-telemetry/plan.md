@@ -55,12 +55,15 @@
 - **Covers:** FR-6, FR-7, NFR-2, NFR-3, NFR-4, AC-6, AC-7, AC-8
 - **Touches:** `apps/client/src/battleHud.ts`, `apps/client/src/battleHudParts.ts`, `apps/client/src/battle-hud.css`, `apps/client/src/arena-hud-lanes.css`, `apps/client/src/dense-playback.ts`, `apps/client/src/dense-runner.ts`, `apps/client/src/battleUI.ts`, `apps/client/src/battleHud.test.ts` (and minimal staging/app projection hook if needed)
 - **Verification:** `bun run test:fast && bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** `0116f5e3`
+- **Evidence:** conductor/tracks/20261230-battle-readability-telemetry/verification/phase-3.md
 
-- [ ] **P3.T1: Add poise & stamina micro-bars and preserve mobile range indicator** — covers: FR-6, FR-7
-  - [ ] **P3.T1.1: Render sleek poise (with broken-window highlight) and stamina sub-bars beneath both HP bars in `battleHud.ts` / `battle-hud.css`, gracefully hiding them when `telemetryOf` is absent**
-  - [ ] **P3.T1.2: Update `arena-hud-lanes.css` so a compact range chip (`At range`/`In close`) stays visible on phone viewports without overlapping plates or the lower-third feed**
-- [ ] **P3.T2: Wire `FightTelemetry` and world-position projection through dense playback** — covers: FR-3, FR-4, FR-5, FR-6
-  - [ ] **P3.T2.1: Feed per-frame `TelemetryFrame` updates into `BattleHud` poise/stamina bars and trigger floating damage/effectiveness/counter/break popups + move cut-in banners from `dense-playback.ts` / `battleUI.ts` while leaving `battle-timing.test.ts` constants untouched**
-- [ ] **P3.T3: Add Battle HUD telemetry tests and run full verification** — covers: AC-6, AC-7, AC-8
-  - [ ] **P3.T3.1: Add/update unit tests verifying poise/stamina micro-bar updates, broken state, legacy hidden fallback, and mobile range visibility; confirm all touched files stay under 16 KB and run `bun run test:fast && bun run verify && bun run build`**
+- [x] **P3.T1: Add poise & stamina micro-bars and preserve mobile range indicator** — covers: FR-6, FR-7
+  - [x] **P3.T1.1: Render sleek poise (with broken-window highlight) and stamina sub-bars beneath both HP bars in `battleHud.ts` / `battle-hud.css`, gracefully hiding them when `telemetryOf` is absent**
+  - [x] **P3.T1.2: Update `arena-hud-lanes.css` so a compact range chip (`At range`/`In close`) stays visible on phone viewports without overlapping plates or the lower-third feed**
+- [x] **P3.T2: Wire `FightTelemetry` and world-position projection through dense playback** — covers: FR-3, FR-4, FR-5, FR-6
+  - [x] **P3.T2.1: Feed per-frame `TelemetryFrame` updates into `BattleHud` poise/stamina bars and trigger floating damage/effectiveness/counter/break popups + move cut-in banners from `dense-playback.ts` / `battleUI.ts` while leaving `battle-timing.test.ts` constants untouched**
+- [x] **P3.T3: Add Battle HUD telemetry tests and run full verification** — covers: AC-6, AC-7, AC-8
+  - [x] **P3.T3.1: Add/update unit tests verifying poise/stamina micro-bar updates, broken state, legacy hidden fallback, and mobile range visibility; confirm all touched files stay under 16 KB and run `bun run test:fast && bun run verify && bun run build`**
