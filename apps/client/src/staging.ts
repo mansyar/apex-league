@@ -48,6 +48,8 @@ export interface FightCasting {
     stage?: LifeStage
     /** Earned form's accent wash (FR-10); legacy/unknown ids skip it. */
     branch?: string | null
+    /** Species element for elemental melee impact bursts. */
+    element?: string
   }
   /** Which creature stands on the right (away) side. */
   rival: {
@@ -57,6 +59,8 @@ export interface FightCasting {
     key?: string
     stage?: LifeStage
     branch?: string | null
+    /** Species element for elemental melee impact bursts. */
+    element?: string
   }
 }
 
@@ -134,6 +138,8 @@ export function createStaging(
   let dense: DenseStage | null = null
   /** This cast's sim body radii in mm for the contact distance. */
   let denseRadii: [number, number] | undefined
+  /** This cast's fighter elements for elemental melee bursts. */
+  let denseElements: [string | undefined, string | undefined] | undefined
   /** True while a dense stream owns the bodies (FR-13). */
   let denseMode = false
   /** Current spar pacing (ms per playback step); animations scale off it. */
@@ -326,6 +332,10 @@ export function createStaging(
       disposeFighter(rival, arenaGroup)
       owned = null
       rival = null
+      const elements: [string | undefined, string | undefined] = [
+        casting.owned.element,
+        casting.rival.element,
+      ]
       return buildSpotPair(
         casting.owned,
         casting.rival,
@@ -336,6 +346,7 @@ export function createStaging(
           owned = pair.owned
           rival = pair.rival
           denseRadii = pair.radii
+          denseElements = elements
           startDrive()
         },
       )
@@ -379,7 +390,7 @@ export function createStaging(
         })
       }
       denseMode = true
-      dense.apply(stream, step, owned, rival, denseRadii)
+      dense.apply(stream, step, owned, rival, denseRadii, denseElements)
     },
     setBigHitHandler(handler) {
       onBigHit.current = handler

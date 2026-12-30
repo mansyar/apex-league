@@ -96,6 +96,7 @@ describe("castingFor", () => {
       name: "Bolt",
       key: "host-trainer",
       stage: "champion",
+      element: "electric",
       branch: "storm_courser",
     })
     expect(cast.rival).toEqual({
@@ -104,6 +105,7 @@ describe("castingFor", () => {
       name: "Gale",
       key: "guest-trainer",
       stage: "juvenile",
+      element: "wind",
       branch: null,
     })
   })

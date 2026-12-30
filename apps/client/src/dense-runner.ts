@@ -56,7 +56,14 @@ export interface DenseRunInput {
   readonly slowBy: number
   /** Draw one step; called once on start with step 0, then per frame. */
   readonly onFrame?: (stream: FightStream, step: number) => void
+  /** Hold the playhead while a hit-stop window is open (overrides runner option). */
+  readonly isHitStopActive?: () => boolean
   readonly finish: (verdict: Readonly<BattleResult>) => void
+}
+
+export interface DenseRunnerOptions {
+  /** Hold the playhead while a hit-stop window is open (default: false). */
+  readonly isHitStopActive?: () => boolean
 }
 
 export interface DenseRunner {
@@ -87,7 +94,9 @@ interface Run {
 
 export function createDenseRunner(
   clock: DenseClock = defaultDenseClock,
+  options: DenseRunnerOptions = {},
 ): DenseRunner {
+  const defaultHitStop = options.isHitStopActive ?? (() => false)
   let run: Run | null = null
 
   const schedule = (): void => {
@@ -118,8 +127,17 @@ export function createDenseRunner(
     if (!current) return
     current.handle = null
     const now = clock.now()
-    const dt = Math.min(MAX_DENSE_DT_MS, Math.max(0, now - current.lastNow))
+    const rawDt = Math.max(0, now - current.lastNow)
     current.lastNow = now
+    const frozen = current.input.isHitStopActive?.() ?? defaultHitStop()
+    if (frozen) {
+      // Shift any pending verdict hold by the frozen span so the stamp beat
+      // resumes with its full remaining duration instead of snapping.
+      if (current.endAt !== null) current.endAt += rawDt
+      schedule()
+      return
+    }
+    const dt = Math.min(MAX_DENSE_DT_MS, rawDt)
     current.elapsedMs += dt * current.factor
     const { input } = current
     const step = stepIndexAt(input.stream, current.elapsedMs)

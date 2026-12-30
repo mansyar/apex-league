@@ -8,7 +8,9 @@ import type * as THREE from "three"
 import { clamp01 } from "./anim"
 import { bodyProfileOf, MM_TO_WORLD, simX, simZ } from "./arena-scale"
 import { CONTACT_MARGIN_MM } from "./choreo-poses"
+import { ELEMENT_HUES } from "./element"
 import { type DriveFighter, separateStagePair } from "./fighter-driver"
+import { BIG_HIT_DAMAGE, HEAVY_HIT_STOP_MS, KO_HIT_STOP_MS } from "./fx/loop"
 import type { BurstStyle } from "./move-fx"
 import {
   contactOffset,
@@ -59,6 +61,16 @@ const DEFAULT_RADII: readonly [number, number] = [
   DEFAULT_RADIUS_MM,
   DEFAULT_RADIUS_MM,
 ]
+/** Elements used when the cast supplies none. */
+const NO_ELEMENTS: readonly [string | undefined, string | undefined] = [
+  undefined,
+  undefined,
+]
+/** Keep known element keys only; unknown/missing fall back to neutral dust. */
+const validElement = (element: string | undefined): string | undefined =>
+  element !== undefined && Object.hasOwn(ELEMENT_HUES, element)
+    ? element
+    : undefined
 
 /**
  * The fence-pin report: a low dust ring at the pinned feet. No flash —
@@ -113,6 +125,7 @@ export interface DenseStage {
     owned: DriveFighter,
     rival: DriveFighter,
     radii?: readonly [number, number],
+    elements?: readonly [string | undefined, string | undefined],
   ): void
   /** Drop telegraphs and reaction state (new fight, panel closed). */
   reset(): void
@@ -123,7 +136,7 @@ export interface DenseStage {
 export function createDenseStage(io: {
   arenaGroup: THREE.Group
   effects: BattleEffects
-  /** Camera punch only — dense playback never freezes the stream. */
+  /** Camera punch callback (paired with tiered hit-stop on heavy hits/KOs). */
   shake: (strength: number) => void
   /** Reduced-motion read: flashes replace poses, bursts and the wedge. */
   pref?: () => "full" | "reduced"
@@ -159,6 +172,7 @@ export function createDenseStage(io: {
   const downAt: [number, number] = [-1, -1]
   const thudded: [boolean, boolean] = [false, false]
   const wasPinned: [boolean, boolean] = [false, false]
+  let koHitStopped = false
   let lastStep = -1
 
   // The reach-derived telegraph: outer length, inner dead-zone edge and arc
@@ -177,11 +191,20 @@ export function createDenseStage(io: {
     tells.update(side, c.group, frame, radiusMm, stepMs, step)
   }
 
-  const react = (c: DriveFighter, damage: number): void => {
+  const react = (
+    c: DriveFighter,
+    damage: number,
+    attackerElement: string | undefined,
+    killing: boolean,
+  ): void => {
     io.effects.startFlash(c)
-    io.effects.spawnBurst(c.group.position, undefined)
+    io.effects.spawnBurst(c.group.position, validElement(attackerElement))
     c.squash.v += 6 + damage * 0.35
-    if (damage >= 4) io.shake(punchStrength(damage))
+    if (damage >= BIG_HIT_DAMAGE) {
+      // Killing blows take the single KO hit-stop in `topple`, never heavy + KO.
+      if (!killing) io.effects.hitStop?.triggerWindow(HEAVY_HIT_STOP_MS)
+      io.shake(punchStrength(damage))
+    }
   }
 
   const topple = (
@@ -195,6 +218,10 @@ export function createDenseStage(io: {
       thudded[side] = false
       c.down = true
       c.fall = 0
+      if (fresh && !koHitStopped) {
+        koHitStopped = true
+        io.effects.hitStop?.triggerWindow(KO_HIT_STOP_MS)
+      }
     }
     const t = clamp01((step - downAt[side]) / FALL_STEPS)
     const pose = koFall(t)
@@ -208,8 +235,9 @@ export function createDenseStage(io: {
   }
 
   return {
-    apply(stream, step, owned, rival, radii?) {
+    apply(stream, step, owned, rival, radii?, elements?) {
       const fighters: [DriveFighter, DriveFighter] = [owned, rival]
+      const fighterElements = elements ?? NO_ELEMENTS
       const fresh = step !== lastStep
       lastStep = step
       // Both frames before either pose: the contact gap needs the pair,
@@ -283,7 +311,13 @@ export function createDenseStage(io: {
               reducedUi.hit(pose.pose, frame.pinned, c.group.position)
             }
           } else {
-            react(c, lastHp[side] - frame.hp)
+            const attackerSide: 0 | 1 = side === 0 ? 1 : 0
+            react(
+              c,
+              lastHp[side] - frame.hp,
+              fighterElements[attackerSide],
+              frame.hp <= 0,
+            )
           }
         }
         if (frame.hp <= 0 || downAt[side] >= 0) {
@@ -316,6 +350,7 @@ export function createDenseStage(io: {
       thudded[1] = false
       wasPinned[0] = false
       wasPinned[1] = false
+      koHitStopped = false
       lastStep = -1
     },
     dispose() {
