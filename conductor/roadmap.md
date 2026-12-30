@@ -23,7 +23,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-44 | Replace mismatched SFX and music with a Web Audio API mixer, cohesive elemental sound families, ambient beds, and milestone stingers | feature | high | — | 20261230-webaudio-mixer-soundscape | review:2026-12-30-neon-sandfall |
 | RM-45 | Add battle readability telemetry: projected floating damage/effectiveness numbers, move cut-in banners, and poise/stamina bars | feature | high | RM-41 | — | review:2026-12-30-neon-sandfall |
 | RM-46 | Fix dead HP inheritance floor, tighten graduation pacing to Day 35–42, and add mid-career raising decisions | feature | high | — | — | review:2026-12-30-neon-sandfall |
 | RM-47 | Re-cast all six authored ladder bosses across all six elements and champion branches with distinct stat progression and copy polish | feature | high | — | — | review:2026-12-30-neon-sandfall |
