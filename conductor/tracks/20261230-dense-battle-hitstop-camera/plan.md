@@ -14,14 +14,17 @@
 - **Covers:** FR-1, FR-2, NFR-1, NFR-2, NFR-3, NFR-4, AC-1, AC-2
 - **Touches:** `apps/client/src/dense-runner.ts`, `apps/client/src/dense-playback.ts`, `apps/client/src/staging.ts`, `apps/client/src/dense-*.test.ts`, `apps/client/src/staging*.test.ts`, `apps/client/src/playback*.ts` (if `DenseRunInput` is wired there)
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 60da6853
+- **Evidence:** conductor/tracks/20261230-dense-battle-hitstop-camera/verification/phase-1.md
 
-- [ ] **P1.T1: Gate `dense-runner.ts` playhead on `isHitStopActive()`** — covers: FR-1, AC-1
-  - [ ] **P1.T1.1: Accept optional `isHitStopActive` predicate in `dense-runner.ts` and freeze `dt`/`elapsedMs` (adjusting `endAt` cleanly) while active without dropping frames or spiking on resume.**
-  - [ ] **P1.T1.2: Add fake-clock unit tests proving freeze, resume, and no `dt` jump.**
-- [ ] **P1.T2: Trigger tiered hit-stop and attacker-element bursts in `dense-playback.ts` / `staging.ts`** — covers: FR-2, AC-2
-  - [ ] **P1.T2.1: Wire `hitStop.trigger` (`~45 ms` heavy / `~120 ms` KO, non-stacking) and pass attacker element to `spawnBurst` while keeping reduced motion flash-only.**
-  - [ ] **P1.T2.2: Wire `isHitStopActive` from `staging.ts` / playback driver and add unit tests covering heavy hit, KO single-flash/hit-stop, element tint, and reduced motion.**
+- [x] **P1.T1: Gate `dense-runner.ts` playhead on `isHitStopActive()`** — covers: FR-1, AC-1
+  - [x] **P1.T1.1: Accept optional `isHitStopActive` predicate in `dense-runner.ts` and freeze `dt`/`elapsedMs` (adjusting `endAt` cleanly) while active without dropping frames or spiking on resume.**
+  - [x] **P1.T1.2: Add fake-clock unit tests proving freeze, resume, and no `dt` jump.**
+- [x] **P1.T2: Trigger tiered hit-stop and attacker-element bursts in `dense-playback.ts` / `staging.ts`** — covers: FR-2, AC-2
+  - [x] **P1.T2.1: Wire `hitStop.trigger` (`~45 ms` heavy / `~120 ms` KO, non-stacking) and pass attacker element to `spawnBurst` while keeping reduced motion flash-only.**
+  - [x] **P1.T2.2: Wire `isHitStopActive` from `staging.ts` / playback driver and add unit tests covering heavy hit, KO single-flash/hit-stop, element tint, and reduced motion.**
 
 ## Phase 2: Felt Arena Shake & Spectator Full-Motion Framing
 
