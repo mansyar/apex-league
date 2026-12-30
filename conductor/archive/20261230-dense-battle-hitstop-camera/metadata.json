@@ -2,11 +2,11 @@
   "id": "20261230-dense-battle-hitstop-camera",
   "title": "Unify dense-battle hit-stop, elemental melee bursts, felt camera kicks, and spectator framing",
   "type": "feature",
-  "status": "in_progress",
+  "status": "complete",
   "priority": "high",
   "depends_on": [],
   "created_at": "2026-12-30T02:40:32.415Z",
-  "updated_at": "2026-12-30T03:56:00.000Z",
+  "updated_at": "2026-12-30T03:58:00.000Z",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "feat/20261230-dense-battle-hitstop-camera",
@@ -22,10 +22,10 @@
   "review_verdict": "PASS",
   "review_rounds": 2,
   "doc_sync": "updated",
-  "pr_url": null,
+  "pr_url": "https://github.com/mansyar/apex-league/pull/140",
   "reverted_at": null,
   "revert_commit": null,
   "revert_pr_url": null,
-  "archived_at": null,
-  "archive_path": null
+  "archived_at": "2026-12-30T03:58:00.000Z",
+  "archive_path": "conductor/archive/20261230-dense-battle-hitstop-camera"
 }
