@@ -7,7 +7,7 @@
   overflow: hidden;
   pointer-events: none;
   position: absolute;
-  z-index: var(--z-battle);
+  z-index: 0;
 }
 
 /* ---- Floating damage popups -------------------------------------------- */
@@ -231,4 +231,14 @@
     animation-name: bt-static-fade;
     transform: translate(-50%, -50%);
   }
+}
+
+body.is-reduced .bt-popup {
+  animation-name: bt-static-fade;
+  transform: translate(calc(-50% + var(--bt-jitter-x, 0%)), -50%);
+}
+
+body.is-reduced .bt-cutin {
+  animation-name: bt-static-fade;
+  transform: translate(-50%, -50%);
 }

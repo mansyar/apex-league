@@ -5,6 +5,7 @@ import {
   type BattleResult,
   type FightStream,
   type FightTelemetry,
+  MOVE_INDEX_SHIFT,
   PLAYBACK_PHASES,
   type PlaybackStep,
   rememberStream,
@@ -1079,5 +1080,196 @@ describe("createBattleSession dense telemetry wiring (FR-3, FR-4, FR-5, FR-6)", 
     expect(path).toBe("instant")
     expect(mock.popups).toHaveLength(0)
     expect(mock.cutIns).toHaveLength(0)
+  })
+
+  test("legacy no-telemetry onStep fallback uses actorKey when hpAfter does not drop (F3)", async () => {
+    const mock = makeMockHud()
+    const speedBtn = new FakeElement("button") as unknown as HTMLButtonElement
+    const verdict = {
+      winner: "Ember Drake",
+      reason: "ko",
+      events: [
+        {
+          tick: 1,
+          kind: "basic",
+          actor: "Ember Drake",
+          actorKey: "owned-id",
+          damage: 11,
+          hpAfter: { "owned-id": 40, "rival-id": 44 },
+          line: "Ember Drake hits!",
+        },
+      ],
+      finalHp: { "owned-id": 40, "rival-id": 33 },
+    } as unknown as BattleResult
+    const fight = {
+      owned: {
+        name: "Ember Drake",
+        key: "owned-id",
+        element: "fire",
+        maxHp: 40,
+      },
+      rival: {
+        name: "Tide Axolotl",
+        key: "rival-id",
+        element: "water",
+        maxHp: 44,
+      },
+    } as unknown as HudFight
+
+    const session = createBattleSession({
+      hud: mock.hud,
+      speedButton: speedBtn,
+      onStep: () => {},
+      onLine: () => {},
+      onFightStart: () => {},
+      onPace: () => {},
+      motionPref: () => false,
+      stampTitle: () => "Victory",
+      onFinish: () => {},
+    })
+
+    const realSetTimeout = globalThis.setTimeout
+    const callbacks: Array<() => void> = []
+    globalThis.setTimeout = ((fn: () => void) => {
+      callbacks.push(fn)
+      return callbacks.length
+    }) as unknown as typeof setTimeout
+
+    try {
+      const path = session.begin(fight, verdict, casting)
+      expect(path).toBe("paced")
+      callbacks.shift()?.()
+      expect(mock.popups).toHaveLength(1)
+      expect(mock.popups[0]?.side).toBe(1)
+      expect(mock.popups[0]?.damage).toBe(11)
+      session.stop()
+    } finally {
+      globalThis.setTimeout = realSetTimeout
+    }
+  })
+
+  test("Cup mirror match keeps distinct side 0 and side 1 attribution (F4)", () => {
+    const mock = makeMockHud()
+    const speedBtn = new FakeElement("button") as unknown as HTMLButtonElement
+    const mirrorFight = {
+      owned: { name: "Mirror", key: "Mirror", element: "fire", maxHp: 40 },
+      rival: { name: "Mirror", key: "Mirror", element: "fire", maxHp: 40 },
+    } as unknown as HudFight
+    const streamData = new Int16Array(3 * 2 * STREAM_FIELDS)
+    const moveIdx = STREAM_MOVE_IDS.indexOf("pyre_lance") + 1
+    // Step 1: side 0 ("Mirror") starts special; side 1 ("Mirror#1") starts special.
+    streamData[1 * 2 * STREAM_FIELDS + STREAM_FIELD.phase] =
+      STREAM_PHASE.startup | (moveIdx << MOVE_INDEX_SHIFT)
+    streamData[(1 * 2 + 1) * STREAM_FIELDS + STREAM_FIELD.phase] =
+      STREAM_PHASE.startup | (moveIdx << MOVE_INDEX_SHIFT)
+
+    const stream: FightStream = {
+      steps: 3,
+      stepMs: 20,
+      bounds: { minX: -4000, maxX: 4000, minZ: -3000, maxZ: 3000 },
+      keys: ["Mirror", "Mirror#1"],
+      data: streamData,
+    }
+    const telemetry: FightTelemetry = {
+      steps: 3,
+      stepMs: 20,
+      keys: ["Mirror", "Mirror#1"],
+      data: new Int16Array(3 * 2 * TELEMETRY_FIELDS),
+      hits: [
+        {
+          step: 1,
+          attackerSide: 0,
+          targetSide: 1,
+          moveId: "pyre_lance",
+          label: "Pyre Lance",
+          damage: 9,
+          poiseDamage: 5,
+          effectiveness: "neutral",
+          position: "front",
+          counter: false,
+          rearCounter: false,
+          poiseBreak: false,
+          kind: "strike",
+        },
+        {
+          step: 1,
+          attackerSide: 1,
+          targetSide: 0,
+          moveId: "pyre_lance",
+          label: "Pyre Lance",
+          damage: 7,
+          poiseDamage: 5,
+          effectiveness: "neutral",
+          position: "front",
+          counter: false,
+          rearCounter: false,
+          poiseBreak: false,
+          kind: "strike",
+        },
+      ],
+    }
+    const verdict = rememberTelemetry(
+      rememberStream(
+        {
+          winner: "Mirror",
+          reason: "ko",
+          events: [],
+          finalHp: { Mirror: 20, "Mirror#1": 0 },
+        } as unknown as BattleResult,
+        stream,
+      ),
+      telemetry,
+    )
+
+    const realNow = performance.now
+    const realRaf = globalThis.requestAnimationFrame
+    const realCaf = globalThis.cancelAnimationFrame
+    let now = 0
+    let rafQueue: Array<() => void> = []
+    performance.now = () => now
+    globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) => {
+      rafQueue.push(() => cb(now))
+      return rafQueue.length
+    }) as typeof requestAnimationFrame
+    globalThis.cancelAnimationFrame = () => {
+      rafQueue = []
+    }
+    const flush = (ms: number): void => {
+      now = ms
+      const cb = rafQueue.shift()
+      cb?.()
+    }
+
+    try {
+      const session = createBattleSession({
+        hud: mock.hud,
+        speedButton: speedBtn,
+        onStep: () => {},
+        onLine: () => {},
+        onFightStart: () => {},
+        onPace: () => {},
+        motionPref: () => false,
+        stampTitle: () => "Victory",
+        onFinish: () => {},
+      })
+      session.begin(mirrorFight, verdict, casting)
+      flush(20)
+
+      expect(mock.cutIns.map((c) => c.cutIn.side)).toEqual([0, 1])
+      expect(mock.popups.map((p) => p.side)).toEqual([1, 0])
+
+      // Verify replay() resets tracking and re-emits cut-ins/popups cleanly.
+      mock.cutIns.length = 0
+      mock.popups.length = 0
+      session.replay()
+      flush(40)
+      expect(mock.cutIns.map((c) => c.cutIn.side)).toEqual([0, 1])
+      expect(mock.popups.map((p) => p.side)).toEqual([1, 0])
+      session.stop()
+    } finally {
+      performance.now = realNow
+      globalThis.requestAnimationFrame = realRaf
+      globalThis.cancelAnimationFrame = realCaf
+    }
   })
 })

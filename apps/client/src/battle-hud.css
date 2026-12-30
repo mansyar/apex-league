@@ -54,6 +54,8 @@
 /* ---- Fighter plates ---------------------------------------------------- */
 
 .battle-hud-top {
+  position: relative;
+  z-index: var(--z-battle);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
@@ -450,6 +452,8 @@
 /* ---- Announcer lower-third -------------------------------------------- */
 
 .battle-hud-lower {
+  position: relative;
+  z-index: var(--z-battle);
   align-self: center;
   display: flex;
   align-items: center;
@@ -520,6 +524,7 @@
 .battle-stamp {
   position: absolute;
   inset: 0;
+  z-index: var(--z-battle);
   display: none;
   place-items: center;
   align-content: center;

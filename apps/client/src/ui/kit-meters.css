@@ -249,8 +249,9 @@
   }
 }
 
-/* Reduced motion: everything collapses to a crossfade or stillness. */
-body.is-reduced *,
+/* Reduced motion: everything collapses to a crossfade or stillness.
+   Telemetry popups and cut-ins keep their own opacity-only bt-static-fade. */
+body.is-reduced *:not(.bt-popup):not(.bt-cutin),
 body.is-reduced *::before,
 body.is-reduced *::after {
   /* biome-ignore lint/complexity/noImportantStyles: reduced-motion overrides must win over every animation and transition */
@@ -260,7 +261,7 @@ body.is-reduced *::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
+  *:not(.bt-popup):not(.bt-cutin),
   *::before,
   *::after {
     /* biome-ignore lint/complexity/noImportantStyles: reduced-motion overrides must win over every animation and transition */

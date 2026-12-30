@@ -565,6 +565,9 @@ describe("battle-telemetry.css invariants", () => {
   test("uses Espresso tokens, >= 11px font sizes, pointer-events: none, and reduced motion", () => {
     expect(css).toContain("pointer-events: none;")
     expect(css).toContain("@media (prefers-reduced-motion: reduce)")
+    expect(css).toContain("body.is-reduced .bt-popup")
+    expect(css).toContain("body.is-reduced .bt-cutin")
+    expect(css).toContain("z-index: 0;")
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i)
     expect(css).not.toContain("!important")
 
@@ -573,5 +576,25 @@ describe("battle-telemetry.css invariants", () => {
     for (const match of fontSizes) {
       expect(Number(match[1])).toBeGreaterThanOrEqual(11)
     }
+
+    const hudCss = readFileSync(join(import.meta.dir, "battle-hud.css"), "utf8")
+    expect(hudCss).toMatch(
+      /\.battle-hud-top\s*\{[^}]*z-index:\s*var\(--z-battle\)/,
+    )
+    expect(hudCss).toMatch(
+      /\.battle-hud-lower\s*\{[^}]*z-index:\s*var\(--z-battle\)/,
+    )
+    expect(hudCss).toMatch(
+      /\.battle-stamp\s*\{[^}]*z-index:\s*var\(--z-battle\)/,
+    )
+
+    const kitMetersCss = readFileSync(
+      join(import.meta.dir, "ui", "kit-meters.css"),
+      "utf8",
+    )
+    expect(kitMetersCss).toContain(
+      "body.is-reduced *:not(.bt-popup):not(.bt-cutin)",
+    )
+    expect(kitMetersCss).toContain("*:not(.bt-popup):not(.bt-cutin)")
   })
 })

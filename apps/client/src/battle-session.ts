@@ -214,6 +214,7 @@ export function createBattleSession(io: BattleSessionIo): BattleSession {
 
   const hudSideFor = (keys: readonly [string, string], side: 0 | 1): 0 | 1 => {
     if (!lastFight) return side
+    if (lastFight.owned.key === lastFight.rival.key) return side
     if (keys[0] === lastFight.owned.key && keys[1] === lastFight.rival.key) {
       return side
     }
@@ -248,7 +249,8 @@ export function createBattleSession(io: BattleSessionIo): BattleSession {
         ) {
           targetHudSide = 1
         } else {
-          targetHudSide = step.actor === lastFight.owned.key ? 1 : 0
+          targetHudSide =
+            (step.actorKey ?? step.actor) === lastFight.owned.key ? 1 : 0
         }
         io.hud.showTelemetryPopup?.({
           side: targetHudSide,
