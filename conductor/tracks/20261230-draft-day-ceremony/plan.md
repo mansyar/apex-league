@@ -14,15 +14,18 @@
 - **Covers:** FR-1, FR-3, NFR-1, NFR-2, NFR-3, AC-1, AC-3
 - **Touches:** `apps/client/src/starter.ts`, `apps/client/src/starter.css`, `apps/client/src/starter*.test.ts`, `scripts/ui-regression/**` (only if starter-ranch cell clicks a card expecting instant commit)
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 40c095f2
+- **Evidence:** conductor/tracks/20261230-draft-day-ceremony/verification/phase-1.md
 
-- [ ] **P1.T1: Fix duplicate name, add `onPreview` hook, and separate select from commit** — covers: FR-2, FR-3, AC-3
-  - [ ] **P1.T1.1: Update `starter.ts` so card `click`/`pointerenter`/`focus` select & call `onPreview(speciesId)` while `Begin with <Species>` commits `onChoose(selectedId)`.**
-  - [ ] **P1.T1.2: Remove duplicate species name stacking and add `aria-pressed` / keyboard semantics.**
-- [ ] **P1.T2: Redesign `starter.css` into transparent clearing view + responsive bottom dock** — covers: FR-1, FR-3, NFR-1, NFR-3, AC-1, AC-3
-  - [ ] **P1.T2.1: Keep center 3D ranch open across `1280×720`, `393×852`, and `852×393`; leave `.graduation-overlay` untouched.**
-  - [ ] **P1.T2.2: Enforce `≥11px` font sizes and `≥44px` interactive control heights.**
-- [ ] **P1.T3: Add/update unit tests for starter select-vs-commit and preview callback** — covers: FR-2, FR-3, AC-2, AC-3
+- [x] **P1.T1: Fix duplicate name, add `onPreview` hook, and separate select from commit** — covers: FR-2, FR-3, AC-3
+  - [x] **P1.T1.1: Update `starter.ts` so card `click`/`pointerenter`/`focus` select & call `onPreview(speciesId)` while `Begin with <Species>` commits `onChoose(selectedId)`.**
+  - [x] **P1.T1.2: Remove duplicate species name stacking and add `aria-pressed` / keyboard semantics.**
+- [x] **P1.T2: Redesign `starter.css` into transparent clearing view + responsive bottom dock** — covers: FR-1, FR-3, NFR-1, NFR-3, AC-1, AC-3
+  - [x] **P1.T2.1: Keep center 3D ranch open across `1280×720`, `393×852`, and `852×393`; leave `.graduation-overlay` untouched.**
+  - [x] **P1.T2.2: Enforce `≥11px` font sizes and `≥44px` interactive control heights.**
+- [x] **P1.T3: Add/update unit tests for starter select-vs-commit and preview callback** — covers: FR-2, FR-3, AC-2, AC-3
 
 ## Phase 2: Live 3D Starter Preview, Arrival Ceremony & Visual Verification
 
