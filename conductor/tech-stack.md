@@ -145,12 +145,24 @@ conductor/  product definition, this reference, workflow, roadmap, tracks
   and subtle KO slow-zoom (`SPECTATOR_KO_ZOOM = 0.12`). Reduced motion
   disables shake, flash, and KO zoom across all arena styles and pins the
   steady framing at render time.
-- **Audio:** CC0 assets bundled under `apps/client/public/audio` with
-  `CREDITS.md`; pure event→cue tables (`audio/cues.ts`, `careCues.ts`),
-  `player.ts`/`duck.ts`/`beds.ts` are gate-tested; `playCue.ts`/`musicBeds.ts`
-  is the imperative seam. Sound defaults on with first-gesture unlock; mute and
-  music/SFX levels persist in v13/v16 settings; reduced motion swaps calm
-  variants and silences instant dumps.
+- **Audio (2026-12-30, `20261230-webaudio-mixer-soundscape`):** 100% procedural
+  Web Audio API synthesis — zero bundled `.ogg` binaries (`public/audio/CREDITS.md`
+  documents the engine and every cue/bed id). `audio/mixer.ts` (`WebAudioMixer`)
+  owns one lazy gesture-unlocked `AudioContext` with `music`, `ambience`, `sfx`,
+  and `duck` gain buses feeding a master `DynamicsCompressorNode` limiter,
+  sample-accurate gain ramps, hidden-tab `suspend()`/`resume()`, cached seeded
+  noise, and silent no-op fallback. `audio/variation.ts` supplies deterministic
+  bounded pitch/gain micro-variation and voice-cap gating; `synth-elements.ts`
+  synthesizes all 6 elements (`fire`, `water`, `plant`, `electric`, `earth`,
+  `wind`); `synth-stingers.ts` defines the shared `D-major` Apex motif
+  (`293.66 Hz`) and milestone/verdict/KO-bell stingers; `synth-sfx.ts` covers
+  combat/whiff/crowd/care/UI cues; `synth-beds.ts` schedules cohesive `ranch`
+  (86 BPM), `arena` (124 BPM), and `cup` (132 BPM) beds via one-shot lookahead
+  timeouts with zero polling intervals. Pure event→cue tables (`cues.ts`,
+  `careCues.ts`, `player.ts`, `duck.ts`, `beds.ts`) and imperative seams
+  (`playCue.ts`, `musicBeds.ts` + `createMusicBeds`) keep backwards-compatible
+  signatures; mute and music/SFX levels persist in v13/v16 settings; reduced
+  motion selects softened calm variants and silences instant dumps.
 - **Accessibility:** keyboard paths for every overlay with focus return, a
   shared polite/atomic announcer, reduced-motion support for both the in-app
   setting and `prefers-reduced-motion`, and rendered contrast checks in the UI
