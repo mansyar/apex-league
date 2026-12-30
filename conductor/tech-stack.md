@@ -76,7 +76,13 @@ conductor/  product definition, this reference, workflow, roadmap, tracks
   loadouts, doctrine/tactic policy, move cooldowns, projectile/position
   resolution, event log, and deterministic endings. `SIM_VERSION` pins
   replay/ghost compatibility; telemetry bounds and per-seed traces gate
-  balance without network or timers.
+  balance without network or timers. As of 2026-12-30
+  (`20261230-battle-readability-telemetry`), `resolveContinuous` also records
+  a companion `WeakMap<BattleResult, FightTelemetry>` sidecar
+  (`battle/continuous/telemetry.ts`: 5-field `Int16Array` poise/stamina/break
+  frames plus chronological `TelemetryHit` records for effectiveness tier,
+  `rearCounter`, `poiseBreak`, and move label) without altering the 9-field
+  `FightStream`, `BattleResult` serialization, or replay hashes.
 - **Meta:** unlimited stable with exactly one active ranch partner (frozen
   while stabled, swap free/instant/lossless, no release path); graduation
   archives careers to the Hall of Fame; breeding inherits stats, traits,
@@ -132,7 +138,16 @@ conductor/  product definition, this reference, workflow, roadmap, tracks
   `KO_HIT_STOP_MS = 120`, keeping default `HIT_STOP_MS = 90` for scripted
   callers), and `dense-playback.ts` passes attacker element from `FightCasting`
   (`battleUI.ts` `castFighter`) to melee impact bursts with safe neutral
-  fallback.
+  fallback. As of 2026-12-30 (`20261230-battle-readability-telemetry`),
+  `battle-telemetry-parts.ts`, `battle-telemetry.ts`, and
+  `battle-telemetry.css` add clamped 3D-to-2D projection (via optional
+  `scene.projectWorld` with plate-anchor fallback), a capped
+  `pointer-events: none` floating damage/effectiveness/counter/break popup pool
+  (`MAX_ACTIVE_POPUPS = 12`), and per-side element-tinted move cut-in banners on
+  special startup; `battleHud.ts` adds poise/stamina micro-bars (with `BROKEN`
+  highlight, hidden when `telemetryOf` is absent), `arena-hud-lanes.css`
+  preserves a compact mobile range chip, and `battle-session.ts` wires live
+  `FightTelemetry` for Spar and Cup while keeping Live PvP backward-compatible.
   `creature-fx/` injects gilded shimmer and evolution dissolve/reconstruct into
   the Lambert material seam, including the depth material for shadows.
 - **Camera:** `camera/rig.ts` applies `spectator` (fresh default),
