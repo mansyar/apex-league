@@ -2,6 +2,21 @@
    Scoped strictly to `.starter-overlay:not(.graduation-overlay)` so Legacy
    graduation, Nursery, and mock surfaces keep their own styles untouched. */
 
+/* Hide underlying ranch HUD chrome while the Draft Day clearing ceremony is open. */
+#app:has(> .starter-overlay:not(.graduation-overlay))
+> :is(
+  .hud-identity,
+  .hud-day-meter,
+  .hud-rail,
+  .compass-wrap,
+  .spar-button,
+  .cup-button
+) {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
 .starter-overlay:not(.graduation-overlay) {
   align-items: center;
   color: var(--espresso-ivory);

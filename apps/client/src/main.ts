@@ -26,6 +26,7 @@ import { clearPendingImport } from "./cloud/pending-import"
 import { buildSaveImport } from "./cloud/save-import"
 import { showFailurePlate } from "./failure-plate"
 import { createLiveInvite } from "./live/invite"
+import { resolveMotionPref } from "./motion"
 import { mountMoveLabIfRequested } from "./movelab/entry"
 import { buildRecoveryModal, recoveryFileName } from "./recovery"
 import { createScene, type SceneHandle } from "./scene"
@@ -305,17 +306,30 @@ let starter =
   store.get().creature || moveLabMode
     ? null
     : createStarterChoice(app, {
+        onPreview: (speciesId) => {
+          void sceneSync.previewStarter(speciesId)
+        },
         onChoose: (speciesId) => {
           // Runtime seed: a distinct partner per game, reproducible afterwards.
           const seed = Date.now() % 2 ** 31
           store.commit(chooseStarter(store.get(), speciesId, seed))
           starter?.remove()
           starter = null
-          sceneSync.syncScene()
+          const synced = sceneSync.syncScene()
+          const cue = careCueForEvent({ kind: "dawn" }, store.get().settings)
+          if (cue) audio.player.play(cue)
+          void synced.then(() => {
+            if (
+              store.get().creature &&
+              !resolveMotionPref(store.get().settings.reducedMotion)
+            ) {
+              scene.startPlayCeremony()
+            }
+          })
         },
       })
 
-sceneSync.syncScene()
+if (!starter) sceneSync.syncScene()
 hud.update(store.get())
 spar.update(store.get().creature ?? null)
 cup.update(store.get())
@@ -333,6 +347,7 @@ cloud?.sync.adoptWith((data) => {
   store.replaceState(data.state, session)
   starter?.remove()
   starter = null
+  void sceneSync.previewStarter(null)
   sceneSync.syncScene()
 })
 
