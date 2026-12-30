@@ -224,7 +224,7 @@
     width: auto;
     min-width: 44px;
     min-height: 44px;
-    padding: 2px;
+    padding: 3px 4px;
   }
 
   .compass-ribbon .care-btn .kit-button-glyph {
@@ -242,18 +242,12 @@
     letter-spacing: 0.04em;
   }
 
-  .compass-ribbon .care-btn .kit-button-state {
-    max-width: none;
-    font-size: 11px;
-    line-height: 1.2;
-  }
-
   .compass-ribbon .ribbon-train {
     grid-area: train;
     gap: 5px;
     min-width: 44px;
     min-height: 44px;
-    padding: 3px 4px 3px 3px;
+    padding: 3px 6px 3px 3px;
   }
 
   .compass-ribbon .ribbon-train .train-mark {
@@ -273,11 +267,6 @@
 
   .compass-ribbon .ribbon-train .kit-button-name {
     font-size: 13.5px;
-  }
-
-  .compass-ribbon .ribbon-train .kit-button-state {
-    font-size: 11px;
-    max-width: 140px;
   }
 
   .compass-ribbon .advance-btn {
@@ -314,8 +303,13 @@
   .compass-ribbon .advance-summary {
     position: static;
     grid-area: summary;
-    margin-top: 1px;
+    justify-self: stretch;
+    width: auto;
+    margin-top: 2px;
+    padding: 4px 7px;
+    border-radius: var(--radius-md);
     font-size: 11px;
+    transform: none;
   }
 
   .pet-folio .pet-head {
@@ -484,7 +478,7 @@
   }
 
   .compass-wrap {
-    bottom: calc(22px + var(--kit-safe-bottom));
+    bottom: calc(34px + var(--kit-safe-bottom));
     width: min(820px, calc(100vw - 32px));
   }
 
@@ -492,9 +486,14 @@
     padding: 4px 6px;
   }
 
-  .compass-ribbon .care-btn .kit-button-state,
-  .compass-ribbon .ribbon-train .kit-button-state {
-    display: none;
+  .compass-ribbon .care-btn {
+    min-width: 44px;
+    padding: 2px 4px;
+  }
+
+  .compass-ribbon .advance-summary {
+    top: calc(100% + 4px);
+    padding: 2px 7px;
   }
 
   .pet-folio {

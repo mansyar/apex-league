@@ -7,7 +7,7 @@ import {
   buildSettingsModal,
 } from "../settings-modal"
 import { buildStableChip, buildStableModal } from "../stable"
-import { buildCommandDock } from "./dock"
+import { buildCommandDock, guardBlockedTap } from "./dock"
 import { rescueFocus } from "./focus-rescue"
 import { assembleOverflow, buildOverflow } from "./overflow"
 import { createPanelAccordion, type PanelTier } from "./panel-accordion"
@@ -66,7 +66,16 @@ export function createHudShell(
   } = creaturePlate
 
   const dock = buildCommandDock({
-    onCare: (action) => handlers.onCare(action),
+    onCare: (action) => {
+      const entry = dock.actionButtons.find((item) => item.action === action)
+      if (
+        entry &&
+        guardBlockedTap(entry.button, (message) => whisper.say(message))
+      ) {
+        return
+      }
+      handlers.onCare(action)
+    },
     onTrain: (program) => {
       // Toggling the picked program again clears it.
       const assigned = view.current?.creature?.trainingProgram ?? null
@@ -273,8 +282,12 @@ export function createHudShell(
     }
   })
 
-  // Training summary toggles its picker after the folio folds away.
+  // Training summary toggles its picker after the folio folds away; blocked
+  // taps whisper why without opening the picker.
   dock.trainButton.addEventListener("click", () => {
+    if (guardBlockedTap(dock.trainButton, (message) => whisper.say(message))) {
+      return
+    }
     if (view.pickerOpen) {
       transition(() => accordion.close("picker"))
       return

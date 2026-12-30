@@ -183,11 +183,11 @@
   grid-template-columns: 1fr;
   justify-items: center;
   gap: 2px;
-  width: 66px;
+  min-width: 64px;
   min-height: 0;
-  padding: 3px 2px 4px;
+  padding: 3px 6px 4px;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-md);
   background: transparent;
   box-shadow: none;
   color: var(--espresso-mist);
@@ -201,7 +201,7 @@
     color 0.16s ease;
 }
 
-.compass-ribbon .care-btn:hover:not(:disabled) {
+.compass-ribbon .care-btn:hover:not(.is-disabled):not([aria-disabled="true"]) {
   border-color: transparent;
   background: color-mix(in srgb, var(--espresso-gold) 8%, transparent);
   color: var(--espresso-gold-bright);
@@ -227,7 +227,9 @@
     background 0.16s ease;
 }
 
-.compass-ribbon .care-btn:hover:not(:disabled) .kit-button-glyph {
+.compass-ribbon
+  .care-btn:hover:not(.is-disabled):not([aria-disabled="true"])
+  .kit-button-glyph {
   border-color: var(--espresso-gold);
   background: var(--espresso-glow);
   color: var(--espresso-gold-bright);
@@ -244,25 +246,26 @@
   letter-spacing: 0.04em;
   line-height: 1.1;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
-.compass-ribbon .care-btn .kit-button-cost {
-  display: none;
-}
-
-.compass-ribbon .care-btn .kit-button-state {
-  max-width: 64px;
+.compass-ribbon .care-btn .kit-button-cost,
+.compass-ribbon .ribbon-train .kit-button-cost {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  background: var(--espresso-wash);
+  color: var(--espresso-gold);
   font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   line-height: 1.2;
-  text-transform: none;
-  overflow-wrap: anywhere;
-  color: var(--espresso-muted);
-}
-
-.compass-ribbon .care-btn.is-disabled .kit-button-state {
-  color: var(--espresso-mist);
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .compass-ribbon .ribbon-train {
@@ -287,7 +290,8 @@
   transition: background 0.16s ease;
 }
 
-.compass-ribbon .ribbon-train:hover:not(:disabled) {
+.compass-ribbon
+  .ribbon-train:hover:not(.is-disabled):not([aria-disabled="true"]) {
   border-color: transparent;
   background: color-mix(in srgb, var(--espresso-gold) 8%, transparent);
   transform: none;
@@ -322,6 +326,7 @@
 
 .train-copy {
   display: grid;
+  flex: 1 1 auto;
   gap: 0;
   min-width: 0;
 }
@@ -344,27 +349,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--espresso-ivory);
-}
-
-.compass-ribbon .ribbon-train .kit-button-cost {
-  display: none;
-}
-
-.compass-ribbon .ribbon-train .kit-button-state {
-  overflow: hidden;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: 1.22;
-  text-overflow: ellipsis;
-  text-transform: none;
-  white-space: nowrap;
-  color: var(--espresso-moss);
-}
-
-.compass-ribbon .ribbon-train.is-disabled .kit-button-state {
-  white-space: normal;
-  color: var(--espresso-mist);
 }
 
 .compass-ribbon .advance-btn {
@@ -459,22 +443,53 @@
 
 .compass-ribbon .advance-summary {
   position: absolute;
-  top: calc(100% + 5px);
-  right: 0;
-  left: 0;
+  top: calc(100% + 7px);
+  left: 50%;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 6px;
+  width: max-content;
+  max-width: 100%;
   margin: 0;
-  padding: 0;
-  border: 0;
+  padding: 4px 9px;
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--espresso-surface) 84%, transparent);
+  box-shadow: 0 8px 20px
+    color-mix(in srgb, var(--espresso-deep) 36%, transparent);
+  backdrop-filter: blur(12px);
   color: var(--espresso-mist);
   font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0;
-  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
   text-align: center;
-  text-shadow: 0 1px 6px var(--espresso-deep);
   text-transform: none;
-  overflow-wrap: anywhere;
+  transform: translateX(-50%);
   pointer-events: none;
+}
+
+.advance-summary-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--espresso-wash);
+  color: var(--espresso-mist);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.advance-summary-chip[data-tone="ok"] {
+  color: var(--espresso-moss);
+}
+
+.advance-summary-chip[data-tone="warn"] {
+  color: var(--espresso-gold-bright);
 }
 
 /* ---- Partner folio popover ---------------------------------------------- */

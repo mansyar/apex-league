@@ -876,8 +876,8 @@ describe("training copy seam (FR-5, AC-9)", () => {
 
   test("the train control writes its accessible name with its label", () => {
     const update = surface("./update.ts")
-    expect(update).toContain("trainButtonAriaLabel(train.label)")
-    expect(update).toContain('setAttribute("aria-label"')
+    expect(update).toContain("trainButtonAriaLabel(train.label, train.reason)")
+    expect(update).toMatch(/setAttribute\(\s*"aria-label"/)
   })
 
   test("the Handbook reads the condition word from copy-care", () => {

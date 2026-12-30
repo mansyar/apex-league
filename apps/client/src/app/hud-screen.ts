@@ -62,32 +62,57 @@ export const withMorningAfterDebrief = (
   }
 }
 
+/** One compact segment inside the `.advance-summary` status plate. */
+export interface AdvanceSummarySegment {
+  label: string
+  tone?: "ok" | "warn"
+}
+
 /**
- * FR-3/AC-3: eve-of-advance facts from state only: program, unspent AP and its
- * dawn reset, ration, growth tally. advanceDay settles the rest.
+ * FR-6/AC-6: concise eve-of-advance status segments from state only —
+ * training, AP reset, ration, and growth tally — without verbose prose.
  */
-export function advanceSummaryLine(state: GameState): string {
+export function advanceSummarySegments(
+  state: GameState,
+): AdvanceSummarySegment[] {
   const program = state.creature?.trainingProgram
-  const clauses = [
-    program
-      ? `${getTrainingProgram(program).label} assigned for tonight`
-      : TRAINING_UNASSIGNED,
-    `${state.actionPoints} AP unspent — resets at dawn`,
-    state.creature?.fedToday
-      ? "Ration served tonight — resets at dawn"
-      : "Ration not served tonight",
+  const segments: AdvanceSummarySegment[] = [
+    {
+      label: program ? getTrainingProgram(program).label : TRAINING_UNASSIGNED,
+      tone: program ? "ok" : "warn",
+    },
+    {
+      label: `${state.actionPoints} AP resets`,
+      tone: state.actionPoints > 0 ? "warn" : "ok",
+    },
+    {
+      label: state.creature?.fedToday ? "Fed" : "Unfed",
+      tone: state.creature?.fedToday ? "ok" : "warn",
+    },
   ]
   const growth = growthView(state)
   if (growth && growth.rows.length > 0) {
     const met = growth.rows.filter((row) => row.met).length
-    clauses.push(`Growth ${met} of ${growth.rows.length} conditions met`)
+    segments.push({
+      label: `Growth ${met}/${growth.rows.length}`,
+      tone: met === growth.rows.length ? "ok" : undefined,
+    })
   }
-  return clauses.join(" · ")
+  return segments
 }
 
 /**
- * Paints the summary after the routine update. hud/shell appends the line;
- * this wrapper is the per-update seam, DOM-guarded for fake-Hud tests.
+ * FR-3/AC-3/FR-6: joined text form of the concise eve-of-advance status plate.
+ */
+export function advanceSummaryLine(state: GameState): string {
+  return advanceSummarySegments(state)
+    .map((segment) => segment.label)
+    .join(" · ")
+}
+
+/**
+ * Paints the summary plate after the routine update. hud/shell appends the
+ * element; this wrapper is the per-update seam, DOM-guarded for fake-Hud tests.
  */
 export const withAdvanceSummary = (hud: Hud): Hud => {
   const routineUpdate = hud.update
@@ -97,9 +122,27 @@ export const withAdvanceSummary = (hud: Hud): Hud => {
       routineUpdate(state)
       if (typeof document === "undefined") return
       const line = document.querySelector<HTMLElement>(".advance-summary")
-      if (line) {
-        const next = advanceSummaryLine(state)
-        if (line.textContent !== next) line.textContent = next
+      if (!line) return
+      const segments = advanceSummarySegments(state)
+      const next = segments.map((segment) => segment.label).join(" · ")
+      const previous = line.dataset?.summary ?? line.textContent
+      if (previous === next) return
+      if (line.dataset) line.dataset.summary = next
+      if (
+        typeof line.replaceChildren === "function" &&
+        typeof document.createElement === "function"
+      ) {
+        const chips = segments.map((segment) => {
+          const chip = document.createElement("span")
+          chip.className = "advance-summary-chip"
+          if (segment.tone) chip.dataset.tone = segment.tone
+          chip.textContent = segment.label
+          return chip
+        })
+        line.setAttribute("aria-label", next)
+        line.replaceChildren(...chips)
+      } else {
+        line.textContent = next
       }
     },
   }
