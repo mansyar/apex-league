@@ -12,10 +12,15 @@ import {
   createInitialState,
   type GameState,
 } from "@apex/sim"
+import type { PresentationCueEvent } from "../audio/cues"
+import type { GraduationFlow } from "../graduation"
 import type { Hud } from "../hud"
 import type { MorningAfterDerivation } from "../morning-after/derive"
+import { createGameStore } from "../store"
 import {
   advanceSummaryLine,
+  createHudHandlers,
+  type HudScreenDeps,
   withAdvanceSummary,
   withMorningAfterDebrief,
 } from "./hud-screen"
@@ -152,6 +157,180 @@ describe("the eve-of-advance summary (FR-3, AC-3)", () => {
       expect(writes).toBe(0) // same text: no re-announcement
       hud.update({ ...state, actionPoints: state.actionPoints + 1 })
       expect(writes).toBe(1) // a real change still paints once
+    } finally {
+      if (original === undefined) delete sandbox.document
+      else sandbox.document = original
+    }
+  })
+})
+
+const memoryStorage = (): Storage => {
+  const data = new Map<string, string>()
+  return {
+    get length() {
+      return data.size
+    },
+    clear: () => data.clear(),
+    getItem: (key) => data.get(key) ?? null,
+    key: (index) => [...data.keys()][index] ?? null,
+    removeItem: (key) => {
+      data.delete(key)
+    },
+    setItem: (key, value) => {
+      data.set(key, value)
+    },
+  }
+}
+
+const makeHudDeps = (initial: GameState) => {
+  const presentationEvents: PresentationCueEvent[] = []
+  const played: string[] = []
+  const storage = memoryStorage()
+  const store = createGameStore(initial, storage)
+  const opened: string[] = []
+  const deps: HudScreenDeps = {
+    app: {} as HTMLElement,
+    store,
+    audio: {
+      player: {
+        play: (cue: string) => {
+          played.push(cue)
+        },
+      },
+      beds: { setScene: () => {}, setVolume: () => {} },
+      duck: {},
+      playStepCue: () => {},
+      playPresentationCue: (event: PresentationCueEvent) => {
+        presentationEvents.push(event)
+      },
+    } as unknown as HudScreenDeps["audio"],
+    arena: {
+      enterArena: () => {},
+      exitArena: () => {},
+      wirePresentation: () => {},
+      applyMotionPref: () => {},
+    },
+    scene: {
+      sceneVisuals: () => {},
+      startEvolutionCeremony: () => {},
+      startFeedCeremony: () => {},
+      startRestCeremony: () => {},
+      startTreatCeremony: () => {},
+      startPlayCeremony: () => {},
+    } as unknown as HudScreenDeps["scene"],
+    sceneSync: {
+      syncScene: async () => {},
+      sceneVisuals: () => {},
+      applyCameraStyle: () => {},
+      toggleArenaCamera: () => {},
+    },
+    staging: {} as HudScreenDeps["staging"],
+    cloudSync: null,
+    graduation: {
+      openConfirm: () => {
+        opened.push("confirm")
+      },
+      openHallOfFame: () => {
+        opened.push("hall")
+      },
+    } as unknown as GraduationFlow,
+    storage,
+    askImport: () => {},
+  }
+  const hud = {
+    update: () => {},
+    announceEvolution: () => {},
+    announceHatch: () => {},
+    announceMorningAfter: () => {},
+    noticeSettings: () => {},
+  } as unknown as Hud
+  const handlers = createHudHandlers(deps, () => hud)
+  return { handlers, presentationEvents, played, opened, store, hud }
+}
+
+describe("hud-screen presentation cue wiring (FR-2, AC-2)", () => {
+  test("evolution cue fires on stage evolution only, not normal dawn or passive update", () => {
+    const base = chooseStarter(createInitialState(), "fire_drake", 42)
+    const normal = makeHudDeps(base)
+    normal.hud.update(base)
+    expect(normal.presentationEvents).toEqual([])
+    normal.handlers.onAdvanceDay()
+    expect(normal.presentationEvents).toEqual([])
+    expect(normal.played).toContain("dawn-chime")
+
+    const creature = base.creature
+    if (!creature) throw new Error("test setup: no partner")
+    const ready: GameState = {
+      ...base,
+      creature: {
+        ...creature,
+        ageDays: 10,
+        sickCooldown: 0,
+        conditions: { ...creature.conditions, mood: 80, health: 100 },
+      },
+    }
+    const evolving = makeHudDeps(ready)
+    evolving.handlers.onAdvanceDay()
+    expect(evolving.store.get().creature?.stage).toBe("juvenile")
+    expect(evolving.presentationEvents).toEqual([{ kind: "evolution" }])
+  })
+
+  test("navigate cues fire on graduate and Hall of Fame open", () => {
+    const ctx = makeHudDeps(
+      chooseStarter(createInitialState(), "fire_drake", 42),
+    )
+    ctx.handlers.onGraduate()
+    ctx.handlers.onOpenHallOfFame()
+    expect(ctx.opened).toEqual(["confirm", "hall"])
+    expect(ctx.presentationEvents).toEqual([
+      { kind: "navigate" },
+      { kind: "navigate" },
+    ])
+  })
+
+  test("confirm cues fire on train, rename, and swap without firing on care or refusals", () => {
+    const base = chooseStarter(createInitialState(), "fire_drake", 42)
+    const ctx = makeHudDeps(base)
+
+    ctx.handlers.onCare("feed")
+    expect(ctx.presentationEvents).toEqual([])
+
+    ctx.handlers.onTrain("power")
+    expect(ctx.presentationEvents).toEqual([{ kind: "confirm" }])
+
+    // Refused rename during cup phase plays nothing.
+    const midCup = makeHudDeps({ ...base, phase: "cup" })
+    expect(midCup.handlers.onRename("Ember")).toBe(false)
+    expect(midCup.presentationEvents).toEqual([])
+
+    expect(ctx.handlers.onRename("Ember")).toBe(true)
+    expect(ctx.presentationEvents).toEqual([
+      { kind: "confirm" },
+      { kind: "confirm" },
+    ])
+
+    // Refused swap (no creature id) plays nothing.
+    expect(ctx.handlers.onBringToRanch("stable:999")).not.toBeNull()
+    expect(ctx.presentationEvents).toEqual([
+      { kind: "confirm" },
+      { kind: "confirm" },
+    ])
+  })
+
+  test("confirm cue fires when hatching a league gift egg", () => {
+    const base = chooseStarter(createInitialState(), "fire_drake", 42)
+    const withGift: GameState = {
+      ...base,
+      claimedTiers: ["silver"],
+      pendingRewards: [{ speciesId: "electric_hound", seed: 7 }],
+    }
+    const sandbox = globalThis as unknown as { document?: unknown }
+    const original = sandbox.document
+    sandbox.document = { querySelector: () => null }
+    try {
+      const ctx = makeHudDeps(withGift)
+      ctx.handlers.onHatchGift()
+      expect(ctx.presentationEvents).toEqual([{ kind: "confirm" }])
     } finally {
       if (original === undefined) delete sandbox.document
       else sandbox.document = original

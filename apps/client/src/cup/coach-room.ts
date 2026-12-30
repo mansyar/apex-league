@@ -252,6 +252,7 @@ export function createCoachRoom(shared: CupShared): {
     kitCard.append(noteRow)
 
     shared.showScreen("coach")
+    shared.handlers.onPresentationCue?.({ kind: "navigate" })
     // The coaching room is a screen change, not a modal: hand focus to its
     // back control so keyboard players can act without tabbing the HUD.
     // preventScroll keeps the sheet at its header on phone scroll tiers.
@@ -260,6 +261,7 @@ export function createCoachRoom(shared: CupShared): {
 
   const closeCoach = (): void => {
     shared.showScreen("bracket")
+    shared.handlers.onPresentationCue?.({ kind: "navigate" })
     if (opener?.isConnected) opener.focus()
     opener = null
   }

@@ -1,4 +1,5 @@
 import { ARENA_PULSE_KO_STRENGTH, bigHitPulseStrength } from "../arena/pulse"
+import type { BedScene } from "../audio/beds"
 import type { MusicBeds } from "../audio/musicBeds"
 import { nextShot } from "../director"
 import { resolveMotionPref } from "../motion"
@@ -37,7 +38,7 @@ export interface ArenaDeps {
 
 export interface Arena {
   enterArena(casting: FightCasting): void
-  exitArena(): void
+  exitArena(returnBed?: BedScene): void
   /** Vignette, big-hit and director hooks; runs once at boot. */
   wirePresentation(): void
   /** Push the saved reduced-motion preference into every arena consumer. */
@@ -59,12 +60,12 @@ export function createArena(deps: ArenaDeps): Arena {
     // Broadcast clarity: the ranch HUD stands down while the bowl plays.
     app.classList.add("app-in-arena")
   }
-  const exitArena = (): void => {
+  const exitArena = (returnBed: BedScene = "ranch"): void => {
     scene.setRanchCreatureVisible(true)
     void swap.exitArena()
     staging.clear()
-    // Back to the ranch loop on the way out.
-    getBeds().setScene("ranch")
+    // Back to the caller's loop (ranch for spar, cup for bracket).
+    getBeds().setScene(returnBed)
     app.classList.remove("app-in-arena")
   }
 

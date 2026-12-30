@@ -67,10 +67,15 @@ export function createEntry(shared: CupShared): {
     mem.picks = null
     mem.inBattle = false
     mem.fightNow = null
+    const wasOpen = !overlay.classList.contains("is-hidden")
     // The overlay and the give-up fold through the helper; the focus handoff
     // below stays manual (opener, else the chip) as before.
     restoreArenaRail(overlay)
     closeModal(overlay, { returnFocus: false })
+    if (wasOpen) {
+      handlers.onCupClose?.()
+      handlers.onPresentationCue?.({ kind: "navigate" })
+    }
     battleHud.hide()
     champ.classList.remove("crowned")
     champName.textContent = "The cup waits"
@@ -140,6 +145,8 @@ export function createEntry(shared: CupShared): {
       colHeadEls[card.column].classList.remove("in")
     }
     shared.showScreen("bracket")
+    handlers.onCupOpen?.()
+    handlers.onPresentationCue?.({ kind: "cup-transition" })
     // The helper traps Tab while the cup owns the screen; Escape stays on
     // the Back mirror in cup.ts and the scrim never closes a cup.
     openModal(overlay, {

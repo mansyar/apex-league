@@ -119,13 +119,15 @@ export interface HudScreenDeps extends ScreenDeps {
 }
 
 /**
- * The care HUD and its command handlers: day advance, care, training, the
- * preference chips, the audio mix, save transfer, rename, reset, hints and
- * the graduation entry points. Same object, same order, same bodies.
+ * The care HUD handlers, exported for pure handler-level tests alongside
+ * `createHudScreen`. Late-binds `hud` via `getHud` so construction order stays
+ * identical to the inline `createHud(app, { ... })` call.
  */
-export function createHudScreen(deps: HudScreenDeps): Hud {
-  const { app, store, audio, arena, scene, sceneSync, graduation, storage } =
-    deps
+export function createHudHandlers(
+  deps: HudScreenDeps,
+  getHud: () => Hud,
+): Parameters<typeof createHud>[1] {
+  const { store, audio, arena, scene, sceneSync, graduation, storage } = deps
   const { askImport } = deps
 
   // FR-5: a rejected save import is a load failure. The settings notice is
@@ -136,7 +138,7 @@ export function createHudScreen(deps: HudScreenDeps): Hud {
       { reducedMotion: store.get().settings.reducedMotion },
     )
 
-  const hud = createHud(app, {
+  return {
     onAdvanceDay: () => {
       // The ceremony is non-cancelable (FR2, 2026-10-10): HUD input applies
       // to the sim immediately but never interrupts the creature's motion.
@@ -167,7 +169,8 @@ export function createHudScreen(deps: HudScreenDeps): Hud {
           creature.branch,
           "growth",
         )
-        hud.announceEvolution(creature)
+        audio.playPresentationCue({ kind: "evolution" })
+        getHud().announceEvolution(creature)
       } else {
         // No evolution: the plain rebuild (training does not move the seed;
         // a v5-migrated creature settles the same way).
@@ -199,6 +202,7 @@ export function createHudScreen(deps: HudScreenDeps): Hud {
       const result = assignTraining(store.get(), program)
       if (!result.ok) return // entries are already disabled; belt and braces
       store.commit(result.state)
+      audio.playPresentationCue({ kind: "confirm" })
       // Training may shift the visual seed → resync the scene after the
       // store's standard hud/spar/cup fanout.
       sceneSync.syncScene()
@@ -240,7 +244,7 @@ export function createHudScreen(deps: HudScreenDeps): Hud {
       anchor.download = filename
       anchor.click()
       URL.revokeObjectURL(url)
-      hud.noticeSettings(`Downloaded ${filename}`)
+      getHud().noticeSettings(`Downloaded ${filename}`)
       // FR-5: the settings notice is purely visual, so speak the save result
       // through the one shared polite region as well.
       announcer().announce(
@@ -253,13 +257,13 @@ export function createHudScreen(deps: HudScreenDeps): Hud {
       try {
         raw = await file.text()
       } catch {
-        hud.noticeSettings(transferNotice("malformed"), true)
+        getHud().noticeSettings(transferNotice("malformed"), true)
         announceLoadFailure()
         return
       }
       const result = inspectSaveImport(raw)
       if (!result.ok) {
-        hud.noticeSettings(transferNotice(result.reason), true)
+        getHud().noticeSettings(transferNotice(result.reason), true)
         announceLoadFailure()
         return
       }
@@ -270,6 +274,7 @@ export function createHudScreen(deps: HudScreenDeps): Hud {
       const next = renameCreature(store.get(), name)
       if (!next.ok) return false
       store.commit(next.state)
+      audio.playPresentationCue({ kind: "confirm" })
       return true
     },
     onReset: () => {
@@ -284,8 +289,14 @@ export function createHudScreen(deps: HudScreenDeps): Hud {
     onHintSeen: (hintId) => {
       store.commit(markHintSeen(store.get(), hintId))
     },
-    onGraduate: () => graduation.openConfirm(store.get()),
-    onOpenHallOfFame: () => graduation.openHallOfFame(store.get()),
+    onGraduate: () => {
+      audio.playPresentationCue({ kind: "navigate" })
+      graduation.openConfirm(store.get())
+    },
+    onOpenHallOfFame: () => {
+      audio.playPresentationCue({ kind: "navigate" })
+      graduation.openHallOfFame(store.get())
+    },
     onHatchGift: () => {
       // The league gift (species roster FR-7): the sim's hatch seam installs
       // the new partner in the stable and leaves the ranch pet in place; the
@@ -294,9 +305,10 @@ export function createHudScreen(deps: HudScreenDeps): Hud {
       const result = hatchGiftEgg(store.get())
       if (!result.ok) return
       store.commit(result.state)
+      audio.playPresentationCue({ kind: "confirm" })
       sceneSync.syncScene()
       const hatched = result.state.stable.at(-1)
-      if (hatched) hud.announceHatch(hatched)
+      if (hatched) getHud().announceHatch(hatched)
       // The ranch pet is still the partner: put the keyboard on its plate.
       document.querySelector<HTMLButtonElement>(".creature-head")?.focus()
     },
@@ -308,6 +320,7 @@ export function createHudScreen(deps: HudScreenDeps): Hud {
       const result = bringToRanch(store.get(), creatureId)
       if (!result.ok) return result.reason
       store.commit(result.state)
+      audio.playPresentationCue({ kind: "confirm" })
       sceneSync.syncScene()
       return null
     },
@@ -321,7 +334,20 @@ export function createHudScreen(deps: HudScreenDeps): Hud {
       return result
     },
     extraChips: deps.extraChips,
-  })
+  }
+}
+
+/**
+ * The care HUD and its command handlers: day advance, care, training, the
+ * preference chips, the audio mix, save transfer, rename, reset, hints and
+ * the graduation entry points. Same object, same order, same bodies.
+ */
+export function createHudScreen(deps: HudScreenDeps): Hud {
+  const { app, store } = deps
+  const hud = createHud(
+    app,
+    createHudHandlers(deps, () => hud),
+  )
 
   // The debrief wrapper above owns the ritual-day say chain (review F4).
   return withAdvanceSummary(

@@ -1,16 +1,20 @@
 import type { PlaybackStep } from "@apex/sim"
-import { cueForStep } from "../audio/cues"
+import {
+  cueForPresentationEvent,
+  cueForStep,
+  type PresentationCueEvent,
+} from "../audio/cues"
 import { DuckEnvelope, ducksFor } from "../audio/duck"
 import { MusicBeds } from "../audio/musicBeds"
 import { playCue } from "../audio/playCue"
-import { AudioPlayer } from "../audio/player"
+import { AudioPlayer, type CuePlayer } from "../audio/player"
 import type { GameStore } from "../store"
 
 /**
  * Audio wiring (composition-root split): the player, the three music beds,
- * the first-gesture unlock and the playback step-cue bridge. Moved out of
- * `main.ts` unchanged; the handles stay exposed so the composition root can
- * keep its mute/volume fanout in registration order.
+ * the first-gesture unlock, and the playback/presentation cue bridges. Moved
+ * out of `main.ts` unchanged; the handles stay exposed so the composition root
+ * can keep its mute/volume fanout in registration order.
  */
 export interface AudioWiring {
   /** SFX player: holds the unlock gate and the persisted mix. */
@@ -21,9 +25,14 @@ export interface AudioWiring {
   readonly duck: DuckEnvelope
   /** One playback step through the pure cue table into the player. */
   playStepCue(step: PlaybackStep, instant: boolean): void
+  /** One presentation event through the pure cue table into the player. */
+  playPresentationCue(event: PresentationCueEvent, instant?: boolean): void
 }
 
-export function createAudioWiring(store: GameStore): AudioWiring {
+export function createAudioWiring(
+  store: GameStore,
+  play: CuePlayer = playCue,
+): AudioWiring {
   // Battle audio (audio_foundation_20261017 FR3): the pure cue table gates
   // every playback step, the player holds the unlock/mute gate, and playCue
   // voices the bundled CC0 assets. Unlock waits for the first gesture
@@ -32,11 +41,11 @@ export function createAudioWiring(store: GameStore): AudioWiring {
   // One pure envelope drives both sides: the player hook opens a window for
   // priority cues, the beds read the same gain when computing their target.
   const duck = new DuckEnvelope()
-  const player = new AudioPlayer(playCue, (cue) => {
+  const player = new AudioPlayer(play, (cue) => {
     if (ducksFor(cue)) duck.duck(Date.now())
   })
-  // Music beds: ranch loop by default, crossfaded to the arena loop by the
-  // shared enter/exit choreography, faded out while muted.
+  // Music beds: ranch loop by default, crossfaded to the arena/cup loops by
+  // the shared enter/exit choreography, faded out while muted.
   const beds = new MusicBeds()
   beds.setDuck(duck)
   beds.setScene("ranch")
@@ -46,12 +55,34 @@ export function createAudioWiring(store: GameStore): AudioWiring {
   }
   window.addEventListener("pointerdown", unlockAudio, { once: true })
   window.addEventListener("keydown", unlockAudio, { once: true })
+  let lastKoBellTick: number | null = null
   const playStepCue = (step: PlaybackStep, instant: boolean): void => {
     if (instant) return // dump mode: no sound
     const { settings } = store.get()
     const cue = cueForStep(step, settings)
     if (cue) player.play(cue)
+    if (step.kind === "down" && step.ko === true) {
+      if (lastKoBellTick !== step.tick) {
+        lastKoBellTick = step.tick
+        const bell = cueForStep({ ...step, bell: true }, settings)
+        if (bell) player.play(bell)
+      }
+    } else {
+      lastKoBellTick = null
+    }
+  }
+  const playPresentationCue = (
+    event: PresentationCueEvent,
+    instant = false,
+  ): void => {
+    const { settings } = store.get()
+    const cue = cueForPresentationEvent(event, {
+      muted: settings.muted,
+      reducedMotion: settings.reducedMotion,
+      instant,
+    })
+    if (cue) player.play(cue)
   }
 
-  return { player, beds, duck, playStepCue }
+  return { player, beds, duck, playStepCue, playPresentationCue }
 }

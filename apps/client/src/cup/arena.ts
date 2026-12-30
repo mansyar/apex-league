@@ -17,7 +17,7 @@ import {
   tacticForDoctrine,
 } from "@apex/sim"
 import { createBattleSession, cupStampTitle } from "../battle-session"
-import { castFighter } from "../battleUI"
+import { castFighter, winningSideKey } from "../battleUI"
 import type { FightCasting } from "../staging"
 import { visualSeedOf } from "../staging-seed"
 import { TIER_NAME } from "../tier-name"
@@ -38,6 +38,8 @@ export function createArena(shared: CupShared): {
 } {
   const { mem, handlers } = shared
   const { battleChips, bossIntro, overlay, battleHud } = shared
+  let currentOutcome: "win" | "loss" | null = null
+  let verdictPlayed = false
 
   const castingFor = (creature: Creature, opponent: CupSlot): FightCasting => {
     return {
@@ -123,6 +125,18 @@ export function createArena(shared: CupShared): {
     }
     // Into the arena: screens out, broadcast chrome in.
     mem.inBattle = true
+    verdictPlayed = false
+    currentOutcome =
+      verdict.battle.winner === null
+        ? "win"
+        : mem.fightNow.owned.name !== mem.fightNow.rival.name
+          ? verdict.battle.winner === mem.fightNow.owned.name
+            ? "win"
+            : "loss"
+          : winningSideKey(verdict.battle) === mem.fightNow.owned.key
+            ? "win"
+            : "loss"
+    handlers.onPresentationCue?.({ kind: "confirm" })
     const matchLabel = shared.matchOf(mem.pendingId)?.label
     const cupName =
       mem.session.bracket.banner ?? `${TIER_NAME[mem.state.ladder.tier]} Cup`
@@ -159,7 +173,14 @@ export function createArena(shared: CupShared): {
     hud: battleHud,
     speedButton: shared.battleChips.fastButton,
     onStep: (step, instant) => {
+      if (step.kind === "judge" && currentOutcome !== null && !verdictPlayed) {
+        verdictPlayed = true
+        handlers.onVerdict?.(currentOutcome, instant)
+      }
       handlers.onStep(step, instant)
+    },
+    onReplayStart: () => {
+      verdictPlayed = false
     },
     onFrame: (stream, step) => handlers.onFrame(stream, step),
     onLine: shared.setLine,
@@ -169,6 +190,10 @@ export function createArena(shared: CupShared): {
     stampTitle: cupStampTitle,
     onFinish: ({ instant }) => {
       if (!mem.fightNow) return
+      if (currentOutcome !== null && !verdictPlayed) {
+        verdictPlayed = true
+        handlers.onVerdict?.(currentOutcome, instant)
+      }
       battleChips.battleChips.classList.add("is-hidden")
       // Hold the stamp, then back to the bracket. The cursor stays on the
       // match just fought: the walk re-stamps it on the bracket, then

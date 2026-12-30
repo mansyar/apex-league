@@ -14,6 +14,7 @@ import type {
   RoundVerdict,
   RuleId,
 } from "@apex/sim"
+import type { PresentationCueEvent } from "../audio/cues"
 import type { createBattleSession, PlaybackFight } from "../battle-session"
 import type { createBattleHud } from "../battleHud"
 import type { BracketMatch } from "../bracket-model"
@@ -60,6 +61,17 @@ export interface CupHandlers {
    * drives them, and both sides are idempotent.
    */
   onPause?: (paused: boolean) => void
+  /**
+   * Optional presentation cue hook (cup-transition on open/round/crown,
+   * restrained ui-navigate/ui-confirm on coach and launch controls).
+   */
+  onPresentationCue?: (event: PresentationCueEvent) => void
+  /** The cup bracket overlay opened (switch music bed to `"cup"`). */
+  onCupOpen?: () => void
+  /** The cup bracket overlay closed back to the ranch (restore `"ranch"`). */
+  onCupClose?: () => void
+  /** Optional verdict jingle hook (`"win"` → `verdict-0`, `"loss"` → `verdict-1`). */
+  onVerdict?: (outcome: "win" | "loss", instant: boolean) => void
 }
 
 /** Match ids come from the bracket plan (qf1..f1). */
