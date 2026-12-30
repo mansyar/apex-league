@@ -1,3 +1,4 @@
+import type { MusicBeds } from "../audio/musicBeds"
 import type { Cup } from "../cup"
 import { hideFailurePlate, showFailurePlate } from "../failure-plate"
 import {
@@ -26,6 +27,8 @@ export interface RuntimeDeps {
   staging: Staging
   spar: Spar
   cup: Cup
+  /** Optional music-bed pause target; omitted in legacy test stubs. */
+  beds?: Pick<MusicBeds, "setPaused">
 }
 
 export interface Runtime {
@@ -34,7 +37,7 @@ export interface Runtime {
 }
 
 export function createRuntime(deps: RuntimeDeps): Runtime {
-  const { app, scene, staging, spar, cup } = deps
+  const { app, scene, staging, spar, cup, beds } = deps
   let runtime = initialRuntimeState()
   /** The sentence the plate shows; a held restore keeps the last failure's. */
   let plateCause = BOOT_FAILURE_CAUSE
@@ -60,6 +63,7 @@ export function createRuntime(deps: RuntimeDeps): Runtime {
       staging.setPaused(paused)
       spar.setPaused(paused)
       cup.setPaused(paused)
+      beds?.setPaused(paused)
     }
     runtime = next
   }

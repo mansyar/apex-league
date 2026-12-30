@@ -128,6 +128,7 @@ export function createBoard(shared: CupShared): {
       card.ribbon.classList.add("show")
       shared.setLine(step.line)
       ctaShow()
+      shared.handlers.onPresentationCue?.({ kind: "cup-transition" })
       return
     }
     mem.pendingId = null
@@ -137,6 +138,7 @@ export function createBoard(shared: CupShared): {
       stampWinner(step.id, step.verdict)
       if (step.after === "crown") {
         crown()
+        shared.handlers.onPresentationCue?.({ kind: "cup-transition" })
         shared.clearTimer()
         shared.schedule(() => shared.conclude(), WALK_CROWN)
         return

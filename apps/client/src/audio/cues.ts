@@ -45,6 +45,10 @@ export interface CueStep {
   readonly hit?: boolean
   /** True on a down step that ends the fight. */
   readonly ko?: boolean
+  /** Optional outcome for `judge` steps: `"loss"` picks `verdict-1`. */
+  readonly outcome?: "win" | "loss"
+  /** Optional bell punctuation flag for terminal KO steps (`"ko-bell"`). */
+  readonly bell?: boolean
 }
 
 /**
@@ -55,7 +59,10 @@ export interface CueStep {
  * - whiffs are silent (no whoosh asset in the bundle yet)
  * - projectile launches fire regardless of the eventual hit — the launch
  *   itself is the audible moment; the landing is the `impact` step's cue
- * - only a terminal `ko` down step gets the KO thud
+ * - only a terminal `ko` down step gets the KO thud (or `"ko-bell"` when
+ *   `bell: true` is passed for the ring-bell punctuation)
+ * - judge steps map to `"verdict-0"` by default / on win and `"verdict-1"`
+ *   when `outcome: "loss"`
  * - reduced motion swaps in the calm variant where one exists; KOs and
  *   verdicts keep their full cues (rare punctuation, not repeated impacts)
  */
@@ -72,9 +79,10 @@ export function cueForStep(step: CueStep, options: CueOptions): CueId | null {
       if (!step.hit) return null
       return calm ? "hit-plate-calm" : "hit-plate"
     case "down":
-      return step.ko === true ? "ko" : null
+      if (step.ko !== true) return null
+      return step.bell === true ? "ko-bell" : "ko"
     case "judge":
-      return "verdict-0"
+      return step.outcome === "loss" ? "verdict-1" : "verdict-0"
     default:
       return null
   }
@@ -83,12 +91,8 @@ export function cueForStep(step: CueStep, options: CueOptions): CueId | null {
 /**
  * Presentation cues (20261117-polish-showcase FR-1): UI navigation and
  * confirmation, cup stage transitions, and evolution/graduation milestones.
- * Each has a `-calm` reduced-motion variant.
- *
- * This stays a separate union from `CueId` until Phase 2 bundles and wires
- * the matching URLs: `cueUrls.ts` holds an exhaustive `Record<AnyCueId, string>`
- * over `CueId`, so widening that union here would fail the typecheck before
- * the assets exist. Phase 2 folds these ids into `AnyCueId` and `cueUrl`.
+ * Each has a `-calm` reduced-motion variant; URLs live in `cueUrls.ts` under
+ * `AnyCueId`.
  */
 export type PresentationCueId =
   | "ui-navigate"

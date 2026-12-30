@@ -16,7 +16,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-39 | Wire dead audio cues (evolution, graduation, cup bed, UI/combat cues) and pause music beds on hidden tabs | bug | high | — | — | review:2026-12-30-neon-sandfall |
 | RM-40 | Redesign Draft Day starter screen as an in-world 3D clearing ceremony with live creature preview and arrival animation | feature | high | — | — | review:2026-12-30-neon-sandfall |
 | RM-41 | Unify dense-battle hit-stop, elemental melee bursts, felt camera kicks, and spectator/cinematic framing defaults | feature | high | — | — | review:2026-12-30-neon-sandfall |
 | RM-42 | Enforce 11px+ typography, 44px mobile touch targets, and declutter ranch Compass Ribbon and button-state copy | refactor | high | — | — | review:2026-12-30-neon-sandfall |

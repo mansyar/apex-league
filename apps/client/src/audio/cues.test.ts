@@ -56,8 +56,41 @@ describe("cueForStep", () => {
     expect(cueForStep(step("down", true, false), opts())).toBe(null)
   })
 
-  test("the judge beat maps to the verdict jingle", () => {
+  test("a terminal KO down step with bell=true maps to ko-bell; default stays ko", () => {
+    expect(cueForStep({ kind: "down", ko: true, bell: true }, opts())).toBe(
+      "ko-bell",
+    )
+    expect(
+      cueForStep(
+        { kind: "down", ko: true, bell: true },
+        opts({ reducedMotion: true }),
+      ),
+    ).toBe("ko-bell")
+    expect(
+      cueForStep({ kind: "down", ko: true, bell: true }, opts({ muted: true })),
+    ).toBe(null)
+    expect(cueForStep({ kind: "down", ko: false, bell: true }, opts())).toBe(
+      null,
+    )
+  })
+
+  test("the judge beat maps to verdict-0 for win/default and verdict-1 for loss", () => {
     expect(cueForStep(step("judge"), opts())).toBe("verdict-0")
+    expect(cueForStep({ kind: "judge", outcome: "win" }, opts())).toBe(
+      "verdict-0",
+    )
+    expect(cueForStep({ kind: "judge", outcome: "loss" }, opts())).toBe(
+      "verdict-1",
+    )
+    expect(
+      cueForStep(
+        { kind: "judge", outcome: "loss" },
+        opts({ reducedMotion: true }),
+      ),
+    ).toBe("verdict-1")
+    expect(
+      cueForStep({ kind: "judge", outcome: "loss" }, opts({ muted: true })),
+    ).toBe(null)
   })
 
   test("idle/stagger/knockback beats carry no cue", () => {
