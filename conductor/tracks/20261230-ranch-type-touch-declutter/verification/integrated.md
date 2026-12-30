@@ -25,4 +25,11 @@ All static, unit, determinism, and build layers ran cleanly on the exact code tr
 
 - Phase 1 (`298c4b6a`) established the 11px+ font floor across all 17 non-arena stylesheets, 44×44px mobile touch targets, safe popover `max-height`, and `apps/client/src/typography-floor.test.ts`.
 - Phase 2 (`170814fc`) decluttered Compass Ribbon care/train buttons, removed short-landscape `.kit-button-state { display: none; }`, switched blocked buttons to `aria-disabled="true"` with whisper-on-tap guards, and condensed `.advance-summary` into styled segments while preserving the 11px+ floor, 16 KB module/CSS caps, frozen DOM order, and sole gold `Advance Day` CTA.
-- **Known out-of-scope follow-up (`RM-50`):** `scripts/ui-regression/action-daily.ts`, `scripts/ui-regression/actions.ts`, and `scripts/ui-regression/probe.ts` still reference `.kit-button-state` on `.compass-ribbon .care-btn` and were kept untouched per `spec.md` scope.
+- **Updated in Phase R1 (`2f919ab9`):** `scripts/ui-regression/action-daily.ts`, `scripts/ui-regression/actions.ts`, and `scripts/ui-regression/probe.ts` were updated for removed `.kit-button-state` and `aria-disabled="true"` so the required CI browser matrix stays green; browser matrix expansion remains scoped to `RM-50`.
+
+## Post-Review Verification (`2f919ab9`, `7f1f1437`, `96c9f91c`)
+
+- Phase R1 (`2f919ab9`) resolved **F1** (updated `scripts/ui-regression/{actions,action-daily,probe}.ts` for removed `.kit-button-state` and `aria-disabled="true"`), **F2** (excluded `.is-disabled` and `[aria-disabled="true"]` from `.kit-button:hover` / `:active` in `ui/kit-controls.css`), **F3** (raised mobile popover `max-height` to `calc(100dvh - 380px - var(--kit-safe-top) - var(--kit-safe-bottom))`), and **F5** (multi-line CSS + `--kit-step--2` scanning in `typography-floor.test.ts`).
+- `bun run test:fast && bun run check && bun run lint && bun run build` passed at `2f919ab9` (`5896 pass, 2 skip, 0 fail`; 0 type errors across 2,253 files; Biome 1,445 files, 0 errors; build 523 modules).
+- Playwright Chromium verified `starter-ranch` (`desktop`, `phone-portrait`, `phone-landscape`) and `ranch-accordion/desktop` cleanly (4/4 pass).
+- Follow-up visual polish commits `7f1f1437` (desktop `.compass-wrap` `bottom: 40px` + phone `.ribbon-train .kit-button-name` `12.5px`) and `96c9f91c` (**F8**: removed tablet `bottom: 22px` override so tablet inherits `40px`) passed `typography-floor.test.ts`, `css-size.test.ts`, `shell.test.ts` (35 pass, 0 fail), `bun run lint` (0 errors), and `bun run build` (523 modules).

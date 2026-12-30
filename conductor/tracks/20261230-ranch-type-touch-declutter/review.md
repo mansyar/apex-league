@@ -3,9 +3,9 @@
 - **Track:** `20261230-ranch-type-touch-declutter`
 - **Type:** `refactor`
 - **Branch:** `t3/implement-20261230-ranch-type-touch`
-- **Range:** `fb36d69719ec32467495fe6072e266be986bcfa9..170814fc`
-- **Date:** `2026-12-30T11:50:00Z`
-- **Verdict:** `BLOCK`
+- **Range:** `fb36d69719ec32467495fe6072e266be986bcfa9..96c9f91c`
+- **Date:** `2026-12-30T12:04:00Z`
+- **Verdict:** `PASS WITH FINDINGS`
 
 ## Summary
 
@@ -20,7 +20,7 @@ The core implementation is clean, stays comfortably within all 16 KB module/CSS 
 | lint + format | `biome check` | pass | Reused from `integrated.md` (`170814fc`): checked 1,445 files, 0 errors |
 | determinism | `bun run gate:determinism` | pass | Reused from `integrated.md` (`170814fc`): byte-identical across all creature GLBs and 5 props |
 | build | `bun run build` | pass | Reused from `integrated.md` (`170814fc`): 523 modules built |
-| visual | Playwright / `test:ui:pr` | pending | Deferred until Phase R1 fixes F1 and F3, then captured before PR |
+| visual | Playwright (`test:ui:pr` subset) | pass | `starter-ranch` passed on `desktop`, `phone-portrait`, `phone-landscape` + `ranch-accordion/desktop` (screenshots in `.conductor/evidence/20261130-responsive-ui-regression/`) |
 
 ## Requirements
 
@@ -113,6 +113,14 @@ The core implementation is clean, stays comfortably within all 16 KB module/CSS 
   - **Requirement:** FR-6, NFR-2.
   - **Test gap:** Short-landscape visual check.
 
+- **F8 — Tablet `.compass-wrap` still overrode `bottom: 22px`, risking `.advance-summary` clip (Resolved `96c9f91c`)**
+  - **File:** `apps/client/src/ranch-responsive.css:28`
+  - **What:** Tablet media query (`768px..1023.98px`) overrode desktop `bottom: 40px` back to `22px`.
+  - **Why:** Clipped the bottom ~11px of `.advance-summary` on tablet viewports.
+  - **Fix:** Removed the `bottom: 22px` override so tablet inherits `bottom: 40px` from `ranch.css`. Verified in `96c9f91c`.
+  - **Requirement:** FR-6, NFR-2.
+  - **Test gap:** none.
+
 ## Overrides
 
 - none
@@ -132,14 +140,15 @@ The core implementation is clean, stays comfortably within all 16 KB module/CSS 
 
 ## Debt
 
-- none (F1, F2, F3, and F5 are queued for Phase R1 under strict review policy).
+- Low non-blocking notes deferred as follow-ups: **F4** (`shell.ts` blocked-tap wiring regexes — cover in `RM-50`), **F6** (`"1 AP resets"` copy polish), **F7** (short-landscape single-line `.advance-summary` fit — visually clean on `852×393`).
 
 ## Doc sync
 
-`pending` — will update after Phase R1 delta re-review passes.
+`none` — no product, tech-stack, save-schema, or guideline contracts changed; the repo already documents the 11px+ floor, 44px touch targets, and Espresso Trailkeeper UI rules.
 
 ## History
 
 | Round | Verdict | Critical | High | Medium | Low | Fixed |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | 1 | BLOCK | 0 | 1 | 2 | 4 | 0 |
+| 2 | PASS WITH FINDINGS | 0 | 0 | 0 | 4 (1 new) | 5 (F1, F2, F3, F5, F8) |
