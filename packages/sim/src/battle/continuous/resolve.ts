@@ -37,10 +37,12 @@ import {
   doctrineForTactic,
   profileForDoctrine,
 } from "./controller"
+import { NEUTRAL_STATS } from "./damage"
 import { startingHp } from "./hp"
 import { hpSnapshot, type Sides, stepEvents } from "./report"
 import { createFight, type Fight, type FighterInit } from "./step"
 import { createStreamRecorder, rememberStream } from "./stream"
+import { createTelemetryRecorder, rememberTelemetry } from "./telemetry"
 import {
   type ArenaBounds,
   DIR_SCALE,
@@ -209,10 +211,12 @@ export function resolveContinuous(
     keys: fightKeys({ names, keys: [fighterKey(a), fighterKey(b)] }),
   }
   const keys = sides.keys
+  const homeInit = initFor(a, keys[0], 0)
+  const awayInit = initFor(b, keys[1], 1)
   const fight: Fight = createFight({
     seed,
     bounds: ARENA_BOUNDS,
-    fighters: [initFor(a, keys[0], 0), initFor(b, keys[1], 1)],
+    fighters: [homeInit, awayInit],
   })
   const brains: [ControllerState, ControllerState] = [
     createController(),
@@ -232,6 +236,12 @@ export function resolveContinuous(
     keys,
     ARENA_BOUNDS,
     FIGHT_CAP_STEPS + 1,
+    state,
+  )
+  const telemetryRecorder = createTelemetryRecorder(
+    keys,
+    FIGHT_CAP_STEPS + 1,
+    [homeInit.stats ?? NEUTRAL_STATS, awayInit.stats ?? NEUTRAL_STATS],
     state,
   )
 
@@ -276,6 +286,7 @@ export function resolveContinuous(
     }
     events.push(...stepEvents(result, sides, before, downed))
     recorder.push(state, result.pinned, result.dodges)
+    telemetryRecorder.push(state, before, result.strikes, result.shots)
     ending = downEnding(state)
   }
 
@@ -310,7 +321,11 @@ export function resolveContinuous(
     events,
     dodges,
   }
-  // The dense trace rides with the result in memory (never in the save):
-  // the arena that plays this fight reads it, a restored verdict does not.
-  return rememberStream(result, recorder.finish())
+  // The dense trace and telemetry ride with the result in memory (never in the
+  // save): the arena that plays this fight reads them, a restored verdict does
+  // not.
+  return rememberTelemetry(
+    rememberStream(result, recorder.finish()),
+    telemetryRecorder.finish(),
+  )
 }
