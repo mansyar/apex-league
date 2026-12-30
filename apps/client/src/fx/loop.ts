@@ -38,8 +38,7 @@ export class HitStop {
   ): boolean {
     const d = damage ?? 0
     if (d < BIG_HIT_DAMAGE) return false
-    this.until = this.now() + HIT_STOP_MS
-    this.activeMs = HIT_STOP_MS
+    this.triggerWindow(HIT_STOP_MS)
     onBigHit?.(Math.min(0.09, 0.02 + d / 80))
     return true
   }

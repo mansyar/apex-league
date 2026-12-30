@@ -7,6 +7,7 @@ import {
   ARENA_FRAMING,
   MAX_ARENA_SHAKE,
   SPECTATOR_KO_ZOOM,
+  SPECTATOR_SHAKE_PAD,
   SPECTATOR_SHAKE_SCALE,
 } from "../camera/presets"
 import { createOrbitCamera } from "../camera/rig"
@@ -16,9 +17,11 @@ import {
   arenaFramingAdjust,
   establishingFraming,
   type SpectatorFraming,
+  safeSpectatorKoZoom,
   spectatorFraming,
   type TrackedFraming,
   trackedActionFraming,
+  trackedFrameContainsPair,
 } from "../scene-logic"
 
 // The orbit input binds its gesture handlers to `window`. Bun's test
@@ -1698,5 +1701,58 @@ describe("spectator camera rig — fixed close seat (FR-1/FR-2/AC-1/AC-2)", () =
     expect(camera.position.distanceTo(initial.position)).toBeLessThan(1e-9)
     expect(camera.fov).toBe(initial.fov)
     rig.dispose()
+  })
+
+  test("safeSpectatorKoZoom guards zero radii and reserves shake margin near edges", () => {
+    const aspect = 1280 / 720
+    const a = { x: -1.6, z: 0 }
+    const b = { x: 1.6, z: 0 }
+    expect(safeSpectatorKoZoom(1, aspect, a, b, 0.3, 0.3, 0, 0)).toBe(0)
+
+    const base = spectatorFraming(aspect)
+    const zoomed = { ...base, radius: base.radius * (1 - SPECTATOR_KO_ZOOM) }
+    const h = 0.35
+    const r = 0.2
+    // Place fighter right inside zoomed edge without pad, outside with pad.
+    let edgeX = 1.6
+    for (let x = 1.6; x <= 4.0; x += 0.01) {
+      const fitsRaw = trackedFrameContainsPair(
+        zoomed,
+        aspect,
+        { x: -x, z: 0 },
+        { x, z: 0 },
+        h,
+        h,
+        r,
+        r,
+      )
+      const fitsPadded = trackedFrameContainsPair(
+        zoomed,
+        aspect,
+        { x: -x, z: 0 },
+        { x, z: 0 },
+        h + SPECTATOR_SHAKE_PAD,
+        h + SPECTATOR_SHAKE_PAD,
+        r + SPECTATOR_SHAKE_PAD,
+        r + SPECTATOR_SHAKE_PAD,
+      )
+      if (fitsRaw && !fitsPadded) {
+        edgeX = x
+        break
+      }
+    }
+    expect(edgeX).toBeGreaterThan(1.6)
+    expect(
+      safeSpectatorKoZoom(
+        1,
+        aspect,
+        { x: -edgeX, z: 0 },
+        { x: edgeX, z: 0 },
+        h,
+        h,
+        r,
+        r,
+      ),
+    ).toBeLessThan(SPECTATOR_KO_ZOOM)
   })
 })

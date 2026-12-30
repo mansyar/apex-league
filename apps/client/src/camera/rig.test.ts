@@ -371,4 +371,57 @@ describe("spectator full-motion shake & KO slow-zoom (FR-4, AC-4)", () => {
       rig.dispose()
     }
   })
+
+  test("rapid rematch (<400 ms) clears stale KO directorIntent on setMode", () => {
+    const aspect = 1280 / 720
+    const basePos = spectatorBasePos(aspect)
+    const camera = new THREE.PerspectiveCamera(BASE_FOV, aspect, 0.1, 200)
+    const rig = createOrbitCamera(camera, fakeCanvas(1280, 720))
+    rig.setArenaStyle("spectator")
+    rig.setMode("arena")
+    rig.applyDirectorIntent({
+      look: { x: 1.6, y: 0.7, z: 0 },
+      radiusMult: 1,
+      azimuthDelta: 0,
+      elevationDelta: 0,
+      cut: false,
+      koProgress: 1,
+      focusA: { x: -1.6, y: 0, z: 0 },
+      focusB: { x: 1.6, y: 0, z: 0 },
+      heightA: MEASURED_RAY.height,
+      heightB: MEASURED_DRAKE.height,
+      bodyRadiusA: MEASURED_RAY.radius,
+      bodyRadiusB: MEASURED_DRAKE.radius,
+    })
+    rig.updateArena(0.1, 1 / 60, false)
+    expect(camera.position.distanceTo(basePos)).toBeGreaterThan(0.01)
+
+    // Immediate rematch while intentAt is still fresh (<400 ms).
+    rig.setMode("ranch")
+    rig.setMode("arena")
+    rig.updateArena(0.2, 1 / 60, false)
+    expect(camera.position.distanceTo(basePos)).toBeLessThan(1e-6)
+    rig.dispose()
+  })
+
+  test("portrait camera shake offsets camera-local right, not look axis", () => {
+    const aspect = 393 / 852
+    const basePos = spectatorBasePos(aspect)
+    const camera = new THREE.PerspectiveCamera(BASE_FOV, aspect, 0.1, 200)
+    const rig = createOrbitCamera(camera, fakeCanvas(393, 852))
+    rig.setArenaStyle("spectator")
+    rig.setMode("arena")
+    rig.shake(1)
+    rig.updateArena(0.06, 1 / 60, false)
+    const delta = camera.position.clone().sub(basePos)
+    const fwdX = -basePos.x
+    const fwdZ = -basePos.z
+    const fwdLen = Math.hypot(fwdX, fwdZ)
+    expect(Math.abs(delta.z)).toBeGreaterThan(0.01)
+    expect(Math.abs(delta.x)).toBeLessThan(1e-4)
+    expect(Math.abs((delta.x * fwdX + delta.z * fwdZ) / fwdLen)).toBeLessThan(
+      1e-6,
+    )
+    rig.dispose()
+  })
 })

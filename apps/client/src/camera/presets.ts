@@ -64,6 +64,9 @@ export const ARENA_SHAKE_DECAY = 18
 /** Shake scale for wide spectator framing (restrained vs broadcast/cinematic). */
 export const SPECTATOR_SHAKE_SCALE = 0.65
 
+/** Conservative shake margin (world units) reserved during spectator KO zoom. */
+export const SPECTATOR_SHAKE_PAD = MAX_ARENA_SHAKE * SPECTATOR_SHAKE_SCALE
+
 /** Maximum subtle radius reduction for full-motion spectator KO slow-zoom. */
 export const SPECTATOR_KO_ZOOM = 0.12
 
@@ -76,4 +79,56 @@ export function spectatorKoTarget(koProgress: number | undefined): number {
   const t = Math.min(1, Math.max(0, koProgress))
   if (t <= 0) return 0
   return t * t * (3 - 2 * t) * SPECTATOR_KO_ZOOM
+}
+
+/** Apply camera-local right + vertical shake (zero-alloc). Optional frame/fits attenuates to stay contained. */
+export function applyLocalShake(
+  pos: {
+    x: number
+    y: number
+    z: number
+    set(x: number, y: number, z: number): unknown
+  },
+  target: { x: number; y: number; z: number },
+  sx: number,
+  sy: number,
+  frame?: {
+    targetX: number
+    targetY: number
+    targetZ: number
+    azimuth: number
+    elevation: number
+    radius: number
+  },
+  fits?: () => boolean,
+): void {
+  const bx = pos.x
+  const by = pos.y
+  const bz = pos.z
+  const dx = bx - target.x
+  const dy = by - target.y
+  const dz = bz - target.z
+  const rLen = Math.hypot(dz, -dx)
+  const rx = rLen > 1e-6 ? dz / rLen : 1
+  const rz = rLen > 1e-6 ? -dx / rLen : 0
+  if (!frame || !fits) {
+    pos.set(bx + rx * sx, by + sy, bz + rz * sx)
+    return
+  }
+  const dist = Math.hypot(dx, dy, dz)
+  frame.azimuth = Math.atan2(dx, dz)
+  frame.elevation = Math.asin(dy / Math.max(dist, 1e-6))
+  frame.radius = dist
+  for (let m = 1; m > 0.01; m *= 0.5) {
+    const ox = rx * sx * m
+    const oy = sy * m
+    const oz = rz * sx * m
+    frame.targetX = target.x + ox
+    frame.targetY = target.y + oy
+    frame.targetZ = target.z + oz
+    if (fits()) {
+      pos.set(bx + ox, by + oy, bz + oz)
+      return
+    }
+  }
 }

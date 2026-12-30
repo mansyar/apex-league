@@ -14,6 +14,7 @@ import {
   ACTION_FRAMING,
   ARENA_FRAMING,
   ARENA_SHAKE_DECAY,
+  applyLocalShake,
   BASE_FOV,
   MAX_ARENA_SHAKE,
   SPECTATOR_KO_ZOOM_EASE,
@@ -24,11 +25,7 @@ import type { ArenaStyle, CameraMode, OrbitCameraRig } from "./types"
 
 /**
  * Camera rig: ranch orbit, arena handover, creature track, cinematic cuts.
- * Input/shake/framing/presets live in their own modules. Arena has a tracked
- * ACTION shot (also used under reduced motion) and a 0.75 s wide ESTABLISHING
- * entry beat. Every arena action frame installs pose and lens together: the
- * tight FOV must never be paired with an eased wide pose, or a fighter at the
- * frame edge is cropped.
+ * Every arena action frame installs pose and lens together so edges stay safe.
  */
 
 /** Fallback height (tallest authored body); live casts feed Box3 heights. */
@@ -40,6 +37,9 @@ const REST_X = 1.6
 /** Frame-rate-independent easing rates (higher = snappier). */
 const BROADCAST_EASE = 12
 const CINEMATIC_EASE = 10
+
+/** Shared default action pose (avoids reallocating fallback literals). */
+const BASE_ACTION_POSE: ActionFramingPose = { ...ACTION_FRAMING, fov: BASE_FOV }
 
 /** Director angle bounds keep eased swings inside the containment solve. */
 const MAX_AZIMUTH_DELTA = 0.45
@@ -71,10 +71,30 @@ export function createOrbitCamera(
   let arenaShakeAmp = 0
   // Subtle eased zoom fraction for full-motion spectator KO beats.
   let koZoom = 0
-  // Reusable scratch vectors (no per-frame allocations).
+  // Reusable scratch vectors/frame (no per-frame allocations).
   const focusPoint = new THREE.Vector3()
   const directorDesired = new THREE.Vector3()
   const directorLook = new THREE.Vector3()
+  const frameScratch = {
+    targetX: 0,
+    targetY: 0,
+    targetZ: 0,
+    azimuth: 0,
+    elevation: 0,
+    radius: 0,
+    fov: BASE_FOV,
+  }
+  const scratchFits = (): boolean =>
+    trackedFrameContainsPair(
+      frameScratch,
+      viewAspect(),
+      focusA,
+      focusB,
+      heightA,
+      heightB,
+      bodyRadiusA,
+      bodyRadiusB,
+    )
 
   const clamp = (v: number, lo: number, hi: number): number =>
     Math.min(hi, Math.max(lo, v))
@@ -92,12 +112,11 @@ export function createOrbitCamera(
   }
 
   const applyOrbit = (): void => {
+    const c = orbit.radius * Math.cos(orbit.elevation)
     camera.position.set(
-      target.x +
-        orbit.radius * Math.cos(orbit.elevation) * Math.sin(orbit.azimuth),
+      target.x + c * Math.sin(orbit.azimuth),
       target.y + orbit.radius * Math.sin(orbit.elevation),
-      target.z +
-        orbit.radius * Math.cos(orbit.elevation) * Math.cos(orbit.azimuth),
+      target.z + c * Math.cos(orbit.azimuth),
     )
     camera.lookAt(target)
   }
@@ -177,36 +196,25 @@ export function createOrbitCamera(
         return frame
       }
     }
-    // Fallback: base containment-safe pose.
-    const base = trackedActionFraming(
+    return trackedActionFraming(
       aspect,
       focusA,
       focusB,
-      {
-        azimuth: ACTION_FRAMING.azimuth,
-        elevation: ACTION_FRAMING.elevation,
-        targetY: ACTION_FRAMING.targetY,
-        fov: BASE_FOV,
-        margin: ACTION_FRAMING.margin,
-        minRadius: ACTION_FRAMING.minRadius,
-        maxRadius: ACTION_FRAMING.maxRadius,
-      },
+      BASE_ACTION_POSE,
       heightA,
       heightB,
       undefined,
       bodyRadiusA,
       bodyRadiusB,
     )
-    return base
   }
 
   const desiredPosition = (frame: TrackedFraming, out: THREE.Vector3): void => {
+    const c = frame.radius * Math.cos(frame.elevation)
     out.set(
-      frame.targetX +
-        frame.radius * Math.cos(frame.elevation) * Math.sin(frame.azimuth),
+      frame.targetX + c * Math.sin(frame.azimuth),
       frame.targetY + frame.radius * Math.sin(frame.elevation),
-      frame.targetZ +
-        frame.radius * Math.cos(frame.elevation) * Math.cos(frame.azimuth),
+      frame.targetZ + c * Math.cos(frame.azimuth),
     )
   }
 
@@ -231,26 +239,19 @@ export function createOrbitCamera(
       camera.position.lerp(directorDesired, k)
       target.lerp(directorLook, k)
       if (guard) {
-        const delta = camera.position.clone().sub(target)
-        const contained = trackedFrameContainsPair(
-          {
-            ...frame,
-            targetX: target.x,
-            targetY: target.y,
-            targetZ: target.z,
-            azimuth: Math.atan2(delta.x, delta.z),
-            elevation: Math.asin(delta.y / Math.max(delta.length(), 1e-6)),
-            radius: delta.length(),
-          },
-          viewAspect(),
-          focusA,
-          focusB,
-          heightA,
-          heightB,
-          bodyRadiusA,
-          bodyRadiusB,
-        )
-        if (!contained) {
+        const dx = camera.position.x - target.x
+        const dy = camera.position.y - target.y
+        const dz = camera.position.z - target.z
+        const d = Math.hypot(dx, dy, dz)
+        const s = frameScratch
+        s.targetX = target.x
+        s.targetY = target.y
+        s.targetZ = target.z
+        s.azimuth = Math.atan2(dx, dz)
+        s.elevation = Math.asin(dy / Math.max(d, 1e-6))
+        s.radius = d
+        s.fov = frame.fov
+        if (!scratchFits()) {
           camera.position.copy(directorDesired)
           target.copy(directorLook)
         }
@@ -277,8 +278,21 @@ export function createOrbitCamera(
       return
     }
     const amp = arenaShakeAmp * scale
-    camera.position.x += Math.sin(t * 26) * amp
-    camera.position.y += Math.cos(t * 33.8) * amp * 0.6
+    const sx = Math.sin(t * 26) * amp
+    const sy = Math.cos(t * 33.8) * amp * 0.6
+    if (bodyRadiusA > 0 || bodyRadiusB > 0) {
+      frameScratch.fov = camera.fov
+      applyLocalShake(
+        camera.position,
+        target,
+        sx,
+        sy,
+        frameScratch,
+        scratchFits,
+      )
+    } else {
+      applyLocalShake(camera.position, target, sx, sy)
+    }
   }
 
   /** The wide venue shot: every painted corner, stable and shake-free. */
@@ -306,6 +320,7 @@ export function createOrbitCamera(
   const setMode = (mode: CameraMode): void => {
     if (cameraMode === mode) return
     cameraMode = mode
+    directorIntent = null
     arenaShakeAmp = 0
     koZoom = 0
     // Re-frame outright; drop stale shake and any armed drag gesture.
@@ -362,22 +377,18 @@ export function createOrbitCamera(
   const applyDirectorIntent = (intent: CameraIntent): void => {
     directorIntent = intent
     intentAt = performance.now()
-    // The intent is also the live pair feed; five-field literals keep rest.
     if (intent.focusA && intent.focusB) {
       focusA.x = intent.focusA.x
       focusA.z = intent.focusA.z
       focusB.x = intent.focusB.x
       focusB.z = intent.focusB.z
     }
-    // Live heights; omitted values keep the authored-height fallback.
-    const ha = intent.heightA
-    const hb = intent.heightB
-    if (ha !== undefined && Number.isFinite(ha) && ha > 0) heightA = ha
-    if (hb !== undefined && Number.isFinite(hb) && hb > 0) heightB = hb
-    const ra = intent.bodyRadiusA
-    const rb = intent.bodyRadiusB
-    if (ra !== undefined && Number.isFinite(ra) && ra > 0) bodyRadiusA = ra
-    if (rb !== undefined && Number.isFinite(rb) && rb > 0) bodyRadiusB = rb
+    const pos = (v: number | undefined): v is number =>
+      v !== undefined && Number.isFinite(v) && v > 0
+    if (pos(intent.heightA)) heightA = intent.heightA
+    if (pos(intent.heightB)) heightB = intent.heightB
+    if (pos(intent.bodyRadiusA)) bodyRadiusA = intent.bodyRadiusA
+    if (pos(intent.bodyRadiusB)) bodyRadiusB = intent.bodyRadiusB
   }
 
   const track = (away: boolean, x: number, z: number, dt: number): void => {
@@ -494,15 +505,13 @@ export function createOrbitCamera(
     resize(width: number, height: number): void {
       viewportAspect = width / (height || 1)
       if (cameraMode === "arena") {
+        establishingDone = true
+        arenaShakeAmp = 0
         if (arenaStyle === "spectator") {
           establishingStart = null
-          establishingDone = true
-          arenaShakeAmp = 0
           koZoom = 0
           applySpectator()
         } else {
-          establishingDone = true
-          arenaShakeAmp = 0
           glide(actionFrame(), 1, true)
         }
       } else {

@@ -180,6 +180,7 @@ export function createStaging(
 
   /** Big-hit punch: freeze the frame briefly and shake the broadcast cam. */
   const bigHit = (damage: number | undefined): void => {
+    if (denseMode) return
     effects.hitStop.trigger(damage, (s) => {
       if (motionPref === "full" && onBigHit.current) onBigHit.current(s)
     })
@@ -261,6 +262,8 @@ export function createStaging(
     lastStep = null
     lastStepAt = 0
     denseMode = false
+    denseRadii = undefined
+    denseElements = undefined
     dense?.reset()
     effects.disposeAll()
   }
