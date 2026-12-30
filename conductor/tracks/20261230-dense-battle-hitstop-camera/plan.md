@@ -33,10 +33,13 @@
 - **Covers:** FR-3, FR-4, NFR-1, NFR-2, NFR-3, NFR-4, AC-3, AC-4
 - **Touches:** `apps/client/src/camera/rig.ts`, `apps/client/src/camera/*.test.ts`, `apps/client/src/scene-logic/framing*.ts` (only if KO zoom helper belongs there)
 - **Verification:** `bun run verify && bun run build` plus Playwright `spar-arena` verification across desktop & mobile viewports
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 4ec51991
+- **Evidence:** conductor/tracks/20261230-dense-battle-hitstop-camera/verification/phase-2.md
 
-- [ ] **P2.T1: Raise `MAX_ARENA_SHAKE` and verify containment bounds** — covers: FR-3, AC-3
-  - [ ] **P2.T1.1: Tune `MAX_ARENA_SHAKE` within `[0.06, 0.09]` with crisp decay and update camera tests confirming containment across desktop/mobile aspects.**
-- [ ] **P2.T2: Enable restrained shake and subtle KO slow-zoom on `spectator` (full motion only)** — covers: FR-4, AC-4
-  - [ ] **P2.T2.1: Allow scaled shake and subtle KO zoom when `arenaStyle === "spectator"` and motion is `"full"`; keep `"reduced"` static and default wide framing intact.**
-  - [ ] **P2.T2.2: Run `spar-arena` UI regression and confirm zero fighter cropping.**
+- [x] **P2.T1: Raise `MAX_ARENA_SHAKE` and verify containment bounds** — covers: FR-3, AC-3
+  - [x] **P2.T1.1: Tune `MAX_ARENA_SHAKE` within `[0.06, 0.09]` with crisp decay and update camera tests confirming containment across desktop/mobile aspects.**
+- [x] **P2.T2: Enable restrained shake and subtle KO slow-zoom on `spectator` (full motion only)** — covers: FR-4, AC-4
+  - [x] **P2.T2.1: Allow scaled shake and subtle KO zoom when `arenaStyle === "spectator"` and motion is `"full"`; keep `"reduced"` static and default wide framing intact.**
+  - [x] **P2.T2.2: Run `spar-arena` UI regression and confirm zero fighter cropping.**
