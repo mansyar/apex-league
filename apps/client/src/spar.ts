@@ -102,6 +102,7 @@ export function createSpar(
       handlers.onStep?.(step, instant)
     },
     onFrame: (stream, step) => handlers.onFrame?.(stream, step),
+    projectWorld: handlers.projectWorld,
     onLine: (text) => logView.show(text),
     onReplayStart: (run) => {
       logView.clear()

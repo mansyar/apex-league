@@ -269,6 +269,95 @@
   left: auto;
 }
 
+/* ---- Poise & stamina micro-bars --------------------------------------- */
+
+.battle-subbars {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.battle-subbars.is-hidden {
+  display: none;
+}
+
+.battle-subbar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.battle-plate-right .battle-subbar-row {
+  flex-direction: row-reverse;
+}
+
+.battle-subbar {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--espresso-ivory) 10%, transparent);
+  overflow: hidden;
+}
+
+.battle-subbar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: var(--radius-pill);
+  transition: width 0.08s linear;
+}
+
+.battle-plate-right .battle-subbar-fill {
+  right: 0;
+  left: auto;
+}
+
+.battle-poise-fill {
+  background: var(--espresso-gold);
+}
+
+.battle-poise-bar.battle-poise-broken .battle-poise-fill {
+  animation: battle-poise-pulse 0.55s ease-in-out infinite alternate;
+  background: var(--espresso-ember);
+}
+
+.battle-poise-tag {
+  flex: none;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--espresso-ember);
+}
+
+.battle-poise-tag:empty {
+  display: none;
+}
+
+.battle-stamina-fill {
+  background: var(--espresso-moss);
+}
+
+@keyframes battle-poise-pulse {
+  from {
+    opacity: 0.65;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .battle-poise-bar.battle-poise-broken .battle-poise-fill {
+    animation: none;
+  }
+}
+
 /* Danger state: the whole plate pulses once the fighter is nearly out. */
 .battle-plate:has(.battle-hud-low) {
   animation: battle-plate-caution 1.2s ease-in-out infinite;

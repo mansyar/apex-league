@@ -6,7 +6,12 @@
  * contradict the resolver. Pure model/helpers live in battleHudParts.ts and
  * stay re-exported here.
  */
-import type { PlaybackStep } from "@apex/sim"
+import type { PlaybackStep, TelemetryFrame } from "@apex/sim"
+import {
+  type BattleTelemetryPopupInput,
+  createBattleTelemetryOverlay,
+} from "./battle-telemetry"
+import type { CutInView, ViewportAnchor } from "./battle-telemetry-parts"
 import {
   type BattleHudFighter,
   buildBattleContext,
@@ -21,6 +26,7 @@ import {
   rangeAfterStep,
   rangeFromGapMm,
   shouldAnnounceLine,
+  subBarState,
 } from "./battleHudParts"
 import { crestGlyph, elementHue } from "./element"
 import { buildStampView } from "./verdict/stamp"
@@ -32,11 +38,14 @@ export {
   hitReaction,
   hpFraction,
   isMovementFiller,
+  meterFraction,
   plateName,
   type RangeState,
   rangeAfterStep,
   rangeFromGapMm,
+  type SubBarState,
   shouldAnnounceLine,
+  subBarState,
 } from "./battleHudParts"
 
 export interface BattleHud {
@@ -48,6 +57,14 @@ export interface BattleHud {
   update(step: PlaybackStep): void
   /** Drive the VS rangefinder from the live stream's center gap (mm). */
   updateRange(gapMm: number): void
+  /** Reveal and sync poise & stamina micro-bars on both fighter plates. */
+  updateMeters?(owned: TelemetryFrame, rival: TelemetryFrame): void
+  /** Spawn one projected floating combat popup inside the telemetry overlay. */
+  showTelemetryPopup?(input: BattleTelemetryPopupInput): void
+  /** Show one element-tinted special move cut-in banner above the caster. */
+  showCutIn?(cutIn: CutInView, anchor: ViewportAnchor): void
+  /** Clear active floating popups and move cut-in banners. */
+  clearTelemetry?(): void
   /** Land the verdict as a broadcast stamp over the arena. */
   stamp(title: string, sub: string): void
   /** Clear the stamp (replay). */
@@ -131,7 +148,9 @@ export function createBattleHud(overlay: HTMLElement): BattleHud {
     { announce: true },
   )
 
-  root.append(context, top, lower, stamp)
+  root.append(context, top, lower)
+  const telemetryOverlay = createBattleTelemetryOverlay(root)
+  root.append(stamp)
   // Prepend so the panel (a later positioned sibling) paints above the
   // HUD where their boxes ever meet.
   overlay.prepend(root)
@@ -140,6 +159,12 @@ export function createBattleHud(overlay: HTMLElement): BattleHud {
     el: HTMLDivElement
     fill: HTMLDivElement
     lag: HTMLDivElement
+    subbars: HTMLDivElement
+    poiseRow: HTMLDivElement
+    poiseBar: HTMLDivElement
+    poiseFill: HTMLDivElement
+    poiseTag: HTMLElement
+    staminaFill: HTMLDivElement
     num: HTMLElement
     name: string
     key: string
@@ -200,7 +225,34 @@ export function createBattleHud(overlay: HTMLElement): BattleHud {
     lag.style.width = "100%"
     bar.append(lag, fill)
 
-    body.append(nameRow, bar)
+    const subbars = document.createElement("div")
+    subbars.className = "battle-subbars is-hidden"
+    const poiseRow = document.createElement("div")
+    poiseRow.className = "battle-subbar-row battle-poise-row"
+    const poiseBar = document.createElement("div")
+    poiseBar.className = "battle-subbar battle-poise-bar"
+    poiseBar.setAttribute("data-broken", "false")
+    const poiseFill = document.createElement("div")
+    poiseFill.className = "battle-subbar-fill battle-poise-fill"
+    poiseFill.style.width = "100%"
+    poiseBar.append(poiseFill)
+    const poiseTag = document.createElement("span")
+    poiseTag.className = "battle-poise-tag"
+    poiseTag.textContent = ""
+    poiseRow.append(poiseBar, poiseTag)
+
+    const staminaRow = document.createElement("div")
+    staminaRow.className = "battle-subbar-row battle-stamina-row"
+    const staminaBar = document.createElement("div")
+    staminaBar.className = "battle-subbar battle-stamina-bar"
+    const staminaFill = document.createElement("div")
+    staminaFill.className = "battle-subbar-fill battle-stamina-fill"
+    staminaFill.style.width = "100%"
+    staminaBar.append(staminaFill)
+    staminaRow.append(staminaBar)
+    subbars.append(poiseRow, staminaRow)
+
+    body.append(nameRow, bar, subbars)
     // Mirror plates hang their crest off the outside edge, like the mock.
     if (mirror) el.append(body, crest)
     else el.append(crest, body)
@@ -208,6 +260,12 @@ export function createBattleHud(overlay: HTMLElement): BattleHud {
       el,
       fill,
       lag,
+      subbars,
+      poiseRow,
+      poiseBar,
+      poiseFill,
+      poiseTag,
+      staminaFill,
       num,
       name: f.name,
       key: f.key,
@@ -215,6 +273,17 @@ export function createBattleHud(overlay: HTMLElement): BattleHud {
       prevFraction: 1,
       lastHp: f.maxHp,
     }
+  }
+
+  const applySubBars = (side: Side, frame: TelemetryFrame): void => {
+    const state = subBarState(frame)
+    side.subbars.classList.remove("is-hidden")
+    side.poiseFill.style.width = `${state.poisePct * 100}%`
+    side.staminaFill.style.width = `${state.staminaPct * 100}%`
+    side.poiseRow.classList.toggle("battle-poise-broken", state.broken)
+    side.poiseBar.classList.toggle("battle-poise-broken", state.broken)
+    side.poiseBar.setAttribute("data-broken", String(state.broken))
+    side.poiseTag.textContent = state.broken ? "BROKEN" : ""
   }
 
   /** Damage-lag choreography: the main fill snaps down, the pale chunk
@@ -288,6 +357,7 @@ export function createBattleHud(overlay: HTMLElement): BattleHud {
       lastCalloutTick = -Infinity
       applyRange()
       line.textContent = ""
+      telemetryOverlay.clear()
       stamp.classList.remove("battle-stamp-in")
       stamp.classList.remove("battle-stamp-show")
       root.style.display = ""
@@ -320,6 +390,19 @@ export function createBattleHud(overlay: HTMLElement): BattleHud {
       rangeState = rangeFromGapMm(gapMm)
       applyRange()
     },
+    updateMeters(owned, rival) {
+      if (sides.owned) applySubBars(sides.owned, owned)
+      if (sides.rival) applySubBars(sides.rival, rival)
+    },
+    showTelemetryPopup(input) {
+      telemetryOverlay.showPopup(input)
+    },
+    showCutIn(cutIn, anchor) {
+      telemetryOverlay.showCutIn(cutIn, anchor)
+    },
+    clearTelemetry() {
+      telemetryOverlay.clear()
+    },
     stamp(title, sub) {
       stampTitle.textContent = title
       stampSub.textContent = sub
@@ -331,6 +414,7 @@ export function createBattleHud(overlay: HTMLElement): BattleHud {
       stamp.classList.remove("battle-stamp-in")
     },
     hide() {
+      telemetryOverlay.clear()
       root.style.display = "none"
       sides.owned = null
       sides.rival = null

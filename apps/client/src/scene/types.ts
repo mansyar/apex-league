@@ -1,5 +1,6 @@
 import type { CreatureConditions, LifeStage } from "@apex/sim"
 import type * as THREE from "three"
+import type { WorldProjector } from "../battle-telemetry-parts"
 import type { MorningAfterDerivation } from "../morning-after/derive"
 import type { ArenaStyle, CameraIntent } from "../orbit-camera"
 import type { EvolutionKind } from "../scene-logic"
@@ -18,6 +19,8 @@ export interface SceneHandle {
   setCameraMode(mode: "ranch" | "arena"): void
   /** Live camera world position (borrowed reference, no allocation). */
   readonly cameraPosition?: () => THREE.Vector3
+  /** Projects a 3D world point to NDC ([-1, 1]), or null if unavailable. */
+  readonly projectWorld?: WorldProjector
   /** Cross-fade the ranch set (lighting rig + sunset dome), 1 → 0. */
   setRanchBlend(k: number): void
   /**

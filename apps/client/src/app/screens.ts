@@ -62,6 +62,7 @@ export function createSparHandlers(deps: ScreenDeps): SparHandlers {
     },
     // Continuous fights play their dense stream through the arena (FR-13).
     onFrame: (stream, step) => staging.applyFrame(stream, step),
+    projectWorld: deps.scene.projectWorld,
     onClose: arena.exitArena,
     // The arena scales its action animations to the playback pace, so
     // fast-forward speeds the whole fight up instead of cutting swings.
@@ -99,6 +100,7 @@ export function createCupHandlers(deps: CupScreenDeps): CupHandlers {
       staging.applyStep(step, instant)
     },
     onFrame: (stream, step) => staging.applyFrame(stream, step),
+    projectWorld: deps.scene.projectWorld,
     onPace: (msPerStep) => staging.setPace(msPerStep),
     // FR-1: the pill holds the scene and staging as well as the playback
     // driver (idempotent, so the runtime's fan-out is harmless).
