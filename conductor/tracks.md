@@ -111,3 +111,4 @@
 - [x] **Track: Deterministic FX, Trail Ribbons, and Wave-6 Move FX Completeness** — [20261230-deterministic-fx](./archive/20261230-deterministic-fx/index.md) — chore — medium
 - [x] **Track: Arena Culling, Settings Chrome Polish, and README Roadmap Sync** — [20261230-arena-culling-settings-readme](./archive/20261230-arena-culling-settings-readme/index.md) — chore — low
 - [x] **Track: Wire dead audio cues and pause music beds on hidden tabs** — [20261230-wire-dead-audio-cues](./archive/20261230-wire-dead-audio-cues/index.md) — bug — high
+- [ ] **Track: Redesign Draft Day starter screen as an in-world 3D clearing ceremony** — [20261230-draft-day-ceremony](./tracks/20261230-draft-day-ceremony/index.md) — feature — high

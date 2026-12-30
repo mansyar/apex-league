@@ -1,0 +1,31 @@
+{
+  "id": "20261230-draft-day-ceremony",
+  "title": "Redesign Draft Day starter screen as an in-world 3D clearing ceremony",
+  "type": "feature",
+  "status": "new",
+  "priority": "high",
+  "depends_on": [],
+  "created_at": "2026-12-30T02:40:32.415Z",
+  "updated_at": "2026-12-30T02:40:32.415Z",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "feat/20261230-draft-day-ceremony",
+  "base_branch": "main",
+  "base_sha": "fa3d3e5cbb0a67e44787e6b93f67c6d66f63ac05",
+  "progress": {
+    "phases_total": 2,
+    "phases_verified": 0,
+    "tasks_total": 5,
+    "tasks_done": 0
+  },
+  "last_checkpoint": null,
+  "review_verdict": null,
+  "review_rounds": 0,
+  "doc_sync": "pending",
+  "pr_url": null,
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": null,
+  "archive_path": null
+}
