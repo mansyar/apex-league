@@ -48,3 +48,17 @@
 - [x] **P2.T3: Update and add HUD contract tests** — covers: AC-4, AC-5, AC-6, AC-7, AC-8
   - [x] **P2.T3.1: Update `apps/client/src/hud/shell.test.ts` and related HUD tests to assert the new decluttered button layout, whisper-on-blocked-tap guard, concise `.advance-summary`, and preserved frozen order/a11y**
   - [x] **P2.T3.2: Confirm all touched client TS/CSS files stay under the 16 KB raw-byte cap and run `bun run test:fast && bun run verify && bun run build`**
+
+## Phase R1: Review Fixes
+
+- **Goal:** Resolve review findings F1, F2, F3, and F5 (restore required CI UI regression harness compatibility, suppress hover/active bleed on `aria-disabled` buttons, set safe portrait popover `max-height`, and tighten multi-line font-floor scanning).
+- **Depends on:** Phase 2
+- **Covers:** F1, F2, F3, F5
+- **Touches:** `scripts/ui-regression/actions.ts`, `scripts/ui-regression/action-daily.ts`, `scripts/ui-regression/probe.ts`, `apps/client/src/ui/kit-controls.css`, `apps/client/src/ranch.css`, `apps/client/src/typography-floor.test.ts`
+- **Verification:** `bun run test:fast && bun run check && bun run lint && bun run build`
+- **Status:** pending
+
+- [ ] **R1.T1: Resolve F1 — update existing UI regression care-button selectors for removed `.kit-button-state` and `aria-disabled`** — covers: F1
+- [ ] **R1.T2: Resolve F2 — exclude `.is-disabled` and `[aria-disabled="true"]` from `.kit-button:hover` / `:active` in `ui/kit-controls.css`** — covers: F2
+- [ ] **R1.T3: Resolve F3 — raise portrait popover `max-height` clearance with `var(--kit-safe-bottom)` and update `typography-floor.test.ts` bound** — covers: F3
+- [ ] **R1.T4: Resolve F5 — scan full comment-stripped CSS in `typography-floor.test.ts` and flag `var(--kit-step--2)`** — covers: F5
