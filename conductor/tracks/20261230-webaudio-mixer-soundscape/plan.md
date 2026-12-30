@@ -34,15 +34,18 @@
 - **Covers:** FR-5, FR-7, NFR-2, NFR-3, AC-5
 - **Touches:** `apps/client/src/audio/synth-sfx.ts`, `apps/client/src/audio/synth-elements.ts`, `apps/client/src/audio/synth-stingers.ts`, `apps/client/src/audio/playCue.ts`, `apps/client/src/audio/cues.ts`, `apps/client/src/audio/cueUrls.ts`, `apps/client/src/audio/careCues.ts`, `apps/client/src/audio/synth-sfx.test.ts`, `apps/client/src/audio/*.test.ts`
 - **Verification:** `bun run test:fast`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** d16cc0f3
+- **Evidence:** conductor/tracks/20261230-webaudio-mixer-soundscape/verification/phase-2.md
 
-- [ ] **P2.T1: Author cohesive Web Audio synthesis recipes for 6 elements and combat cues** — covers: FR-5
-  - [ ] **P2.T1.1: Create `synth-elements.ts` for distinct Fire, Water, Plant, Electric, Earth, and Wind attack/impact textures (plus calm variants)**
-  - [ ] **P2.T1.2: Create `synth-sfx.ts` for melee/plate impacts, whiff whooshes, KO bell, crowd gasp/cheer shimmer, care cues, and UI navigate/confirm clicks with finite stop times and node cleanup**
-- [ ] **P2.T2: Author bespoke harmonic milestone stingers** — covers: FR-5
-  - [ ] **P2.T2.1: Create `synth-stingers.ts` for `evolution`, `graduation`, `cup-transition`, `dawn-chime`, and `verdict-0`/`verdict-1` (with calm variants) sharing the game's core motif**
-- [ ] **P2.T3: Swap `playCue.ts` to the Web Audio mixer keeping all public signatures intact** — covers: FR-5, FR-7, AC-5
-  - [ ] **P2.T3.1: Route `createCuePlayer` through `mixer.ts` + synth modules with zero `HTMLAudioElement` or `cloneNode` calls, and ensure every `AnyCueId` maps to a tested synth recipe**
+- [x] **P2.T1: Author cohesive Web Audio synthesis recipes for 6 elements and combat cues** — covers: FR-5
+  - [x] **P2.T1.1: Create `synth-elements.ts` for distinct Fire, Water, Plant, Electric, Earth, and Wind attack/impact textures (plus calm variants)**
+  - [x] **P2.T1.2: Create `synth-sfx.ts` for melee/plate impacts, whiff whooshes, KO bell, crowd gasp/cheer shimmer, care cues, and UI navigate/confirm clicks with finite stop times and node cleanup**
+- [x] **P2.T2: Author bespoke harmonic milestone stingers** — covers: FR-5
+  - [x] **P2.T2.1: Create `synth-stingers.ts` for `evolution`, `graduation`, `cup-transition`, `dawn-chime`, and `verdict-0`/`verdict-1` (with calm variants) sharing the game's core motif**
+- [x] **P2.T3: Swap `playCue.ts` to the Web Audio mixer keeping all public signatures intact** — covers: FR-5, FR-7, AC-5
+  - [x] **P2.T3.1: Route `createCuePlayer` through `mixer.ts` + synth modules with zero `HTMLAudioElement` or `cloneNode` calls, and ensure every `AnyCueId` maps to a tested synth recipe**
 
 ## Phase 3: Procedural Musical Beds, Asset Cleanup & Credits Truth
 
