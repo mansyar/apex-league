@@ -2,11 +2,11 @@
   "id": "20261230-battle-readability-telemetry",
   "title": "Add battle readability telemetry: projected floating damage/effectiveness numbers, move cut-in banners, and poise/stamina bars",
   "type": "feature",
-  "status": "in_progress",
+  "status": "complete",
   "priority": "high",
   "depends_on": [],
   "created_at": "2026-12-30T11:15:00Z",
-  "updated_at": "2026-12-30T12:01:00Z",
+  "updated_at": "2026-12-30T12:03:00Z",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "feat/20261230-battle-readability-telemetry",
@@ -22,10 +22,10 @@
   "review_verdict": "PASS WITH FINDINGS",
   "review_rounds": 2,
   "doc_sync": "updated",
-  "pr_url": null,
+  "pr_url": "https://github.com/mansyar/apex-league/pull/143",
   "reverted_at": null,
   "revert_commit": null,
   "revert_pr_url": null,
-  "archived_at": null,
-  "archive_path": null
+  "archived_at": "2026-12-30T12:03:00Z",
+  "archive_path": "conductor/archive/20261230-battle-readability-telemetry"
 }
