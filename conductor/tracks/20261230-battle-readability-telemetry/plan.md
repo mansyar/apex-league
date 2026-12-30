@@ -35,15 +35,18 @@
 - **Covers:** FR-3, FR-4, FR-5, NFR-3, NFR-4, AC-3, AC-4, AC-5
 - **Touches:** `apps/client/src/battle-telemetry.ts`, `apps/client/src/battle-telemetry-parts.ts`, `apps/client/src/battle-telemetry.css`, `apps/client/src/battle-telemetry.test.ts`
 - **Verification:** `bun run test:fast`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** `6614c59f`
+- **Evidence:** conductor/tracks/20261230-battle-readability-telemetry/verification/phase-2.md
 
-- [ ] **P2.T1: Build pure projection and popup formatting helpers** — covers: FR-3, FR-4, FR-5
-  - [ ] **P2.T1.1: Create `battle-telemetry-parts.ts` with viewport-clamped world-to-screen projection (including behind-camera guard and plate-anchor fallback), popup label/class formatter (`normal`/`super`/`resist`/`counter`/`break`), and move cut-in windup detector**
-- [ ] **P2.T2: Build DOM overlay manager and stylesheet** — covers: FR-4, FR-5, NFR-4
-  - [ ] **P2.T2.1: Create `battle-telemetry.ts` managing a capped `pointer-events: none` floating popup pool and brief element-tinted move cut-in banners above the caster**
-  - [ ] **P2.T2.2: Create `battle-telemetry.css` with `font-size >= 11px`, distinct color/scale hierarchy per hit tier, crisp contrast, and `prefers-reduced-motion` static fade fallback**
-- [ ] **P2.T3: Add unit tests for telemetry projection, formatting, and pooling** — covers: AC-3, AC-4, AC-5
-  - [ ] **P2.T3.1: Verify clamping, off-screen/behind-camera guards, hit-tier labels/classes, popup pool cap enforcement, and special-only cut-in triggers**
+- [x] **P2.T1: Build pure projection and popup formatting helpers** — covers: FR-3, FR-4, FR-5
+  - [x] **P2.T1.1: Create `battle-telemetry-parts.ts` with viewport-clamped world-to-screen projection (including behind-camera guard and plate-anchor fallback), popup label/class formatter (`normal`/`super`/`resist`/`counter`/`break`), and move cut-in windup detector**
+- [x] **P2.T2: Build DOM overlay manager and stylesheet** — covers: FR-4, FR-5, NFR-4
+  - [x] **P2.T2.1: Create `battle-telemetry.ts` managing a capped `pointer-events: none` floating popup pool and brief element-tinted move cut-in banners above the caster**
+  - [x] **P2.T2.2: Create `battle-telemetry.css` with `font-size >= 11px`, distinct color/scale hierarchy per hit tier, crisp contrast, and `prefers-reduced-motion` static fade fallback**
+- [x] **P2.T3: Add unit tests for telemetry projection, formatting, and pooling** — covers: AC-3, AC-4, AC-5
+  - [x] **P2.T3.1: Verify clamping, off-screen/behind-camera guards, hit-tier labels/classes, popup pool cap enforcement, and special-only cut-in triggers**
 
 ## Phase 3: Battle HUD Micro-Bars, Mobile Range Chip & Dense Playback Wiring
 
