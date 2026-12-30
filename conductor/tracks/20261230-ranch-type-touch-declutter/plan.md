@@ -14,15 +14,18 @@
 - **Covers:** FR-1, FR-2, FR-3, NFR-1, NFR-2, AC-1, AC-2, AC-3
 - **Touches:** `apps/client/src/ranch.css`, `apps/client/src/ranch-responsive.css`, `apps/client/src/ranch-topbar.css`, `apps/client/src/ranch-overlays.css`, `apps/client/src/base.css`, `apps/client/src/spar-setup.css`, `apps/client/src/spar.css`, `apps/client/src/nursery.css`, `apps/client/src/graduation-ceremony.css`, `apps/client/src/graduation-details.css`, `apps/client/src/graduation-handbook.css`, `apps/client/src/graduation-responsive.css`, `apps/client/src/graduation-sheet.css`, `apps/client/src/cup-bracket.css`, `apps/client/src/cup-coaching.css`, `apps/client/src/cup-results.css`, `apps/client/src/mock.css`, `apps/client/src/typography-floor.test.ts`
 - **Verification:** `bun run test:fast`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 298c4b6a
+- **Evidence:** conductor/tracks/20261230-ranch-type-touch-declutter/verification/phase-1.md
 
-- [ ] **P1.T1: Raise sub-11px font sizes in ranch and base stylesheets** — covers: FR-1
-  - [ ] **P1.T1.1: Update `ranch.css`, `ranch-responsive.css`, `ranch-topbar.css`, `ranch-overlays.css`, and `base.css` to `>= 11px` with balanced letter-spacing/padding so labels do not clip or wrap awkwardly**
-  - [ ] **P1.T1.2: Raise `.rename-button`, `.folio-close`, and mobile ranch interactive controls to `>= 44×44px` and update mobile `.pet-folio` / `.picker` `max-height` away from `calc(100dvh - 540px)` to safe viewport space**
-- [ ] **P1.T2: Raise sub-11px font sizes in secondary screen stylesheets** — covers: FR-1
-  - [ ] **P1.T2.1: Update `spar-setup.css`, `spar.css`, `nursery.css`, `mock.css`, `cup-bracket.css`, `cup-coaching.css`, `cup-results.css`, and `graduation-*.css` to `>= 11px`**
-- [ ] **P1.T3: Add static CSS typography floor & mobile target guard test** — covers: AC-1, AC-2, AC-3
-  - [ ] **P1.T3.1: Add `apps/client/src/typography-floor.test.ts` checking zero `font-size < 11px` rules across all 17 stylesheets and asserting mobile `>= 44px` rules and absence of `calc(100dvh - 540px)`**
+- [x] **P1.T1: Raise sub-11px font sizes in ranch and base stylesheets** — covers: FR-1
+  - [x] **P1.T1.1: Update `ranch.css`, `ranch-responsive.css`, `ranch-topbar.css`, `ranch-overlays.css`, and `base.css` to `>= 11px` with balanced letter-spacing/padding so labels do not clip or wrap awkwardly**
+  - [x] **P1.T1.2: Raise `.rename-button`, `.folio-close`, and mobile ranch interactive controls to `>= 44×44px` and update mobile `.pet-folio` / `.picker` `max-height` away from `calc(100dvh - 540px)` to safe viewport space**
+- [x] **P1.T2: Raise sub-11px font sizes in secondary screen stylesheets** — covers: FR-1
+  - [x] **P1.T2.1: Update `spar-setup.css`, `spar.css`, `nursery.css`, `mock.css`, `cup-bracket.css`, `cup-coaching.css`, `cup-results.css`, and `graduation-*.css` to `>= 11px`**
+- [x] **P1.T3: Add static CSS typography floor & mobile target guard test** — covers: AC-1, AC-2, AC-3
+  - [x] **P1.T3.1: Add `apps/client/src/typography-floor.test.ts` checking zero `font-size < 11px` rules across all 17 stylesheets and asserting mobile `>= 44px` rules and absence of `calc(100dvh - 540px)`**
 
 ## Phase 2: Declutter Compass Ribbon Copy, Whisper Rejection Reasons, and Condense Advance Summary
 
