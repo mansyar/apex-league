@@ -81,11 +81,16 @@
   instantly, shows only the static sheen, and adds no camera shake or flash.
   All modules stay within the 16 KB cap and frame timings are diagnostic
   evidence only, never a CI gate.
-- **Spectator arena camera (2026-12-23, `20261222-arena-spectator-view`)**:
-  new players start in Spectator, a fixed wide establishing shot of the full
-  arena with viewport-aspect compensation and no entry beat, tracking, cuts,
-  or camera shake. It must keep both fighters, their silhouettes, elemental FX,
-  floor markings, and decals readable on desktop and at the 393px phone bar.
+- **Spectator arena camera (2026-12-23, `20261222-arena-spectator-view`;
+  amended 2026-12-30, `20261230-dense-battle-hitstop-camera`)**:
+  new players start in Spectator, a wide establishing shot of the full arena
+  with viewport-aspect compensation and no entry beat, tracking, or cuts. Under
+  full motion, neutral combat holds the wide base shot while big hits layer
+  restrained containment-safe camera shake (`0.65×`) and KOs ease in a subtle
+  containment-safe slow-zoom (`≤12%`). Reduced motion keeps the fixed Spectator
+  framing with zero shake, zoom, or flash. It must keep both fighters, their
+  silhouettes, elemental FX, floor markings, and decals readable on desktop and
+  at the 393px phone bar.
   Settings always renders the "Arena camera" control when opened (never gated
   to an arena-only context), shows the current mode as visible text and names
   the current and next mode in its accessible label

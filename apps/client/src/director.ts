@@ -92,6 +92,8 @@ export interface CameraIntent {
    * legacy callers that pin shot grammar without a live cast. */
   bodyRadiusA?: number
   bodyRadiusB?: number
+  /** Normalized 0..1 progress of a terminal KO down beat (0 otherwise). */
+  koProgress?: number
 }
 
 type Look = "pair" | "victim" | "thrower"
@@ -187,6 +189,7 @@ export function nextShot(
   let azimuthDelta = side * AZIMUTH_SWING
   const cut = spec.cut
   let elevationDelta = 0
+  let koProgress = 0
 
   const step = ctx.step
   if (step !== null) {
@@ -219,6 +222,7 @@ export function nextShot(
       azimuthDelta = side * KO_ORBIT_SWEEP * step.t
       radiusMult = 1
       elevationDelta = 0.08 * step.t
+      koProgress = Math.min(1, Math.max(0, step.t))
     }
   }
 
@@ -241,6 +245,7 @@ export function nextShot(
   intent.azimuthDelta = azimuthDelta
   intent.elevationDelta = elevationDelta
   intent.cut = cut
+  intent.koProgress = koProgress
   if (look !== intent.look) {
     intent.look.x = look.x
     intent.look.y = look.y

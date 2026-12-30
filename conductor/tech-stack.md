@@ -125,13 +125,26 @@ conductor/  product definition, this reference, workflow, roadmap, tracks
   the arena grade fails closed to the plain renderer.
 - **FX:** `fx/` builds procedural GLSL shots, trails, bursts, rings, charge
   orbs, floor decals, and flash over shared `EffectLoop`/`HitStop` clocks and a
-  ref-counted material cache (`BURST_MAX = 8`, `DECAL_MAX = 6`).
+  ref-counted material cache (`BURST_MAX = 8`, `DECAL_MAX = 6`). As of
+  2026-12-30 (`20261230-dense-battle-hitstop-camera`), `dense-runner.ts` gates
+  the 50 Hz playhead on `isHitStopActive()`, `HitStop.triggerWindow` provides
+  bounded non-stacking dense tiers (`HEAVY_HIT_STOP_MS = 45`,
+  `KO_HIT_STOP_MS = 120`, keeping default `HIT_STOP_MS = 90` for scripted
+  callers), and `dense-playback.ts` passes attacker element from `FightCasting`
+  (`battleUI.ts` `castFighter`) to melee impact bursts with safe neutral
+  fallback.
   `creature-fx/` injects gilded shimmer and evolution dissolve/reconstruct into
   the Lambert material seam, including the depth material for shadows.
 - **Camera:** `camera/rig.ts` applies `spectator` (fresh default),
   `cinematic`, or `broadcast` framing; `scene-logic/framing.ts` owns the pure
-  audience/viewport-aspect math. Reduced motion disables shake/flash and pins
-  the broadcast feel at render time.
+  audience/viewport-aspect math (including containment-guarded
+  `safeSpectatorKoZoom` as of 2026-12-30,
+  `20261230-dense-battle-hitstop-camera`). `camera/presets.ts` holds
+  `MAX_ARENA_SHAKE = 0.075` with exponential decay `ARENA_SHAKE_DECAY = 18`,
+  plus scaled full-motion `spectator` shake (`SPECTATOR_SHAKE_SCALE = 0.65`)
+  and subtle KO slow-zoom (`SPECTATOR_KO_ZOOM = 0.12`). Reduced motion
+  disables shake, flash, and KO zoom across all arena styles and pins the
+  steady framing at render time.
 - **Audio:** CC0 assets bundled under `apps/client/public/audio` with
   `CREDITS.md`; pure event→cue tables (`audio/cues.ts`, `careCues.ts`),
   `player.ts`/`duck.ts`/`beds.ts` are gate-tested; `playCue.ts`/`musicBeds.ts`

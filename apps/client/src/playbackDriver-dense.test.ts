@@ -349,4 +349,32 @@ describe("the dense path", () => {
     const stream = trace()
     expect(stepIndexAt(stream, Number.MAX_SAFE_INTEGER)).toBe(stream.steps - 1)
   })
+
+  test("freezes the dense playhead when isHitStopActive reports true", () => {
+    const clock = fakeClock()
+    let frozen = false
+    const frames: number[] = []
+    const driver = createPlaybackDriver(
+      {
+        onStep() {},
+        onLine() {},
+        onFrame: (_s, step) => frames.push(step),
+        onFinish() {},
+      },
+      { clock: clock.clock, isHitStopActive: () => frozen },
+    )
+    driver.start(fightOf(), continuous())
+    clock.advance(40)
+    expect(frames[frames.length - 1]).toBe(2)
+
+    frozen = true
+    const countBefore = frames.length
+    clock.advance(90)
+    expect(frames.length).toBe(countBefore)
+
+    frozen = false
+    clock.advance(20)
+    expect(frames[frames.length - 1]).toBe(3)
+    driver.stop()
+  })
 })

@@ -19,6 +19,7 @@ import {
   type DenseClock,
   defaultDenseClock,
 } from "./dense-runner"
+import { isHitStopActive } from "./fx/loop"
 import { dumpInstant } from "./instant-dump"
 import { resolveMotionPref } from "./motion"
 import { dilatedPace, KO_DILATION, stampDelay } from "./pacing"
@@ -108,6 +109,8 @@ export interface PlaybackDriverOptions {
   pace?: (speed: PlaybackSpeed) => number
   /** Dense playback clock; defaults to animation frames on wall time. */
   clock?: DenseClock
+  /** Hold the dense playhead during hit-stop; defaults to the shared FX clock. */
+  isHitStopActive?: () => boolean
 }
 
 export function createPlaybackDriver(
@@ -175,7 +178,9 @@ export function createPlaybackDriver(
   // speaks at the tick each line belongs to. A verdict with no trace (a
   // restored save, a legacy replay) keeps the paced step path above. The
   // clock arithmetic lives in dense-runner.ts.
-  const dense = createDenseRunner(clock)
+  const dense = createDenseRunner(clock, {
+    isHitStopActive: options.isHitStopActive ?? isHitStopActive,
+  })
 
   /** Start the dense path over a run (fresh start or a replay). */
   const startDense = (run: PlaybackRun, stream: FightStream): void => {

@@ -351,6 +351,7 @@ describe("castFighter", () => {
       seed: 9,
       context: "the live arena",
     })
+    expect(withoutBranch.element).toBe("wind")
     expect("branch" in withoutBranch).toBe(false)
   })
 })

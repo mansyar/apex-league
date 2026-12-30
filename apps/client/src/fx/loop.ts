@@ -12,6 +12,10 @@ export const BIG_HIT_DAMAGE = 4
 /** How long the frame freezes on a big hit, in ms (micro hit-stop). */
 export const HIT_STOP_MS = 90
 
+/** Tiered dense-battle hit-stop durations, in ms (non-stacking). */
+export const HEAVY_HIT_STOP_MS = 45
+export const KO_HIT_STOP_MS = 120
+
 /**
  * The micro hit-stop clock: on a big hit the whole frame (every effect
  * AND the fight's action time) holds still for a beat. The window itself
@@ -19,6 +23,7 @@ export const HIT_STOP_MS = 90
  */
 export class HitStop {
   private until = 0
+  private activeMs = 0
 
   constructor(private readonly now: () => number = () => performance.now()) {}
 
@@ -33,8 +38,22 @@ export class HitStop {
   ): boolean {
     const d = damage ?? 0
     if (d < BIG_HIT_DAMAGE) return false
-    this.until = this.now() + HIT_STOP_MS
+    this.triggerWindow(HIT_STOP_MS)
     onBigHit?.(Math.min(0.09, 0.02 + d / 80))
+    return true
+  }
+
+  /**
+   * Open a bounded, non-stacking freeze window of `durationMs` ms.
+   * An active window ignores equal-or-shorter repeats so rapid hits cannot
+   * stall playback indefinitely; a strictly longer tier (e.g. KO) upgrades it.
+   */
+  triggerWindow(durationMs: number): boolean {
+    if (durationMs <= 0) return false
+    const now = this.now()
+    if (now < this.until && durationMs <= this.activeMs) return false
+    this.until = now + durationMs
+    this.activeMs = durationMs
     return true
   }
 
@@ -46,6 +65,7 @@ export class HitStop {
   /** Close any open window (clear, panel close). */
   reset(): void {
     this.until = 0
+    this.activeMs = 0
   }
 }
 

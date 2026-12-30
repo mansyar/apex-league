@@ -70,6 +70,7 @@ export function castFighter(input: {
     name: input.name,
     key: input.key,
     stage: input.stage,
+    element: species.element,
     ...(input.branch !== undefined ? { branch: input.branch } : {}),
   }
 }

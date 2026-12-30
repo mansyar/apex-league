@@ -40,6 +40,7 @@ import {
   MAX_DENSE_DT_MS,
 } from "./dense-runner"
 import { clampStage, type DriveFighter } from "./fighter-driver"
+import { HEAVY_HIT_STOP_MS, HitStop, KO_HIT_STOP_MS } from "./fx/loop"
 import type { BattleEffects } from "./staging-fx"
 import {
   TELL_INNER,
@@ -130,14 +131,29 @@ function effects(): {
   effects: BattleEffects
   flashes: number
   bursts: number
+  burstElements: Array<string | undefined>
+  hitStops: number[]
+  hitStop: HitStop
+  setNow(ms: number): void
 } {
+  let now = 0
+  const hitStop = new HitStop(() => now)
+  const hitStops: number[] = []
+  const origTriggerWindow = hitStop.triggerWindow.bind(hitStop)
+  hitStop.triggerWindow = (ms: number): boolean => {
+    hitStops.push(ms)
+    return origTriggerWindow(ms)
+  }
   const state = { flashes: 0, bursts: 0 }
+  const burstElements: Array<string | undefined> = []
   const stub = {
+    hitStop,
     startFlash: () => {
       state.flashes++
     },
-    spawnBurst: () => {
+    spawnBurst: (_at: THREE.Vector3, element: string | undefined) => {
       state.bursts++
+      burstElements.push(element)
     },
   }
   return {
@@ -148,10 +164,16 @@ function effects(): {
     get bursts() {
       return state.bursts
     },
+    burstElements,
+    hitStops,
+    hitStop,
+    setNow(ms: number) {
+      now = ms
+    },
   }
 }
 
-function stageFor(): {
+function stageFor(pref?: () => "full" | "reduced"): {
   stage: DenseStage
   arena: THREE.Group
   fx: ReturnType<typeof effects>
@@ -164,6 +186,7 @@ function stageFor(): {
     arenaGroup: arena,
     effects: fx.effects,
     shake: (strength) => shakes.push(strength),
+    ...(pref ? { pref } : {}),
   })
   return { stage, arena, fx, shakes }
 }
@@ -731,5 +754,292 @@ describe("dense playhead stall clamp (FR-6, AC-6)", () => {
     tick()
     expect(seen).toBe(MAX_DENSE_DT_MS / fight.stepMs)
     runner.stop()
+  })
+})
+
+describe("dense playhead hit-stop gating (FR-1, AC-1)", () => {
+  function manualClock() {
+    let now = 0
+    let pending: (() => void) | null = null
+    return {
+      clock: {
+        now: () => now,
+        request(fn: () => void) {
+          pending = () => fn()
+          return fn
+        },
+        cancel() {
+          pending = null
+        },
+      } satisfies DenseClock,
+      advanceTo(ms: number) {
+        now = ms
+        const fn = pending
+        pending = null
+        if (!fn) throw new Error("the runner must keep a frame scheduled")
+        fn()
+      },
+      hasPending: () => pending !== null,
+      setNow(ms: number) {
+        now = ms
+      },
+    }
+  }
+
+  test("holds elapsedMs, frames, and log lines while isHitStopActive() is true and resumes without a dt spike", () => {
+    const manual = manualClock()
+    let frozen = false
+    const fight = stream(
+      Array.from(
+        { length: 100 },
+        () => [rest(0, 40), rest(1500, 44)] as [Rec, Rec],
+      ),
+    )
+    const frames: number[] = []
+    const lines: string[] = []
+    const input: DenseRunInput = {
+      stream: fight,
+      verdict: {} as BattleResult,
+      events: [
+        {
+          tick: 3,
+          kind: "basic",
+          actor: "Left",
+          actorKey: "left",
+          hpAfter: { left: 40, right: 44 },
+          line: "Tick 3 lands.",
+        },
+      ],
+      steps: [],
+      onLine: (line) => lines.push(line),
+      onStep() {},
+      onFrame: (_s, step) => frames.push(step),
+      holdMs: () => 500,
+      slowBy: 1,
+      finish() {},
+      isHitStopActive: () => frozen,
+    }
+    const runner = createDenseRunner(manual.clock)
+    runner.start(input, "normal")
+    expect(frames).toEqual([0])
+
+    // Advance 40 ms -> step 2 (line at tick 3 not yet spoken).
+    manual.advanceTo(40)
+    expect(frames[frames.length - 1]).toBe(2)
+    expect(lines).toEqual([])
+    const framesBeforeFreeze = frames.length
+
+    // Hit-stop opens: multiple frames (and a 200 ms stall) must not advance.
+    frozen = true
+    manual.advanceTo(85)
+    expect(manual.hasPending()).toBe(true)
+    manual.advanceTo(240)
+    expect(frames.length).toBe(framesBeforeFreeze)
+    expect(lines).toEqual([])
+
+    // Hit-stop clears: next 20 ms frame advances by exactly 1 step (no spike).
+    frozen = false
+    manual.advanceTo(260)
+    expect(frames[frames.length - 1]).toBe(3)
+    expect(lines).toEqual(["Tick 3 lands."])
+    runner.stop()
+  })
+
+  test("shifts endAt across active hit-stop so the verdict hold never gets cut short", () => {
+    const manual = manualClock()
+    let frozen = false
+    let finished = 0
+    const fight = stream([
+      [rest(0, 40), rest(1500, 44)],
+      [rest(0, 40), rest(1500, 0)],
+    ])
+    const input: DenseRunInput = {
+      stream: fight,
+      verdict: {} as BattleResult,
+      events: [],
+      steps: [],
+      onLine() {},
+      onStep() {},
+      onFrame() {},
+      holdMs: () => 200,
+      slowBy: 1,
+      finish: () => {
+        finished++
+      },
+      isHitStopActive: () => frozen,
+    }
+    const runner = createDenseRunner(manual.clock)
+    runner.start(input, "normal")
+
+    // Reach final step at t = 20 -> endAt = 220.
+    manual.advanceTo(20)
+    expect(finished).toBe(0)
+
+    // Freeze from t = 20 through t = 140 (120 ms KO hit-stop) -> endAt shifts to 340.
+    frozen = true
+    manual.advanceTo(140)
+    expect(finished).toBe(0)
+
+    // Unfreeze at t = 220: original endAt would have finished here, shifted must hold.
+    frozen = false
+    manual.advanceTo(220)
+    expect(finished).toBe(0)
+
+    // At t = 339 still holding; at t = 340 finishes cleanly.
+    manual.advanceTo(339)
+    expect(finished).toBe(0)
+    manual.advanceTo(340)
+    expect(finished).toBe(1)
+  })
+
+  test("tab pause and resume during active hit-stop preserves remaining hold without jumping", () => {
+    const manual = manualClock()
+    let frozen = false
+    let finished = 0
+    const fight = stream([
+      [rest(0, 40), rest(1500, 44)],
+      [rest(0, 40), rest(1500, 0)],
+    ])
+    const runner = createDenseRunner(manual.clock, {
+      isHitStopActive: () => frozen,
+    })
+    runner.start(
+      {
+        stream: fight,
+        verdict: {} as BattleResult,
+        events: [],
+        steps: [],
+        onLine() {},
+        onStep() {},
+        onFrame() {},
+        holdMs: () => 200,
+        slowBy: 1,
+        finish: () => {
+          finished++
+        },
+      },
+      "normal",
+    )
+
+    // Reach final step at t = 20 -> endAt = 220.
+    manual.advanceTo(20)
+    frozen = true
+    manual.advanceTo(60) // shifted endAt = 260 (200 ms left)
+    runner.pause()
+    manual.setNow(5060) // hidden for 5 s while hit-stop expires
+    frozen = false
+    runner.resume() // shifted endAt = 5260
+    manual.advanceTo(5100)
+    expect(finished).toBe(0)
+    manual.advanceTo(5260)
+    expect(finished).toBe(1)
+  })
+})
+
+describe("tiered dense hit-stop and elemental melee bursts (FR-2, AC-2)", () => {
+  test("triggers HEAVY_HIT_STOP_MS on heavy non-KO hits and skips hit-stop on light hits", () => {
+    const { stage, fx, shakes } = stageFor()
+    const left = fighter("left", 0)
+    const right = fighter("right", 0)
+    const trace = stream([
+      [rest(-900, 100), rest(900, 100)],
+      [rest(-900, 100), rest(900, 97)], // light hit (damage 3 < 4)
+      [rest(-900, 100), rest(900, 88)], // heavy hit (damage 9 >= 4)
+    ])
+    stage.apply(trace, 0, left, right, undefined, ["fire", "water"])
+    stage.apply(trace, 1, left, right, undefined, ["fire", "water"])
+    expect(fx.hitStops).toEqual([])
+    expect(shakes).toEqual([])
+    expect(fx.burstElements).toEqual(["fire"])
+
+    stage.apply(trace, 2, left, right, undefined, ["fire", "water"])
+    expect(fx.hitStops).toEqual([HEAVY_HIT_STOP_MS])
+    expect(fx.hitStop.active()).toBe(true)
+    expect(shakes.length).toBe(1)
+    expect(fx.burstElements).toEqual(["fire", "fire"])
+  })
+
+  test("rapid back-to-back heavy hits do not extend or stack an active hit-stop", () => {
+    let now = 0
+    const hitStop = new HitStop(() => now)
+    expect(hitStop.triggerWindow(HEAVY_HIT_STOP_MS)).toBe(true)
+    now = 20
+    // Equal-tier repeat inside the active window must not extend past 45 ms.
+    expect(hitStop.triggerWindow(HEAVY_HIT_STOP_MS)).toBe(false)
+    now = 44
+    expect(hitStop.active()).toBe(true)
+    now = 45
+    expect(hitStop.active()).toBe(false)
+  })
+
+  test("passes each attacker's element and falls back safely to undefined for unknown or missing elements", () => {
+    const { stage, fx } = stageFor()
+    const left = fighter("left", 0)
+    const right = fighter("right", 0)
+    const trace = stream([
+      [rest(-900, 100), rest(900, 100)],
+      [rest(-900, 88), rest(900, 85)], // both hit: left hit by water, right hit by fire
+    ])
+    stage.apply(trace, 0, left, right, undefined, ["fire", "water"])
+    stage.apply(trace, 1, left, right, undefined, ["fire", "water"])
+    expect(fx.burstElements).toEqual(["water", "fire"])
+
+    stage.reset()
+    stage.apply(trace, 0, left, right, undefined, ["unknown_el", undefined])
+    stage.apply(trace, 1, left, right, undefined, ["unknown_el", undefined])
+    expect(fx.burstElements.slice(2)).toEqual([undefined, undefined])
+  })
+
+  test("killing blow triggers KO hit-stop once (never heavy + KO) with single flash and attacker element", () => {
+    const { stage, fx, shakes } = stageFor()
+    const left = fighter("left", 0)
+    const right = fighter("right", 0)
+    const trace = stream([
+      [rest(-900, 100), rest(900, 12)],
+      [rest(-900, 100), rest(900, 0)],
+    ])
+    stage.apply(trace, 0, left, right, undefined, ["plant", "earth"])
+    stage.apply(trace, 1, left, right, undefined, ["plant", "earth"])
+    expect(fx.hitStops).toEqual([KO_HIT_STOP_MS])
+    expect(fx.flashes).toBe(1)
+    expect(fx.burstElements).toEqual(["plant"])
+    expect(shakes.length).toBe(1)
+    expect(right.down).toBe(true)
+  })
+
+  test("double-KO triggers KO hit-stop exactly once", () => {
+    const { stage, fx } = stageFor()
+    const left = fighter("left", 0)
+    const right = fighter("right", 0)
+    const trace = stream([
+      [rest(-900, 10), rest(900, 10)],
+      [rest(-900, 0), rest(900, 0)],
+    ])
+    stage.apply(trace, 0, left, right, undefined, ["electric", "wind"])
+    stage.apply(trace, 1, left, right, undefined, ["electric", "wind"])
+    expect(fx.hitStops).toEqual([KO_HIT_STOP_MS])
+    expect(fx.burstElements).toEqual(["wind", "electric"])
+    expect(left.down).toBe(true)
+    expect(right.down).toBe(true)
+  })
+
+  test("reduced motion skips hit-stop, bursts, and shake with a single KO flash", () => {
+    const { stage, arena, fx, shakes } = stageFor(() => "reduced")
+    const left = fighter("left", 0)
+    const right = fighter("right", 0)
+    const baseline = arena.children.length
+    const trace = stream([
+      [rest(-900, 100), rest(900, 12)],
+      [rest(-900, 100), rest(900, 0)],
+    ])
+    stage.apply(trace, 0, left, right, undefined, ["fire", "water"])
+    stage.apply(trace, 1, left, right, undefined, ["fire", "water"])
+    expect(fx.hitStops).toEqual([])
+    expect(fx.hitStop.active()).toBe(false)
+    expect(fx.bursts).toBe(0)
+    expect(fx.flashes).toBe(0)
+    expect(shakes).toEqual([])
+    // Exactly one static KO reduced-flash marker (no double flash).
+    expect(arena.children.length).toBe(baseline + 1)
   })
 })

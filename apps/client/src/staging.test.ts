@@ -17,6 +17,7 @@ import {
   STREAM_PHASE,
 } from "@apex/sim"
 import * as THREE from "three"
+import { HEAVY_HIT_STOP_MS, isHitStopActive, KO_HIT_STOP_MS } from "./fx/loop"
 import { createStaging } from "./staging"
 
 interface ClockStub {
@@ -214,5 +215,114 @@ describe("staging clocks and reduced motion", () => {
 
     staging.clear()
     expect(clock.pending()).toBe(0)
+  })
+
+  test("full-motion applyFrame triggers tiered hit-stop on heavy hit and KO; reduced stays false", async () => {
+    clock = stubClock()
+    const staging = createStaging(new THREE.Group())
+    await staging.cast({
+      owned: { ...CASTING.owned, element: "fire" },
+      rival: { ...CASTING.rival, element: "water" },
+    })
+    const fight = stream([
+      [
+        { x: 0, hp: 40 },
+        { x: 1500, hp: 44 },
+      ],
+      [
+        { x: 0, hp: 40 },
+        { x: 1500, hp: 32 }, // heavy hit (damage 12)
+      ],
+      [
+        { x: 0, hp: 40 },
+        { x: 1500, hp: 0 }, // KO
+      ],
+    ])
+    staging.applyFrame(fight, 0)
+    expect(isHitStopActive()).toBe(false)
+
+    staging.applyFrame(fight, 1)
+    expect(isHitStopActive()).toBe(true)
+    clock.now = HEAVY_HIT_STOP_MS - 1
+    expect(isHitStopActive()).toBe(true)
+    clock.now = HEAVY_HIT_STOP_MS
+    expect(isHitStopActive()).toBe(false)
+
+    staging.applyFrame(fight, 2)
+    expect(isHitStopActive()).toBe(true)
+    clock.now = HEAVY_HIT_STOP_MS + KO_HIT_STOP_MS - 1
+    expect(isHitStopActive()).toBe(true)
+    clock.now = HEAVY_HIT_STOP_MS + KO_HIT_STOP_MS
+    expect(isHitStopActive()).toBe(false)
+
+    staging.setMotionPref("reduced")
+    const reducedFight = stream([
+      [
+        { x: 0, hp: 40 },
+        { x: 1500, hp: 44 },
+      ],
+      [
+        { x: 0, hp: 40 },
+        { x: 1500, hp: 0 },
+      ],
+    ])
+    staging.clear()
+    await staging.cast({
+      owned: { ...CASTING.owned, element: "fire" },
+      rival: { ...CASTING.rival, element: "water" },
+    })
+    staging.setMotionPref("reduced")
+    staging.applyFrame(reducedFight, 0)
+    staging.applyFrame(reducedFight, 1)
+    expect(isHitStopActive()).toBe(false)
+    staging.clear()
+  })
+
+  test("denseMode applyStep impact does not overwrite active KO hit-stop or double-shake", async () => {
+    clock = stubClock()
+    const staging = createStaging(new THREE.Group())
+    let shakes = 0
+    staging.setBigHitHandler(() => {
+      shakes += 1
+    })
+    await staging.cast({
+      owned: { ...CASTING.owned, element: "fire" },
+      rival: { ...CASTING.rival, element: "water" },
+    })
+    const fight = stream([
+      [
+        { x: 0, hp: 40 },
+        { x: 1500, hp: 44 },
+      ],
+      [
+        { x: 0, hp: 40 },
+        { x: 1500, hp: 0 }, // KO -> 120 ms hit-stop + 1 shake
+      ],
+    ])
+    staging.applyFrame(fight, 0)
+    staging.applyFrame(fight, 1)
+    expect(shakes).toBe(1)
+    expect(isHitStopActive()).toBe(true)
+
+    clock.now = 10
+    staging.applyStep(
+      {
+        tick: 1,
+        kind: "impact",
+        actor: "left",
+        damage: 20,
+        hpAfter: { left: 40, right: 0 },
+        line: "Boom.",
+        beats: 6,
+        phases: PLAYBACK_PHASES.impact,
+      },
+      false,
+    )
+    expect(shakes).toBe(1)
+    clock.now = KO_HIT_STOP_MS - 1
+    expect(isHitStopActive()).toBe(true)
+    clock.now = KO_HIT_STOP_MS
+    expect(isHitStopActive()).toBe(false)
+    staging.clear()
   })
 })

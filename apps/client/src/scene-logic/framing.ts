@@ -1,4 +1,10 @@
-import { ARENA_FRAMING, BASE_FOV, SPECTATOR_FRAMING } from "../camera/presets"
+import {
+  ARENA_FRAMING,
+  BASE_FOV,
+  SPECTATOR_FRAMING,
+  SPECTATOR_SHAKE_PAD,
+  spectatorKoTarget,
+} from "../camera/presets"
 
 /**
  * Arena framing: aspect compensation for the wide establishing shot, plus
@@ -59,30 +65,72 @@ export interface SpectatorFraming {
   readonly fov: number
 }
 
-/**
- * The Spectator shot: a low, close venue seat that holds both fighters
- * legibly while keeping the upper stands and fixtures in frame. Pure —
- * depends only on aspect, never on fighter positions or intents.
- */
-export function spectatorFraming(aspect: number): SpectatorFraming {
+type SpectatorFramingMut = { -readonly [K in keyof SpectatorFraming]: number }
+
+function writeSpectatorFraming(aspect: number, out: SpectatorFramingMut): void {
   const safe = aspect > 0 ? aspect : ARENA_ASPECT_FLOOR
-  // Smooth aspect blend from the three-quarter desktop seat to the
-  // down-the-long-axis portrait seat (aspect 1.2 → 0.45).
   const t = Math.min(1, Math.max(0, (1.2 - safe) / 0.75))
-  const smooth = t * t * (3 - 2 * t)
-  return {
-    targetX: 0,
-    targetY: SPECTATOR_FRAMING.targetY,
-    targetZ: 0,
-    azimuth:
-      SPECTATOR_FRAMING.azimuth +
-      (SPECTATOR_FRAMING.portraitAzimuth - SPECTATOR_FRAMING.azimuth) * smooth,
-    elevation: SPECTATOR_FRAMING.elevation,
-    radius:
-      SPECTATOR_FRAMING.radius +
-      (SPECTATOR_FRAMING.portraitRadius - SPECTATOR_FRAMING.radius) * smooth,
-    fov: SPECTATOR_FRAMING.fov,
+  const s = t * t * (3 - 2 * t)
+  const sp = SPECTATOR_FRAMING
+  out.targetX = 0
+  out.targetY = sp.targetY
+  out.targetZ = 0
+  out.azimuth = sp.azimuth + (sp.portraitAzimuth - sp.azimuth) * s
+  out.elevation = sp.elevation
+  out.radius = sp.radius + (sp.portraitRadius - sp.radius) * s
+  out.fov = sp.fov
+}
+
+/** Fixed low venue seat holding both fighters; depends only on aspect. */
+export function spectatorFraming(aspect: number): SpectatorFraming {
+  const out = { ...spectatorKoScratch }
+  writeSpectatorFraming(aspect, out)
+  return out
+}
+
+const spectatorKoScratch: SpectatorFramingMut = {
+  targetX: 0,
+  targetY: 0,
+  targetZ: 0,
+  azimuth: 0,
+  elevation: 0,
+  radius: 0,
+  fov: 0,
+}
+
+/** Clamp spectator KO zoom so neither fighter (plus shake pad) clips. */
+export function safeSpectatorKoZoom(
+  koProgress: number | undefined,
+  aspect: number,
+  a: ArenaFocus,
+  b: ArenaFocus,
+  hA = 1,
+  hB = 1,
+  rA = 0,
+  rB = 0,
+): number {
+  const desired = spectatorKoTarget(koProgress)
+  if (desired <= 0 || (rA <= 0 && rB <= 0)) return 0
+  writeSpectatorFraming(aspect, spectatorKoScratch)
+  const baseRadius = spectatorKoScratch.radius
+  const p = SPECTATOR_SHAKE_PAD
+  for (let z = desired; z > 0.005; z *= 0.5) {
+    spectatorKoScratch.radius = baseRadius * (1 - z)
+    if (
+      trackedFrameContainsPair(
+        spectatorKoScratch,
+        aspect,
+        a,
+        b,
+        hA + p,
+        hB + p,
+        rA + p,
+        rB + p,
+      )
+    )
+      return z
   }
+  return 0
 }
 
 /** A fighter's ground position in world units. */

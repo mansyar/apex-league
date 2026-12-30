@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import * as THREE from "three"
 import { BURST_MAX } from "./fx/bursts"
 import { DECAL_MAX } from "./fx/fx-data"
-import { EffectLoop, HitStop } from "./fx/loop"
+import { EffectLoop, HIT_STOP_MS, HitStop, KO_HIT_STOP_MS } from "./fx/loop"
 import { createBattleEffects } from "./staging-fx"
 
 /** Deterministic clock + manual RAF pump so no real timers are involved. */
@@ -75,6 +75,30 @@ describe("HitStop", () => {
     hs.trigger(9)
     expect(hs.active()).toBe(true)
     hs.reset()
+    expect(hs.active()).toBe(false)
+  })
+
+  test("trigger during active KO hit-stop does not shorten or extend the window", () => {
+    const clock = makeClock()
+    const hs = new HitStop(clock.now)
+    expect(hs.triggerWindow(KO_HIT_STOP_MS)).toBe(true)
+    clock.advance(50)
+    expect(hs.trigger(20)).toBe(true)
+    clock.advance(KO_HIT_STOP_MS - 51)
+    expect(hs.active()).toBe(true)
+    clock.advance(1)
+    expect(hs.active()).toBe(false)
+  })
+
+  test("rapid trigger calls do not extend an active HIT_STOP_MS window", () => {
+    const clock = makeClock()
+    const hs = new HitStop(clock.now)
+    expect(hs.trigger(10)).toBe(true)
+    clock.advance(60)
+    expect(hs.trigger(10)).toBe(true)
+    clock.advance(HIT_STOP_MS - 61)
+    expect(hs.active()).toBe(true)
+    clock.advance(1)
     expect(hs.active()).toBe(false)
   })
 })
