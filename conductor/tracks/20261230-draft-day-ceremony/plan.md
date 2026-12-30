@@ -43,3 +43,16 @@
   - [x] **P2.T1.1: Show focused starter baby creature using deterministic seed while Draft Day is open; clear preview on choose or cloud adoption.**
   - [x] **P2.T1.2: Trigger `scene.startPlayCeremony()` (full motion only) and existing `dawn` care chime (unmuted) on confirm.**
 - [x] **P2.T2: Verify `starter-ranch` UI regression and capture 3-viewport screenshots** — covers: FR-1, FR-2, NFR-4, AC-1, AC-2, AC-4
+
+## Phase R1: Review Fixes
+
+- **Goal:** Resolve review findings F1, F2, F3, L1, L2, and L3.
+- **Depends on:** Phase 2
+- **Covers:** F1, F2, F3, L1, L2, L3
+- **Touches:** `apps/client/src/starter.ts`, `apps/client/src/starter.css`, `apps/client/src/starter.test.ts`, `apps/client/src/app/scene-sync.ts`, `apps/client/src/app/scene-sync.test.ts`, `apps/client/src/main.ts`
+- **Verification:** `bun run verify && bun run build`
+- **Status:** pending
+
+- [ ] **R1.T1: Decouple hover preview from committed selection and add `aria-live` readout** — covers: F1, L2
+- [ ] **R1.T2: Guard ranch creature visibility and post-confirm arrival ceremony** — covers: F2, F3
+- [ ] **R1.T3: Add `.is-hidden` selector guard and remove redundant reduced-motion CSS** — covers: L1, L3
