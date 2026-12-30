@@ -14,15 +14,18 @@
 - **Covers:** FR-1, FR-2, FR-3, FR-4, FR-7, NFR-1, NFR-2, NFR-3, NFR-4, AC-1, AC-2, AC-3, AC-4
 - **Touches:** `apps/client/src/audio/mixer.ts`, `apps/client/src/audio/mixer.test.ts`, `apps/client/src/audio/player.ts`, `apps/client/src/audio/duck.ts`, `apps/client/src/audio/variation.ts`, `apps/client/src/audio/*.test.ts`
 - **Verification:** `bun run test:fast`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 1b6f43ff
+- **Evidence:** conductor/tracks/20261230-webaudio-mixer-soundscape/verification/phase-1.md
 
-- [ ] **P1.T1: Build `mixer.ts` AudioContext graph and bus automation** — covers: FR-1, FR-2, FR-3
-  - [ ] **P1.T1.1: Create injectable `AudioContext` factory with `music`, `sfx`, `ambience`, `duck` gain nodes feeding a master `DynamicsCompressorNode` → destination and silent no-op fallback**
-  - [ ] **P1.T1.2: Implement sample-accurate gain ramp helpers (`cancelScheduledValues` + `linearRampToValueAtTime`), gesture-gated `unlock()`/`resume()`, and hidden-tab `setPaused()` → `suspend()`/`resume()`**
-- [ ] **P1.T2: Add round-robin / bounded pitch-and-gain micro-variation helper** — covers: FR-4
-  - [ ] **P1.T2.1: Add `variation.ts` providing deterministic bounded detune/gain offsets and voice-cap gating for rapid hit streams**
-- [ ] **P1.T3: Add fake-`AudioContext` unit tests for mixer lifecycle and ducking** — covers: AC-1, AC-2, AC-3, AC-4
-  - [ ] **P1.T3.1: Verify routing, crossfades, ducking envelopes, mute/volume clamping, pause/resume, variation bounds, and silent fallback without hardware**
+- [x] **P1.T1: Build `mixer.ts` AudioContext graph and bus automation** — covers: FR-1, FR-2, FR-3
+  - [x] **P1.T1.1: Create injectable `AudioContext` factory with `music`, `sfx`, `ambience`, `duck` gain nodes feeding a master `DynamicsCompressorNode` → destination and silent no-op fallback**
+  - [x] **P1.T1.2: Implement sample-accurate gain ramp helpers (`cancelScheduledValues` + `linearRampToValueAtTime`), gesture-gated `unlock()`/`resume()`, and hidden-tab `setPaused()` → `suspend()`/`resume()`**
+- [x] **P1.T2: Add round-robin / bounded pitch-and-gain micro-variation helper** — covers: FR-4
+  - [x] **P1.T2.1: Add `variation.ts` providing deterministic bounded detune/gain offsets and voice-cap gating for rapid hit streams**
+- [x] **P1.T3: Add fake-`AudioContext` unit tests for mixer lifecycle and ducking** — covers: AC-1, AC-2, AC-3, AC-4
+  - [x] **P1.T3.1: Verify routing, crossfades, ducking envelopes, mute/volume clamping, pause/resume, variation bounds, and silent fallback without hardware**
 
 ## Phase 2: Cohesive Elemental SFX Families & Milestone Stingers
 
