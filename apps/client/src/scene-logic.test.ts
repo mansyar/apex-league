@@ -108,6 +108,7 @@ const EXPECTED_EXPORTS = [
   "settleMorningAfterNight",
   "setMorningAfterTint",
   "retireMorningAfterTint",
+  "safeSpectatorKoZoom",
   "smoothstep",
   "spectatorFraming",
   "stageScale",
