@@ -113,3 +113,4 @@
 - [x] **Track: Wire dead audio cues and pause music beds on hidden tabs** — [20261230-wire-dead-audio-cues](./archive/20261230-wire-dead-audio-cues/index.md) — bug — high
 - [x] **Track: Redesign Draft Day starter screen as an in-world 3D clearing ceremony** — [20261230-draft-day-ceremony](./archive/20261230-draft-day-ceremony/index.md) — feature — high
 - [x] **Track: Unify dense-battle hit-stop, elemental melee bursts, felt camera kicks, and spectator framing** — [20261230-dense-battle-hitstop-camera](./archive/20261230-dense-battle-hitstop-camera/index.md) — feature — high
+- [ ] **Track: Enforce 11px+ typography, 44px mobile touch targets, and declutter ranch Compass Ribbon and button-state copy** — [20261230-ranch-type-touch-declutter](./tracks/20261230-ranch-type-touch-declutter/index.md) — refactor — high
