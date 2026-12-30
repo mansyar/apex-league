@@ -48,6 +48,7 @@ export function createAudioWiring(
   // the shared enter/exit choreography, faded out while muted.
   const beds = new MusicBeds()
   beds.setDuck(duck)
+  if (typeof document !== "undefined" && document.hidden) beds.setPaused(true)
   beds.setScene("ranch")
   const unlockAudio = (): void => {
     player.unlock()
@@ -63,9 +64,11 @@ export function createAudioWiring(
     if (cue) player.play(cue)
     if (step.kind === "down" && step.ko === true) {
       if (lastKoBellTick !== step.tick) {
-        lastKoBellTick = step.tick
         const bell = cueForStep({ ...step, bell: true }, settings)
-        if (bell) player.play(bell)
+        if (bell) {
+          lastKoBellTick = step.tick
+          player.play(bell)
+        }
       }
     } else {
       lastKoBellTick = null

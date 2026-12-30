@@ -249,10 +249,17 @@ const makeHudDeps = (initial: GameState) => {
 }
 
 describe("hud-screen presentation cue wiring (FR-2, AC-2)", () => {
-  test("evolution cue fires on stage evolution only, not normal dawn or passive update", () => {
+  test("evolution cue fires on stage evolution only, not normal dawn or passive update wrappers", () => {
     const base = chooseStarter(createInitialState(), "fire_drake", 42)
     const normal = makeHudDeps(base)
-    normal.hud.update(base)
+    // Exercise the real update wrapper stack returned by createHudScreen
+    // (createHud's DOM update stays outside this handler-level test).
+    const wrappedHud = withAdvanceSummary(
+      withMorningAfterDebrief(normal.hud, () =>
+        normal.store.pendingMorningAfter(),
+      ),
+    )
+    wrappedHud.update(base)
     expect(normal.presentationEvents).toEqual([])
     normal.handlers.onAdvanceDay()
     expect(normal.presentationEvents).toEqual([])

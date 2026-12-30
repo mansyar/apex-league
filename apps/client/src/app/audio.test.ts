@@ -30,13 +30,19 @@ const memoryStorage = (): Storage => {
   }
 }
 
+const createdAudio: FakeAudio[] = []
+
 class FakeAudio {
   loop = false
   preload = ""
   paused = true
   volume = 0
-  constructor(public readonly src: string) {}
+  playCalls = 0
+  constructor(public readonly src: string) {
+    createdAudio.push(this)
+  }
   play(): Promise<void> {
+    this.playCalls += 1
     this.paused = false
     return Promise.resolve()
   }
@@ -53,6 +59,7 @@ const makeStore = (overrides?: (state: GameState) => GameState): GameStore => {
 
 describe("createAudioWiring.playPresentationCue", () => {
   const realWindow = globalThis.window
+  const realDocument = (globalThis as { document?: unknown }).document
   const realAudio = globalThis.Audio
   const realNow = Date.now
   const listeners = new Map<string, Array<() => void>>()
@@ -60,6 +67,7 @@ describe("createAudioWiring.playPresentationCue", () => {
 
   beforeEach(() => {
     listeners.clear()
+    createdAudio.length = 0
     clock = 1000
     ;(globalThis as Record<string, unknown>).window = {
       addEventListener: (type: string, fn: () => void) => {
@@ -76,6 +84,9 @@ describe("createAudioWiring.playPresentationCue", () => {
 
   afterEach(() => {
     ;(globalThis as Record<string, unknown>).window = realWindow
+    if (realDocument === undefined)
+      delete (globalThis as { document?: unknown }).document
+    else (globalThis as Record<string, unknown>).document = realDocument
     ;(globalThis as Record<string, unknown>).Audio = realAudio
     Date.now = realNow
   })
@@ -232,5 +243,62 @@ describe("createAudioWiring.playPresentationCue", () => {
     store.commit(setMuted(store.get(), true))
     audio.playStepCue(koStep, false)
     expect(played).toEqual([])
+  })
+
+  test("unmuting mid-double-KO at the same tick still rings ko-bell", () => {
+    const played: AnyCueId[] = []
+    const store = makeStore((s) => setMuted(s, true))
+    const audio = createAudioWiring(store, (cue) => {
+      played.push(cue)
+    })
+    unlock()
+
+    const koStep = {
+      tick: 12,
+      kind: "down",
+      actor: "Ember",
+      hpAfter: {},
+      line: "Down!",
+      beats: 3,
+      phases: { windup: 0.2, contact: 0.35, recovery: 0.45 },
+      ko: true,
+    } as const
+
+    // First KO step muted: neither ko nor ko-bell fires, and tick 12 must not latch.
+    audio.playStepCue(koStep, false)
+    expect(played).toEqual([])
+
+    // Unmute before second KO step at the exact same tick.
+    store.commit(setMuted(store.get(), false))
+    audio.playStepCue(koStep, false)
+    expect(played).toEqual(["ko", "ko-bell"])
+
+    // Third KO step at tick 12 is now suppressed by the latch.
+    audio.playStepCue(koStep, false)
+    expect(played).toEqual(["ko", "ko-bell", "ko"])
+  })
+
+  test("hidden-tab boot pauses beds before setting ranch scene and waits for unpause and unlock", () => {
+    ;(globalThis as Record<string, unknown>).document = { hidden: true }
+    const store = makeStore()
+    const audio = createAudioWiring(store, () => {})
+
+    // No <audio> element created or play() called on background-tab boot.
+    expect(createdAudio).toHaveLength(0)
+
+    // Unpausing before user gesture unlock still does not play.
+    audio.beds.setPaused(false)
+    expect(createdAudio).toHaveLength(0)
+
+    // Re-pause, unlock while hidden: still parked until unpaused.
+    audio.beds.setPaused(true)
+    unlock()
+    expect(createdAudio).toHaveLength(0)
+
+    // Now both unpaused and unlocked: ranch bed starts playing.
+    audio.beds.setPaused(false)
+    expect(createdAudio).toHaveLength(1)
+    expect(createdAudio[0]?.playCalls).toBe(1)
+    expect(createdAudio[0]?.paused).toBe(false)
   })
 })

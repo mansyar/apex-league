@@ -32,14 +32,19 @@ export const STAMP_HOLD_REDUCED = 900
 /** Create the arena battle flow over the shared cup context. Also builds
  * the battle session itself — its finish flow walks the board, which the
  * shared context resolves late (see shared.ts). */
-export function createArena(shared: CupShared): {
+export function createArena(
+  shared: CupShared,
+  options?: { resolveMatch?: typeof resolvePlayerMatch },
+): {
   castingFor(creature: Creature, opponent: CupSlot): FightCasting
   fight(): void
 } {
   const { mem, handlers } = shared
   const { battleChips, bossIntro, overlay, battleHud } = shared
+  const resolveMatch = options?.resolveMatch ?? resolvePlayerMatch
   let currentOutcome: "win" | "loss" | null = null
   let verdictPlayed = false
+  let replaying = false
 
   const castingFor = (creature: Creature, opponent: CupSlot): FightCasting => {
     return {
@@ -86,7 +91,7 @@ export function createArena(shared: CupShared): {
     }
     const creature = mem.state.creature
     if (!creature) return
-    const resolved = resolvePlayerMatch(
+    const resolved = resolveMatch(
       mem.session,
       mem.picks.loadout,
       tacticForDoctrine(mem.picks.doctrine),
@@ -126,14 +131,30 @@ export function createArena(shared: CupShared): {
     // Into the arena: screens out, broadcast chrome in.
     mem.inBattle = true
     verdictPlayed = false
+    replaying = false
+    const battle = verdict.battle
+    let mirrorWinnerKey: string | null = null
+    if (
+      battle.winner !== null &&
+      mem.fightNow.owned.name === mem.fightNow.rival.name
+    ) {
+      for (let i = battle.events.length - 1; i >= 0; i--) {
+        const event = battle.events[i]
+        if (event?.kind === "time" && event.actorKey !== undefined) {
+          mirrorWinnerKey = event.actorKey
+          break
+        }
+      }
+      mirrorWinnerKey ??= winningSideKey(battle)
+    }
     currentOutcome =
-      verdict.battle.winner === null
+      battle.winner === null
         ? "win"
         : mem.fightNow.owned.name !== mem.fightNow.rival.name
-          ? verdict.battle.winner === mem.fightNow.owned.name
+          ? battle.winner === mem.fightNow.owned.name
             ? "win"
             : "loss"
-          : winningSideKey(verdict.battle) === mem.fightNow.owned.key
+          : mirrorWinnerKey === mem.fightNow.owned.key
             ? "win"
             : "loss"
     handlers.onPresentationCue?.({ kind: "confirm" })
@@ -181,6 +202,7 @@ export function createArena(shared: CupShared): {
     },
     onReplayStart: () => {
       verdictPlayed = false
+      replaying = true
     },
     onFrame: (stream, step) => handlers.onFrame(stream, step),
     onLine: shared.setLine,
@@ -192,7 +214,7 @@ export function createArena(shared: CupShared): {
       if (!mem.fightNow) return
       if (currentOutcome !== null && !verdictPlayed) {
         verdictPlayed = true
-        handlers.onVerdict?.(currentOutcome, instant)
+        handlers.onVerdict?.(currentOutcome, replaying ? false : instant)
       }
       battleChips.battleChips.classList.add("is-hidden")
       // Hold the stamp, then back to the bracket. The cursor stays on the
