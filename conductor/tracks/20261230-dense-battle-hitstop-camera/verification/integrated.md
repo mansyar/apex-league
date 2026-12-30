@@ -3,7 +3,7 @@
 - **Track:** `20261230-dense-battle-hitstop-camera`
 - **Branch:** `feat/20261230-dense-battle-hitstop-camera`
 - **Base commit:** `fa3d3e5cbb0a67e44787e6b93f67c6d66f63ac05`
-- **Code head commit:** `c431f99e` (Phase 1 `60da6853`, Phase 2 `4ec51991`, barrel test fix `c431f99e`)
+- **Code head commit:** `eefc35a7` (Phase 1 `60da6853`, Phase 2 `4ec51991`, barrel test fix `c431f99e`, Phase R1 `eefc35a7`)
 - **Date:** 2026-12-30
 - **Result:** `pass`
 

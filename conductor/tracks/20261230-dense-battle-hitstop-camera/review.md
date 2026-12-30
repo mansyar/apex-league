@@ -3,13 +3,13 @@
 - **Track:** `20261230-dense-battle-hitstop-camera`
 - **Type:** `feature`
 - **Branch:** `feat/20261230-dense-battle-hitstop-camera`
-- **Range:** `fa3d3e5cbb0a67e44787e6b93f67c6d66f63ac05..0120ccbf`
-- **Date:** `2026-12-30T03:48:00.000Z`
-- **Verdict:** `BLOCK`
+- **Range:** `fa3d3e5cbb0a67e44787e6b93f67c6d66f63ac05..8caee3ef`
+- **Date:** `2026-12-30T03:56:00.000Z`
+- **Verdict:** `PASS`
 
 ## Summary
 
-The core dense hit-stop gating (`dense-runner.ts`), tiered melee hit-stop and attacker-element burst wiring (`dense-playback.ts`, `staging.ts`, `battleUI.ts`), felt shake ceiling (`MAX_ARENA_SHAKE = 0.075`), and full-motion Spectator KO zoom plumbing (`director.ts`, `camera/presets.ts`, `camera/rig.ts`) are clean and well-tested. Under `review.strict: true`, **1 High** finding (`F1`), **3 Medium** findings (`F2`, `F3`, `F4`), and **2 quick Low** findings (`F5`, `F6`) will be resolved in Phase R1 before opening the PR.
+All Round 1 findings (`F1`–`F6`) were resolved in Phase R1 (`eefc35a7`) and `conductor/product-guidelines.md` (`8caee3ef`). Round 2 delta re-review returned **`PASS`** with zero new or unresolved blocking findings. `F7` remains informational debt (improved headroom: `rig.ts` `15,856 B`, `framing.ts` `15,775 B`).
 
 NFR-2 confirmed independently by primary: `git diff --name-only fa3d3e5c..HEAD -- . ':!conductor'` contains zero edits to `apps/client/src/audio/**`, `apps/client/src/app/runtime.ts`, `apps/client/src/starter.*`, `apps/client/src/main.ts`, or `packages/sim/src/state.ts`.
 
@@ -29,17 +29,17 @@ NFR-2 confirmed independently by primary: `git diff --name-only fa3d3e5c..HEAD -
 | ID | Implemented by | Verified by | Status |
 | --- | --- | --- | --- |
 | FR-1 | P1.T1 | `dense-playback.test.ts`, `playbackDriver-dense.test.ts` | covered |
-| FR-2 | P1.T2 | `dense-playback.test.ts`, `staging.test.ts` | partial (`F1`) |
-| FR-3 | P2.T1 | `camera/rig.test.ts` | covered |
-| FR-4 | P2.T2 | `camera/rig.test.ts`, `framing.test.ts`, `director.test.ts`, `spar-arena` | partial (`F3`, `F4`) |
-| NFR-1 | P1/P2 | `apps/client/src/module-size.test.ts` | covered |
-| NFR-2 | P1/P2 | Primary `git diff --name-only` check | covered |
-| NFR-3 | P1/P2 | Code review | partial (`F2`) |
+| FR-2 | P1.T2, R1.T1 | `dense-playback.test.ts`, `staging-fx.test.ts`, `staging.test.ts` | covered |
+| FR-3 | P2.T1, R1.T3 | `camera/rig.test.ts` | covered |
+| FR-4 | P2.T2, R1.T3 | `camera/rig.test.ts`, `framing.test.ts`, `director.test.ts`, `spar-arena`, `product-guidelines.md` | covered |
+| NFR-1 | P1/P2/R1 | `apps/client/src/module-size.test.ts` | covered |
+| NFR-2 | P1/P2/R1 | Primary `git diff --name-only` check | covered |
+| NFR-3 | P1/P2, R1.T2 | Code review (`writeSpectatorFraming` + `frameScratch` zero-alloc) | covered |
 | NFR-4 | P1/P2 | Fake-clock unit tests, zero unseeded `Math.random()` | covered |
 | AC-1 | P1.T1 | `dense-playback.test.ts`, `playbackDriver-dense.test.ts` | covered |
-| AC-2 | P1.T2 | `dense-playback.test.ts`, `staging.test.ts` | partial (`F1`) |
+| AC-2 | P1.T2, R1.T1 | `dense-playback.test.ts`, `staging-fx.test.ts`, `staging.test.ts` | covered |
 | AC-3 | P2.T1 | `camera/rig.test.ts` | covered |
-| AC-4 | P2.T2 | `camera/rig.test.ts`, `spar-arena` | partial (`F3`, `F4`) |
+| AC-4 | P2.T2, R1.T3 | `camera/rig.test.ts`, `spar-arena`, `product-guidelines.md` | covered |
 
 ## Findings
 
@@ -124,10 +124,11 @@ Both Phase 1 (`60da6853`) and Phase 2 (`4ec51991`) are verified with checkpoints
 
 ## Doc sync
 
-`pending`
+`updated` — updated `conductor/tech-stack.md` (`0120ccbf`) and `conductor/product-guidelines.md` (`8caee3ef`, F4 Spectator camera amendment).
 
 ## History
 
 | Round | Verdict | Critical | High | Medium | Low | Fixed |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | BLOCK | 0 | 1 | 3 | 3 | 0 |
+| 1 | BLOCK | 0 | 1 | 3 | 3 | 6 |
+| 2 | PASS | 0 | 0 | 0 | 0 | 0 |
