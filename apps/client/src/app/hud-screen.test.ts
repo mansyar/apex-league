@@ -220,6 +220,7 @@ const makeHudDeps = (initial: GameState) => {
     } as unknown as HudScreenDeps["scene"],
     sceneSync: {
       syncScene: async () => {},
+      previewStarter: async () => {},
       sceneVisuals: () => {},
       applyCameraStyle: () => {},
       toggleArenaCamera: () => {},

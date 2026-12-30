@@ -26,6 +26,7 @@ import { clearPendingImport } from "./cloud/pending-import"
 import { buildSaveImport } from "./cloud/save-import"
 import { showFailurePlate } from "./failure-plate"
 import { createLiveInvite } from "./live/invite"
+import { resolveMotionPref } from "./motion"
 import { mountMoveLabIfRequested } from "./movelab/entry"
 import { buildRecoveryModal, recoveryFileName } from "./recovery"
 import { createScene, type SceneHandle } from "./scene"
@@ -163,6 +164,7 @@ const store = createGameStore(
 // is a DOM signal for the regression probes: it clears while a sync is in
 // flight and turns true only after the latest creature + prop scatter settles.
 const sceneSync = createSceneSync(scene, store, {
+  isInArena: () => app.classList.contains("app-in-arena"),
   onReadyChange: (ready) => {
     if (ready) app.dataset.ranchReady = "true"
     else delete app.dataset.ranchReady
@@ -305,17 +307,35 @@ let starter =
   store.get().creature || moveLabMode
     ? null
     : createStarterChoice(app, {
+        onPreview: (speciesId) => {
+          void sceneSync.previewStarter(speciesId)
+        },
         onChoose: (speciesId) => {
           // Runtime seed: a distinct partner per game, reproducible afterwards.
           const seed = Date.now() % 2 ** 31
-          store.commit(chooseStarter(store.get(), speciesId, seed))
+          const nextState = chooseStarter(store.get(), speciesId, seed)
+          const chosenCreature = nextState.creature
+          store.commit(nextState)
           starter?.remove()
           starter = null
-          sceneSync.syncScene()
+          void sceneSync.syncScene({
+            onMounted: () => {
+              if (
+                chosenCreature &&
+                store.get().creature === chosenCreature &&
+                !app.classList.contains("app-in-arena") &&
+                !resolveMotionPref(store.get().settings.reducedMotion)
+              ) {
+                scene.startPlayCeremony()
+              }
+            },
+          })
+          const cue = careCueForEvent({ kind: "dawn" }, store.get().settings)
+          if (cue) audio.player.play(cue)
         },
       })
 
-sceneSync.syncScene()
+if (!starter) sceneSync.syncScene()
 hud.update(store.get())
 spar.update(store.get().creature ?? null)
 cup.update(store.get())
@@ -333,6 +353,7 @@ cloud?.sync.adoptWith((data) => {
   store.replaceState(data.state, session)
   starter?.remove()
   starter = null
+  void sceneSync.previewStarter(null)
   sceneSync.syncScene()
 })
 

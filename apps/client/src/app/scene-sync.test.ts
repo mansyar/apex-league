@@ -13,7 +13,7 @@ import type { CameraIntent } from "../orbit-camera"
 import type { SceneHandle } from "../scene"
 import { visualSeedOf } from "../staging-seed"
 import { createGameStore } from "../store"
-import { createSceneSync } from "./scene-sync"
+import { createSceneSync, STARTER_PREVIEW_SEED } from "./scene-sync"
 
 test("reports readiness false while syncing and true only when the latest sync settles", async () => {
   const store = createGameStore(startState(), fakeAdapter(), { now: () => 0 })
@@ -316,5 +316,335 @@ describe("arena camera scene sync (FR-3, FR-4, AC-3, AC-4)", () => {
       sync.applyCameraStyle()
       expect(scene.cameraStyles).toEqual([mode])
     }
+  })
+})
+
+describe("starter clearing preview (Draft Day FR-2, AC-2)", () => {
+  function recordingScene() {
+    const creatures: Array<{
+      archetypeId: string
+      seed: number
+      stage: string
+      branch: string | null
+    }> = []
+    const propsSeeds: number[] = []
+    const visibility: boolean[] = []
+    const scene: SceneHandle = {
+      ...fakeScene(),
+      setCreature(archetypeId, seed, stage = "baby", branch = null) {
+        creatures.push({ archetypeId, seed, stage, branch })
+        return Promise.resolve()
+      },
+      setProps(seed) {
+        propsSeeds.push(seed)
+        return Promise.resolve()
+      },
+      setRanchCreatureVisible(visible) {
+        visibility.push(visible)
+      },
+    }
+    return { scene, creatures, propsSeeds, visibility }
+  }
+
+  test("mounts deterministic baby starter preview and scatters STARTER_PREVIEW_SEED without mutating store", async () => {
+    const store = createGameStore(createInitialState(), fakeAdapter(), {
+      now: () => 0,
+    })
+    const { scene, creatures, propsSeeds, visibility } = recordingScene()
+    const ready: boolean[] = []
+    const sync = createSceneSync(scene, store, {
+      onReadyChange: (value) => ready.push(value),
+    })
+
+    await sync.previewStarter("fire_drake")
+    await sync.previewStarter("fire_drake")
+
+    expect(store.get().creature).toBeNull()
+    expect(creatures.length).toBe(2)
+    expect(creatures[0]).toEqual(creatures[1])
+    expect(creatures[0]?.stage).toBe("baby")
+    expect(creatures[0]?.branch).toBeNull()
+    expect(creatures[0]?.archetypeId).toBe("draconic")
+    const expected = chooseStarter(
+      createInitialState(),
+      "fire_drake",
+      STARTER_PREVIEW_SEED,
+    ).creature
+    if (!expected) throw new Error("expected preview creature")
+    expect(creatures[0]?.seed).toBe(visualSeedOf(expected.stats, "baby", null))
+    expect(propsSeeds).toEqual([STARTER_PREVIEW_SEED, STARTER_PREVIEW_SEED])
+    expect(visibility).toEqual([true, true])
+    expect(ready).toEqual([false, true, false, true])
+
+    // A no-creature syncScene while preview is active preserves the preview.
+    await sync.syncScene()
+    expect(visibility).toEqual([true, true])
+    expect(ready).toEqual([false, true, false, true])
+  })
+
+  test("rapid switching drops stale async completions and skips superseded prop scatters", async () => {
+    const store = createGameStore(createInitialState(), fakeAdapter(), {
+      now: () => 0,
+    })
+    const creatureWaiters: Array<() => void> = []
+    const propsSeeds: number[] = []
+    const visibility: boolean[] = []
+    const ready: boolean[] = []
+    const scene: SceneHandle = {
+      ...fakeScene(),
+      setCreature() {
+        return new Promise<void>((resolve) => {
+          creatureWaiters.push(resolve)
+        })
+      },
+      setProps(seed) {
+        propsSeeds.push(seed)
+        return Promise.resolve()
+      },
+      setRanchCreatureVisible(visible) {
+        visibility.push(visible)
+      },
+    }
+    const sync = createSceneSync(scene, store, {
+      onReadyChange: (value) => ready.push(value),
+    })
+
+    const first = sync.previewStarter("fire_drake")
+    const second = sync.previewStarter("plant_ox")
+    const third = sync.previewStarter("water_axolotl")
+
+    resolveWaiter(creatureWaiters, 0)
+    await first
+    resolveWaiter(creatureWaiters, 1)
+    await second
+    expect(propsSeeds).toEqual([])
+    expect(visibility).toEqual([])
+    expect(ready).toEqual([false, false, false])
+
+    resolveWaiter(creatureWaiters, 2)
+    await third
+    expect(propsSeeds).toEqual([STARTER_PREVIEW_SEED])
+    expect(visibility).toEqual([true])
+    expect(ready).toEqual([false, false, false, true])
+  })
+
+  test("previewStarter(null) cancels in-flight preview and hides only when no real creature exists", async () => {
+    const store = createGameStore(createInitialState(), fakeAdapter(), {
+      now: () => 0,
+    })
+    const creatureWaiters: Array<() => void> = []
+    const propsSeeds: number[] = []
+    const visibility: boolean[] = []
+    const ready: boolean[] = []
+    const scene: SceneHandle = {
+      ...fakeScene(),
+      setCreature() {
+        return new Promise<void>((resolve) => {
+          creatureWaiters.push(resolve)
+        })
+      },
+      setProps(seed) {
+        propsSeeds.push(seed)
+        return Promise.resolve()
+      },
+      setRanchCreatureVisible(visible) {
+        visibility.push(visible)
+      },
+    }
+    const sync = createSceneSync(scene, store, {
+      onReadyChange: (value) => ready.push(value),
+    })
+
+    const pending = sync.previewStarter("fire_drake")
+    await sync.previewStarter(null)
+    resolveWaiter(creatureWaiters, 0)
+    await pending
+
+    expect(propsSeeds).toEqual([])
+    expect(visibility).toEqual([false])
+    expect(ready).toEqual([false, true])
+
+    // Once a real creature exists, previewStarter(null) must not hide it.
+    store.commit(chooseStarter(createInitialState(), "fire_drake", 99))
+    await sync.previewStarter(null)
+    expect(visibility).toEqual([false])
+  })
+
+  test("syncScene after chooseStarter or cloud adoption cancels preview and restores visibility", async () => {
+    const store = createGameStore(createInitialState(), fakeAdapter(), {
+      now: () => 0,
+    })
+    const creatureWaiters: Array<() => void> = []
+    const propsSeeds: number[] = []
+    const visibility: boolean[] = []
+    const scene: SceneHandle = {
+      ...fakeScene(),
+      setCreature() {
+        return new Promise<void>((resolve) => {
+          creatureWaiters.push(resolve)
+        })
+      },
+      setProps(seed) {
+        propsSeeds.push(seed)
+        return Promise.resolve()
+      },
+      setRanchCreatureVisible(visible) {
+        visibility.push(visible)
+      },
+    }
+    const sync = createSceneSync(scene, store)
+
+    const preview = sync.previewStarter("fire_drake")
+    const adopted = chooseStarter(createInitialState(), "water_axolotl", 123)
+    store.replaceState(adopted, null)
+    const synced = sync.syncScene()
+
+    resolveWaiter(creatureWaiters, 0)
+    await preview
+    expect(propsSeeds).toEqual([])
+
+    resolveWaiter(creatureWaiters, 1)
+    await synced
+    const creature = adopted.creature
+    if (!creature) throw new Error("expected adopted creature")
+    const expectedSeed = visualSeedOf(
+      creature.stats,
+      creature.stage,
+      creature.branch,
+    )
+    expect(propsSeeds).toEqual([expectedSeed])
+    expect(visibility).toEqual([true])
+  })
+
+  test("previewStarter is a no-op when a real creature exists or species is unknown/unavailable", async () => {
+    const emptyStore = createGameStore(createInitialState(), fakeAdapter(), {
+      now: () => 0,
+    })
+    const emptyRec = recordingScene()
+    const emptySync = createSceneSync(emptyRec.scene, emptyStore)
+    await emptySync.previewStarter("does_not_exist")
+    expect(emptyRec.creatures).toEqual([])
+    expect(emptyRec.propsSeeds).toEqual([])
+
+    const store = createGameStore(startState(), fakeAdapter(), { now: () => 0 })
+    const rec = recordingScene()
+    const sync = createSceneSync(rec.scene, store)
+    await sync.previewStarter("fire_drake")
+    expect(rec.creatures).toEqual([])
+    expect(rec.propsSeeds).toEqual([])
+  })
+
+  test("syncScene without active preview does not force ranch creature visible", async () => {
+    const store = createGameStore(startState(), fakeAdapter(), { now: () => 0 })
+    const rec = recordingScene()
+    const sync = createSceneSync(rec.scene, store)
+    await sync.syncScene()
+    expect(rec.visibility).toEqual([])
+  })
+
+  test("syncScene replacing an active preview reveals creature only outside arena", async () => {
+    let inArena = false
+    const store = createGameStore(createInitialState(), fakeAdapter(), {
+      now: () => 0,
+    })
+    const rec = recordingScene()
+    const sync = createSceneSync(rec.scene, store, {
+      isInArena: () => inArena,
+    })
+
+    // Preview while outside arena, then enter arena before confirming sync.
+    await sync.previewStarter("fire_drake")
+    expect(rec.visibility).toEqual([true])
+    inArena = true
+    store.commit(chooseStarter(createInitialState(), "water_axolotl", 55))
+    await sync.syncScene()
+    expect(rec.visibility).toEqual([true])
+
+    // Outside arena, replacing an active preview reveals the creature.
+    const outsideStore = createGameStore(createInitialState(), fakeAdapter(), {
+      now: () => 0,
+    })
+    const outsideRec = recordingScene()
+    const outsideSync = createSceneSync(outsideRec.scene, outsideStore, {
+      isInArena: () => false,
+    })
+    await outsideSync.previewStarter("fire_drake")
+    outsideStore.commit(
+      chooseStarter(createInitialState(), "water_axolotl", 56),
+    )
+    await outsideSync.syncScene()
+    expect(outsideRec.visibility).toEqual([true, true])
+  })
+
+  test("syncScene({ onMounted }) fires only when latest creature mount resolves", async () => {
+    const store = createGameStore(startState(), fakeAdapter(), { now: () => 0 })
+    const creatureWaiters: Array<{
+      resolve: () => void
+      reject: (err: Error) => void
+    }> = []
+    const scene: SceneHandle = {
+      ...fakeScene(),
+      setCreature() {
+        return new Promise<void>((resolve, reject) => {
+          creatureWaiters.push({ resolve, reject })
+        })
+      },
+    }
+    const sync = createSceneSync(scene, store)
+    let calls = 0
+
+    // Winning mount fires onMounted once.
+    const first = sync.syncScene({ onMounted: () => calls++ })
+    expect(calls).toBe(0)
+    creatureWaiters[0]?.resolve()
+    await first
+    expect(calls).toBe(1)
+
+    // Superseded by newer syncScene: stale callback never fires.
+    let staleCalls = 0
+    let freshCalls = 0
+    const superseded = sync.syncScene({ onMounted: () => staleCalls++ })
+    const fresh = sync.syncScene({ onMounted: () => freshCalls++ })
+    creatureWaiters[1]?.resolve()
+    await superseded
+    expect(staleCalls).toBe(0)
+    creatureWaiters[2]?.resolve()
+    await fresh
+    expect(staleCalls).toBe(0)
+    expect(freshCalls).toBe(1)
+
+    // Rejected mount never fires onMounted.
+    let rejectedCalls = 0
+    const rejected = sync.syncScene({ onMounted: () => rejectedCalls++ })
+    creatureWaiters[3]?.reject(new Error("boom"))
+    await rejected
+    expect(rejectedCalls).toBe(0)
+
+    // Superseded by previewStarter (on no-creature store): stale callback never fires.
+    const emptyStore = createGameStore(createInitialState(), fakeAdapter(), {
+      now: () => 0,
+    })
+    const previewWaiters: Array<() => void> = []
+    const previewScene: SceneHandle = {
+      ...fakeScene(),
+      setCreature() {
+        return new Promise<void>((resolve) => {
+          previewWaiters.push(resolve)
+        })
+      },
+    }
+    const previewSync = createSceneSync(previewScene, emptyStore)
+    emptyStore.commit(chooseStarter(createInitialState(), "fire_drake", 88))
+    let previewStaleCalls = 0
+    const pendingSync = previewSync.syncScene({
+      onMounted: () => previewStaleCalls++,
+    })
+    emptyStore.replaceState(createInitialState(), null)
+    const pendingPreview = previewSync.previewStarter("plant_ox")
+    previewWaiters[0]?.()
+    await pendingSync
+    previewWaiters[1]?.()
+    await pendingPreview
+    expect(previewStaleCalls).toBe(0)
   })
 })

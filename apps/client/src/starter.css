@@ -1,30 +1,38 @@
-/* Starter draft screen — Espresso Trailkeeper (Phase 4).
-   Scoped to the starter overlay itself so the Legacy/Nursery flows that reuse
-   `.starter-overlay` with their own graduation-overlay styles stay untouched. */
+/* Starter draft screen — Draft Day clearing ceremony (Espresso Trailkeeper).
+   Scoped strictly to `.starter-overlay:not(.graduation-overlay)` so Legacy
+   graduation, Nursery, and mock surfaces keep their own styles untouched. */
+
+/* Hide underlying ranch HUD chrome while the Draft Day clearing ceremony is open. */
+#app:has(> .starter-overlay:not(.graduation-overlay))
+> :is(
+  .hud-identity,
+  .hud-day-meter,
+  .hud-rail,
+  .compass-wrap,
+  .spar-button,
+  .cup-button
+) {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
 
 .starter-overlay:not(.graduation-overlay) {
-  position: absolute;
-  inset: 0;
-  z-index: var(--z-cup);
-  display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 28px;
-  overflow-y: auto;
-  background:
-    radial-gradient(
-      70% 46% at 50% 100%,
-      color-mix(in srgb, var(--espresso-gold) 10%, transparent),
-      transparent 70%
-    ),
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--espresso-surface) 92%, transparent),
-      var(--espresso-deep)
-    );
   color: var(--espresso-ivory);
+  display: flex;
+  flex-direction: column;
   font-family: var(--font-body);
-  animation: settle-up 0.5s var(--espresso-ease) both;
+  inset: 0;
+  justify-content: space-between;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  z-index: var(--z-cup);
+}
+
+.starter-overlay:not(.graduation-overlay).is-hidden {
+  display: none;
 }
 
 .starter-overlay:not(.graduation-overlay) *,
@@ -33,290 +41,491 @@
   box-sizing: border-box;
 }
 
-.starter-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  width: min(1080px, 100%);
-  margin: auto;
-}
-
-.starter-head {
-  display: flex;
-  flex-direction: column;
+.starter-overlay:not(.graduation-overlay) .starter-head {
   align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
+  animation: settle-down 0.5s var(--espresso-ease) both;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--espresso-deep) 74%, transparent) 0%,
+    color-mix(in srgb, var(--espresso-deep) 38%, transparent) 68%,
+    transparent 100%
+  );
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: calc(16px + var(--kit-safe-top)) calc(24px + var(--kit-safe-right))
+    24px calc(24px + var(--kit-safe-left));
+  pointer-events: none;
   text-align: center;
-  animation: settle-down 0.55s var(--espresso-ease) 0.08s both;
+  width: 100%;
 }
 
-.starter-kicker {
-  font-size: 10px;
+.starter-overlay:not(.graduation-overlay) .starter-kicker {
+  color: var(--espresso-gold-bright);
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.2em;
+  line-height: 1.2;
+  text-shadow: 0 1px 10px
+    color-mix(in srgb, var(--espresso-deep) 88%, transparent);
   text-transform: uppercase;
-  color: var(--espresso-gold);
 }
 
 .starter-overlay:not(.graduation-overlay) .starter-heading {
-  margin: 0;
+  color: var(--espresso-ivory);
   font-family: var(--font-display);
-  font-size: clamp(34px, 4.4vw, 50px);
+  font-size: clamp(24px, 3.2vw, 34px);
   font-weight: 400;
   letter-spacing: 0.01em;
-  line-height: 1.03;
+  line-height: 1.08;
+  margin: 0;
+  text-shadow: 0 2px 14px
+    color-mix(in srgb, var(--espresso-deep) 88%, transparent);
   text-transform: none;
+}
+
+.starter-overlay:not(.graduation-overlay) .starter-sub {
   color: var(--espresso-ivory);
+  font-size: 12.5px;
+  line-height: 1.35;
+  margin: 0;
+  max-width: 560px;
+  opacity: 0.92;
+  text-shadow: 0 1px 10px
+    color-mix(in srgb, var(--espresso-deep) 90%, transparent);
 }
 
-.starter-sub {
-  max-width: 580px;
-  margin: 0 auto;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--espresso-mist);
-}
-
-.starter-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  animation: settle-up 0.55s var(--espresso-ease) 0.16s both;
-}
-
-.starter-card {
+.starter-overlay:not(.graduation-overlay) .starter-dock {
+  align-items: center;
+  animation: settle-up 0.5s var(--espresso-ease) 0.08s both;
+  background: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--espresso-deep) 80%, transparent) 0%,
+    color-mix(in srgb, var(--espresso-deep) 44%, transparent) 72%,
+    transparent 100%
+  );
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  gap: 10px;
+  padding: 26px calc(24px + var(--kit-safe-right))
+    calc(16px + var(--kit-safe-bottom)) calc(24px + var(--kit-safe-left));
+  pointer-events: none;
+  width: 100%;
+}
+
+.starter-overlay:not(.graduation-overlay) .starter-grid {
+  display: grid;
   gap: 12px;
-  width: auto;
-  min-height: 0;
-  padding: 22px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 1060px;
+  width: 100%;
+}
+
+.starter-overlay:not(.graduation-overlay) .starter-card {
+  align-items: stretch;
+  backdrop-filter: blur(12px) saturate(1.1);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--espresso-surface) 92%, transparent),
+    color-mix(in srgb, var(--espresso-surface) 80%, transparent)
+  );
   border: 1px solid var(--espresso-line-soft);
-  border-radius: 20px;
-  background:
-    radial-gradient(
-      circle at 0% 0%,
-      color-mix(in srgb, var(--espresso-gold) 8%, transparent),
-      transparent 46%
-    ),
-    linear-gradient(
-      160deg,
-      color-mix(in srgb, var(--espresso-surface) 96%, transparent),
-      color-mix(in srgb, var(--espresso-surface) 84%, transparent)
-    );
+  border-radius: 16px;
   box-shadow: var(--shadow-panel);
   color: var(--espresso-ivory);
-  font: inherit;
-  text-align: left;
   cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  font: inherit;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 12px 14px;
+  pointer-events: auto;
+  text-align: left;
   transition:
     transform 0.16s var(--espresso-ease),
     border-color 0.16s ease,
     box-shadow 0.16s ease;
+  width: auto;
 }
 
-.starter-card:hover:not(:disabled),
-.starter-card.is-selected {
-  transform: translateY(-2px);
+.starter-overlay:not(.graduation-overlay) .starter-card:hover:not(:disabled),
+.starter-overlay:not(.graduation-overlay) .starter-card.is-selected {
   border-color: var(--espresso-gold);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--espresso-gold) 26%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--espresso-gold) 36%, transparent),
     var(--shadow-panel);
+  transform: translateY(-2px);
 }
 
-.starter-card:focus-visible {
+.starter-overlay:not(.graduation-overlay) .starter-card.is-selected {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--espresso-soft) 94%, transparent),
+    color-mix(in srgb, var(--espresso-surface) 86%, transparent)
+  );
+}
+
+.starter-overlay:not(.graduation-overlay) .starter-card:focus-visible {
   outline: 2px solid var(--espresso-gold-bright);
   outline-offset: 2px;
 }
 
-.starter-card:disabled,
-.starter-card.locked {
-  opacity: 0.55;
+.starter-overlay:not(.graduation-overlay) .starter-card:disabled,
+.starter-overlay:not(.graduation-overlay) .starter-card.locked {
   cursor: not-allowed;
+  opacity: 0.55;
 }
 
-.starter-card-head {
-  display: flex;
+.starter-overlay:not(.graduation-overlay) .starter-card-head {
   align-items: center;
-  gap: 12px;
-}
-
-.starter-card .starter-card-crest {
-  width: 46px;
-  height: 46px;
-}
-
-.starter-card .starter-card-crest svg {
-  width: 24px;
-  height: 24px;
-}
-
-.starter-card-title {
-  display: grid;
-  gap: 2px;
+  display: flex;
+  gap: 10px;
   min-width: 0;
 }
 
-.starter-card-el {
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--espresso-gold);
+.starter-overlay:not(.graduation-overlay) .starter-card .starter-card-crest {
+  height: 36px;
+  width: 36px;
 }
 
-.starter-name {
+.starter-overlay:not(.graduation-overlay)
+  .starter-card
+  .starter-card-crest
+  svg {
+  height: 20px;
+  width: 20px;
+}
+
+.starter-overlay:not(.graduation-overlay) .starter-card-title {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.starter-overlay:not(.graduation-overlay) .starter-card-el {
+  color: var(--espresso-gold);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.starter-overlay:not(.graduation-overlay) .starter-name {
+  color: var(--espresso-ivory);
   font-family: var(--font-display);
-  font-size: 25px;
+  font-size: 19px;
   font-weight: 400;
   letter-spacing: 0.01em;
-  line-height: 1.05;
+  line-height: 1.1;
+  overflow-wrap: break-word;
   text-transform: none;
-  color: var(--espresso-ivory);
 }
 
-.starter-flavor {
-  flex: 1;
-  font-size: 12.5px;
-  line-height: 1.5;
-  text-align: left;
+.starter-overlay:not(.graduation-overlay) .starter-flavor {
   color: var(--espresso-mist);
+  flex: 1;
+  font-size: 12px;
+  line-height: 1.38;
+  text-align: left;
 }
 
-.starter-card-note {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+.starter-overlay:not(.graduation-overlay) .starter-card-note {
   color: var(--espresso-moss);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
 }
 
-.starter-card-moves {
+.starter-overlay:not(.graduation-overlay) .starter-card-moves {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 4px;
 }
 
-.starter-move {
-  padding: 4px 9px;
+.starter-overlay:not(.graduation-overlay) .starter-move {
+  background: var(--espresso-wash-strong);
   border: 1px solid var(--espresso-line-soft);
   border-radius: var(--radius-pill);
-  background: var(--espresso-wash);
-  font-size: 8.5px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--espresso-mist);
-}
-
-.starter-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 13px 18px 13px 22px;
-  border: 1px solid var(--espresso-line-soft);
-  border-radius: var(--radius-pill);
-  background: var(--espresso-panel);
-  box-shadow: var(--shadow-panel);
-  animation: settle-up 0.55s var(--espresso-ease) 0.22s both;
-}
-
-.starter-foot-copy {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--espresso-mist);
-}
-
-.starter-foot-copy strong {
-  font-weight: 700;
-  color: var(--espresso-gold-bright);
-}
-
-.starter-cta {
-  flex: none;
-  padding: 12px 20px;
   font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  padding: 2px 8px;
+}
+
+/* Mobile selected-partner readout; hidden on desktop where cards hold it. */
+.starter-overlay:not(.graduation-overlay) .starter-detail {
+  backdrop-filter: blur(12px) saturate(1.1);
+  background: color-mix(in srgb, var(--espresso-surface) 88%, transparent);
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: 14px;
+  box-shadow: var(--shadow-panel);
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 1060px;
+  padding: 8px 12px;
+  pointer-events: auto;
+  width: 100%;
+}
+
+.starter-overlay:not(.graduation-overlay) .starter-detail-top {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.starter-overlay:not(.graduation-overlay) .starter-detail-flavor {
+  color: var(--espresso-ivory);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.starter-overlay:not(.graduation-overlay) .starter-detail-note {
+  color: var(--espresso-moss);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+}
+
+.starter-overlay:not(.graduation-overlay) .starter-detail-moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.starter-overlay:not(.graduation-overlay) .starter-detail-move {
+  background: var(--espresso-wash-strong);
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  color: var(--espresso-mist);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 2px 8px;
+}
+
+.starter-overlay:not(.graduation-overlay) .starter-detail-move[hidden] {
+  display: none;
+}
+
+.starter-overlay:not(.graduation-overlay) .starter-foot {
+  align-items: center;
+  backdrop-filter: blur(12px) saturate(1.1);
+  background: color-mix(in srgb, var(--espresso-surface) 90%, transparent);
+  border: 1px solid var(--espresso-line-soft);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-panel);
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  max-width: 1060px;
+  padding: 7px 9px 7px 20px;
+  pointer-events: auto;
+  width: 100%;
+}
+
+.starter-overlay:not(.graduation-overlay) .starter-foot-copy {
+  color: var(--espresso-mist);
+  font-size: 12px;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.starter-overlay:not(.graduation-overlay) .starter-foot-copy strong {
+  color: var(--espresso-gold-bright);
+  font-weight: 700;
+}
+
+.starter-overlay:not(.graduation-overlay) .starter-cta {
+  flex: none;
+  font-size: 12px;
+  min-height: 44px;
+  padding: 10px 20px;
   white-space: nowrap;
 }
 
+.starter-overlay:not(.graduation-overlay) .starter-cta:focus-visible {
+  outline: 2px solid var(--espresso-gold-bright);
+  outline-offset: 2px;
+}
+
+/* Phone portrait (393x852): 3-column compact strip + selected detail bar. */
 @media (max-width: 767.98px) {
-  .starter-overlay:not(.graduation-overlay) {
-    align-items: flex-start;
-    justify-content: flex-start;
-    padding: calc(20px + var(--kit-safe-top)) 14px
-      calc(24px + var(--kit-safe-bottom));
+  .starter-overlay:not(.graduation-overlay) .starter-head {
+    gap: 3px;
+    padding: calc(12px + var(--kit-safe-top)) calc(14px + var(--kit-safe-right))
+      18px calc(14px + var(--kit-safe-left));
   }
 
-  .starter-wrap {
-    gap: 11px;
-    width: 100%;
+  .starter-overlay:not(.graduation-overlay) .starter-sub {
+    font-size: 12px;
   }
 
-  .starter-head {
-    gap: 5px;
-    margin-bottom: 2px;
-  }
-
-  .starter-sub {
-    font-size: 11.5px;
-    line-height: 1.4;
-  }
-
-  .starter-grid {
-    grid-template-columns: 1fr;
+  .starter-overlay:not(.graduation-overlay) .starter-dock {
     gap: 8px;
-    width: min(100%, 420px);
-    margin: 0 auto;
+    padding: 18px calc(12px + var(--kit-safe-right))
+      calc(12px + var(--kit-safe-bottom)) calc(12px + var(--kit-safe-left));
   }
 
-  .starter-card {
-    padding: 12px 14px;
+  .starter-overlay:not(.graduation-overlay) .starter-grid {
     gap: 6px;
   }
 
-  .starter-name {
-    font-size: 20px;
-  }
-
-  .starter-card .starter-card-crest {
-    width: 38px;
-    height: 38px;
-  }
-
-  .starter-card .starter-card-crest svg {
-    width: 20px;
-    height: 20px;
-  }
-
-  .starter-foot {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 9px;
-    padding: 11px 14px;
-    border-radius: 20px;
-    width: min(100%, 420px);
-    margin: 0 auto;
-  }
-
-  .starter-cta {
+  .starter-overlay:not(.graduation-overlay) .starter-card {
+    align-items: center;
+    border-radius: 14px;
+    gap: 4px;
     justify-content: center;
-    min-height: 44px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+
+  .starter-overlay:not(.graduation-overlay) .starter-card-head {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .starter-overlay:not(.graduation-overlay) .starter-card .starter-card-crest {
+    height: 30px;
+    width: 30px;
+  }
+
+  .starter-overlay:not(.graduation-overlay)
+    .starter-card
+    .starter-card-crest
+    svg {
+    height: 16px;
+    width: 16px;
+  }
+
+  .starter-overlay:not(.graduation-overlay) .starter-card-title {
+    justify-items: center;
+  }
+
+  .starter-overlay:not(.graduation-overlay) .starter-name {
+    font-size: 13px;
+    line-height: 1.15;
+  }
+
+  .starter-overlay:not(.graduation-overlay) .starter-flavor,
+  .starter-overlay:not(.graduation-overlay) .starter-card-note,
+  .starter-overlay:not(.graduation-overlay) .starter-card-moves {
+    display: none;
+  }
+
+  .starter-overlay:not(.graduation-overlay) .starter-detail {
+    display: flex;
+  }
+
+  .starter-overlay:not(.graduation-overlay) .starter-foot {
+    align-items: stretch;
+    border-radius: 16px;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px 10px;
+    text-align: center;
+  }
+
+  .starter-overlay:not(.graduation-overlay) .starter-foot-copy {
+    font-size: 11.5px;
+  }
+
+  .starter-overlay:not(.graduation-overlay) .starter-cta {
+    justify-content: center;
+    width: 100%;
   }
 }
 
-@media (max-width: 479.98px) {
-  .starter-card-head {
-    gap: 9px;
+/* Phone landscape (852x393): ultra-compact top title + short bottom ribbon. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .starter-overlay:not(.graduation-overlay) .starter-head {
+    align-items: baseline;
+    flex-direction: row;
+    gap: 12px;
+    justify-content: center;
+    padding: calc(8px + var(--kit-safe-top)) calc(18px + var(--kit-safe-right))
+      12px calc(18px + var(--kit-safe-left));
   }
 
-  .starter-card .starter-card-crest {
-    width: 40px;
-    height: 40px;
+  .starter-overlay:not(.graduation-overlay) .starter-heading {
+    font-size: 22px;
+  }
+
+  .starter-overlay:not(.graduation-overlay) .starter-sub {
+    display: none;
+  }
+
+  .starter-overlay:not(.graduation-overlay) .starter-dock {
+    gap: 6px;
+    padding: 12px calc(16px + var(--kit-safe-right))
+      calc(8px + var(--kit-safe-bottom)) calc(16px + var(--kit-safe-left));
+  }
+
+  .starter-overlay:not(.graduation-overlay) .starter-grid {
+    gap: 8px;
+  }
+
+  .starter-overlay:not(.graduation-overlay) .starter-card {
+    align-items: center;
+    border-radius: 14px;
+    flex-direction: row;
+    min-height: 48px;
+    padding: 7px 12px;
+    text-align: left;
+  }
+
+  .starter-overlay:not(.graduation-overlay) .starter-card-head {
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .starter-overlay:not(.graduation-overlay) .starter-card .starter-card-crest {
+    height: 32px;
+    width: 32px;
+  }
+
+  .starter-overlay:not(.graduation-overlay)
+    .starter-card
+    .starter-card-crest
+    svg {
+    height: 17px;
+    width: 17px;
+  }
+
+  .starter-overlay:not(.graduation-overlay) .starter-card-title {
+    justify-items: start;
+  }
+
+  .starter-overlay:not(.graduation-overlay) .starter-name {
+    font-size: 16.5px;
+    line-height: 1.1;
+  }
+
+  .starter-overlay:not(.graduation-overlay) .starter-flavor,
+  .starter-overlay:not(.graduation-overlay) .starter-card-note,
+  .starter-overlay:not(.graduation-overlay) .starter-card-moves,
+  .starter-overlay:not(.graduation-overlay) .starter-detail {
+    display: none;
+  }
+
+  .starter-overlay:not(.graduation-overlay) .starter-foot {
+    align-items: center;
+    border-radius: var(--radius-pill);
+    flex-direction: row;
+    gap: 12px;
+    padding: 5px 7px 5px 16px;
+    text-align: left;
+  }
+
+  .starter-overlay:not(.graduation-overlay) .starter-cta {
+    padding: 8px 16px;
+    width: auto;
   }
 }
