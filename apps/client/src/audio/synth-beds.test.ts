@@ -303,6 +303,38 @@ describe("synth-beds metadata and recipes", () => {
       expect(src.disconnected).toBe(true)
     }
   })
+
+  test("BedScheduler.getActiveCount tracks scheduled voices and drains to 0 on onended", () => {
+    const { ctx, mixer } = makeMixer()
+    const timers: SchedulerTimers = {
+      setTimeout: () => 1,
+      clearTimeout: () => {},
+    }
+    const sched = new BedScheduler(
+      mixer,
+      "ranch",
+      requireBus(mixer.getMusicBus(), "musicBus"),
+      requireBus(mixer.getAmbienceBus(), "ambienceBus"),
+      { timers },
+    )
+    expect(sched.getActiveCount()).toBe(0)
+    sched.start()
+    const scheduledSources = [...ctx.oscs, ...ctx.noises]
+    expect(scheduledSources.length).toBeGreaterThan(0)
+    expect(sched.getActiveCount()).toBe(scheduledSources.length)
+
+    const first = scheduledSources[0]
+    first?.onended?.()
+    expect(sched.getActiveCount()).toBe(scheduledSources.length - 1)
+    expect(first?.disconnected).toBe(true)
+
+    for (const src of scheduledSources.slice(1)) {
+      src.onended?.()
+      expect(src.disconnected).toBe(true)
+    }
+    expect(sched.getActiveCount()).toBe(0)
+    sched.stop()
+  })
 })
 
 describe("AC-1 and AC-8 static audits", () => {

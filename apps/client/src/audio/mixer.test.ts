@@ -350,6 +350,27 @@ describe("WebAudioMixer routing and lifecycle", () => {
     expect(fake.resumeCalls).toBe(2)
   })
 
+  test("unlock and setPaused(false) resume from interrupted state", () => {
+    const fake = new FakeAudioContext()
+    const readState = (ctx: AudioContextLike): AudioContextStateLike =>
+      ctx.state
+    fake.state = "interrupted"
+    const mixer = new WebAudioMixer({ createContext: () => fake })
+
+    mixer.unlock()
+    expect(fake.resumeCalls).toBe(1)
+    expect(readState(fake)).toBe("running")
+
+    mixer.setPaused(true)
+    expect(fake.suspendCalls).toBe(1)
+    // Simulate iOS Safari moving the paused context into "interrupted".
+    fake.state = "interrupted"
+
+    mixer.setPaused(false)
+    expect(fake.resumeCalls).toBe(2)
+    expect(readState(fake)).toBe("running")
+  })
+
   test("setPaused before unlock does not create context and prevents resume during unlock", () => {
     const fake = new FakeAudioContext()
     const mixer = new WebAudioMixer({ createContext: () => fake })

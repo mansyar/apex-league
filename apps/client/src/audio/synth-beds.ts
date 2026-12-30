@@ -77,6 +77,7 @@ type SchedSource = OscillatorNodeLike | AudioBufferSourceNodeLike
 export interface BedBarOptions {
   readonly calm?: boolean
   readonly onNode?: (node: SchedSource) => void
+  readonly onEnded?: (node: SchedSource) => void
 }
 
 export interface BedBarReceipt extends SynthVoiceInfo {
@@ -138,9 +139,11 @@ function wireCleanup(
   src: SchedSource,
   nodes: readonly AudioNodeLike[],
   onNode?: (n: SchedSource) => void,
+  onEnded?: (n: SchedSource) => void,
 ): void {
   onNode?.(src)
   src.onended = () => {
+    onEnded?.(src)
     for (const node of nodes) {
       try {
         node.disconnect()
@@ -163,6 +166,7 @@ interface BarEnv {
   readonly c: number
   readonly calm: boolean
   readonly onNode?: (n: SchedSource) => void
+  readonly onEnded?: (n: SchedSource) => void
 }
 
 function tone(
@@ -200,7 +204,7 @@ function tone(
   flt.connect(env)
   env.connect(dest)
   const end = shapeGain(env.gain, t, atk, d, pk)
-  wireCleanup(osc, [osc, flt, env], e.onNode)
+  wireCleanup(osc, [osc, flt, env], e.onNode, e.onEnded)
   osc.start(t)
   osc.stop(end)
   return { durationSec: d, voiceCount: 1, peakGain: pk, maxCutoffHz: cut }
@@ -239,7 +243,7 @@ function noise(
   flt.connect(env)
   env.connect(dest)
   const end = shapeGain(env.gain, t, atk, d, pk)
-  wireCleanup(src, [src, flt, env], e.onNode)
+  wireCleanup(src, [src, flt, env], e.onNode, e.onEnded)
   src.start(t)
   src.stop(end)
   return {
@@ -507,6 +511,7 @@ export function scheduleBedBar(
     c: calm ? CALM_CUT : 1,
     calm,
     onNode: options.onNode,
+    onEnded: options.onEnded,
   }
   const res =
     scene === "ranch"
@@ -608,6 +613,9 @@ export class BedScheduler {
   hasPendingTimer(): boolean {
     return this.timer !== null
   }
+  getActiveCount(): number {
+    return this.active.size
+  }
 
   private tick(): void {
     this.timer = null
@@ -628,7 +636,11 @@ export class BedScheduler {
         this.nextBarTime,
         this.musicDest,
         this.ambienceDest,
-        { calm: this.calm, onNode: (node) => this.active.add(node) },
+        {
+          calm: this.calm,
+          onNode: (node) => this.active.add(node),
+          onEnded: (node) => this.active.delete(node),
+        },
       )
       this.nextBarTime += meta.barSec
       this.barIndex = (this.barIndex + 1) % meta.bars

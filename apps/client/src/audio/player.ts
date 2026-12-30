@@ -9,7 +9,7 @@
  *   real gesture handler (pointerdown/keydown).
  * - The injected imperative seam (`CuePlayer`) — the DOM-touching playback
  *   implementation supplied by the caller. Tests inject a recorder; the
- *   real one (audio/playCue.ts, Phase 3) builds `Audio` elements. A seam
+ *   real one (audio/playCue.ts) synthesizes cues via `WebAudioMixer`. A seam
  *   that throws (no audio hardware, missing codec) is swallowed here so
  *   audio can never take the arena down — the silent no-op fallback.
  */

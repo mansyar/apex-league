@@ -67,4 +67,24 @@ describe("cueUrls and procedural audio truth", () => {
     const audioDir = join(import.meta.dir, "..", "..", "public", "audio")
     expect(findOggFiles(audioDir)).toEqual([])
   })
+
+  test("zero non-test audio modules contain .ogg string literals", async () => {
+    const entries = readdirSync(import.meta.dir, { withFileTypes: true })
+    const tsFiles = entries
+      .filter(
+        (e) =>
+          e.isFile() && e.name.endsWith(".ts") && !e.name.endsWith(".test.ts"),
+      )
+      .map((e) => join(import.meta.dir, e.name))
+    expect(tsFiles.length).toBeGreaterThan(0)
+    const oggLiteral = /["'`][^"'`]*\.ogg[^"'`]*["'`]/
+    for (const file of tsFiles) {
+      const raw = await Bun.file(file).text()
+      const code = raw.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "")
+      expect(
+        oggLiteral.test(code),
+        `${file} must not contain .ogg string literals`,
+      ).toBe(false)
+    }
+  })
 })

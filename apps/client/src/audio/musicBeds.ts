@@ -189,7 +189,8 @@ export class MusicBeds {
       this.mixer.unlock()
       this.syncDuck()
       if (!this.muted && this.current && this.volume > 0 && this.canPlay()) {
-        if (!this.slots.has(this.current)) {
+        const active = this.slots.get(this.current)
+        if (!active || active.stopTimer !== null) {
           this.crossfadeTo(this.current, null)
         }
       }
@@ -213,8 +214,11 @@ export class MusicBeds {
         return
       }
       this.syncDuck()
-      if (this.canPlay() && !this.slots.has(this.current)) {
-        this.crossfadeTo(this.current, null)
+      if (this.canPlay()) {
+        const active = this.slots.get(this.current)
+        if (!active || active.stopTimer !== null) {
+          this.crossfadeTo(this.current, null)
+        }
       }
     } catch {
       // Silent fallback.

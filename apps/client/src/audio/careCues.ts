@@ -8,11 +8,11 @@ import type { MorningAfterClass } from "../morning-after/derive"
  */
 
 /**
- * One bundled sound, keyed by the filename stem under `public/audio/sfx`.
- * Care cues are one-shot punctuation (a few per day at most), so unlike
- * the repeated battle impacts they ship no `-calm` reduced-motion
- * variants - reduced motion keeps the full cues, matching the KO/verdict
- * precedent in cues.ts.
+ * One synthesized care cue id routed through `WebAudioMixer` and
+ * `synth-sfx.ts`. Care cues are one-shot punctuation (a few per day at
+ * most), so unlike the repeated battle impacts they ship no `-calm`
+ * reduced-motion variants - reduced motion keeps the full cues, matching
+ * the KO/verdict precedent in cues.ts.
  */
 export type CareCueId =
   | "care-feed"
@@ -37,7 +37,7 @@ export type CareCueEvent =
   | { kind: "pet"; morningAfter?: MorningAfterClass }
   | { kind: "dawn" }
 
-/** The four care actions, each bound to its bundled cue. A record rather
+/** The four care actions, each bound to its cue id. A record rather
  * than a template literal so a new action cannot compile without a cue. */
 const CARE_CUE: Record<"feed" | "rest" | "treat" | "play", CareCueId> = {
   feed: "care-feed",
@@ -51,8 +51,8 @@ const CARE_CUE: Record<"feed" | "rest" | "treat" | "play", CareCueId> = {
  * day re-voices the pet with a cue whose intensity follows the day's
  * outcome — the champion's morning romps, the gatekeep morning gets the
  * soothing balm, the ordinary exit settles, the forfeit keeps a low,
- * grounded sound. Every entry is an already-bundled care asset: the
- * remap adds no new files (NFR-4) and the record keeps a class from
+ * grounded sound. Every entry reuses an existing care cue id: the
+ * remap adds no new recipes (NFR-4) and the record keeps a class from
  * compiling without a cue.
  */
 const MORNING_AFTER_PET_CUE: Record<MorningAfterClass, CareCueId> = {

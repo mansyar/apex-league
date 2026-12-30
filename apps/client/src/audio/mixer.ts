@@ -1,7 +1,5 @@
 /**
- * Pure Web Audio API mixer core: lazy injectable `AudioContext`, `music`,
- * `ambience`, `sfx`, and `duck` buses into a master compressor limiter,
- * sample-accurate ramps, tab-pause suspend/resume, cached noise, silent fallback.
+ * Pure Web Audio API mixer: lazy `AudioContext`, buses -> limiter, ramps, pause.
  */
 import { DUCK_FACTOR, DUCK_MS } from "./duck"
 import { clampGain } from "./player"
@@ -352,7 +350,7 @@ export class WebAudioMixer {
     if (this.disposed) return
     this.unlocked = true
     this.initGraph()
-    if (this.ctx?.state === "suspended" && !this.paused) this.ctl("resume")
+    if (this.needsResume() && !this.paused) this.ctl("resume")
   }
 
   setPaused(paused: boolean): void {
@@ -360,7 +358,7 @@ export class WebAudioMixer {
     this.paused = paused
     if (!this.ctx) return
     if (paused) this.ctl("suspend")
-    else if (this.unlocked && this.ctx.state === "suspended") this.ctl("resume")
+    else if (this.unlocked && this.needsResume()) this.ctl("resume")
   }
 
   setMuted(muted: boolean): void {
@@ -513,6 +511,11 @@ export class WebAudioMixer {
     this.disposed = true
     this.available = false
     if (ctx) safeCall(() => ctx.close())
+  }
+
+  private needsResume(): boolean {
+    const s = this.ctx?.state
+    return s === "suspended" || s === "interrupted"
   }
 
   private ctl(method: "resume" | "suspend"): void {

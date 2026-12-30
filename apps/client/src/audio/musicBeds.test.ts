@@ -139,10 +139,13 @@ class FakeAudioContext implements AudioContextLike {
   readonly destination = new FakeNode()
   readonly oscs: FakeOsc[] = []
   readonly noises: FakeBufferSource[] = []
+  readonly gains: FakeGain[] = []
   resumeCalls = 0
   suspendCalls = 0
   createGain(): GainNodeLike {
-    return new FakeGain()
+    const g = new FakeGain()
+    this.gains.push(g)
+    return g
   }
   createDynamicsCompressor(): DynamicsCompressorNodeLike {
     return new FakeCompressor()
@@ -181,32 +184,44 @@ class FakeAudioContext implements AudioContextLike {
 
 interface FakeTimerEntry {
   readonly id: number
+  readonly ms: number
   readonly fn: () => void
 }
 
 function makeFakeTimers(): {
   timers: SchedulerTimers
   pendingCount: () => number
+  clearedCount: () => number
+  pendingDelays: () => number[]
   flushAll: () => void
+  flushByMinDelay: (minMs: number) => void
 } {
   let nextId = 1
+  let cleared = 0
   const pending = new Map<number, FakeTimerEntry>()
   const timers: SchedulerTimers = {
-    setTimeout: (fn) => {
+    setTimeout: (fn, ms) => {
       const id = nextId++
-      pending.set(id, { id, fn })
+      pending.set(id, { id, ms, fn })
       return id
     },
     clearTimeout: (id) => {
-      pending.delete(id as number)
+      if (pending.delete(id as number)) cleared += 1
     },
   }
   return {
     timers,
     pendingCount: () => pending.size,
+    clearedCount: () => cleared,
+    pendingDelays: () => [...pending.values()].map((e) => e.ms),
     flushAll: () => {
       const batch = [...pending.values()]
       pending.clear()
+      for (const entry of batch) entry.fn()
+    },
+    flushByMinDelay: (minMs: number) => {
+      const batch = [...pending.values()].filter((e) => e.ms >= minMs)
+      for (const entry of batch) pending.delete(entry.id)
       for (const entry of batch) entry.fn()
     },
   }
@@ -427,5 +442,67 @@ describe("MusicBeds Web Audio lifecycle", () => {
       throwBeds.resume()
       throwBeds.dispose()
     }).not.toThrow()
+  })
+
+  test("setVolume(0) followed by setVolume(0.5) mid-fade cancels teardown and ramps slot gains back to 1", () => {
+    const { ctx, mixer, fakeTimers, beds } = setup()
+    beds.setScene("ranch")
+    beds.resume()
+    const musicBus = mixer.getMusicBus() as FakeGain
+    const ambBus = mixer.getAmbienceBus() as FakeGain
+    const slotMusicGain = ctx.gains.find((g) =>
+      g.connections.includes(musicBus),
+    )
+    const slotAmbGain = ctx.gains.find((g) => g.connections.includes(ambBus))
+    if (!slotMusicGain || !slotAmbGain) {
+      throw new Error("expected slot musicGain and ambGain nodes")
+    }
+    const clearedBefore = fakeTimers.clearedCount()
+
+    beds.setVolume(0)
+    expect(fakeTimers.pendingDelays().some((ms) => ms >= 1000)).toBe(true)
+    expect(slotMusicGain.gain.events.at(-1)?.args[0]).toBe(0)
+    expect(slotAmbGain.gain.events.at(-1)?.args[0]).toBe(0)
+
+    beds.setVolume(0.5)
+    expect(fakeTimers.clearedCount()).toBe(clearedBefore + 1)
+    expect(fakeTimers.pendingDelays().some((ms) => ms >= 1000)).toBe(false)
+    expect(slotMusicGain.gain.events.at(-1)).toEqual({
+      method: "linearRampToValueAtTime",
+      args: [1, slotMusicGain.gain.events.at(-1)?.args[1] ?? 0],
+    })
+    expect(slotAmbGain.gain.events.at(-1)).toEqual({
+      method: "linearRampToValueAtTime",
+      args: [1, slotAmbGain.gain.events.at(-1)?.args[1] ?? 0],
+    })
+
+    // Flushing any long timers must not tear down the active slot.
+    fakeTimers.flushByMinDelay(1000)
+    expect(slotMusicGain.disconnected).toBe(false)
+    expect(slotAmbGain.disconnected).toBe(false)
+    expect(fakeTimers.pendingCount()).toBeGreaterThan(0)
+    expect(musicBus.gain.value).toBeCloseTo(MUSIC_BASE_GAIN * 0.5)
+    beds.dispose()
+  })
+
+  test("setVolume(0) followed by resume() while volume is 0 keeps teardown scheduled until volume rises", () => {
+    const { ctx, fakeTimers, beds } = setup()
+    beds.setScene("ranch")
+    beds.resume()
+    beds.setVolume(0)
+    expect(fakeTimers.pendingDelays().some((ms) => ms >= 1000)).toBe(true)
+
+    // Still volume === 0, so resume() must not cancel fade-out or restart the slot.
+    beds.resume()
+    expect(fakeTimers.pendingDelays().some((ms) => ms >= 1000)).toBe(true)
+
+    // Raising volume back up mid-fade cancels teardown and keeps the bed playing.
+    beds.setVolume(0.6)
+    expect(fakeTimers.pendingDelays().some((ms) => ms >= 1000)).toBe(false)
+    const oscBeforeFlush = ctx.oscs.length
+    ctx.currentTime += 5
+    fakeTimers.flushAll()
+    expect(ctx.oscs.length).toBeGreaterThan(oscBeforeFlush)
+    beds.dispose()
   })
 })

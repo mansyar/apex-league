@@ -11,8 +11,8 @@
  */
 
 /**
- * One bundled sound, keyed by the filename stem under `public/audio/sfx`
- * (or `jingles` for verdicts — the player resolves the folder).
+ * One synthesized cue id routed through `WebAudioMixer` and `synth-*.ts`
+ * recipes (`synth-elements.ts`, `synth-sfx.ts`, `synth-stingers.ts`).
  */
 export type CueId =
   | "melee-hit"
@@ -56,7 +56,7 @@ export interface CueStep {
  *
  * Rules (see cues.test.ts for the contract):
  * - muted beats everything: no cue at all
- * - whiffs are silent (no whoosh asset in the bundle yet)
+ * - whiffs stay silent in this pure step mapping
  * - projectile launches fire regardless of the eventual hit — the launch
  *   itself is the audible moment; the landing is the `impact` step's cue
  * - only a terminal `ko` down step gets the KO thud (or `"ko-bell"` when
@@ -91,8 +91,8 @@ export function cueForStep(step: CueStep, options: CueOptions): CueId | null {
 /**
  * Presentation cues (20261117-polish-showcase FR-1): UI navigation and
  * confirmation, cup stage transitions, and evolution/graduation milestones.
- * Each has a `-calm` reduced-motion variant; URLs live in `cueUrls.ts` under
- * `AnyCueId`.
+ * Each has a `-calm` reduced-motion variant; the full cue union lives in
+ * `cueUrls.ts` under `AnyCueId`.
  */
 export type PresentationCueId =
   | "ui-navigate"
