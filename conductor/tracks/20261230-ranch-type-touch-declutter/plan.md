@@ -56,9 +56,12 @@
 - **Covers:** F1, F2, F3, F5
 - **Touches:** `scripts/ui-regression/actions.ts`, `scripts/ui-regression/action-daily.ts`, `scripts/ui-regression/probe.ts`, `apps/client/src/ui/kit-controls.css`, `apps/client/src/ranch.css`, `apps/client/src/typography-floor.test.ts`
 - **Verification:** `bun run test:fast && bun run check && bun run lint && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 2f919ab9
+- **Evidence:** conductor/tracks/20261230-ranch-type-touch-declutter/verification/phase-R1.md
 
-- [ ] **R1.T1: Resolve F1 — update existing UI regression care-button selectors for removed `.kit-button-state` and `aria-disabled`** — covers: F1
-- [ ] **R1.T2: Resolve F2 — exclude `.is-disabled` and `[aria-disabled="true"]` from `.kit-button:hover` / `:active` in `ui/kit-controls.css`** — covers: F2
-- [ ] **R1.T3: Resolve F3 — raise portrait popover `max-height` clearance with `var(--kit-safe-bottom)` and update `typography-floor.test.ts` bound** — covers: F3
-- [ ] **R1.T4: Resolve F5 — scan full comment-stripped CSS in `typography-floor.test.ts` and flag `var(--kit-step--2)`** — covers: F5
+- [x] **R1.T1: Resolve F1 — update existing UI regression care-button selectors for removed `.kit-button-state` and `aria-disabled`** — covers: F1
+- [x] **R1.T2: Resolve F2 — exclude `.is-disabled` and `[aria-disabled="true"]` from `.kit-button:hover` / `:active` in `ui/kit-controls.css`** — covers: F2
+- [x] **R1.T3: Resolve F3 — raise portrait popover `max-height` clearance with `var(--kit-safe-bottom)` and update `typography-floor.test.ts` bound** — covers: F3
+- [x] **R1.T4: Resolve F5 — scan full comment-stripped CSS in `typography-floor.test.ts` and flag `var(--kit-step--2)`** — covers: F5
