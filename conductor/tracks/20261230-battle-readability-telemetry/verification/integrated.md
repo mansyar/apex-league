@@ -47,3 +47,13 @@ Screenshots captured by `bun run test:ui:smoke` (gitignored under `.conductor/ev
 - `apps/client/src/battle-timing.test.ts` constants (`CONTACT_T`, `PROJECTILE_LIFE_MS`, `PROJECTILE_ARC`, `PLAYBACK_PHASES`) untouched and passing.
 - Every touched non-test TS/CSS module stays `<= 16 KB` raw bytes.
 - All telemetry/HUD CSS enforces `font-size >= 11px`, uses `--espresso-*` tokens and `elementHue()` only, and honors `prefers-reduced-motion`.
+
+## Post-Review Update (Phase R1)
+
+- Resolved Round 1 review findings `F1`–`F4` and `F7` (`apps/client/src/battle-telemetry.css`, `apps/client/src/battle-hud.css`, `apps/client/src/ui/kit-meters.css`, `apps/client/src/battle-session.ts`, `apps/client/src/battle-telemetry.test.ts`, `apps/client/src/battleHud.test.ts`).
+- Re-ran affected verification layers (see `verification/phase-R1.md`):
+  - Targeted tests + timing + size caps: 95 pass, 0 fail.
+  - `bun run check`: 0 errors (2,263 files).
+  - `bun run lint`: exit 0.
+  - `bun run build`: exit 0.
+  - `bun run test:fast`: 5,921 pass, 2 skip, 0 fail.
