@@ -26,7 +26,6 @@
   }
 
   .compass-wrap {
-    bottom: 22px;
     width: min(880px, calc(100vw - 36px));
   }
 }
