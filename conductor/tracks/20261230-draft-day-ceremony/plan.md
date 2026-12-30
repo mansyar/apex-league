@@ -51,8 +51,11 @@
 - **Covers:** F1, F2, F3, L1, L2, L3
 - **Touches:** `apps/client/src/starter.ts`, `apps/client/src/starter.css`, `apps/client/src/starter.test.ts`, `apps/client/src/app/scene-sync.ts`, `apps/client/src/app/scene-sync.test.ts`, `apps/client/src/main.ts`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** d75880d0
+- **Evidence:** conductor/tracks/20261230-draft-day-ceremony/verification/phase-R1.md
 
-- [ ] **R1.T1: Decouple hover preview from committed selection and add `aria-live` readout** — covers: F1, L2
-- [ ] **R1.T2: Guard ranch creature visibility and post-confirm arrival ceremony** — covers: F2, F3
-- [ ] **R1.T3: Add `.is-hidden` selector guard and remove redundant reduced-motion CSS** — covers: L1, L3
+- [x] **R1.T1: Decouple hover preview from committed selection and add `aria-live` readout** — covers: F1, L2
+- [x] **R1.T2: Guard ranch creature visibility and post-confirm arrival ceremony** — covers: F2, F3
+- [x] **R1.T3: Add `.is-hidden` selector guard and remove redundant reduced-motion CSS** — covers: L1, L3
