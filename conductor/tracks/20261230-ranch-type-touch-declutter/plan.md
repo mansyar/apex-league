@@ -34,14 +34,17 @@
 - **Covers:** FR-4, FR-5, FR-6, FR-7, NFR-1, NFR-3, AC-4, AC-5, AC-6, AC-7, AC-8
 - **Touches:** `apps/client/src/hud/dock.ts`, `apps/client/src/hud/update.ts`, `apps/client/src/hud/shell.ts`, `apps/client/src/hud/whisper.ts`, `apps/client/src/hud/copy-care.ts`, `apps/client/src/app/hud-screen.ts`, `apps/client/src/ranch.css`, `apps/client/src/ranch-responsive.css`, `apps/client/src/hud/*.test.ts`
 - **Verification:** `bun run test:fast && bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 170814fc
+- **Evidence:** conductor/tracks/20261230-ranch-type-touch-declutter/verification/phase-2.md
 
-- [ ] **P2.T1: Declutter care and train button markup and styles** — covers: FR-4, FR-7
-  - [ ] **P2.T1.1: Replace wrapped `.kit-button-state` rejection sentences with compact `1 AP` cost pills (omitted on free re-point) and clean single-line layout across desktop, phone portrait, and short landscape**
-  - [ ] **P2.T1.2: Remove the short-landscape `display: none` hide rule that dropped touch rejection cues while preserving frozen DOM order and gold `Advance Day` CTA exclusivity**
-- [ ] **P2.T2: Route blocked care/train taps to whisper toast with full a11y preservation** — covers: FR-5, NFR-3
-  - [ ] **P2.T2.1: Use `aria-disabled="true"` (with guarded click handler so blocked actions never call the sim) so tapping a blocked care or train button fires `whisper.say(reason)` with the exact `REJECTION_COPY` string and keeps `dataset.reason` + accessible label**
-  - [ ] **P2.T2.2: Condense `.advance-summary` in `apps/client/src/app/hud-screen.ts` and style it as a compact `role="status"` plate with concise segments instead of an unstyled 120-character sentence**
-- [ ] **P2.T3: Update and add HUD contract tests** — covers: AC-4, AC-5, AC-6, AC-7, AC-8
-  - [ ] **P2.T3.1: Update `apps/client/src/hud/shell.test.ts` and related HUD tests to assert the new decluttered button layout, whisper-on-blocked-tap guard, concise `.advance-summary`, and preserved frozen order/a11y**
-  - [ ] **P2.T3.2: Confirm all touched client TS/CSS files stay under the 16 KB raw-byte cap and run `bun run test:fast && bun run verify && bun run build`**
+- [x] **P2.T1: Declutter care and train button markup and styles** — covers: FR-4, FR-7
+  - [x] **P2.T1.1: Replace wrapped `.kit-button-state` rejection sentences with compact `1 AP` cost pills (omitted on free re-point) and clean single-line layout across desktop, phone portrait, and short landscape**
+  - [x] **P2.T1.2: Remove the short-landscape `display: none` hide rule that dropped touch rejection cues while preserving frozen DOM order and gold `Advance Day` CTA exclusivity**
+- [x] **P2.T2: Route blocked care/train taps to whisper toast with full a11y preservation** — covers: FR-5, NFR-3
+  - [x] **P2.T2.1: Use `aria-disabled="true"` (with guarded click handler so blocked actions never call the sim) so tapping a blocked care or train button fires `whisper.say(reason)` with the exact `REJECTION_COPY` string and keeps `dataset.reason` + accessible label**
+  - [x] **P2.T2.2: Condense `.advance-summary` in `apps/client/src/app/hud-screen.ts` and style it as a compact `role="status"` plate with concise segments instead of an unstyled 120-character sentence**
+- [x] **P2.T3: Update and add HUD contract tests** — covers: AC-4, AC-5, AC-6, AC-7, AC-8
+  - [x] **P2.T3.1: Update `apps/client/src/hud/shell.test.ts` and related HUD tests to assert the new decluttered button layout, whisper-on-blocked-tap guard, concise `.advance-summary`, and preserved frozen order/a11y**
+  - [x] **P2.T3.2: Confirm all touched client TS/CSS files stay under the 16 KB raw-byte cap and run `bun run test:fast && bun run verify && bun run build`**
