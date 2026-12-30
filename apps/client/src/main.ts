@@ -48,6 +48,7 @@ import "./spar-setup.css"
 import "./spar.css"
 import "./battle-hud.css"
 import "./arena-hud-lanes.css"
+import "./battle-telemetry.css"
 import "./cloud/cloud.css"
 import "./board/board.css"
 

@@ -205,6 +205,7 @@ export function createArena(
       replaying = true
     },
     onFrame: (stream, step) => handlers.onFrame(stream, step),
+    projectWorld: handlers.projectWorld,
     onLine: shared.setLine,
     onFightStart: (casting) => handlers.onFightStart(casting),
     onPace: (msPerStep) => handlers.onPace(msPerStep),
