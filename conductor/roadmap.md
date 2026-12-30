@@ -1,6 +1,6 @@
 # Conductor Roadmap
 
-<!-- next-rm-id: 39 -->
+<!-- next-rm-id: 54 -->
 
 > Planned and future work. The roadmap stores **intent** — ordering, priority,
 > and dependencies — not live state. `conductor-status` joins every entry whose
@@ -16,19 +16,34 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
+| RM-39 | Wire dead audio cues (evolution, graduation, cup bed, UI/combat cues) and pause music beds on hidden tabs | bug | high | — | — | review:2026-12-30-neon-sandfall |
+| RM-40 | Redesign Draft Day starter screen as an in-world 3D clearing ceremony with live creature preview and arrival animation | feature | high | — | — | review:2026-12-30-neon-sandfall |
+| RM-41 | Unify dense-battle hit-stop, elemental melee bursts, felt camera kicks, and spectator/cinematic framing defaults | feature | high | — | — | review:2026-12-30-neon-sandfall |
+| RM-42 | Enforce 11px+ typography, 44px mobile touch targets, and declutter ranch Compass Ribbon and button-state copy | refactor | high | — | — | review:2026-12-30-neon-sandfall |
+| RM-43 | Cap WebGL pixel ratio on high-DPI displays and fix PR #139 nits (DONE pill alignment, .failure-eyebrow 9px, hidden pulseState) | bug | high | — | — | review:2026-12-30-neon-sandfall |
 
 ## Next
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
+| RM-44 | Replace mismatched SFX and music with a Web Audio API mixer, cohesive elemental sound families, ambient beds, and milestone stingers | feature | high | RM-39 | — | review:2026-12-30-neon-sandfall |
+| RM-45 | Add battle readability telemetry: projected floating damage/effectiveness numbers, move cut-in banners, and poise/stamina bars | feature | high | RM-41 | — | review:2026-12-30-neon-sandfall |
+| RM-46 | Fix dead HP inheritance floor, tighten graduation pacing to Day 35–42, and add mid-career raising decisions | feature | high | — | — | review:2026-12-30-neon-sandfall |
+| RM-47 | Re-cast all six authored ladder bosses across all six elements and champion branches with distinct stat progression and copy polish | feature | high | — | — | review:2026-12-30-neon-sandfall |
+| RM-2 | Complete the hardware device-lab verification pass | chore | high | RM-42, RM-43 | — | user |
+| RM-48 | Expand bespoke move projectile geometries and impact choreography across Water, Plant, Electric, Earth, and Wind | feature | medium | — | — | review:2026-12-30-neon-sandfall |
+| RM-49 | Upgrade Live PvP UX with copy/deep-link invites, rematches, matchup countdown, and live doctrine coaching buttons | feature | medium | — | — | review:2026-12-30-neon-sandfall |
+| RM-50 | Expand UI regression to Live PvP, Nursery/Graduation, Cup Coach, reduced motion, and ranch font/touch floors; deduplicate CI verify runs | chore | medium | RM-42 | — | review:2026-12-30-neon-sandfall |
 
 ## Later
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-2 | Complete the hardware device-lab verification pass | chore | medium | — | — | user |
+| RM-51 | Add living time-of-day sky progression, Advance Day twilight/dawn sweep, and milestone-reactive ranch props | feature | medium | — | — | review:2026-12-30-neon-sandfall |
+| RM-52 | Generate cached 3D voxel creature portraits for Stable, Nursery, Hall of Fame, and Boss cards | feature | medium | — | — | review:2026-12-30-neon-sandfall |
+| RM-53 | Add desktop keyboard shortcuts (1–4, T, N) for rapid daily raising cadence | feature | low | RM-42 | — | review:2026-12-30-neon-sandfall |
 | RM-3 | Harden thin species band margins only if relative-matrix drift breaks a row | chore | low | — | — | user |
-| RM-36 | Prototype screen-space outlines, SSAO, depth of field, and floor reflections behind art and frame-time gates | chore | low | — | — | user |
+| RM-36 | Prototype subtle Fresnel creature rim-lighting, voxel-consistent arena crowd silhouettes, and lightweight outlines/AO behind mobile frame-time gates | chore | low | RM-2 | — | user |
 
 ## Dropped
 

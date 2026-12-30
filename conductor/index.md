@@ -24,6 +24,7 @@
 
 -   [Roadmap](./roadmap.md)
 -   [Project Critique — Antigravity Neon (2026-12-18)](../docs/reviews/2026-12-18-antigravity-neon-critique.md)
+-   [Sandfall-Bar Craft & Product Critique — Antigravity Neon (2026-12-30)](../docs/reviews/2026-12-30-antigravity-neon-sandfall-critique.md)
 
 ## Capabilities
 
