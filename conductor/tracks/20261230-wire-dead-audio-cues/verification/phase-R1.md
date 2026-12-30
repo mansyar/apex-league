@@ -55,3 +55,12 @@ bun run check && bun run lint && bun run build && bun test apps/client/src/app/a
 - `apps/client/src/cup/audio-hooks.test.ts`
 - `apps/client/src/app/hud-screen.test.ts`
 - `conductor/tracks/20261230-wire-dead-audio-cues/verification/phase-R1.md`
+
+## Primary verification
+
+- **Date:** 2026-12-30
+- **Squashed checkpoint:** `43c442a4` (from task commits `55ddd26e`, `17830619`, `a6cb662e`, `0d7f83ee`)
+- **Command:** `bun run check && bun run lint && bun run build && bun test apps/client/src/app/audio.test.ts apps/client/src/app/hud-screen.test.ts apps/client/src/app/screens.test.ts apps/client/src/app/runtime.test.ts apps/client/src/audio/ apps/client/src/cup/audio-hooks.test.ts apps/client/src/module-size.test.ts`
+- **Exit code:** `0`
+- **Result:** `verified` — typecheck clean (2,252 files, 0 errors), Biome clean (1,441 files, 0 errors, 25 pre-existing warnings), client production build succeeded, and 105/105 tests passed (481 expect calls across 13 files). Optional `options.resolveMatch` seam in `createArena` accepted as minimal testability deviation.
+

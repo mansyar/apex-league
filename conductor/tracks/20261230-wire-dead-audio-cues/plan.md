@@ -54,8 +54,11 @@
 - **Covers:** F1, F2, F3, F4, F5, F6
 - **Touches:** `apps/client/src/app/audio.ts`, `apps/client/src/app/audio.test.ts`, `apps/client/src/cup/arena.ts`, `apps/client/src/cup/audio-hooks.test.ts`, `apps/client/src/app/hud-screen.test.ts`
 - **Verification:** `bun run check && bun run lint && bun run build && bun test apps/client/src/app/audio.test.ts apps/client/src/app/hud-screen.test.ts apps/client/src/app/screens.test.ts apps/client/src/app/runtime.test.ts apps/client/src/audio/ apps/client/src/cup/audio-hooks.test.ts apps/client/src/module-size.test.ts`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 43c442a4
+- **Evidence:** conductor/tracks/20261230-wire-dead-audio-cues/verification/phase-R1.md
 
-- [ ] **R1.T1: Resolve F1 and F4 in `apps/client/src/app/audio.ts` + tests** — covers: F1, F4
-- [ ] **R1.T2: Resolve F2, F3, and F5 in `apps/client/src/cup/arena.ts` + `cup/audio-hooks.test.ts`** — covers: F2, F3, F5
-- [ ] **R1.T3: Resolve F6 in `apps/client/src/app/hud-screen.test.ts`** — covers: F6
+- [x] **R1.T1: Resolve F1 and F4 in `apps/client/src/app/audio.ts` + tests** — covers: F1, F4
+- [x] **R1.T2: Resolve F2, F3, and F5 in `apps/client/src/cup/arena.ts` + `cup/audio-hooks.test.ts`** — covers: F2, F3, F5
+- [x] **R1.T3: Resolve F6 in `apps/client/src/app/hud-screen.test.ts`** — covers: F6
