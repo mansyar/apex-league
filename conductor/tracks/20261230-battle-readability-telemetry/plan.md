@@ -14,16 +14,19 @@
 - **Covers:** FR-1, FR-2, NFR-1, NFR-3, AC-1, AC-2
 - **Touches:** `packages/sim/src/battle/continuous/telemetry.ts`, `packages/sim/src/battle/continuous/telemetry.test.ts`, `packages/sim/src/battle/continuous/resolve.ts`, `packages/sim/src/battle/continuous/index.ts`, `packages/sim/src/index.ts` (and additive export/wiring where `rememberStream` is called)
 - **Verification:** `bun run test:fast`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** `0c536c06`
+- **Evidence:** conductor/tracks/20261230-battle-readability-telemetry/verification/phase-1.md
 
-- [ ] **P1.T1: Create `telemetry.ts` companion sidecar structure and `WeakMap` registry** — covers: FR-1
-  - [ ] **P1.T1.1: Define compact typed-array `FightTelemetry` storing per-step `poise`, `poiseMax`, `poiseBreakMs`, `stamina`, `staminaMax` for both sides plus `rememberTelemetry` / `telemetryOf` / `readTelemetryFrame` helpers**
-  - [ ] **P1.T1.2: Define read-only hit classification metadata (`effectiveness`, `rearCounter`, `poiseBreak`) attached to the telemetry sidecar by step tick**
-- [ ] **P1.T2: Wire telemetry recording alongside existing stream recording** — covers: FR-1, FR-2
-  - [ ] **P1.T2.1: Push per-step poise/stamina and hit classification records during continuous fight resolution without mutating `FightStream`, `BattleResult`, or RNG**
-  - [ ] **P1.T2.2: Re-export `FightTelemetry`, `TelemetryFrame`, `telemetryOf`, and `readTelemetryFrame` from `@apex/sim`**
-- [ ] **P1.T3: Add sim telemetry unit tests** — covers: AC-1, AC-2
-  - [ ] **P1.T3.1: Verify per-step poise/stamina match fight length and pools, effectiveness/rear-counter/break flags record accurately, `STREAM_FIELDS === 9`, and existing fight verdicts/hashes stay identical**
+- [x] **P1.T1: Create `telemetry.ts` companion sidecar structure and `WeakMap` registry** — covers: FR-1
+  - [x] **P1.T1.1: Define compact typed-array `FightTelemetry` storing per-step `poise`, `poiseMax`, `poiseBreakMs`, `stamina`, `staminaMax` for both sides plus `rememberTelemetry` / `telemetryOf` / `readTelemetryFrame` helpers**
+  - [x] **P1.T1.2: Define read-only hit classification metadata (`effectiveness`, `rearCounter`, `poiseBreak`) attached to the telemetry sidecar by step tick**
+- [x] **P1.T2: Wire telemetry recording alongside existing stream recording** — covers: FR-1, FR-2
+  - [x] **P1.T2.1: Push per-step poise/stamina and hit classification records during continuous fight resolution without mutating `FightStream`, `BattleResult`, or RNG**
+  - [x] **P1.T2.2: Re-export `FightTelemetry`, `TelemetryFrame`, `telemetryOf`, and `readTelemetryFrame` from `@apex/sim`**
+- [x] **P1.T3: Add sim telemetry unit tests** — covers: AC-1, AC-2
+  - [x] **P1.T3.1: Verify per-step poise/stamina match fight length and pools, effectiveness/rear-counter/break flags record accurately, `STREAM_FIELDS === 9`, and existing fight verdicts/hashes stay identical**
 
 ## Phase 2: Floating Damage Popups, Projection Helper & Move Cut-In Banners
 

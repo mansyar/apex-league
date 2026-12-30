@@ -73,3 +73,19 @@ and `packages/sim/src/index.ts`, and added unit tests in
   - seed 11: `winner: "Ember"`, `reason: "ko"`, `events: 46`, `steps: 315`, `streamHash: "25e946c4"`
   - seed 42: `winner: "Ember"`, `reason: "ko"`, `events: 44`, `steps: 303`, `streamHash: "9af89da3"`
 - No visual layer applies to Phase 1 (headless sim only).
+
+## Primary verification
+
+- **Checkpoint:** `0c536c06`
+- **Result:** `verified`
+- **Accepted deviations:**
+  - `packages/sim/src/battle/continuous/fight-telemetry.test.ts` used instead of `telemetry.test.ts` (existing 42-fight pacing telemetry gate).
+  - `packages/sim/src/battle/index.ts` used instead of `continuous/index.ts` (no barrel exists in `continuous/`).
+- **Commands executed by primary:**
+  - `bun run check` — exit 0 (0 type errors across 2,258 files).
+  - `bun test --parallel --timeout 120000` — 6,335 pass, 2 skip, 1 CPU-contention timeout (`packages/sim/src/cup/gatekeeper-reach.test.ts`).
+  - `bun test gatekeeper-reach.test.ts --timeout 120000` — exit 0 (10 pass, 0 fail, 12.69 s).
+  - `bun run lint` (`biome check`) — exit 0 (0 errors, pre-existing warnings only).
+  - `bun run gate:determinism` — exit 0 (all creature GLBs and 5 prop digests byte-identical).
+  - `bun run build` — exit 0 (built in 666 ms).
+  - Working tree clean, zero state/secret violations, `STREAM_FIELDS === 9` preserved.
