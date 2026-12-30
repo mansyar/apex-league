@@ -42,6 +42,10 @@ const IN_SCOPE_STYLESHEETS = [
 
 type FontViolation = { file: string; line: number; value: string; px: number }
 
+const TOKEN_MIN_FONT_PX: Readonly<Record<string, number>> = {
+  "--kit-step--2": 10,
+}
+
 function stripComments(css: string): string {
   return css.replace(/\/\*[\s\S]*?\*\//g, (match) =>
     match.replace(/[^\n]/g, " "),
@@ -60,24 +64,26 @@ function parseLengthPx(raw: string): number | null {
     const n = Number.parseFloat(clamp[1])
     return clamp[2] === "px" ? n : n * ROOT_PX
   }
+  const varMatch = trimmed.match(/^var\(\s*(--[a-z0-9-]+)(?:\s*,[^)]*)?\)$/)
+  if (varMatch?.[1] && varMatch[1] in TOKEN_MIN_FONT_PX) {
+    return TOKEN_MIN_FONT_PX[varMatch[1]] ?? null
+  }
   return null
 }
 
 function findFontViolations(file: string, css: string): FontViolation[] {
   const cleaned = stripComments(css)
   const violations: FontViolation[] = []
-  const lines = cleaned.split(/\r?\n/)
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i]
-    if (!line) continue
-    const re = /font-size\s*:\s*([^;}]+)/gi
-    for (const match of line.matchAll(re)) {
-      const value = match[1]?.trim()
-      if (!value) continue
-      const px = parseLengthPx(value)
-      if (px !== null && px < MIN_FONT_PX) {
-        violations.push({ file, line: i + 1, value, px })
-      }
+  const re = /font-size\s*:\s*([^;}]+)/gi
+  for (const match of cleaned.matchAll(re)) {
+    const raw = match[1]
+    if (!raw) continue
+    const value = raw.replace(/\s+/g, " ").trim()
+    const px = parseLengthPx(value)
+    if (px !== null && px < MIN_FONT_PX) {
+      const idx = match.index ?? 0
+      const line = cleaned.slice(0, idx).split("\n").length
+      violations.push({ file, line, value, px })
     }
   }
   return violations
@@ -162,6 +168,50 @@ describe("non-arena typography floor", () => {
       { file: "fixture.css", line: 4, value: "0.5em", px: 8 },
       { file: "fixture.css", line: 5, value: "clamp(9px, 2vw, 14px)", px: 9 },
     ])
+  })
+
+  test("parser flags multi-line font-size declarations and var(--kit-step--2)", () => {
+    const fixture = [
+      ".multi {",
+      "  font-size:",
+      "    9px;",
+      "}",
+      ".multi-clamp {",
+      "  font-size: clamp(",
+      "    9.5px,",
+      "    2vw,",
+      "    14px",
+      "  );",
+      "}",
+      ".token {",
+      "  font-size: var(--kit-step--2);",
+      "}",
+      ".safe-token {",
+      "  font-size: var(--kit-step--1);",
+      "}",
+    ].join("\n")
+    expect(findFontViolations("multiline.css", fixture)).toEqual([
+      { file: "multiline.css", line: 2, value: "9px", px: 9 },
+      {
+        file: "multiline.css",
+        line: 6,
+        value: "clamp( 9.5px, 2vw, 14px )",
+        px: 9.5,
+      },
+      { file: "multiline.css", line: 13, value: "var(--kit-step--2)", px: 10 },
+    ])
+  })
+
+  test('kit-controls.css excludes .is-disabled and [aria-disabled="true"] from hover/active', () => {
+    const css = stripComments(
+      readFileSync(join(SRC_DIR, "ui", "kit-controls.css"), "utf8"),
+    )
+    expect(css).toMatch(
+      /\.kit-button:hover:not\(:disabled\):not\(\.is-disabled\):not\(\s*\[aria-disabled="true"\]\s*\)/,
+    )
+    expect(css).toMatch(
+      /\.kit-button:active:not\(:disabled\):not\(\.is-disabled\):not\(\s*\[aria-disabled="true"\]\s*\)/,
+    )
   })
 })
 
@@ -249,10 +299,12 @@ describe("mobile ranch touch targets and popover heights", () => {
     for (const selector of [".pet-folio", ".picker", ".train-picker"]) {
       const decls = declarationsForSelector(phone, selector).join("\n")
       expect(decls, `missing phone ${selector} max-height`).toMatch(
-        /max-height\s*:\s*calc\(100dvh\s*-\s*(\d+)px/,
+        /max-height\s*:\s*calc\(\s*100dvh\s*-\s*(\d+)px/,
       )
-      const cap = decls.match(/max-height\s*:\s*calc\(100dvh\s*-\s*(\d+)px/)
-      expect(Number.parseInt(cap?.[1] ?? "999", 10)).toBeLessThanOrEqual(360)
+      const cap = decls.match(/max-height\s*:\s*calc\(\s*100dvh\s*-\s*(\d+)px/)
+      expect(Number.parseInt(cap?.[1] ?? "999", 10)).toBeLessThanOrEqual(400)
+      expect(decls).toContain("var(--kit-safe-top)")
+      expect(decls).toContain("var(--kit-safe-bottom)")
       expect(decls).toMatch(/overflow-y\s*:\s*auto/)
     }
   })

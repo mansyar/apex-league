@@ -203,8 +203,10 @@ export async function dailyRoutine(page: PageLike): Promise<ActionOutcome> {
         .trim()
         .toLowerCase()
       if (name !== label) continue
-      const state = await button.locator(".kit-button-state").innerText()
-      if (!state.startsWith("Ready")) continue
+      const disabled =
+        (await button.isDisabled()) ||
+        (await button.getAttribute("aria-disabled")) === "true"
+      if (disabled) continue
       await button.click()
       cared += 1
       break

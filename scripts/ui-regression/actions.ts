@@ -38,8 +38,9 @@ import type { PageLike } from "./browser"
 import { dismissCallout } from "./callout"
 
 /**
- * The care action picks the first dock row whose own state reads "Ready",
- * rather than a species or a fixed button label.
+ * The care action picks the first dock row that is enabled (neither natively
+ * `disabled` nor `aria-disabled="true"`), rather than a species or a fixed
+ * button label.
  */
 export async function careAction(
   page: PageLike,
@@ -48,8 +49,14 @@ export async function careAction(
   const count = await buttons.count()
   for (let index = 0; index < count; index += 1) {
     const button = buttons.nth(index)
-    const state = await button.locator(".kit-button-state").innerText()
-    if (!state.startsWith("Ready")) continue
+    const disabled =
+      (await button.isDisabled()) ||
+      (await button.getAttribute("aria-disabled")) === "true"
+    if (disabled) continue
+    const state =
+      (await button.getAttribute("data-reason")) ??
+      (await button.getAttribute("aria-label")) ??
+      ""
     const box = await button.boundingBox()
     if (!box || box.width <= 0 || box.height <= 0) continue
     await button.click()
