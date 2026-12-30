@@ -110,4 +110,4 @@
 - [x] **Track: Live PvP Presentation Parity** — [20261229-live-pvp-presentation-parity](./archive/20261229-live-pvp-presentation-parity/index.md) — feature — high
 - [x] **Track: Deterministic FX, Trail Ribbons, and Wave-6 Move FX Completeness** — [20261230-deterministic-fx](./archive/20261230-deterministic-fx/index.md) — chore — medium
 - [x] **Track: Arena Culling, Settings Chrome Polish, and README Roadmap Sync** — [20261230-arena-culling-settings-readme](./archive/20261230-arena-culling-settings-readme/index.md) — chore — low
-- [~] **Track: Wire dead audio cues and pause music beds on hidden tabs** — [20261230-wire-dead-audio-cues](./tracks/20261230-wire-dead-audio-cues/index.md) — bug — high
+- [x] **Track: Wire dead audio cues and pause music beds on hidden tabs** — [20261230-wire-dead-audio-cues](./archive/20261230-wire-dead-audio-cues/index.md) — bug — high

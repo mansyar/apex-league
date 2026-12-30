@@ -2,11 +2,11 @@
   "id": "20261230-wire-dead-audio-cues",
   "title": "Wire dead audio cues and pause music beds on hidden tabs",
   "type": "bug",
-  "status": "in_progress",
+  "status": "complete",
   "priority": "high",
   "depends_on": [],
   "created_at": "2026-12-30T02:40:32.415Z",
-  "updated_at": "2026-12-30T04:04:00.000Z",
+  "updated_at": "2026-12-30T04:06:00.000Z",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "fix/20261230-wire-dead-audio-cues",
@@ -22,10 +22,10 @@
   "review_verdict": "PASS",
   "review_rounds": 2,
   "doc_sync": "none",
-  "pr_url": null,
+  "pr_url": "https://github.com/mansyar/apex-league/pull/141",
   "reverted_at": null,
   "revert_commit": null,
   "revert_pr_url": null,
-  "archived_at": null,
-  "archive_path": null
+  "archived_at": "2026-12-30T04:06:00.000Z",
+  "archive_path": "conductor/archive/20261230-wire-dead-audio-cues"
 }
