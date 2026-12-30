@@ -14,17 +14,20 @@
 - **Covers:** FR-1, FR-2, FR-3, NFR-1, NFR-2, NFR-3, AC-1, AC-2, AC-3
 - **Touches:** `apps/client/src/app/audio.ts`, `apps/client/src/app/arena.ts`, `apps/client/src/app/hud-screen.ts`, `apps/client/src/app/screens.ts`, `apps/client/src/audio/cueUrls.ts`, `apps/client/src/audio/cues.ts`, `apps/client/src/audio/*.test.ts`, `apps/client/src/cup*.ts`
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** cf7e6f2d
+- **Evidence:** conductor/tracks/20261230-wire-dead-audio-cues/verification/phase-1.md
 
-- [ ] **P1.T1: Add `playPresentationCue` bridge to `AudioWiring`** — covers: FR-1, AC-1
-  - [ ] **P1.T1.1: Wire `cueForPresentationEvent` in `apps/client/src/app/audio.ts` honoring `muted`, `reducedMotion`, and `instant`.**
-  - [ ] **P1.T1.2: Add unit tests confirming calm, muted, and instant gating.**
-- [ ] **P1.T2: Wire milestone, UI, and cup cues at production call sites** — covers: FR-2, AC-2
-  - [ ] **P1.T2.1: Trigger `evolution`, `graduation`, `cup-transition`, `ui-navigate`, and `ui-confirm` at their respective handlers without passive-render spam.**
-  - [ ] **P1.T2.2: Add unit tests covering each milestone/UI cue trigger.**
-- [ ] **P1.T3: Wire `beds.setScene("cup")` and distinct `ko-bell` / `verdict-1` cues** — covers: FR-3, AC-3
-  - [ ] **P1.T3.1: Switch beds to `"cup"` during active cup bracket screens, `"arena"` during bouts, and back cleanly on exit; wire `ko-bell`/`verdict-1` safely.**
-  - [ ] **P1.T3.2: Record any still-unused `.ogg` files deferred to `RM-44` in verification evidence.**
+- [x] **P1.T1: Add `playPresentationCue` bridge to `AudioWiring`** — covers: FR-1, AC-1
+  - [x] **P1.T1.1: Wire `cueForPresentationEvent` in `apps/client/src/app/audio.ts` honoring `muted`, `reducedMotion`, and `instant`.**
+  - [x] **P1.T1.2: Add unit tests confirming calm, muted, and instant gating.**
+- [x] **P1.T2: Wire milestone, UI, and cup cues at production call sites** — covers: FR-2, AC-2
+  - [x] **P1.T2.1: Trigger `evolution`, `graduation`, `cup-transition`, `ui-navigate`, and `ui-confirm` at their respective handlers without passive-render spam.**
+  - [x] **P1.T2.2: Add unit tests covering each milestone/UI cue trigger.**
+- [x] **P1.T3: Wire `beds.setScene("cup")` and distinct `ko-bell` / `verdict-1` cues** — covers: FR-3, AC-3
+  - [x] **P1.T3.1: Switch beds to `"cup"` during active cup bracket screens, `"arena"` during bouts, and back cleanly on exit; wire `ko-bell`/`verdict-1` safely.**
+  - [x] **P1.T3.2: Record any still-unused `.ogg` files deferred to `RM-44` in verification evidence.**
 
 ## Phase 2: Hidden-Tab Music Bed Pause & Regression Tests
 

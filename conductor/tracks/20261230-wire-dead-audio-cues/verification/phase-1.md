@@ -110,3 +110,13 @@ Files outside the literal `Touches` glob (`apps/client/src/app/audio.ts`, `apps/
 | `sfx/melee-hit-2.ogg` | 11,617 | deferred (`RM-44`) | Alternate melee impact variant; deferred to `RM-44`. |
 
 **Summary:** 29 of 32 bundled `.ogg` files are now wired in production; 3 alternate hit/projectile variants (`fire-1.ogg`, `melee-hit-1.ogg`, `melee-hit-2.ogg`) are explicitly deferred to `RM-44`.
+
+## Primary verification
+
+- **Date:** 2026-12-30
+- **Squashed checkpoint:** `cf7e6f2d` (from task commits `e6129069`, `4844b803`, `1b398eb5`, `54d461e7`, `dd1ff5d9`)
+- **Command:** `bun run check && bun run lint && bun run gate:determinism && bun run build && bun test apps/client/src/app/audio.test.ts apps/client/src/app/hud-screen.test.ts apps/client/src/app/screens.test.ts apps/client/src/audio/ apps/client/src/cup/audio-hooks.test.ts apps/client/src/module-size.test.ts`
+- **Exit code:** `0` (35s)
+- **Result:** `verified` — typecheck clean (2,248 files, 0 errors), Biome clean (0 errors, 25 pre-existing warnings), voxel determinism gate byte-identical, client production build succeeded, and 88/88 targeted audio/app/cup/module-size tests passed (398 expect calls). Note: the subagent's parallel `bun run verify` hit a CPU-contention timeout in untouched `packages/sim/src/battle/continuous/balance-report.test.ts` (254.7s > 240s), which passed standalone (21/21, 266.59s); full `bun run verify` will be re-run cleanly at integrated verification once sibling worktrees are quieter or standalone.
+- **Accepted deviations:** All 9 deviations (`apps/client/src/app/{audio,hud-screen,screens}.test.ts` and `apps/client/src/cup/{shared,entry,board,coach-room,arena}.ts` + `audio-hooks.test.ts`) are minimal, inside track scope, and pass the 16 KB module-size cap. No conflict-guarded files or Phase 2 files were touched.
+
