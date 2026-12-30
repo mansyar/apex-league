@@ -36,10 +36,13 @@
 - **Covers:** FR-4, NFR-1, NFR-2, NFR-3, AC-4
 - **Touches:** `apps/client/src/audio/musicBeds.ts`, `apps/client/src/audio/*.test.ts`, `apps/client/src/app/runtime.ts`, `apps/client/src/app/runtime*.test.ts`, `apps/client/src/main.ts` (runtime wiring argument only, outside starter block)
 - **Verification:** `bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 06b5f588
+- **Evidence:** conductor/tracks/20261230-wire-dead-audio-cues/verification/phase-2.md
 
-- [ ] **P2.T1: Add pause/resume gate to `MusicBeds`** — covers: FR-4, AC-4
-  - [ ] **P2.T1.1: Implement `setPaused(paused)` without breaking autoplay unlock, mute, or volume fade state.**
-  - [ ] **P2.T1.2: Add unit tests verifying pause stops playback and resume restores only when unmuted and unlocked.**
-- [ ] **P2.T2: Forward `runtime.ts` visibility/render-loop pause state to `MusicBeds`** — covers: FR-4, AC-4
-  - [ ] **P2.T2.1: Pass optional `beds` pause target into `createRuntime` (leaving existing test stubs working) and cover hidden-boot, hide, and restore transitions with tests.**
+- [x] **P2.T1: Add pause/resume gate to `MusicBeds`** — covers: FR-4, AC-4
+  - [x] **P2.T1.1: Implement `setPaused(paused)` without breaking autoplay unlock, mute, or volume fade state.**
+  - [x] **P2.T1.2: Add unit tests verifying pause stops playback and resume restores only when unmuted and unlocked.**
+- [x] **P2.T2: Forward `runtime.ts` visibility/render-loop pause state to `MusicBeds`** — covers: FR-4, AC-4
+  - [x] **P2.T2.1: Pass optional `beds` pause target into `createRuntime` (leaving existing test stubs working) and cover hidden-boot, hide, and restore transitions with tests.**

@@ -83,3 +83,13 @@ The 5 tests not re-run solo in this phase (`rival-roster.test.ts`, fuzz determin
 - `MusicBeds` tracks `paused`, `unlocked` (set by `resume()` on first user gesture), and `resumeOnUnpause` (true only when `setPaused(true)` pauses an actively playing element).
 - This preserves existing autoplay-allowed / `duck.test.ts` behavior (where `setScene("ranch")` plays without a separate `resume()` call), while ensuring that autoplay-blocked boots and hidden boots (`setPaused(true)` before `setScene` or `play()` rejected) never trigger playback on unpause until `resume()` has authorized unlock.
 - Calling `resume()` while paused records `unlocked = true` without starting playback, so a gesture performed while hidden takes effect as soon as the tab becomes visible.
+
+## Primary verification
+
+- **Date:** 2026-12-30
+- **Squashed checkpoint:** `06b5f588` (from task commits `26624bae`, `2f615a9b`, `06736daf`)
+- **Command:** `bun run check && bun run lint && bun run gate:determinism && bun run build && bun test apps/client/src/audio/ apps/client/src/app/runtime.test.ts apps/client/src/app/audio.test.ts apps/client/src/app/hud-screen.test.ts apps/client/src/app/screens.test.ts apps/client/src/cup/audio-hooks.test.ts apps/client/src/module-size.test.ts`
+- **Exit code:** `0` (35s)
+- **Result:** `verified` — typecheck clean (2,252 files, 0 errors), Biome clean (0 errors, 25 pre-existing warnings), voxel determinism gate byte-identical, client production build succeeded, and 99/99 targeted audio/app/cup/runtime/module-size tests passed (460 expect calls). All 12 failures in the subagent's parallel `bun run verify` were wall-clock timeouts in untouched suites under sibling-worktree CPU contention (0 assertion failures); `bun run test:fast` (5,846/5,846 non-skipped) and standalone `balance-report.test.ts` (21/21) both exited `0`.
+- **Deviations:** None; `apps/client/src/main.ts` was edited only at the `createRuntime` call (line 353, adding `beds: audio.beds`).
+

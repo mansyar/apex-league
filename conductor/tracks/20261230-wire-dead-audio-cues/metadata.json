@@ -6,7 +6,7 @@
   "priority": "high",
   "depends_on": [],
   "created_at": "2026-12-30T02:40:32.415Z",
-  "updated_at": "2026-12-30T03:08:00.000Z",
+  "updated_at": "2026-12-30T03:42:30.000Z",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "fix/20261230-wire-dead-audio-cues",
@@ -14,11 +14,11 @@
   "base_sha": "fa3d3e5cbb0a67e44787e6b93f67c6d66f63ac05",
   "progress": {
     "phases_total": 2,
-    "phases_verified": 1,
+    "phases_verified": 2,
     "tasks_total": 14,
-    "tasks_done": 9
+    "tasks_done": 14
   },
-  "last_checkpoint": "cf7e6f2d",
+  "last_checkpoint": "06b5f588",
   "review_verdict": null,
   "review_rounds": 0,
   "doc_sync": "pending",
