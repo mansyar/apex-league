@@ -73,9 +73,12 @@
 - **Covers:** F1, F2, F3, F4, F7
 - **Touches:** `apps/client/src/audio/synth-beds.ts`, `apps/client/src/audio/synth-beds.test.ts`, `apps/client/src/audio/musicBeds.ts`, `apps/client/src/audio/musicBeds.test.ts`, `apps/client/src/audio/mixer.ts`, `apps/client/src/audio/mixer.test.ts`, `apps/client/src/audio/cueUrls.ts`, `apps/client/src/audio/cueUrls.test.ts`, `apps/client/src/audio/cues.ts`, `apps/client/src/audio/careCues.ts`, `apps/client/src/audio/player.ts`
 - **Verification:** `bun run check && bun run test:fast && bun run lint && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** cc913afa
+- **Evidence:** conductor/tracks/20261230-webaudio-mixer-soundscape/verification/phase-R1.md
 
-- [ ] **R1.T1: Resolve F1 (`BedScheduler.active` node cleanup on `onended`)** — covers: F1
-- [ ] **R1.T2: Resolve F2 (cancel pending fade-out timer when `setVolume` > 0 or `resume()` runs mid-fade)** — covers: F2
-- [ ] **R1.T3: Resolve F3 (`WebAudioMixer` resume from `"interrupted"` state within 16 KB cap)** — covers: F3
-- [ ] **R1.T4: Resolve F4 & F7 (remove dead `cueUrl` `.ogg` map, add `.ogg` literal audit, refresh stale JSDoc)** — covers: F4, F7
+- [x] **R1.T1: Resolve F1 (`BedScheduler.active` node cleanup on `onended`)** — covers: F1
+- [x] **R1.T2: Resolve F2 (cancel pending fade-out timer when `setVolume` > 0 or `resume()` runs mid-fade)** — covers: F2
+- [x] **R1.T3: Resolve F3 (`WebAudioMixer` resume from `"interrupted"` state within 16 KB cap)** — covers: F3
+- [x] **R1.T4: Resolve F4 & F7 (remove dead `cueUrl` `.ogg` map, add `.ogg` literal audit, refresh stale JSDoc)** — covers: F4, F7
