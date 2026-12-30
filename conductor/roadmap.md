@@ -16,7 +16,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-40 | Redesign Draft Day starter screen as an in-world 3D clearing ceremony with live creature preview and arrival animation | feature | high | — | 20261230-draft-day-ceremony | review:2026-12-30-neon-sandfall |
 | RM-41 | Unify dense-battle hit-stop, elemental melee bursts, felt camera kicks, and spectator/cinematic framing defaults | feature | high | — | — | review:2026-12-30-neon-sandfall |
 | RM-42 | Enforce 11px+ typography, 44px mobile touch targets, and declutter ranch Compass Ribbon and button-state copy | refactor | high | — | — | review:2026-12-30-neon-sandfall |
 | RM-43 | Cap WebGL pixel ratio on high-DPI displays and fix PR #139 nits (DONE pill alignment, .failure-eyebrow 9px, hidden pulseState) | bug | high | — | — | review:2026-12-30-neon-sandfall |
