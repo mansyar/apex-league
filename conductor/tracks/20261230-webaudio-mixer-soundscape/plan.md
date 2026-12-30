@@ -54,11 +54,14 @@
 - **Covers:** FR-2, FR-6, FR-7, FR-8, NFR-1, NFR-2, NFR-3, AC-6, AC-7, AC-8
 - **Touches:** `apps/client/src/audio/synth-beds.ts`, `apps/client/src/audio/musicBeds.ts`, `apps/client/src/audio/beds.ts`, `apps/client/src/audio/synth-beds.test.ts`, `apps/client/src/audio/*.test.ts`, `apps/client/public/audio/**`
 - **Verification:** `bun run test:fast && bun run verify && bun run build`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** a7a1466d
+- **Evidence:** conductor/tracks/20261230-webaudio-mixer-soundscape/verification/phase-3.md
 
-- [ ] **P3.T1: Build cohesive procedural musical/ambient beds** — covers: FR-6
-  - [ ] **P3.T1.1: Implement `synth-beds.ts` with unified acoustic-folk-meets-sports-anthem motif beds for `ranch`, `arena`, and `cup` (plus calm reduced-motion mixes) using AudioContext lookahead scheduling**
-- [ ] **P3.T2: Migrate `musicBeds.ts` away from `setInterval` staircase fades** — covers: FR-2, FR-6, FR-7
-  - [ ] **P3.T2.1: Drive scene crossfades, ducking, mute, volume, and hidden-tab pause purely through `mixer.ts` while keeping `MusicBeds` / `createMusicBeds` public contracts identical**
-- [ ] **P3.T3: Retire obsolete `.ogg` assets, update `CREDITS.md`, and verify** — covers: FR-8, AC-6, AC-7, AC-8
-  - [ ] **P3.T3.1: Remove obsolete clashing `.ogg` files under `apps/client/public/audio/`, update `CREDITS.md` for procedural Web Audio synthesis, confirm all audio modules stay under 16 KB, and run `bun run test:fast && bun run verify && bun run build`**
+- [x] **P3.T1: Build cohesive procedural musical/ambient beds** — covers: FR-6
+  - [x] **P3.T1.1: Implement `synth-beds.ts` with unified acoustic-folk-meets-sports-anthem motif beds for `ranch`, `arena`, and `cup` (plus calm reduced-motion mixes) using AudioContext lookahead scheduling**
+- [x] **P3.T2: Migrate `musicBeds.ts` away from `setInterval` staircase fades** — covers: FR-2, FR-6, FR-7
+  - [x] **P3.T2.1: Drive scene crossfades, ducking, mute, volume, and hidden-tab pause purely through `mixer.ts` while keeping `MusicBeds` / `createMusicBeds` public contracts identical**
+- [x] **P3.T3: Retire obsolete `.ogg` assets, update `CREDITS.md`, and verify** — covers: FR-8, AC-6, AC-7, AC-8
+  - [x] **P3.T3.1: Remove obsolete clashing `.ogg` files under `apps/client/public/audio/`, update `CREDITS.md` for procedural Web Audio synthesis, confirm all audio modules stay under 16 KB, and run `bun run test:fast && bun run verify && bun run build`**
