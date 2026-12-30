@@ -70,6 +70,7 @@ const makeDeps = (initial: GameState) => {
     } as unknown as ScreenDeps["scene"],
     sceneSync: {
       syncScene: async () => {},
+      previewStarter: async () => {},
       sceneVisuals: () => {},
       applyCameraStyle: () => {},
       toggleArenaCamera: () => {},
