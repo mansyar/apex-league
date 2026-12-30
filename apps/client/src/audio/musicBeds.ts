@@ -45,6 +45,9 @@ export class MusicBeds {
   private readonly elements = new Map<BedScene, HTMLAudioElement>()
   private current: BedScene | null = null
   private muted = false
+  private paused = false
+  private unlocked = false
+  private resumeOnUnpause = false
   private volume = 1
   /** Pure duck window observed by the single mixer interval. */
   private duck: DuckEnvelope | null = null
@@ -76,19 +79,14 @@ export class MusicBeds {
     if (scene === this.current) return
     const from = this.current
     this.current = scene
+    if (this.paused) return
     try {
       if (from) {
         const prev = this.element(from)
         this.fade(prev, 0, () => prev.pause())
       }
       if (scene && !this.muted && this.target() > 0) {
-        const el = this.element(scene)
-        el.loop = true
-        if (el.paused) {
-          el.volume = 0
-          void el.play().catch(() => {})
-        }
-        this.fade(el, this.target())
+        this.startElement(this.element(scene))
       }
     } catch {
       // Silent no-op fallback — beds are polish, never load-bearing.
@@ -99,6 +97,7 @@ export class MusicBeds {
   setMuted(muted: boolean): void {
     if (muted === this.muted) return
     this.muted = muted
+    if (this.paused) return
     try {
       const scene = this.current
       if (!scene) return
@@ -107,12 +106,43 @@ export class MusicBeds {
         this.fade(el, 0, () => el.pause())
       } else {
         if (this.target() <= 0) return
-        if (el.paused) {
-          el.volume = 0
-          void el.play().catch(() => {})
-        }
-        this.fade(el, this.target())
+        this.startElement(el)
       }
+    } catch {
+      // Silent no-op fallback.
+    }
+  }
+
+  /**
+   * Pause or resume the mixer for hidden tabs / paused render loops without
+   * discarding the current scene, mute flag, unlock state, or music volume.
+   */
+  setPaused(paused: boolean): void {
+    if (paused === this.paused) return
+    this.paused = paused
+    if (paused) {
+      const active = this.current ? this.elements.get(this.current) : undefined
+      this.resumeOnUnpause = Boolean(active && !active.paused)
+      this.clearTicker()
+      this.fades.clear()
+      for (const el of this.elements.values()) {
+        try {
+          el.volume = 0
+          el.pause()
+        } catch {
+          // Silent no-op fallback.
+        }
+      }
+      return
+    }
+    const shouldResume = this.unlocked || this.resumeOnUnpause
+    this.resumeOnUnpause = false
+    this.lastDuckGain = this.duckGain()
+    if (!shouldResume || this.muted || !this.current || this.target() <= 0) {
+      return
+    }
+    try {
+      this.startElement(this.element(this.current))
     } catch {
       // Silent no-op fallback.
     }
@@ -125,13 +155,12 @@ export class MusicBeds {
    * retry the ranch music stays silent until the first arena visit.
    */
   resume(): void {
-    if (this.muted || !this.current || this.target() <= 0) return
+    this.unlocked = true
+    if (this.paused || this.muted || !this.current || this.target() <= 0) return
     try {
       const el = this.element(this.current)
       if (el.paused) {
-        el.volume = 0
-        void el.play().catch(() => {})
-        this.fade(el, this.target())
+        this.startElement(el)
       }
     } catch {
       // Silent no-op fallback.
@@ -146,7 +175,7 @@ export class MusicBeds {
     const next = clampGain(volume)
     if (next === this.volume) return
     this.volume = next
-    if (this.muted || !this.current) return
+    if (this.paused || this.muted || !this.current) return
     try {
       const el = this.element(this.current)
       const target = this.target()
@@ -154,11 +183,7 @@ export class MusicBeds {
         this.fade(el, 0, () => el.pause())
         return
       }
-      if (el.paused) {
-        el.volume = 0
-        void el.play().catch(() => {})
-      }
-      this.fade(el, target)
+      this.startElement(el, STEP_DELTA, target)
     } catch {
       // Silent no-op fallback.
     }
@@ -204,6 +229,28 @@ export class MusicBeds {
     }
   }
 
+  /** Ensures looping playback is active and fades toward the current target. */
+  private startElement(
+    el: HTMLAudioElement,
+    delta = STEP_DELTA,
+    target = this.target(),
+  ): void {
+    el.loop = true
+    if (el.paused) {
+      el.volume = 0
+      void el.play().catch(() => {})
+    }
+    this.fade(el, target, undefined, delta)
+  }
+
+  /** Stops the shared mixer interval if one is running. */
+  private clearTicker(): void {
+    if (this.ticker !== null) {
+      window.clearInterval(this.ticker)
+      this.ticker = null
+    }
+  }
+
   /**
    * Re-target the audible bed through the short duck ramp after the envelope
    * crosses a window boundary. Mute/scene changes recompute `target()` with
@@ -211,7 +258,7 @@ export class MusicBeds {
    */
   private retargetDuck(gain: number): void {
     const scene = this.current
-    if (!scene || this.muted) return
+    if (!scene || this.muted || this.paused) return
     try {
       const el = this.element(scene)
       const target = this.target(gain)
@@ -219,11 +266,7 @@ export class MusicBeds {
         this.fade(el, 0, () => el.pause(), DUCK_STEP_DELTA)
         return
       }
-      if (el.paused) {
-        el.volume = 0
-        void el.play().catch(() => {})
-      }
-      this.fade(el, target, undefined, DUCK_STEP_DELTA)
+      this.startElement(el, DUCK_STEP_DELTA, target)
     } catch {
       // Silent no-op fallback — beds are polish, never load-bearing.
     }
@@ -255,12 +298,10 @@ export class MusicBeds {
         this.current === null &&
         this.ticker !== null
       ) {
-        window.clearInterval(this.ticker)
-        this.ticker = null
+        this.clearTicker()
       }
     } catch {
-      if (this.ticker !== null) window.clearInterval(this.ticker)
-      this.ticker = null
+      this.clearTicker()
       this.fades.clear()
     }
   }

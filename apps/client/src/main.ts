@@ -350,4 +350,11 @@ void cloud?.sync.start()
 // stood. Pausing is presentation-only — `advanceDay` is player-triggered, so
 // there is no game clock to catch up and no outcome can change.
 // ---------------------------------------------------------------------------
-const runtime = createRuntime({ app, scene, staging, spar, cup })
+const runtime = createRuntime({
+  app,
+  scene,
+  staging,
+  spar,
+  cup,
+  beds: audio.beds,
+})
