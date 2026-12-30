@@ -54,3 +54,26 @@ export const SPECTATOR_FRAMING = {
   portraitRadius: 4.5,
   fov: 40,
 } as const
+
+/** Cosmetic arena punch ceiling (world units) — felt yet containment-safe. */
+export const MAX_ARENA_SHAKE = 0.075
+
+/** Exponential shake decay rate (1/s); crisp ~200–240 ms settle tail. */
+export const ARENA_SHAKE_DECAY = 18
+
+/** Shake scale for wide spectator framing (restrained vs broadcast/cinematic). */
+export const SPECTATOR_SHAKE_SCALE = 0.65
+
+/** Maximum subtle radius reduction for full-motion spectator KO slow-zoom. */
+export const SPECTATOR_KO_ZOOM = 0.12
+
+/** Slow-ease rate (1/s) for spectator KO zoom in/out. */
+export const SPECTATOR_KO_ZOOM_EASE = 3.5
+
+/** Smoothstepped KO zoom fraction (0..SPECTATOR_KO_ZOOM) from intent progress. */
+export function spectatorKoTarget(koProgress: number | undefined): number {
+  if (koProgress === undefined || !Number.isFinite(koProgress)) return 0
+  const t = Math.min(1, Math.max(0, koProgress))
+  if (t <= 0) return 0
+  return t * t * (3 - 2 * t) * SPECTATOR_KO_ZOOM
+}

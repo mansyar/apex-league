@@ -2,7 +2,13 @@ import { describe, expect, test } from "bun:test"
 import { Group, PerspectiveCamera, Vector3 } from "three"
 
 import { ARENA_HALF_X, ARENA_HALF_Z } from "../arena-scale"
-import { ACTION_FRAMING, ARENA_FRAMING } from "../camera/presets"
+import {
+  ACTION_FRAMING,
+  ARENA_FRAMING,
+  MAX_ARENA_SHAKE,
+  SPECTATOR_KO_ZOOM,
+  SPECTATOR_SHAKE_SCALE,
+} from "../camera/presets"
 import { createOrbitCamera } from "../camera/rig"
 import { nextShot } from "../director"
 import { buildSpot } from "../roster"
@@ -1513,19 +1519,26 @@ describe("spectator camera rig — fixed close seat (FR-1/FR-2/AC-1/AC-2)", () =
     }
   })
 
-  test("holds the fixed close seat across frames, hits, KO intents and shake", () => {
+  test("holds wide base on neutral frames, adds restrained shake and KO zoom in full motion", () => {
     for (const vp of VIEWPORTS) {
       const { camera, rig, aspect } = makeRig(vp.width, vp.height)
       rig.setArenaStyle("spectator")
       rig.setMode("arena")
       const a = { x: -1.6, z: 0 }
       const b = { x: 1.6, z: 0 }
+      const baseFrame = spectatorFraming(aspect)
+      const basePos = spectatorPosition(baseFrame)
+      const look = new Vector3(
+        baseFrame.targetX,
+        baseFrame.targetY,
+        baseFrame.targetZ,
+      )
       expectSpectatorPose(camera, aspect, { a, b })
-      const startPosition = camera.position.clone()
       const startQuaternion = camera.quaternion.clone()
+      const maxShake =
+        MAX_ARENA_SHAKE * SPECTATOR_SHAKE_SCALE * Math.hypot(1, 0.6) + 1e-6
       for (let i = 0; i < 8; i++) {
-        const kind = i % 2 === 0 ? "melee" : "down"
-        rig.applyDirectorIntent(nextShot(shotContext(i, kind)))
+        rig.applyDirectorIntent(nextShot(shotContext(i, "melee")))
         rig.shake(30)
         rig.updateArena(0.1 + i / 60, 1 / 60, false)
         const moved = i % 5
@@ -1533,10 +1546,26 @@ describe("spectator camera rig — fixed close seat (FR-1/FR-2/AC-1/AC-2)", () =
           a: { x: -1.6 + moved * 0.1, z: -0.2 },
           b: { x: 1.6 - moved * 0.1, z: 0.2 },
         }
-        expectSpectatorPose(camera, aspect, pair)
-        expect(camera.position.distanceTo(startPosition)).toBeLessThan(1e-9)
+        expect(camera.fov).toBeCloseTo(baseFrame.fov, 6)
+        expect(camera.position.distanceTo(basePos)).toBeLessThanOrEqual(
+          maxShake,
+        )
         expect(camera.quaternion.angleTo(startQuaternion)).toBeLessThan(1e-6)
+        expectLiveContained(camera, pair.a, MEASURED_BODIES.ray)
+        expectLiveContained(camera, pair.b, MEASURED_BODIES.draconic)
       }
+      // KO intent zooms in smoothly without cropping either fighter.
+      for (let i = 0; i < 8; i++) {
+        rig.applyDirectorIntent(nextShot(shotContext(i, "down")))
+        rig.updateArena(0.3 + i / 60, 1 / 60, false)
+        expectLiveContained(camera, a, MEASURED_BODIES.ray)
+        expectLiveContained(camera, b, MEASURED_BODIES.draconic)
+      }
+      const dist = camera.position.distanceTo(look)
+      expect(dist).toBeLessThan(baseFrame.radius)
+      expect(dist).toBeGreaterThanOrEqual(
+        baseFrame.radius * (1 - SPECTATOR_KO_ZOOM) - 1e-6,
+      )
       rig.dispose()
     }
   })
@@ -1559,7 +1588,14 @@ describe("spectator camera rig — fixed close seat (FR-1/FR-2/AC-1/AC-2)", () =
       rig.applyDirectorIntent(nextShot(shotContext(1, "down")))
       rig.shake(25)
       rig.updateArena(1.1, 1 / 60, false)
-      expectSpectatorPose(camera, aspect)
+      const baseFrame = spectatorFraming(aspect)
+      const maxOffset =
+        baseFrame.radius * SPECTATOR_KO_ZOOM +
+        MAX_ARENA_SHAKE * SPECTATOR_SHAKE_SCALE * Math.hypot(1, 0.6) +
+        1e-6
+      expect(
+        camera.position.distanceTo(spectatorPosition(baseFrame)),
+      ).toBeLessThanOrEqual(maxOffset)
 
       rig.setArenaStyle("broadcast")
       expect(
@@ -1575,7 +1611,7 @@ describe("spectator camera rig — fixed close seat (FR-1/FR-2/AC-1/AC-2)", () =
     }
   })
 
-  test("switching to spectator during the establishing beat never drifts", () => {
+  test("switching to spectator during the establishing beat cuts clean and settles", () => {
     for (const vp of VIEWPORTS) {
       const { camera, rig, aspect } = makeRig(vp.width, vp.height)
       rig.setMode("arena")
@@ -1583,11 +1619,18 @@ describe("spectator camera rig — fixed close seat (FR-1/FR-2/AC-1/AC-2)", () =
       rig.applyDirectorIntent(nextShot(shotContext(2, "melee")))
       rig.setArenaStyle("spectator")
       expectSpectatorPose(camera, aspect)
+      const basePos = spectatorPosition(spectatorFraming(aspect))
+      const maxShake =
+        MAX_ARENA_SHAKE * SPECTATOR_SHAKE_SCALE * Math.hypot(1, 0.6) + 1e-6
       for (let i = 0; i < 5; i++) {
         rig.shake(20)
         rig.updateArena(0.1 + i / 60, 1 / 60, false)
-        expectSpectatorPose(camera, aspect)
+        expect(camera.position.distanceTo(basePos)).toBeLessThanOrEqual(
+          maxShake,
+        )
       }
+      rig.updateArena(1, 0.5, false)
+      expectSpectatorPose(camera, aspect)
       rig.dispose()
     }
   })

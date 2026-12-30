@@ -1,4 +1,9 @@
-import { ARENA_FRAMING, BASE_FOV, SPECTATOR_FRAMING } from "../camera/presets"
+import {
+  ARENA_FRAMING,
+  BASE_FOV,
+  SPECTATOR_FRAMING,
+  spectatorKoTarget,
+} from "../camera/presets"
 
 /**
  * Arena framing: aspect compensation for the wide establishing shot, plus
@@ -83,6 +88,42 @@ export function spectatorFraming(aspect: number): SpectatorFraming {
       (SPECTATOR_FRAMING.portraitRadius - SPECTATOR_FRAMING.radius) * smooth,
     fov: SPECTATOR_FRAMING.fov,
   }
+}
+
+const spectatorKoScratch = {
+  targetX: 0,
+  targetY: 0,
+  targetZ: 0,
+  azimuth: 0,
+  elevation: 0,
+  radius: 0,
+  fov: 0,
+}
+
+/** Clamp spectator KO zoom so neither contained fighter is cropped. */
+export function safeSpectatorKoZoom(
+  koProgress: number | undefined,
+  aspect: number,
+  a: ArenaFocus,
+  b: ArenaFocus,
+  hA = 1,
+  hB = 1,
+  rA = 0,
+  rB = 0,
+): number {
+  const desired = spectatorKoTarget(koProgress)
+  if (desired <= 0) return 0
+  if (rA <= 0 && rB <= 0) return desired
+  const base = spectatorFraming(aspect)
+  const fits = (f: TrackedFraming) =>
+    trackedFrameContainsPair(f, aspect, a, b, hA, hB, rA, rB)
+  if (!fits(base)) return 0
+  Object.assign(spectatorKoScratch, base)
+  for (let z = desired; z > 0.005; z *= 0.5) {
+    spectatorKoScratch.radius = base.radius * (1 - z)
+    if (fits(spectatorKoScratch)) return z
+  }
+  return 0
 }
 
 /** A fighter's ground position in world units. */

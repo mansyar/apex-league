@@ -3,13 +3,22 @@ import type { CameraIntent } from "../director"
 import {
   type ActionFramingPose,
   establishingFraming,
+  safeSpectatorKoZoom,
   spectatorFraming,
   type TrackedFraming,
   trackedActionFraming,
   trackedFrameContainsPair,
 } from "../scene-logic/framing"
 import { createOrbitInput } from "./input"
-import { ACTION_FRAMING, ARENA_FRAMING, BASE_FOV } from "./presets"
+import {
+  ACTION_FRAMING,
+  ARENA_FRAMING,
+  ARENA_SHAKE_DECAY,
+  BASE_FOV,
+  MAX_ARENA_SHAKE,
+  SPECTATOR_KO_ZOOM_EASE,
+  SPECTATOR_SHAKE_SCALE,
+} from "./presets"
 import { createCameraShake } from "./shake"
 import type { ArenaStyle, CameraMode, OrbitCameraRig } from "./types"
 
@@ -37,10 +46,6 @@ const MAX_AZIMUTH_DELTA = 0.45
 const MAX_ELEVATION_DELTA = 0.14
 const MAX_RADIUS_MULT = 1.35
 
-/** Cosmetic punch amplitude ceiling (world units) — never crops a body. */
-const MAX_ARENA_SHAKE = 0.012
-const ARENA_SHAKE_DECAY = 4.2
-
 export function createOrbitCamera(
   camera: THREE.PerspectiveCamera,
   canvas: HTMLElement,
@@ -64,6 +69,8 @@ export function createOrbitCamera(
   let bodyRadiusB = 0
   // Bounded arena punch, applied after the glide so it never random-walks.
   let arenaShakeAmp = 0
+  // Subtle eased zoom fraction for full-motion spectator KO beats.
+  let koZoom = 0
   // Reusable scratch vectors (no per-frame allocations).
   const focusPoint = new THREE.Vector3()
   const directorDesired = new THREE.Vector3()
@@ -254,14 +261,24 @@ export function createOrbitCamera(
   }
 
   /** Bounded, decaying punch offset layered on the resolved arena pose. */
-  const applyShake = (t: number, dt: number, enabled: boolean): void => {
+  const applyShake = (
+    t: number,
+    dt: number,
+    enabled: boolean,
+    scale = 1,
+  ): void => {
     if (!enabled || arenaShakeAmp <= 0.001) {
       arenaShakeAmp = 0
       return
     }
-    arenaShakeAmp = Math.max(0, arenaShakeAmp - ARENA_SHAKE_DECAY * dt)
-    camera.position.x += Math.sin(t * 26) * arenaShakeAmp
-    camera.position.y += Math.cos(t * 33.8) * arenaShakeAmp * 0.6
+    arenaShakeAmp *= Math.exp(-ARENA_SHAKE_DECAY * dt)
+    if (arenaShakeAmp <= 0.001) {
+      arenaShakeAmp = 0
+      return
+    }
+    const amp = arenaShakeAmp * scale
+    camera.position.x += Math.sin(t * 26) * amp
+    camera.position.y += Math.cos(t * 33.8) * amp * 0.6
   }
 
   /** The wide venue shot: every painted corner, stable and shake-free. */
@@ -275,12 +292,12 @@ export function createOrbitCamera(
     applyOrbit()
   }
 
-  /** Spectator holds the same wide venue shot for the whole battle. */
-  const applySpectator = (): void => {
+  /** Spectator holds the wide venue shot (subtle zoom allowed on KO). */
+  const applySpectator = (zoom = 0): void => {
     const wide = spectatorFraming(viewAspect())
     orbit.azimuth = wide.azimuth
     orbit.elevation = wide.elevation
-    orbit.radius = wide.radius
+    orbit.radius = wide.radius * (1 - zoom)
     target.set(wide.targetX, wide.targetY, wide.targetZ)
     setFov(wide.fov)
     applyOrbit()
@@ -289,6 +306,8 @@ export function createOrbitCamera(
   const setMode = (mode: CameraMode): void => {
     if (cameraMode === mode) return
     cameraMode = mode
+    arenaShakeAmp = 0
+    koZoom = 0
     // Re-frame outright; drop stale shake and any armed drag gesture.
     shake.clear()
     input.clearGesture()
@@ -320,6 +339,7 @@ export function createOrbitCamera(
     if (style === "spectator") {
       // Drop any live director shot and cut straight to the fixed wide pose.
       directorIntent = null
+      koZoom = 0
       if (cameraMode === "arena") {
         establishingStart = null
         establishingDone = true
@@ -333,6 +353,7 @@ export function createOrbitCamera(
     // measured pose. During the beat the wide shot stays undisturbed.
     if (cameraMode === "arena" && establishingDone) {
       arenaShakeAmp = 0
+      koZoom = 0
       glide(actionFrame(), 1, true)
     }
     if (style === "broadcast") directorIntent = null
@@ -377,11 +398,33 @@ export function createOrbitCamera(
     // onto the containment-safe pose instead of lingering mid-glide.
     const dtSafe = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 1) : 1 / 60
     if (arenaStyle === "spectator") {
-      // Fixed venue seat for the whole battle: no beat, tracking or intent.
       establishingStart = null
       establishingDone = true
-      arenaShakeAmp = 0
-      applySpectator()
+      if (reducedMotion) {
+        arenaShakeAmp = 0
+        koZoom = 0
+        applySpectator()
+        return
+      }
+      directorIntent =
+        directorIntent !== null && performance.now() - intentAt < 400
+          ? directorIntent
+          : null
+      const goal = safeSpectatorKoZoom(
+        directorIntent?.koProgress,
+        viewAspect(),
+        focusA,
+        focusB,
+        heightA,
+        heightB,
+        bodyRadiusA,
+        bodyRadiusB,
+      )
+      koZoom +=
+        (goal - koZoom) * (1 - Math.exp(-SPECTATOR_KO_ZOOM_EASE * dtSafe))
+      if (goal === 0 && koZoom < 0.0005) koZoom = 0
+      applySpectator(koZoom)
+      applyShake(t, dtSafe, true, SPECTATOR_SHAKE_SCALE)
       return
     }
     if (reducedMotion) {
@@ -432,12 +475,7 @@ export function createOrbitCamera(
     applyDirectorIntent,
     shake(strength) {
       // Bounded cosmetic punch layered after the glide (never crops a body).
-      if (
-        Number.isFinite(strength) &&
-        strength > 0 &&
-        cameraMode === "arena" &&
-        arenaStyle !== "spectator"
-      ) {
+      if (Number.isFinite(strength) && strength > 0 && cameraMode === "arena") {
         arenaShakeAmp = Math.min(
           MAX_ARENA_SHAKE,
           Math.max(arenaShakeAmp, strength),
@@ -459,6 +497,8 @@ export function createOrbitCamera(
         if (arenaStyle === "spectator") {
           establishingStart = null
           establishingDone = true
+          arenaShakeAmp = 0
+          koZoom = 0
           applySpectator()
         } else {
           establishingDone = true

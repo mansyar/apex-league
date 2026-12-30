@@ -216,4 +216,29 @@ describe("camera director core (FR6)", () => {
     expect(shot.bodyRadiusB).toBe(0.225)
     expect(nextShot(pair()).bodyRadiusA).toBeUndefined()
   })
+
+  test("koProgress tracks KO down beats and resets on reused intents", () => {
+    const reused = nextShot({
+      ...pair(),
+      step: step("down", { t: 0.75, tick: 2, ko: true }),
+    })
+    expect(reused.koProgress).toBeCloseTo(0.75, 6)
+
+    // Reusing the same intent object for a non-KO step clears stale KO state.
+    nextShot({ ...pair(), step: step("melee", { t: 0.5, tick: 3 }) }, reused)
+    expect(reused.koProgress).toBe(0)
+
+    // Non-KO downs and null steps also stay at 0.
+    nextShot({ ...pair(), step: step("down", { t: 0.6, tick: 4 }) }, reused)
+    expect(reused.koProgress).toBe(0)
+    nextShot({ ...pair(), step: null }, reused)
+    expect(reused.koProgress).toBe(0)
+
+    // Progress is clamped to [0, 1].
+    nextShot(
+      { ...pair(), step: step("down", { t: 1.4, tick: 5, ko: true }) },
+      reused,
+    )
+    expect(reused.koProgress).toBe(1)
+  })
 })
