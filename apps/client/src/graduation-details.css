@@ -65,8 +65,8 @@
 .detail-tabs .kit-tab {
   padding: 8px 15px;
   border: 0;
-  font-size: 9.5px;
-  letter-spacing: 0.11em;
+  font-size: 11px;
+  letter-spacing: 0.08em;
   white-space: nowrap;
 }
 
@@ -114,9 +114,9 @@
 }
 
 .detail-stat-label {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--espresso-muted);
 }
@@ -140,9 +140,9 @@
   padding: 2px 6px;
   border-radius: 6px;
   background: var(--espresso-wash-strong);
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   color: var(--espresso-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -177,9 +177,9 @@
 }
 
 .detail-context-label {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--espresso-muted);
 }
@@ -203,9 +203,9 @@
 
 .detail-path-title {
   margin: 0;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.12em;
 }
 
 .detail-path-label {
@@ -270,18 +270,18 @@
 }
 
 .detail-kit-meta {
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   color: var(--espresso-moss);
   font-variant-numeric: tabular-nums;
 }
 
 .detail-kit-state {
-  max-width: 92px;
-  font-size: 8.5px;
+  max-width: 108px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.05em;
   line-height: 1.35;
   text-align: right;
   text-transform: uppercase;
@@ -341,9 +341,9 @@
 
 .detail-growth-path-title {
   grid-column: 1 / -1;
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.13em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--espresso-gold-bright);
 }
@@ -397,7 +397,7 @@
   height: 20px;
   border: 1px solid var(--espresso-line-soft);
   border-radius: 50%;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1;
   color: var(--espresso-muted);
 }
@@ -411,9 +411,9 @@
 
 .detail-growth-status {
   grid-area: status;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--espresso-muted);
 }
@@ -462,9 +462,9 @@
 
 .detail-training-title {
   margin: 0;
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--espresso-muted);
 }
@@ -517,9 +517,9 @@
 }
 
 .detail-program-head-cell {
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--espresso-muted);
 }
@@ -546,9 +546,9 @@
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   background: transparent;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--espresso-gold-bright);

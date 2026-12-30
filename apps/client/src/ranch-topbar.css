@@ -90,9 +90,9 @@
 
 .identity-sub {
   overflow: hidden;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.1em;
   text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
@@ -144,7 +144,7 @@
 
 .lineage-hall {
   padding: 4px 10px;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 /* ---- Top bar: day/AP sun-path meter ------------------------------------- */
@@ -185,9 +185,9 @@
 }
 
 .day-label {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--espresso-gold);
 }
@@ -208,9 +208,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 7px;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--espresso-mist);
 }
@@ -222,9 +222,9 @@
   border-radius: 0;
   background: none;
   box-shadow: none;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.1em;
   color: var(--espresso-mist);
 }
 
@@ -261,9 +261,9 @@
 .day-sub .score-ladder-rank,
 .day-sub .score-ladder-pts,
 .day-sub .score-ladder-titles {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -294,9 +294,9 @@
   align-items: center;
   gap: 6px;
   margin-top: 2px;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--espresso-gold-bright);
 }
@@ -367,9 +367,10 @@
   display: grid;
   justify-items: center;
   gap: 2px;
-  width: 40px;
+  width: auto;
+  min-width: 44px;
   min-height: 0;
-  padding: 4px 2px 3px;
+  padding: 4px 8px 3px;
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
@@ -389,9 +390,9 @@
 }
 
 .hud-rail > .kit-chip .kit-chip-label {
-  font-size: 7px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.04em;
   line-height: 1;
   text-transform: uppercase;
 }

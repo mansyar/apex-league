@@ -122,9 +122,9 @@
 }
 
 .compass-ribbon .pet-kicker {
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--espresso-gold);
@@ -239,9 +239,9 @@
 }
 
 .compass-ribbon .care-btn .kit-button-name {
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.04em;
   line-height: 1.1;
   text-transform: uppercase;
 }
@@ -252,7 +252,7 @@
 
 .compass-ribbon .care-btn .kit-button-state {
   max-width: 64px;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 500;
   letter-spacing: 0;
   line-height: 1.2;
@@ -327,9 +327,9 @@
 }
 
 .train-kicker {
-  font-size: 7.5px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--espresso-gold);
@@ -352,7 +352,7 @@
 
 .compass-ribbon .ribbon-train .kit-button-state {
   overflow: hidden;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0;
   line-height: 1.22;
@@ -453,7 +453,7 @@
   padding: 5px 9px;
   border-radius: var(--radius-pill);
   background: var(--espresso-wash);
-  font-size: 9px;
+  font-size: 11px;
   text-transform: uppercase;
 }
 
@@ -466,7 +466,7 @@
   padding: 0;
   border: 0;
   color: var(--espresso-mist);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   letter-spacing: 0;
   line-height: 1.35;
@@ -579,7 +579,7 @@ body .cup-button {
     bottom: calc(100% + 12px);
     left: 0;
     width: auto;
-    max-height: calc(100dvh - 540px);
+    max-height: calc(100dvh - 300px - var(--kit-safe-top));
     padding: 14px 15px 12px;
     overflow-y: auto;
     border-left: 1px solid var(--espresso-line);
@@ -593,7 +593,7 @@ body .cup-button {
     bottom: calc(100% + 12px);
     left: 0;
     width: auto;
-    max-height: calc(100dvh - 540px);
+    max-height: calc(100dvh - 300px - var(--kit-safe-top));
     padding: 11px;
     overflow-y: auto;
     border-radius: 20px;

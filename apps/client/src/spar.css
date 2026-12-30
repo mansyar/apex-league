@@ -76,9 +76,9 @@
 }
 
 .spar-start-summary {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   line-height: 1.4;
   color: var(--espresso-gold-bright);
   font-variant-numeric: tabular-nums;
@@ -465,7 +465,7 @@
   .spar-kit-move,
   .spar-rules > .spar-rule {
     padding: 4px 7px;
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .spar-start-footer {

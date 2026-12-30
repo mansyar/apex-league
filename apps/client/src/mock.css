@@ -67,9 +67,9 @@ body.mock {
   padding: 5px 12px 6px;
   background: var(--espresso-gold);
   color: var(--espresso-on-accent);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.14em;
   clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
 }
 
@@ -294,9 +294,9 @@ body.mock {
   padding: 3px 9px;
   background: rgb(255 209 102 / 0.12);
   color: var(--espresso-gold);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-align: center;
   clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
 }
@@ -428,7 +428,7 @@ body.mock {
   }
 
   .mock .resp-phone .dock-row .kit-button .kit-button-name {
-    font-size: 10px;
+    font-size: 11px;
   }
 }
 

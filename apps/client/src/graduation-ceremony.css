@@ -61,9 +61,9 @@
 
 .gift-stats-caption {
   margin: 0;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--espresso-gold);
 }
@@ -85,9 +85,9 @@
 }
 
 .gift-stat-label {
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.13em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--espresso-muted);
   opacity: 1;
@@ -147,9 +147,9 @@
 
 .hall-section-count {
   margin-left: auto;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--espresso-muted);
 }
@@ -202,16 +202,16 @@
 
 .hall-entry-meta {
   margin-left: 0;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.4;
   text-align: left;
   color: var(--espresso-muted);
 }
 
 .hall-entry-cups {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--espresso-gold-bright);
@@ -382,7 +382,7 @@
   grid-column: 1 / -1;
   padding-top: 8px;
   border-top: 1px solid var(--espresso-line-soft);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.03em;
   line-height: 1.4;
@@ -406,7 +406,7 @@
   border-color: var(--espresso-line-soft);
   background: color-mix(in srgb, var(--espresso-surface) 50%, transparent);
   color: var(--espresso-mist);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: none;
@@ -521,5 +521,5 @@
 .graduation-overlay .starter-card > .kit-badge {
   grid-column: 1 / -1;
   justify-self: start;
-  font-size: 9px;
+  font-size: 11px;
 }

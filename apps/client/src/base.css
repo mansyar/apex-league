@@ -93,9 +93,9 @@ body,
 
 .failure-eyebrow {
   margin: 0;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--espresso-gold);
 }
@@ -137,6 +137,7 @@ body,
      surface stylesheets, which load after base.css and would otherwise win
      the cascade on equal specificity. */
   button.rename-button,
+  button.folio-close,
   .spar-panel-close {
     width: 44px;
     height: 44px;
@@ -440,9 +441,9 @@ body,
   margin: 0;
   color: var(--espresso-gold);
   font-family: var(--font-body);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.12em;
   line-height: 1.4;
   text-transform: uppercase;
 }
@@ -473,7 +474,7 @@ body,
   max-width: 420px;
   margin: 12px auto 0;
   color: var(--espresso-muted);
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.45;
   text-align: left;
 }
@@ -563,9 +564,9 @@ body,
 
 .summary-row span {
   color: var(--espresso-muted);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 

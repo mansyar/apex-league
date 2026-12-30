@@ -64,8 +64,8 @@
   }
 
   .identity-sub {
-    font-size: 7.5px;
-    letter-spacing: 0.12em;
+    font-size: 11px;
+    letter-spacing: 0.08em;
   }
 
   .hud-day-meter {
@@ -89,7 +89,7 @@
   }
 
   .day-label {
-    font-size: 8px;
+    font-size: 11px;
   }
 
   .day-number {
@@ -101,11 +101,11 @@
     grid-row: auto;
     justify-content: flex-end;
     gap: 4px;
-    font-size: 7.5px;
+    font-size: 11px;
   }
 
   .day-sub .phase-tab {
-    font-size: 7.5px;
+    font-size: 11px;
   }
 
   .ap-meter {
@@ -114,7 +114,7 @@
     justify-content: flex-end;
     gap: 4px;
     margin-top: 0;
-    font-size: 8px;
+    font-size: 11px;
   }
 
   .hud-day-meter .ap-pip {
@@ -130,9 +130,10 @@
   }
 
   .hud-rail > .kit-chip {
-    width: 44px;
+    width: auto;
+    min-width: 44px;
     min-height: 44px;
-    padding: 4px 2px 3px;
+    padding: 4px 6px 3px;
   }
 
   .hud-rail > .kit-chip svg {
@@ -141,7 +142,8 @@
   }
 
   .hud-rail > .kit-chip .kit-chip-label {
-    font-size: 7px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
   }
 
   .hud-overflow {
@@ -175,6 +177,8 @@
     grid-area: partner;
     justify-self: start;
     gap: 6px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 3px 5px 3px 3px;
   }
 
@@ -189,8 +193,8 @@
   }
 
   .compass-ribbon .pet-kicker {
-    font-size: 7px;
-    letter-spacing: 0.1em;
+    font-size: 11px;
+    letter-spacing: 0.06em;
   }
 
   .compass-ribbon .pet-name {
@@ -218,6 +222,8 @@
   .compass-ribbon .care-btn {
     flex: 1;
     width: auto;
+    min-width: 44px;
+    min-height: 44px;
     padding: 2px;
   }
 
@@ -232,19 +238,21 @@
   }
 
   .compass-ribbon .care-btn .kit-button-name {
-    font-size: 8px;
-    letter-spacing: 0.08em;
+    font-size: 11px;
+    letter-spacing: 0.04em;
   }
 
   .compass-ribbon .care-btn .kit-button-state {
     max-width: none;
-    font-size: 8.5px;
+    font-size: 11px;
     line-height: 1.2;
   }
 
   .compass-ribbon .ribbon-train {
     grid-area: train;
     gap: 5px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 3px 4px 3px 3px;
   }
 
@@ -259,8 +267,8 @@
   }
 
   .train-kicker {
-    font-size: 7.5px;
-    letter-spacing: 0.1em;
+    font-size: 11px;
+    letter-spacing: 0.06em;
   }
 
   .compass-ribbon .ribbon-train .kit-button-name {
@@ -268,13 +276,15 @@
   }
 
   .compass-ribbon .ribbon-train .kit-button-state {
-    font-size: 7.5px;
+    font-size: 11px;
     max-width: 140px;
   }
 
   .compass-ribbon .advance-btn {
     grid-area: advance;
     gap: 5px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 4px 10px 4px 4px;
   }
 
@@ -296,11 +306,16 @@
     grid-column: 1 / -1;
   }
 
+  .compass-ribbon .dock-graduate .kit-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   .compass-ribbon .advance-summary {
     position: static;
     grid-area: summary;
     margin-top: 1px;
-    font-size: 9px;
+    font-size: 11px;
   }
 
   .pet-folio .pet-head {
@@ -313,22 +328,24 @@
   }
 
   .pet-folio .pet-kicker {
-    font-size: 7px;
+    font-size: 11px;
   }
 
   .pet-folio .pet-sub {
     margin-top: 1px;
-    font-size: 8px;
+    font-size: 11px;
   }
 
   .pet-folio .pet-sub .kit-badge {
-    font-size: 8px;
+    font-size: 11px;
   }
 
   .pet-folio .rename-button,
   .pet-folio .folio-close {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .pet-folio .stat-row {
@@ -344,13 +361,14 @@
   }
 
   .pet-folio .stat-label {
-    font-size: 7px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
   }
 
   .pet-folio .stat-chip {
     top: 7px;
     right: 2px;
-    font-size: 8px;
+    font-size: 11px;
   }
 
   .pet-folio .condition-list {
@@ -359,21 +377,21 @@
   }
 
   .pet-folio .condition-row {
-    grid-template-columns: 42px minmax(0, 1fr) 32px;
+    grid-template-columns: 60px minmax(0, 1fr) 36px;
     gap: 6px;
   }
 
   .pet-folio .condition-label {
-    font-size: 8px;
+    font-size: 11px;
   }
 
   .pet-folio .condition-value {
-    font-size: 9px;
+    font-size: 11px;
   }
 
   .pet-folio .kit-ticker {
     padding-top: 6px;
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .hud-whisper {
@@ -420,6 +438,30 @@
   .hud-rail {
     top: calc(10px + var(--kit-safe-top));
     right: calc(16px + var(--kit-safe-right));
+  }
+
+  .hud-rail > .kit-chip {
+    width: auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px 6px 3px;
+  }
+
+  .pet-folio .rename-button,
+  .pet-folio .folio-close {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .compass-ribbon .pet-segment,
+  .compass-ribbon .care-btn,
+  .compass-ribbon .ribbon-train,
+  .compass-ribbon .advance-btn,
+  .compass-ribbon .dock-graduate .kit-button {
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .hud-overflow {

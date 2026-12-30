@@ -54,9 +54,9 @@
 }
 
 .cup-card-kicker {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.13em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--espresso-gold);
 }
@@ -74,17 +74,17 @@
 }
 
 .cup-fighter-species {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: var(--espresso-mist);
 }
 
 .cup-kit-count {
   margin-left: auto;
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--espresso-moss);
@@ -110,9 +110,9 @@
 }
 
 .cup-stat-name {
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--espresso-muted);
 }
@@ -140,9 +140,9 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--espresso-moss) 12%, transparent);
   color: var(--espresso-moss);
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -191,14 +191,14 @@
 }
 
 .cup-move-meta {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: var(--espresso-muted);
 }
 
 .cup-tactic-unknown {
-  font-size: 10.5px;
+  font-size: 11px;
   font-style: italic;
   line-height: 1.45;
   color: var(--espresso-mist);
@@ -243,9 +243,9 @@
   margin-top: 4px;
   padding-top: 9px;
   border-top: 1px solid var(--espresso-line-soft);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--espresso-gold);
 }
@@ -265,7 +265,7 @@
   background: color-mix(in srgb, var(--espresso-ivory) 3%, transparent);
   color: var(--espresso-mist);
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -294,7 +294,7 @@
 }
 
 .cup-tactic-preview {
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.3;
   color: var(--espresso-muted);
@@ -310,9 +310,9 @@
   display: inline-flex;
   padding: 6px 11px;
   border-radius: var(--radius-pill);
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 

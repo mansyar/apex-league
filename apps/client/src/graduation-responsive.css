@@ -44,7 +44,7 @@
   .detail-tabs .kit-tab,
   .handbook-tabs .kit-tab {
     padding: 7px 12px;
-    font-size: 9px;
+    font-size: 11px;
   }
 
   .detail-panel,
@@ -79,13 +79,13 @@
   .handbook-chart-head,
   .handbook-chart-cell {
     min-height: 34px;
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .handbook-chart-head[role="rowheader"] {
     gap: 4px;
     padding-left: 5px;
-    font-size: 8px;
+    font-size: 11px;
   }
 
   .handbook-chart-head[role="rowheader"] svg {

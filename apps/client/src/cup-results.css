@@ -33,9 +33,9 @@
 }
 
 .cup-giveup-tab {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--espresso-gold);
 }
@@ -121,9 +121,9 @@
 
 .cup-result-kicker {
   margin: 0;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--espresso-gold);
 }
@@ -205,9 +205,9 @@
   background-color: var(--espresso-gold);
   background-image: var(--espresso-gold-gradient);
   color: var(--espresso-on-accent);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
