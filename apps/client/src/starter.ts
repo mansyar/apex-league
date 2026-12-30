@@ -44,6 +44,7 @@ export function nextAvailableIndex(
 function starterCard(
   species: SpeciesDef,
   onSelect: (species: SpeciesDef) => void,
+  onPreviewOnly: (species: SpeciesDef) => void,
   onArrow: (species: SpeciesDef, delta: 1 | -1) => void,
 ): HTMLButtonElement {
   const card = document.createElement("button")
@@ -90,7 +91,7 @@ function starterCard(
 
   card.append(head, flavor, note, moves)
   if (species.available) {
-    card.addEventListener("pointerenter", () => onSelect(species))
+    card.addEventListener("pointerenter", () => onPreviewOnly(species))
     card.addEventListener("focus", () => onSelect(species))
     card.addEventListener("click", () => onSelect(species))
     card.addEventListener("keydown", (event) => {
@@ -143,6 +144,8 @@ export function buildStarterChoice(
 
   const detail = document.createElement("div")
   detail.className = "starter-detail kit-plate"
+  detail.setAttribute("aria-live", "polite")
+  detail.setAttribute("aria-atomic", "true")
   const detailTop = document.createElement("div")
   detailTop.className = "starter-detail-top"
   const detailFlavor = document.createElement("span")
@@ -176,6 +179,14 @@ export function buildStarterChoice(
   foot.append(footCopy, beginButton)
 
   const cards = new Map<string, HTMLButtonElement>()
+  const previewOnly = (species: SpeciesDef): void => {
+    if (!species.available) return
+    // Guard against spamming onPreview when hovering/focusing the active card.
+    if (species.id !== previewedId) {
+      previewedId = species.id
+      handlers.onPreview?.(species.id)
+    }
+  }
   const select = (species: SpeciesDef): void => {
     if (!species.available) return
     selected = species
@@ -196,11 +207,7 @@ export function buildStarterChoice(
       chip.textContent = move ?? ""
       chip.hidden = move === undefined
     }
-    // Guard against spamming onPreview when hovering/focusing the active card.
-    if (species.id !== previewedId) {
-      previewedId = species.id
-      handlers.onPreview?.(species.id)
-    }
+    previewOnly(species)
   }
 
   const moveFocus = (from: SpeciesDef, delta: 1 | -1): void => {
@@ -218,10 +225,13 @@ export function buildStarterChoice(
   grid.setAttribute("role", "group")
   grid.setAttribute("aria-label", "Starter partners")
   for (const species of speciesList) {
-    const card = starterCard(species, select, moveFocus)
+    const card = starterCard(species, select, previewOnly, moveFocus)
     cards.set(species.id, card)
     grid.append(card)
   }
+  grid.addEventListener("pointerleave", () => {
+    if (selected) previewOnly(selected)
+  })
 
   dock.append(grid, detail, foot)
   overlay.append(head, dock)

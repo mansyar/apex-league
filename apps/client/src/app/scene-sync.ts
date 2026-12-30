@@ -13,6 +13,11 @@ import type { GameStore } from "../store"
  * stay calm across swaps and repeat visits hit the voxel LRU cache. */
 export const STARTER_PREVIEW_SEED = 42
 
+export interface SyncSceneOptions {
+  /** Fires only when the latest creature mount resolves and is not superseded. */
+  readonly onMounted?: () => void
+}
+
 /**
  * Scene sync (composition-root split): the reducers that keep the 3D ranch in
  * step with the saved game state, plus the saved camera preference. Moved out
@@ -25,7 +30,7 @@ export interface SceneSync {
   /** Rebuild the mounted creature and its props from the current state.
    * Resolves when the latest sync has applied; stale sync work never
    * overwrites newer state (latest-wins token). */
-  syncScene(): Promise<void>
+  syncScene(options?: SyncSceneOptions): Promise<void>
   /** Mount a deterministic baby starter preview on the clearing without
    * mutating the store, or pass `null` to clear the preview. */
   previewStarter(speciesId: string | null): Promise<void>
@@ -39,6 +44,9 @@ export interface SceneSyncOptions {
   /** Fires false when a sync starts and true once the latest sync settles,
    * including the no-creature and swallowed-error paths. */
   readonly onReadyChange?: (ready: boolean) => void
+  /** Reports whether an arena overlay is active so ranch mounts never force
+   * the ranch creature visible mid-battle. */
+  readonly isInArena?: () => boolean
 }
 
 export function createSceneSync(
@@ -78,6 +86,8 @@ export function createSceneSync(
     stage: "baby" | "juvenile" | "champion",
     branch: string | null,
     propsSeed: number,
+    showCreature: boolean,
+    onMounted?: () => void,
   ): Promise<void> => {
     const creatureWork = scene.setCreature(
       archetypeId,
@@ -89,7 +99,10 @@ export function createSceneSync(
     return creatureWork.then(
       () => {
         if (token !== syncToken) return
-        scene.setRanchCreatureVisible(true)
+        if (showCreature && !options.isInArena?.()) {
+          scene.setRanchCreatureVisible(true)
+        }
+        onMounted?.()
         return scene.setProps(propsSeed).then(
           () => {
             if (token === syncToken) reportReady(true)
@@ -135,10 +148,11 @@ export function createSceneSync(
       "baby",
       null,
       STARTER_PREVIEW_SEED,
+      true,
     )
   }
 
-  const syncScene = (): Promise<void> => {
+  const syncScene = (syncOptions?: SyncSceneOptions): Promise<void> => {
     const creature = store.get().creature
     if (!creature) {
       if (previewSpeciesId !== null) return Promise.resolve()
@@ -147,6 +161,7 @@ export function createSceneSync(
       reportReady(true)
       return Promise.resolve()
     }
+    const hadPreview = previewSpeciesId !== null
     previewSpeciesId = null
     const token = ++syncToken
     reportReady(false)
@@ -167,6 +182,8 @@ export function createSceneSync(
       creature.stage,
       creature.branch,
       visualSeed,
+      hadPreview,
+      syncOptions?.onMounted,
     )
   }
 

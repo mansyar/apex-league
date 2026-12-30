@@ -177,7 +177,10 @@ describe("Draft Day starter clearing ceremony", () => {
     expect(one(root, "starter-overlay")).toBeDefined()
     expect(one(root, "starter-head")).toBeDefined()
     expect(one(root, "starter-dock")).toBeDefined()
-    expect(one(root, "starter-detail")).toBeDefined()
+    const detail = one(root, "starter-detail")
+    expect(detail).toBeDefined()
+    expect(detail.getAttribute("aria-live")).toBe("polite")
+    expect(detail.getAttribute("aria-atomic")).toBe("true")
     expect(one(root, "starter-kicker").textContent).toBe("Draft day")
     expect(one(root, "starter-heading").textContent).toBe(
       "Choose your first partner",
@@ -208,7 +211,7 @@ describe("Draft Day starter clearing ceremony", () => {
     expect(picks).toEqual([])
   })
 
-  test("card click/hover/focus select & preview only; CTA commits selected partner", () => {
+  test("pointerenter previews without changing selection; pointerleave reverts; click/focus select and CTA commits", () => {
     const { root, picks, previews } = build()
     const grid = one(root, "starter-grid")
     const [first, second, third] = grid.children
@@ -235,9 +238,41 @@ describe("Draft Day starter clearing ceremony", () => {
     expect(previews).toEqual(["fire_drake", "plant_ox"])
     expect(picks).toEqual([])
 
-    // Hovering a third card previews it and updates the CTA + detail readout.
+    // Hovering a third card previews it WITHOUT changing committed selection,
+    // aria-pressed, .is-selected, detail readout, or CTA label.
     third.fire("pointerenter")
     expect(previews).toEqual(["fire_drake", "plant_ox", "water_axolotl"])
+    expect(second.classList.contains("is-selected")).toBe(true)
+    expect(second.getAttribute("aria-pressed")).toBe("true")
+    expect(third.classList.contains("is-selected")).toBe(false)
+    expect(third.getAttribute("aria-pressed")).toBe("false")
+    expect(one(root, "kit-cta-label").textContent).toBe("Begin with Bramble Ox")
+    expect(one(root, "starter-detail-flavor").textContent).toBe(
+      secondSpecies.flavor,
+    )
+
+    // Leaving the grid reverts preview back to the selected species.
+    grid.fire("pointerleave")
+    expect(previews).toEqual([
+      "fire_drake",
+      "plant_ox",
+      "water_axolotl",
+      "plant_ox",
+    ])
+
+    // Focusing or clicking the third card commits selection and updates UI.
+    third.fire("focus")
+    expect(previews).toEqual([
+      "fire_drake",
+      "plant_ox",
+      "water_axolotl",
+      "plant_ox",
+      "water_axolotl",
+    ])
+    expect(third.classList.contains("is-selected")).toBe(true)
+    expect(third.getAttribute("aria-pressed")).toBe("true")
+    expect(second.classList.contains("is-selected")).toBe(false)
+    expect(second.getAttribute("aria-pressed")).toBe("false")
     expect(one(root, "kit-cta-label").textContent).toBe(
       "Begin with Tide Axolotl",
     )
@@ -245,7 +280,12 @@ describe("Draft Day starter clearing ceremony", () => {
       "Obedient temperament",
     )
 
-    // Only the CTA commits onChoose.
+    // Hovering another card before clicking CTA still commits selected.id.
+    first.fire("pointerenter")
+    expect(previews.at(-1)).toBe("fire_drake")
+    expect(one(root, "kit-cta-label").textContent).toBe(
+      "Begin with Tide Axolotl",
+    )
     one(root, "starter-cta").fire("click")
     expect(picks).toEqual(["water_axolotl"])
   })

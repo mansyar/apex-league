@@ -533,4 +533,118 @@ describe("starter clearing preview (Draft Day FR-2, AC-2)", () => {
     expect(rec.creatures).toEqual([])
     expect(rec.propsSeeds).toEqual([])
   })
+
+  test("syncScene without active preview does not force ranch creature visible", async () => {
+    const store = createGameStore(startState(), fakeAdapter(), { now: () => 0 })
+    const rec = recordingScene()
+    const sync = createSceneSync(rec.scene, store)
+    await sync.syncScene()
+    expect(rec.visibility).toEqual([])
+  })
+
+  test("syncScene replacing an active preview reveals creature only outside arena", async () => {
+    let inArena = false
+    const store = createGameStore(createInitialState(), fakeAdapter(), {
+      now: () => 0,
+    })
+    const rec = recordingScene()
+    const sync = createSceneSync(rec.scene, store, {
+      isInArena: () => inArena,
+    })
+
+    // Preview while outside arena, then enter arena before confirming sync.
+    await sync.previewStarter("fire_drake")
+    expect(rec.visibility).toEqual([true])
+    inArena = true
+    store.commit(chooseStarter(createInitialState(), "water_axolotl", 55))
+    await sync.syncScene()
+    expect(rec.visibility).toEqual([true])
+
+    // Outside arena, replacing an active preview reveals the creature.
+    const outsideStore = createGameStore(createInitialState(), fakeAdapter(), {
+      now: () => 0,
+    })
+    const outsideRec = recordingScene()
+    const outsideSync = createSceneSync(outsideRec.scene, outsideStore, {
+      isInArena: () => false,
+    })
+    await outsideSync.previewStarter("fire_drake")
+    outsideStore.commit(
+      chooseStarter(createInitialState(), "water_axolotl", 56),
+    )
+    await outsideSync.syncScene()
+    expect(outsideRec.visibility).toEqual([true, true])
+  })
+
+  test("syncScene({ onMounted }) fires only when latest creature mount resolves", async () => {
+    const store = createGameStore(startState(), fakeAdapter(), { now: () => 0 })
+    const creatureWaiters: Array<{
+      resolve: () => void
+      reject: (err: Error) => void
+    }> = []
+    const scene: SceneHandle = {
+      ...fakeScene(),
+      setCreature() {
+        return new Promise<void>((resolve, reject) => {
+          creatureWaiters.push({ resolve, reject })
+        })
+      },
+    }
+    const sync = createSceneSync(scene, store)
+    let calls = 0
+
+    // Winning mount fires onMounted once.
+    const first = sync.syncScene({ onMounted: () => calls++ })
+    expect(calls).toBe(0)
+    creatureWaiters[0]?.resolve()
+    await first
+    expect(calls).toBe(1)
+
+    // Superseded by newer syncScene: stale callback never fires.
+    let staleCalls = 0
+    let freshCalls = 0
+    const superseded = sync.syncScene({ onMounted: () => staleCalls++ })
+    const fresh = sync.syncScene({ onMounted: () => freshCalls++ })
+    creatureWaiters[1]?.resolve()
+    await superseded
+    expect(staleCalls).toBe(0)
+    creatureWaiters[2]?.resolve()
+    await fresh
+    expect(staleCalls).toBe(0)
+    expect(freshCalls).toBe(1)
+
+    // Rejected mount never fires onMounted.
+    let rejectedCalls = 0
+    const rejected = sync.syncScene({ onMounted: () => rejectedCalls++ })
+    creatureWaiters[3]?.reject(new Error("boom"))
+    await rejected
+    expect(rejectedCalls).toBe(0)
+
+    // Superseded by previewStarter (on no-creature store): stale callback never fires.
+    const emptyStore = createGameStore(createInitialState(), fakeAdapter(), {
+      now: () => 0,
+    })
+    const previewWaiters: Array<() => void> = []
+    const previewScene: SceneHandle = {
+      ...fakeScene(),
+      setCreature() {
+        return new Promise<void>((resolve) => {
+          previewWaiters.push(resolve)
+        })
+      },
+    }
+    const previewSync = createSceneSync(previewScene, emptyStore)
+    emptyStore.commit(chooseStarter(createInitialState(), "fire_drake", 88))
+    let previewStaleCalls = 0
+    const pendingSync = previewSync.syncScene({
+      onMounted: () => previewStaleCalls++,
+    })
+    emptyStore.replaceState(createInitialState(), null)
+    const pendingPreview = previewSync.previewStarter("plant_ox")
+    previewWaiters[0]?.()
+    await pendingSync
+    previewWaiters[1]?.()
+    await pendingPreview
+    expect(previewStaleCalls).toBe(0)
+  })
 })

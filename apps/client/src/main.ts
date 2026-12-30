@@ -164,6 +164,7 @@ const store = createGameStore(
 // is a DOM signal for the regression probes: it clears while a sync is in
 // flight and turns true only after the latest creature + prop scatter settles.
 const sceneSync = createSceneSync(scene, store, {
+  isInArena: () => app.classList.contains("app-in-arena"),
   onReadyChange: (ready) => {
     if (ready) app.dataset.ranchReady = "true"
     else delete app.dataset.ranchReady
@@ -312,20 +313,25 @@ let starter =
         onChoose: (speciesId) => {
           // Runtime seed: a distinct partner per game, reproducible afterwards.
           const seed = Date.now() % 2 ** 31
-          store.commit(chooseStarter(store.get(), speciesId, seed))
+          const nextState = chooseStarter(store.get(), speciesId, seed)
+          const chosenCreature = nextState.creature
+          store.commit(nextState)
           starter?.remove()
           starter = null
-          const synced = sceneSync.syncScene()
+          void sceneSync.syncScene({
+            onMounted: () => {
+              if (
+                chosenCreature &&
+                store.get().creature === chosenCreature &&
+                !app.classList.contains("app-in-arena") &&
+                !resolveMotionPref(store.get().settings.reducedMotion)
+              ) {
+                scene.startPlayCeremony()
+              }
+            },
+          })
           const cue = careCueForEvent({ kind: "dawn" }, store.get().settings)
           if (cue) audio.player.play(cue)
-          void synced.then(() => {
-            if (
-              store.get().creature &&
-              !resolveMotionPref(store.get().settings.reducedMotion)
-            ) {
-              scene.startPlayCeremony()
-            }
-          })
         },
       })
 

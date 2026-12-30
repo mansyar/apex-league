@@ -31,6 +31,10 @@
   z-index: var(--z-cup);
 }
 
+.starter-overlay:not(.graduation-overlay).is-hidden {
+  display: none;
+}
+
 .starter-overlay:not(.graduation-overlay) *,
 .starter-overlay:not(.graduation-overlay) *::before,
 .starter-overlay:not(.graduation-overlay) *::after {
@@ -523,16 +527,5 @@
   .starter-overlay:not(.graduation-overlay) .starter-cta {
     padding: 8px 16px;
     width: auto;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .starter-overlay:not(.graduation-overlay) .starter-head,
-  .starter-overlay:not(.graduation-overlay) .starter-dock {
-    animation: none;
-  }
-
-  .starter-overlay:not(.graduation-overlay) .starter-card {
-    transition: none;
   }
 }
