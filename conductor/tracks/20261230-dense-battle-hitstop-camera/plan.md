@@ -43,3 +43,16 @@
 - [x] **P2.T2: Enable restrained shake and subtle KO slow-zoom on `spectator` (full motion only)** — covers: FR-4, AC-4
   - [x] **P2.T2.1: Allow scaled shake and subtle KO zoom when `arenaStyle === "spectator"` and motion is `"full"`; keep `"reduced"` static and default wide framing intact.**
   - [x] **P2.T2.2: Run `spar-arena` UI regression and confirm zero fighter cropping.**
+
+## Phase R1: Review Fixes
+
+- **Goal:** Resolve review findings F1, F2, F3, F5, and F6 (F4 doc sync handled by primary post-review).
+- **Depends on:** Phase 2
+- **Covers:** F1, F2, F3, F5, F6
+- **Touches:** `apps/client/src/fx/loop.ts`, `apps/client/src/staging.ts`, `apps/client/src/staging-fx.test.ts`, `apps/client/src/staging.test.ts`, `apps/client/src/scene-logic/framing.ts`, `apps/client/src/scene-logic/framing.test.ts`, `apps/client/src/camera/presets.ts`, `apps/client/src/camera/rig.ts`, `apps/client/src/camera/rig.test.ts`
+- **Verification:** `bun test apps/client/src/staging-fx.test.ts apps/client/src/staging.test.ts apps/client/src/dense-playback.test.ts apps/client/src/camera/ apps/client/src/scene-logic/framing.test.ts apps/client/src/scene-logic.test.ts apps/client/src/module-size.test.ts && bun run check && bun run lint && bun run build`
+- **Status:** pending
+
+- [ ] **R1.T1: Resolve F1 and F6 (`HitStop.trigger` non-stacking & `denseMode` teardown)** — covers: F1, F6
+- [ ] **R1.T2: Resolve F2 (`safeSpectatorKoZoom` zero-alloc, zero-radii & shake margin)** — covers: F2
+- [ ] **R1.T3: Resolve F3 and F5 (`setMode` clears `directorIntent` & camera-local right shake axis)** — covers: F3, F5
