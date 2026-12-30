@@ -34,9 +34,12 @@
 - **Covers:** FR-2, FR-4, NFR-1, NFR-2, NFR-4, AC-1, AC-2, AC-4
 - **Touches:** `apps/client/src/main.ts` (starter block & cloud-adopt dismissal only), `apps/client/src/app/scene-sync.ts` (if preview seam lives there), `apps/client/src/scene-sync*.test.ts`, `scripts/ui-regression/**` (if needed for `starter-ranch` commit button)
 - **Verification:** `bun run verify && bun run build` plus Playwright `starter-ranch` screenshots at `1280×720`, `393×852`, and `852×393`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 89f2240a
+- **Evidence:** conductor/tracks/20261230-draft-day-ceremony/verification/phase-2.md
 
-- [ ] **P2.T1: Wire live starter preview through `sceneSync` and handle cloud-adopt / rapid-switch cleanup** — covers: FR-2, AC-2
-  - [ ] **P2.T1.1: Show focused starter baby creature using deterministic seed while Draft Day is open; clear preview on choose or cloud adoption.**
-  - [ ] **P2.T1.2: Trigger `scene.startPlayCeremony()` (full motion only) and existing `dawn` care chime (unmuted) on confirm.**
-- [ ] **P2.T2: Verify `starter-ranch` UI regression and capture 3-viewport screenshots** — covers: FR-1, FR-2, NFR-4, AC-1, AC-2, AC-4
+- [x] **P2.T1: Wire live starter preview through `sceneSync` and handle cloud-adopt / rapid-switch cleanup** — covers: FR-2, AC-2
+  - [x] **P2.T1.1: Show focused starter baby creature using deterministic seed while Draft Day is open; clear preview on choose or cloud adoption.**
+  - [x] **P2.T1.2: Trigger `scene.startPlayCeremony()` (full motion only) and existing `dawn` care chime (unmuted) on confirm.**
+- [x] **P2.T2: Verify `starter-ranch` UI regression and capture 3-viewport screenshots** — covers: FR-1, FR-2, NFR-4, AC-1, AC-2, AC-4
