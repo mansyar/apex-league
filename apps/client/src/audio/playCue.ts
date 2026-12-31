@@ -1,36 +1,77 @@
 /**
- * The real cue player seam (audio_foundation_20261017 FR1/FR3): plays a
- * bundled .ogg through an HTMLAudioElement. Imperative by design — the
- * pure gating logic lives in cues.ts/player.ts and is test covered; this
- * file only wires the browser audio primitives, so it is verified
- * manually (workflow: rendering/asset wiring tier).
- *
- * Playback strategy: one preloaded base element per cue, cloned per play
- * so overlapping steps (fast-forward chains of hits) each get their own
- * voice. Every play failure is swallowed — audio must never break the
- * battle (silent no-op fallback, matching the player contract).
+ * Imperative cue player seam routed through the pure Web Audio API mixer and
+ * procedural synth recipes. Failures degrade silently so audio never breaks
+ * gameplay.
  */
 
 import type { AnyCueId } from "./cueUrls"
-import { cueUrl } from "./cueUrls"
-import { clampGain } from "./player"
+import { createDefaultMixer, type WebAudioMixer } from "./mixer"
+import { type CuePlayer, clampGain } from "./player"
+import type { AudioElement } from "./synth-elements"
+import { CueSynthEngine } from "./synth-sfx"
 
-/** One preloaded source per cue, created lazily on first play. */
-const sources = new Map<AnyCueId, HTMLAudioElement>()
+let sharedMixer: WebAudioMixer = createDefaultMixer()
+let sharedEngine: CueSynthEngine = new CueSynthEngine(sharedMixer)
 
-/** Playback loudness for all cues (jingles included — one calm mix). */
-const CUE_VOLUME = 0.6
+function ensureUnlocked(mixer: WebAudioMixer): void {
+  if (!mixer.isUnlocked() && !mixer.isPaused()) mixer.unlock()
+}
 
-export function playCue(cue: AnyCueId, gain = 1): void {
-  let source = sources.get(cue)
-  if (!source) {
-    source = new Audio(cueUrl[cue])
-    source.preload = "auto"
-    sources.set(cue, source)
+/** Return the process-wide {@link WebAudioMixer} used by {@link playCue}. */
+export function getSharedMixer(): WebAudioMixer {
+  return sharedMixer
+}
+
+/** Replace the shared {@link WebAudioMixer} and reset the shared engine. */
+export function setSharedMixer(mixer: WebAudioMixer): void {
+  sharedMixer = mixer
+  sharedEngine = new CueSynthEngine(mixer)
+}
+
+/** Build a {@link CuePlayer} backed by the given (or shared) mixer. */
+export function createCuePlayer(mixer?: WebAudioMixer): CuePlayer {
+  const target = mixer ?? sharedMixer
+  const engine = mixer ? new CueSynthEngine(mixer) : sharedEngine
+  return (cue: AnyCueId, gain = 1): void => {
+    try {
+      ensureUnlocked(target)
+      engine.playCue(cue, clampGain(gain))
+    } catch {
+      // Silent fallback: audio errors must never escape into gameplay.
+    }
   }
-  const voice = source.cloneNode(true) as HTMLAudioElement
-  voice.volume = CUE_VOLUME * clampGain(gain)
-  // Autoplay policy or a gone-away tab can reject play(); both mean
-  // silence, never an error on the battle path.
-  void voice.play().catch(() => {})
+}
+
+/** Play any bundled cue id through the shared Web Audio mixer. */
+export function playCue(cue: AnyCueId, gain = 1): void {
+  try {
+    ensureUnlocked(sharedMixer)
+    sharedEngine.playCue(cue, clampGain(gain))
+  } catch {
+    // Silent fallback: audio errors must never escape into gameplay.
+  }
+}
+
+/** Play an elemental attack/impact cue through the shared Web Audio mixer. */
+export function playElementCue(
+  element: AudioElement,
+  gain = 1,
+  calm = false,
+): void {
+  try {
+    ensureUnlocked(sharedMixer)
+    sharedEngine.playElement(element, clampGain(gain), calm)
+  } catch {
+    // Silent fallback: audio errors must never escape into gameplay.
+  }
+}
+
+/** Play a whiff whoosh cue through the shared Web Audio mixer. */
+export function playWhiffCue(gain = 1, calm = false): void {
+  try {
+    ensureUnlocked(sharedMixer)
+    sharedEngine.playWhiff(clampGain(gain), calm)
+  } catch {
+    // Silent fallback: audio errors must never escape into gameplay.
+  }
 }

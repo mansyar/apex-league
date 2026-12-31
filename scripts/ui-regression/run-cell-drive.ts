@@ -1,6 +1,6 @@
 import { resolve } from "node:path"
 import { SAVE_KEY } from "../../packages/sim/src/index"
-import { statusOk, transportViolations, violations } from "../smoke/smoke"
+import { transportViolations, violations } from "../smoke/smoke"
 import {
   type ActionName,
   type ActionOutcome,
@@ -222,26 +222,6 @@ export async function driveCell(
           return (
             !state.starterOverlay && state.hudStack && state.canvas !== null
           )
-        },
-      )
-      // The seeded flow reaches the cup much sooner than a fresh save. Let
-      // the ranch music bed finish streaming before the cup crossfade pauses
-      // it, so parallel cells do not record an aborted media request.
-      const activeTransport = transport
-      if (activeTransport === null) {
-        throw new Error("the browser transport was not captured")
-      }
-      await waitFor(
-        "the ranch music bed request to finish",
-        BOOT_TIMEOUT_MS,
-        async () => {
-          const suffix = "/audio/music/ranch.ogg"
-          if (activeTransport.finished().some((url) => url.endsWith(suffix))) {
-            return true
-          }
-          return activeTransport
-            .requests()
-            .some((line) => line.url.endsWith(suffix) && !statusOk(line.status))
         },
       )
     } else {

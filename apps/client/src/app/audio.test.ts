@@ -8,6 +8,21 @@ import {
 } from "@apex/sim"
 import type { AnyCueId } from "../audio/cueUrls"
 import { DUCK_FACTOR } from "../audio/duck"
+import {
+  type AudioBufferLike,
+  type AudioBufferSourceNodeLike,
+  type AudioContextLike,
+  type AudioNodeLike,
+  type AudioParamLike,
+  type BiquadFilterNodeLike,
+  type BiquadFilterTypeLike,
+  type DynamicsCompressorNodeLike,
+  type GainNodeLike,
+  type OscillatorNodeLike,
+  type OscillatorTypeLike,
+  WebAudioMixer,
+} from "../audio/mixer"
+import { getSharedMixer, setSharedMixer } from "../audio/playCue"
 import { createGameStore, type GameStore } from "../store"
 import { createAudioWiring } from "./audio"
 
@@ -30,24 +45,92 @@ const memoryStorage = (): Storage => {
   }
 }
 
-const createdAudio: FakeAudio[] = []
+let ctxCreated = 0
+let oscStarted = 0
 
-class FakeAudio {
-  loop = false
-  preload = ""
-  paused = true
-  volume = 0
-  playCalls = 0
-  constructor(public readonly src: string) {
-    createdAudio.push(this)
+function makeFakeParam(initial = 0): AudioParamLike {
+  return {
+    value: initial,
+    setValueAtTime(v) {
+      this.value = v
+    },
+    linearRampToValueAtTime(v) {
+      this.value = v
+    },
+    exponentialRampToValueAtTime(v) {
+      this.value = v
+    },
+    setTargetAtTime(v) {
+      this.value = v
+    },
+    cancelScheduledValues() {},
   }
-  play(): Promise<void> {
-    this.playCalls += 1
-    this.paused = false
-    return Promise.resolve()
-  }
-  pause(): void {
-    this.paused = true
+}
+
+function makeFakeNode(): AudioNodeLike {
+  return { connect() {}, disconnect() {} }
+}
+
+function createFakeAudioContext(): AudioContextLike {
+  ctxCreated += 1
+  return {
+    state: "running",
+    currentTime: 0,
+    sampleRate: 44100,
+    destination: makeFakeNode(),
+    createGain: (): GainNodeLike => ({
+      ...makeFakeNode(),
+      gain: makeFakeParam(1),
+    }),
+    createDynamicsCompressor: (): DynamicsCompressorNodeLike => ({
+      ...makeFakeNode(),
+      threshold: makeFakeParam(-24),
+      knee: makeFakeParam(30),
+      ratio: makeFakeParam(12),
+      attack: makeFakeParam(0.003),
+      release: makeFakeParam(0.25),
+    }),
+    createOscillator: (): OscillatorNodeLike => ({
+      ...makeFakeNode(),
+      type: "sine" as OscillatorTypeLike,
+      frequency: makeFakeParam(440),
+      detune: makeFakeParam(0),
+      onended: null,
+      start() {
+        oscStarted += 1
+      },
+      stop() {},
+    }),
+    createBiquadFilter: (): BiquadFilterNodeLike => ({
+      ...makeFakeNode(),
+      type: "lowpass" as BiquadFilterTypeLike,
+      frequency: makeFakeParam(1000),
+      Q: makeFakeParam(1),
+      gain: makeFakeParam(0),
+    }),
+    createBuffer: (ch, len, sr): AudioBufferLike => {
+      const data = new Float32Array(len)
+      return {
+        length: len,
+        sampleRate: sr,
+        duration: len / sr,
+        numberOfChannels: ch,
+        getChannelData: () => data,
+      }
+    },
+    createBufferSource: (): AudioBufferSourceNodeLike => ({
+      ...makeFakeNode(),
+      buffer: null,
+      loop: false,
+      playbackRate: makeFakeParam(1),
+      detune: makeFakeParam(0),
+      onended: null,
+      start() {},
+      stop() {},
+    }),
+    resume: () => Promise.resolve(),
+    suspend: () => Promise.resolve(),
+    close: () => Promise.resolve(),
   }
 }
 
@@ -60,34 +143,38 @@ const makeStore = (overrides?: (state: GameState) => GameState): GameStore => {
 describe("createAudioWiring.playPresentationCue", () => {
   const realWindow = globalThis.window
   const realDocument = (globalThis as { document?: unknown }).document
-  const realAudio = globalThis.Audio
   const realNow = Date.now
+  const previousMixer = getSharedMixer()
   const listeners = new Map<string, Array<() => void>>()
+  let fakeMixer = new WebAudioMixer({ createContext: createFakeAudioContext })
   let clock = 1000
 
   beforeEach(() => {
     listeners.clear()
-    createdAudio.length = 0
+    ctxCreated = 0
+    oscStarted = 0
     clock = 1000
+    fakeMixer = new WebAudioMixer({ createContext: createFakeAudioContext })
+    setSharedMixer(fakeMixer)
     ;(globalThis as Record<string, unknown>).window = {
       addEventListener: (type: string, fn: () => void) => {
         const list = listeners.get(type) ?? []
         list.push(fn)
         listeners.set(type, list)
       },
-      setInterval: (): number => 1,
-      clearInterval: (): void => {},
+      setTimeout: (): number => 1,
+      clearTimeout: (): void => {},
     }
-    ;(globalThis as Record<string, unknown>).Audio = FakeAudio
     Date.now = (): number => clock
   })
 
   afterEach(() => {
+    fakeMixer.dispose()
+    setSharedMixer(previousMixer)
     ;(globalThis as Record<string, unknown>).window = realWindow
     if (realDocument === undefined)
       delete (globalThis as { document?: unknown }).document
     else (globalThis as Record<string, unknown>).document = realDocument
-    ;(globalThis as Record<string, unknown>).Audio = realAudio
     Date.now = realNow
   })
 
@@ -283,22 +370,26 @@ describe("createAudioWiring.playPresentationCue", () => {
     const store = makeStore()
     const audio = createAudioWiring(store, () => {})
 
-    // No <audio> element created or play() called on background-tab boot.
-    expect(createdAudio).toHaveLength(0)
+    // No AudioContext created or bed oscillators started on background-tab boot.
+    expect(ctxCreated).toBe(0)
+    expect(oscStarted).toBe(0)
+    expect(fakeMixer.isPaused()).toBe(true)
 
     // Unpausing before user gesture unlock still does not play.
     audio.beds.setPaused(false)
-    expect(createdAudio).toHaveLength(0)
+    expect(ctxCreated).toBe(0)
+    expect(oscStarted).toBe(0)
 
     // Re-pause, unlock while hidden: still parked until unpaused.
     audio.beds.setPaused(true)
     unlock()
-    expect(createdAudio).toHaveLength(0)
+    expect(oscStarted).toBe(0)
+    expect(fakeMixer.isPaused()).toBe(true)
 
-    // Now both unpaused and unlocked: ranch bed starts playing.
+    // Now both unpaused and unlocked: ranch bed starts scheduling via Web Audio.
     audio.beds.setPaused(false)
-    expect(createdAudio).toHaveLength(1)
-    expect(createdAudio[0]?.playCalls).toBe(1)
-    expect(createdAudio[0]?.paused).toBe(false)
+    expect(ctxCreated).toBe(1)
+    expect(fakeMixer.isPaused()).toBe(false)
+    expect(oscStarted).toBeGreaterThan(0)
   })
 })

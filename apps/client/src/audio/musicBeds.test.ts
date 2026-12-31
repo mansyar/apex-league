@@ -1,259 +1,508 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { DUCK_FACTOR, DUCK_MS, DuckEnvelope } from "./duck"
-import { MusicBeds } from "./musicBeds"
+import {
+  type AudioBufferLike,
+  type AudioBufferSourceNodeLike,
+  type AudioContextLike,
+  type AudioContextStateLike,
+  type AudioNodeLike,
+  type AudioParamLike,
+  type BiquadFilterNodeLike,
+  type BiquadFilterTypeLike,
+  type DynamicsCompressorNodeLike,
+  type GainNodeLike,
+  MUSIC_BASE_GAIN,
+  type OscillatorNodeLike,
+  type OscillatorTypeLike,
+  WebAudioMixer,
+} from "./mixer"
+import { createMusicBeds, MusicBeds } from "./musicBeds"
+import type { SchedulerTimers } from "./synth-beds"
 
-class FakeAudio {
-  static readonly created: FakeAudio[] = []
-  static rejectPlay = false
-  loop = false
-  preload = ""
-  paused = true
-  volume = 0
-  playCalls = 0
-  pauseCalls = 0
-  readonly src: string
+interface ParamEvent {
+  readonly method: string
+  readonly args: readonly number[]
+}
 
-  constructor(src: string) {
-    this.src = src
-    FakeAudio.created.push(this)
+class FakeAudioParam implements AudioParamLike {
+  value: number
+  readonly events: ParamEvent[] = []
+  constructor(initial = 0) {
+    this.value = initial
   }
-
-  play(): Promise<void> {
-    this.playCalls += 1
-    if (FakeAudio.rejectPlay) {
-      return Promise.reject(new Error("NotAllowedError"))
-    }
-    this.paused = false
-    return Promise.resolve()
+  setValueAtTime(v: number, t: number): void {
+    this.value = v
+    this.events.push({ method: "setValueAtTime", args: [v, t] })
   }
-
-  pause(): void {
-    this.pauseCalls += 1
-    this.paused = true
+  linearRampToValueAtTime(v: number, t: number): void {
+    this.value = v
+    this.events.push({ method: "linearRampToValueAtTime", args: [v, t] })
+  }
+  exponentialRampToValueAtTime(v: number, t: number): void {
+    this.value = v
+    this.events.push({ method: "exponentialRampToValueAtTime", args: [v, t] })
+  }
+  setTargetAtTime(v: number, t: number, tc: number): void {
+    this.value = v
+    this.events.push({ method: "setTargetAtTime", args: [v, t, tc] })
+  }
+  cancelScheduledValues(t: number): void {
+    this.events.push({ method: "cancelScheduledValues", args: [t] })
   }
 }
 
-describe("MusicBeds pause/resume gate", () => {
-  const realWindow = globalThis.window
-  const realAudio = globalThis.Audio
+class FakeNode implements AudioNodeLike {
+  readonly connections: AudioNodeLike[] = []
+  disconnected = false
+  connect(dest: AudioNodeLike): void {
+    this.connections.push(dest)
+  }
+  disconnect(): void {
+    this.disconnected = true
+  }
+}
+
+class FakeGain extends FakeNode implements GainNodeLike {
+  readonly gain = new FakeAudioParam(1)
+}
+
+class FakeCompressor extends FakeNode implements DynamicsCompressorNodeLike {
+  readonly threshold = new FakeAudioParam(-24)
+  readonly knee = new FakeAudioParam(30)
+  readonly ratio = new FakeAudioParam(12)
+  readonly attack = new FakeAudioParam(0.003)
+  readonly release = new FakeAudioParam(0.25)
+}
+
+class FakeOsc extends FakeNode implements OscillatorNodeLike {
+  type: OscillatorTypeLike = "sine"
+  readonly frequency = new FakeAudioParam(440)
+  readonly detune = new FakeAudioParam(0)
+  onended: (() => void) | null = null
+  startedAt: number | null = null
+  stoppedAt: number | null = null
+  start(when = 0): void {
+    this.startedAt = when
+  }
+  stop(when = 0): void {
+    this.stoppedAt = when
+  }
+}
+
+class FakeFilter extends FakeNode implements BiquadFilterNodeLike {
+  type: BiquadFilterTypeLike = "lowpass"
+  readonly frequency = new FakeAudioParam(350)
+  readonly Q = new FakeAudioParam(1)
+  readonly gain = new FakeAudioParam(0)
+}
+
+class FakeBuffer implements AudioBufferLike {
+  readonly length: number
+  readonly sampleRate: number
+  readonly duration: number
+  readonly numberOfChannels: number
+  private readonly channels: Float32Array[]
+  constructor(ch: number, len: number, sr: number) {
+    this.numberOfChannels = ch
+    this.length = len
+    this.sampleRate = sr
+    this.duration = len / sr
+    this.channels = Array.from({ length: ch }, () => new Float32Array(len))
+  }
+  getChannelData(c: number): Float32Array {
+    const ch = this.channels[c]
+    if (!ch) throw new Error(`missing channel ${c}`)
+    return ch
+  }
+}
+
+class FakeBufferSource extends FakeNode implements AudioBufferSourceNodeLike {
+  buffer: AudioBufferLike | null = null
+  loop = false
+  readonly playbackRate = new FakeAudioParam(1)
+  readonly detune = new FakeAudioParam(0)
+  onended: (() => void) | null = null
+  startedAt: number | null = null
+  stoppedAt: number | null = null
+  start(when = 0): void {
+    this.startedAt = when
+  }
+  stop(when = 0): void {
+    this.stoppedAt = when
+  }
+}
+
+class FakeAudioContext implements AudioContextLike {
+  state: AudioContextStateLike = "suspended"
+  currentTime = 0
+  readonly sampleRate = 44100
+  readonly destination = new FakeNode()
+  readonly oscs: FakeOsc[] = []
+  readonly noises: FakeBufferSource[] = []
+  readonly gains: FakeGain[] = []
+  resumeCalls = 0
+  suspendCalls = 0
+  createGain(): GainNodeLike {
+    const g = new FakeGain()
+    this.gains.push(g)
+    return g
+  }
+  createDynamicsCompressor(): DynamicsCompressorNodeLike {
+    return new FakeCompressor()
+  }
+  createOscillator(): OscillatorNodeLike {
+    const o = new FakeOsc()
+    this.oscs.push(o)
+    return o
+  }
+  createBiquadFilter(): BiquadFilterNodeLike {
+    return new FakeFilter()
+  }
+  createBuffer(ch: number, len: number, sr: number): AudioBufferLike {
+    return new FakeBuffer(ch, len, sr)
+  }
+  createBufferSource(): AudioBufferSourceNodeLike {
+    const n = new FakeBufferSource()
+    this.noises.push(n)
+    return n
+  }
+  resume(): Promise<void> {
+    this.resumeCalls += 1
+    this.state = "running"
+    return Promise.resolve()
+  }
+  suspend(): Promise<void> {
+    this.suspendCalls += 1
+    this.state = "suspended"
+    return Promise.resolve()
+  }
+  close(): Promise<void> {
+    this.state = "closed"
+    return Promise.resolve()
+  }
+}
+
+interface FakeTimerEntry {
+  readonly id: number
+  readonly ms: number
+  readonly fn: () => void
+}
+
+function makeFakeTimers(): {
+  timers: SchedulerTimers
+  pendingCount: () => number
+  clearedCount: () => number
+  pendingDelays: () => number[]
+  flushAll: () => void
+  flushByMinDelay: (minMs: number) => void
+} {
+  let nextId = 1
+  let cleared = 0
+  const pending = new Map<number, FakeTimerEntry>()
+  const timers: SchedulerTimers = {
+    setTimeout: (fn, ms) => {
+      const id = nextId++
+      pending.set(id, { id, ms, fn })
+      return id
+    },
+    clearTimeout: (id) => {
+      if (pending.delete(id as number)) cleared += 1
+    },
+  }
+  return {
+    timers,
+    pendingCount: () => pending.size,
+    clearedCount: () => cleared,
+    pendingDelays: () => [...pending.values()].map((e) => e.ms),
+    flushAll: () => {
+      const batch = [...pending.values()]
+      pending.clear()
+      for (const entry of batch) entry.fn()
+    },
+    flushByMinDelay: (minMs: number) => {
+      const batch = [...pending.values()].filter((e) => e.ms >= minMs)
+      for (const entry of batch) pending.delete(entry.id)
+      for (const entry of batch) entry.fn()
+    },
+  }
+}
+
+describe("MusicBeds Web Audio lifecycle", () => {
   const realNow = Date.now
   let clock = 1000
-  let tick: (() => void) | null = null
-  let nextTimerId = 1
-  let activeTimers = new Set<number>()
-  let clearCalls = 0
 
   beforeEach(() => {
-    FakeAudio.created.length = 0
-    FakeAudio.rejectPlay = false
     clock = 1000
-    tick = null
-    nextTimerId = 1
-    activeTimers = new Set()
-    clearCalls = 0
-    ;(globalThis as Record<string, unknown>).window = {
-      setInterval: (fn: () => void): number => {
-        const id = nextTimerId++
-        activeTimers.add(id)
-        tick = fn
-        return id
-      },
-      clearInterval: (id: number): void => {
-        clearCalls += 1
-        activeTimers.delete(id)
-        if (activeTimers.size === 0) tick = null
-      },
-    }
-    ;(globalThis as Record<string, unknown>).Audio = FakeAudio
-    Date.now = (): number => clock
+    Date.now = () => clock
   })
 
   afterEach(() => {
-    ;(globalThis as Record<string, unknown>).window = realWindow
-    ;(globalThis as Record<string, unknown>).Audio = realAudio
     Date.now = realNow
   })
 
-  const drive = (steps: number): void => {
-    for (let i = 0; i < steps; i += 1) {
-      if (!tick) break
-      tick()
-    }
+  function setup(): {
+    ctx: FakeAudioContext
+    mixer: WebAudioMixer
+    fakeTimers: ReturnType<typeof makeFakeTimers>
+    beds: MusicBeds
+  } {
+    const ctx = new FakeAudioContext()
+    const mixer = new WebAudioMixer({ createContext: () => ctx })
+    const fakeTimers = makeFakeTimers()
+    const beds = createMusicBeds({ mixer, timers: fakeTimers.timers })
+    return { ctx, mixer, fakeTimers, beds }
   }
 
-  const bed = (index: number): FakeAudio => {
-    const el = FakeAudio.created[index]
-    if (!el) throw new Error(`no music element created at index ${index}`)
-    return el
-  }
-
-  test("pause clears active fade timer, pauses audio, and unpause restores playback", () => {
-    const beds = new MusicBeds()
+  test("pause clears pending timers, suspends context, and unpause restores playback", () => {
+    const { ctx, mixer, fakeTimers, beds } = setup()
     beds.setVolume(0.8)
     beds.setScene("ranch")
     beds.resume()
-    drive(16)
-    const ranch = bed(0)
-    expect(ranch.paused).toBe(false)
-    expect(ranch.volume).toBeCloseTo(0.35 * 0.8)
+    expect(ctx.state).toBe("running")
+    expect(ctx.oscs.length).toBeGreaterThan(0)
+    expect(fakeTimers.pendingCount()).toBeGreaterThan(0)
+    expect((mixer.getMusicBus() as FakeGain).gain.value).toBeCloseTo(
+      MUSIC_BASE_GAIN * 0.8,
+    )
 
     beds.setPaused(true)
-    expect(ranch.paused).toBe(true)
-    expect(ranch.volume).toBe(0)
-    expect(clearCalls).toBe(1)
-    expect(activeTimers.size).toBe(0)
+    expect(ctx.suspendCalls).toBe(1)
+    expect(fakeTimers.pendingCount()).toBe(0)
 
-    // Idempotent repeat pause does not lose resume state.
+    // Repeat pause is idempotent.
     beds.setPaused(true)
-    expect(clearCalls).toBe(1)
+    expect(ctx.suspendCalls).toBe(1)
 
+    const oscBefore = ctx.oscs.length
     beds.setPaused(false)
-    expect(ranch.paused).toBe(false)
-    drive(16)
-    expect(ranch.volume).toBeCloseTo(0.35 * 0.8)
+    expect(ctx.state).toBe("running")
+    expect(ctx.oscs.length).toBeGreaterThan(oscBefore)
+    expect(fakeTimers.pendingCount()).toBeGreaterThan(0)
+    beds.dispose()
+    expect(fakeTimers.pendingCount()).toBe(0)
   })
 
-  test("does not resume after pause when autoplay was blocked and unlock never ran", () => {
-    FakeAudio.rejectPlay = true
-    const beds = new MusicBeds()
+  test("does not schedule or play when unlock never ran", () => {
+    const { ctx, mixer, fakeTimers, beds } = setup()
     beds.setScene("ranch")
-    const ranch = bed(0)
-    expect(ranch.playCalls).toBe(1)
-    expect(ranch.paused).toBe(true)
+    expect(mixer.getContext()).toBeNull()
+    expect(ctx.oscs.length).toBe(0)
 
     beds.setPaused(true)
-    FakeAudio.rejectPlay = false
     beds.setPaused(false)
-
-    expect(ranch.playCalls).toBe(1)
-    expect(ranch.paused).toBe(true)
-    expect(activeTimers.size).toBe(0)
+    expect(mixer.getContext()).toBeNull()
+    expect(fakeTimers.pendingCount()).toBe(0)
   })
 
   test("hidden boot defers scene playback until both unpaused and unlocked", () => {
-    const beds = new MusicBeds()
+    const { ctx, mixer, fakeTimers, beds } = setup()
     beds.setPaused(true)
     beds.setScene("ranch")
-    expect(FakeAudio.created.length).toBe(0)
+    expect(mixer.getContext()).toBeNull()
 
-    // Unpause while still locked: must stay silent.
     beds.setPaused(false)
-    expect(FakeAudio.created.length).toBe(0)
+    expect(mixer.getContext()).toBeNull()
 
-    // Pause again, unlock gesture fires while hidden: must not play yet.
     beds.setPaused(true)
     beds.resume()
-    expect(FakeAudio.created.length).toBe(0)
+    expect(mixer.getContext()).toBeNull()
 
-    // Returning to visible now plays because unlocked + unmuted + unpaused.
     beds.setPaused(false)
-    const ranch = bed(0)
-    expect(ranch.loop).toBe(true)
-    expect(ranch.paused).toBe(false)
-    drive(16)
-    expect(ranch.volume).toBeCloseTo(0.35)
+    expect(mixer.getContext()).toBe(ctx)
+    expect(ctx.oscs.length).toBeGreaterThan(0)
+    expect(fakeTimers.pendingCount()).toBeGreaterThan(0)
+    beds.dispose()
   })
 
   test("mute overrides resume across pause transitions", () => {
-    const beds = new MusicBeds()
+    const { ctx, mixer, fakeTimers, beds } = setup()
     beds.setScene("ranch")
     beds.resume()
-    drive(16)
-    const ranch = bed(0)
+    expect(ctx.oscs.length).toBeGreaterThan(0)
 
     beds.setPaused(true)
     beds.setMuted(true)
     beds.setPaused(false)
-    expect(ranch.paused).toBe(true)
-    expect(activeTimers.size).toBe(0)
+    expect(fakeTimers.pendingCount()).toBe(0)
+    expect((mixer.getMusicBus() as FakeGain).gain.value).toBe(0)
 
-    // Unmuting while paused stays silent until unpaused.
     beds.setPaused(true)
     beds.setMuted(false)
-    expect(ranch.paused).toBe(true)
+    expect(fakeTimers.pendingCount()).toBe(0)
+    const oscBefore = ctx.oscs.length
     beds.setPaused(false)
-    expect(ranch.paused).toBe(false)
-    drive(16)
-    expect(ranch.volume).toBeCloseTo(0.35)
+    expect(ctx.oscs.length).toBeGreaterThan(oscBefore)
+    expect((mixer.getMusicBus() as FakeGain).gain.value).toBeCloseTo(
+      MUSIC_BASE_GAIN,
+    )
+    beds.dispose()
   })
 
-  test("zero volume prevents resume on unpause; non-zero volume applies after unpause", () => {
-    const beds = new MusicBeds()
+  test("zero volume prevents resume on unpause; non-zero restores cleanly", () => {
+    const { ctx, mixer, fakeTimers, beds } = setup()
     beds.setScene("ranch")
     beds.resume()
-    drive(16)
-    const ranch = bed(0)
+    const oscAfterStart = ctx.oscs.length
 
     beds.setPaused(true)
     beds.setVolume(0)
     beds.setPaused(false)
-    expect(ranch.paused).toBe(true)
+    expect(ctx.oscs.length).toBe(oscAfterStart)
+    expect(fakeTimers.pendingCount()).toBe(0)
 
     beds.setPaused(true)
     beds.setVolume(0.5)
-    expect(ranch.paused).toBe(true)
+    expect(ctx.oscs.length).toBe(oscAfterStart)
     beds.setPaused(false)
-    expect(ranch.paused).toBe(false)
-    drive(16)
-    expect(ranch.volume).toBeCloseTo(0.35 * 0.5)
+    expect(ctx.oscs.length).toBeGreaterThan(oscAfterStart)
+    expect((mixer.getMusicBus() as FakeGain).gain.value).toBeCloseTo(
+      MUSIC_BASE_GAIN * 0.5,
+    )
+    beds.dispose()
   })
 
-  test("scene change while paused waits until unpause and pauses both mid-crossfade beds", () => {
-    const beds = new MusicBeds()
+  test("mid-crossfade pause tears down both beds and defers scene change until unpause", () => {
+    const { ctx, fakeTimers, beds } = setup()
     beds.setScene("ranch")
     beds.resume()
-    drive(16)
-    const ranch = bed(0)
-
-    // Mid-crossfade pause stops both beds cleanly.
     beds.setScene("arena")
-    const arena = bed(1)
-    drive(3)
-    beds.setPaused(true)
-    expect(ranch.paused).toBe(true)
-    expect(arena.paused).toBe(true)
-    expect(ranch.volume).toBe(0)
-    expect(arena.volume).toBe(0)
+    expect(fakeTimers.pendingCount()).toBeGreaterThanOrEqual(2)
 
-    // Switching scene again while paused must not create or start the new bed.
+    beds.setPaused(true)
+    expect(fakeTimers.pendingCount()).toBe(0)
+    const oscWhilePaused = ctx.oscs.length
+
     beds.setScene("cup")
-    expect(FakeAudio.created.length).toBe(2)
+    expect(ctx.oscs.length).toBe(oscWhilePaused)
 
     beds.setPaused(false)
-    const cup = bed(2)
-    expect(ranch.paused).toBe(true)
-    expect(arena.paused).toBe(true)
-    expect(cup.paused).toBe(false)
-    drive(16)
-    expect(cup.volume).toBeCloseTo(0.35)
+    expect(ctx.oscs.length).toBeGreaterThan(oscWhilePaused)
+    beds.dispose()
   })
 
-  test("restores exact ducked or unducked level after pause depending on envelope clock", () => {
-    const envelope = new DuckEnvelope()
-    const beds = new MusicBeds()
-    beds.setDuck(envelope)
+  test("restores exact ducked or unducked duckBus gain across pause transitions", () => {
+    const { mixer, fakeTimers, beds } = setup()
+    const env = new DuckEnvelope()
+    beds.setDuck(env)
     beds.setVolume(0.8)
     beds.setScene("ranch")
     beds.resume()
-    drive(16)
-    const ranch = bed(0)
-    const userLevel = 0.35 * 0.8
+    const duckBus = mixer.getDuckBus() as FakeGain
+    expect(duckBus.gain.value).toBe(1)
 
-    // Still inside duck window when unpaused.
-    envelope.duck(clock)
-    drive(5)
-    expect(ranch.volume).toBeCloseTo(userLevel * DUCK_FACTOR)
+    env.duck(clock)
+    beds.syncDuck()
+    expect(duckBus.gain.value).toBe(DUCK_FACTOR)
+
     beds.setPaused(true)
-    expect(ranch.paused).toBe(true)
+    expect(fakeTimers.pendingCount()).toBe(0)
     beds.setPaused(false)
-    drive(16)
-    expect(ranch.volume).toBeCloseTo(userLevel * DUCK_FACTOR)
+    expect(duckBus.gain.value).toBe(DUCK_FACTOR)
 
-    // Duck expires while paused: resumes directly to full user level.
     beds.setPaused(true)
     clock += DUCK_MS + 100
     beds.setPaused(false)
-    drive(16)
-    expect(ranch.volume).toBeCloseTo(userLevel)
+    expect(duckBus.gain.value).toBe(1)
+    beds.dispose()
+  })
+
+  test("supports rapid crossfades, reduced motion toggle, and null/throwing AudioContext fallback", () => {
+    const { mixer, fakeTimers, beds } = setup()
+    beds.setScene("ranch")
+    beds.resume()
+    beds.setReducedMotion(true)
+    beds.setScene("arena")
+    beds.setScene("cup")
+    beds.setScene(null)
+    fakeTimers.flushAll()
+    expect(mixer.getMusicBus()).not.toBeNull()
+    beds.dispose()
+
+    const nullMixer = new WebAudioMixer({ createContext: () => null })
+    const silentBeds = new MusicBeds({ mixer: nullMixer })
+    expect(() => {
+      silentBeds.setScene("ranch")
+      silentBeds.resume()
+      silentBeds.setVolume(0.5)
+      silentBeds.setMuted(true)
+      silentBeds.setMuted(false)
+      silentBeds.setPaused(true)
+      silentBeds.setPaused(false)
+      silentBeds.dispose()
+    }).not.toThrow()
+
+    const throwingMixer = new WebAudioMixer({
+      createContext: () => {
+        throw new Error("blocked")
+      },
+    })
+    const throwBeds = new MusicBeds({ mixer: throwingMixer })
+    expect(() => {
+      throwBeds.setScene("arena")
+      throwBeds.resume()
+      throwBeds.dispose()
+    }).not.toThrow()
+  })
+
+  test("setVolume(0) followed by setVolume(0.5) mid-fade cancels teardown and ramps slot gains back to 1", () => {
+    const { ctx, mixer, fakeTimers, beds } = setup()
+    beds.setScene("ranch")
+    beds.resume()
+    const musicBus = mixer.getMusicBus() as FakeGain
+    const ambBus = mixer.getAmbienceBus() as FakeGain
+    const slotMusicGain = ctx.gains.find((g) =>
+      g.connections.includes(musicBus),
+    )
+    const slotAmbGain = ctx.gains.find((g) => g.connections.includes(ambBus))
+    if (!slotMusicGain || !slotAmbGain) {
+      throw new Error("expected slot musicGain and ambGain nodes")
+    }
+    const clearedBefore = fakeTimers.clearedCount()
+
+    beds.setVolume(0)
+    expect(fakeTimers.pendingDelays().some((ms) => ms >= 1000)).toBe(true)
+    expect(slotMusicGain.gain.events.at(-1)?.args[0]).toBe(0)
+    expect(slotAmbGain.gain.events.at(-1)?.args[0]).toBe(0)
+
+    beds.setVolume(0.5)
+    expect(fakeTimers.clearedCount()).toBe(clearedBefore + 1)
+    expect(fakeTimers.pendingDelays().some((ms) => ms >= 1000)).toBe(false)
+    expect(slotMusicGain.gain.events.at(-1)).toEqual({
+      method: "linearRampToValueAtTime",
+      args: [1, slotMusicGain.gain.events.at(-1)?.args[1] ?? 0],
+    })
+    expect(slotAmbGain.gain.events.at(-1)).toEqual({
+      method: "linearRampToValueAtTime",
+      args: [1, slotAmbGain.gain.events.at(-1)?.args[1] ?? 0],
+    })
+
+    // Flushing any long timers must not tear down the active slot.
+    fakeTimers.flushByMinDelay(1000)
+    expect(slotMusicGain.disconnected).toBe(false)
+    expect(slotAmbGain.disconnected).toBe(false)
+    expect(fakeTimers.pendingCount()).toBeGreaterThan(0)
+    expect(musicBus.gain.value).toBeCloseTo(MUSIC_BASE_GAIN * 0.5)
+    beds.dispose()
+  })
+
+  test("setVolume(0) followed by resume() while volume is 0 keeps teardown scheduled until volume rises", () => {
+    const { ctx, fakeTimers, beds } = setup()
+    beds.setScene("ranch")
+    beds.resume()
+    beds.setVolume(0)
+    expect(fakeTimers.pendingDelays().some((ms) => ms >= 1000)).toBe(true)
+
+    // Still volume === 0, so resume() must not cancel fade-out or restart the slot.
+    beds.resume()
+    expect(fakeTimers.pendingDelays().some((ms) => ms >= 1000)).toBe(true)
+
+    // Raising volume back up mid-fade cancels teardown and keeps the bed playing.
+    beds.setVolume(0.6)
+    expect(fakeTimers.pendingDelays().some((ms) => ms >= 1000)).toBe(false)
+    const oscBeforeFlush = ctx.oscs.length
+    ctx.currentTime += 5
+    fakeTimers.flushAll()
+    expect(ctx.oscs.length).toBeGreaterThan(oscBeforeFlush)
+    beds.dispose()
   })
 })

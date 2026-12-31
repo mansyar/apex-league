@@ -1,8 +1,25 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { type AnyCueId, CUE_IDS } from "./cueUrls"
 import { DUCK_FACTOR, DUCK_MS, DuckEnvelope, ducksFor } from "./duck"
+import {
+  type AudioBufferLike,
+  type AudioBufferSourceNodeLike,
+  type AudioContextLike,
+  type AudioContextStateLike,
+  type AudioNodeLike,
+  type AudioParamLike,
+  type BiquadFilterNodeLike,
+  type BiquadFilterTypeLike,
+  type DynamicsCompressorNodeLike,
+  type GainNodeLike,
+  MUSIC_BASE_GAIN,
+  type OscillatorNodeLike,
+  type OscillatorTypeLike,
+  WebAudioMixer,
+} from "./mixer"
 import { MusicBeds } from "./musicBeds"
 import { AudioPlayer, type CueHook } from "./player"
+import type { SchedulerTimers } from "./synth-beds"
 
 /** Every id that must dip the music (FR-4): punctuation, not routine UI. */
 const PRIORITY: readonly AnyCueId[] = [
@@ -151,142 +168,230 @@ describe("AudioPlayer cue hook", () => {
   })
 })
 
-/**
- * DOM-free composed contract (NFR-6 / AC-4): stub the two browser primitives
- * MusicBeds touches and drive its single mixer ticker by hand. The duck clock
- * is a fixed `clock` value, so a window ends exactly when the test advances
- * it — no real timers. Mute toggles and a scene change mid-duck must still
- * land on the exact unducked user level.
- */
-class FakeAudio {
-  static readonly created: FakeAudio[] = []
-  loop = false
-  preload = ""
-  paused = true
-  volume = 0
-  readonly src: string
-
-  constructor(src: string) {
-    this.src = src
-    FakeAudio.created.push(this)
+class FakeAudioParam implements AudioParamLike {
+  value: number
+  constructor(initial = 0) {
+    this.value = initial
   }
-
-  play(): Promise<void> {
-    this.paused = false
-    return Promise.resolve()
+  setValueAtTime(v: number): void {
+    this.value = v
   }
+  linearRampToValueAtTime(v: number): void {
+    this.value = v
+  }
+  exponentialRampToValueAtTime(v: number): void {
+    this.value = v
+  }
+  setTargetAtTime(v: number): void {
+    this.value = v
+  }
+  cancelScheduledValues(): void {}
+}
 
-  pause(): void {
-    this.paused = true
+class FakeNode implements AudioNodeLike {
+  connect(): void {}
+  disconnect(): void {}
+}
+
+class FakeGain extends FakeNode implements GainNodeLike {
+  readonly gain = new FakeAudioParam(1)
+}
+
+class FakeCompressor extends FakeNode implements DynamicsCompressorNodeLike {
+  readonly threshold = new FakeAudioParam(-24)
+  readonly knee = new FakeAudioParam(30)
+  readonly ratio = new FakeAudioParam(12)
+  readonly attack = new FakeAudioParam(0.003)
+  readonly release = new FakeAudioParam(0.25)
+}
+
+class FakeOsc extends FakeNode implements OscillatorNodeLike {
+  type: OscillatorTypeLike = "sine"
+  readonly frequency = new FakeAudioParam(440)
+  readonly detune = new FakeAudioParam(0)
+  onended: (() => void) | null = null
+  start(): void {}
+  stop(): void {}
+}
+
+class FakeFilter extends FakeNode implements BiquadFilterNodeLike {
+  type: BiquadFilterTypeLike = "lowpass"
+  readonly frequency = new FakeAudioParam(350)
+  readonly Q = new FakeAudioParam(1)
+  readonly gain = new FakeAudioParam(0)
+}
+
+class FakeBuffer implements AudioBufferLike {
+  readonly length: number
+  readonly sampleRate: number
+  readonly duration: number
+  readonly numberOfChannels: number
+  private readonly channels: Float32Array[]
+  constructor(ch: number, len: number, sr: number) {
+    this.numberOfChannels = ch
+    this.length = len
+    this.sampleRate = sr
+    this.duration = len / sr
+    this.channels = Array.from({ length: ch }, () => new Float32Array(len))
+  }
+  getChannelData(c: number): Float32Array {
+    const ch = this.channels[c]
+    if (!ch) throw new Error(`missing channel ${c}`)
+    return ch
   }
 }
 
-describe("MusicBeds duck composition (DOM-free)", () => {
-  const realWindow = globalThis.window
-  const realAudio = globalThis.Audio
+class FakeBufferSource extends FakeNode implements AudioBufferSourceNodeLike {
+  buffer: AudioBufferLike | null = null
+  loop = false
+  readonly playbackRate = new FakeAudioParam(1)
+  readonly detune = new FakeAudioParam(0)
+  onended: (() => void) | null = null
+  start(): void {}
+  stop(): void {}
+}
+
+class FakeAudioContext implements AudioContextLike {
+  state: AudioContextStateLike = "running"
+  currentTime = 0
+  readonly sampleRate = 44100
+  readonly destination = new FakeNode()
+  createGain(): GainNodeLike {
+    return new FakeGain()
+  }
+  createDynamicsCompressor(): DynamicsCompressorNodeLike {
+    return new FakeCompressor()
+  }
+  createOscillator(): OscillatorNodeLike {
+    return new FakeOsc()
+  }
+  createBiquadFilter(): BiquadFilterNodeLike {
+    return new FakeFilter()
+  }
+  createBuffer(ch: number, len: number, sr: number): AudioBufferLike {
+    return new FakeBuffer(ch, len, sr)
+  }
+  createBufferSource(): AudioBufferSourceNodeLike {
+    return new FakeBufferSource()
+  }
+  resume(): Promise<void> {
+    this.state = "running"
+    return Promise.resolve()
+  }
+  suspend(): Promise<void> {
+    this.state = "suspended"
+    return Promise.resolve()
+  }
+  close(): Promise<void> {
+    this.state = "closed"
+    return Promise.resolve()
+  }
+}
+
+function makeManualTimers(): {
+  timers: SchedulerTimers
+  runPending: () => void
+} {
+  let nextId = 1
+  const map = new Map<number, () => void>()
+  return {
+    timers: {
+      setTimeout: (fn) => {
+        const id = nextId++
+        map.set(id, fn)
+        return id
+      },
+      clearTimeout: (id) => {
+        map.delete(id as number)
+      },
+    },
+    runPending: () => {
+      const fns = [...map.values()]
+      map.clear()
+      for (const fn of fns) fn()
+    },
+  }
+}
+
+describe("MusicBeds duck composition (Web Audio, DOM-free)", () => {
   const realNow = Date.now
   let clock = 1000
-  let tick: () => void = () => {}
 
   beforeEach(() => {
-    FakeAudio.created.length = 0
     clock = 1000
-    ;(globalThis as Record<string, unknown>).window = {
-      setInterval: (fn: () => void): number => {
-        tick = fn
-        return 1
-      },
-      clearInterval: (): void => {},
-    }
-    ;(globalThis as Record<string, unknown>).Audio = FakeAudio
     Date.now = (): number => clock
   })
 
   afterEach(() => {
-    ;(globalThis as Record<string, unknown>).window = realWindow
-    ;(globalThis as Record<string, unknown>).Audio = realAudio
     Date.now = realNow
   })
 
-  /** Run N mixer steps; fades use fixed per-step deltas, not elapsed time. */
-  const drive = (steps: number): void => {
-    for (let i = 0; i < steps; i += 1) tick()
-  }
-
-  /** Element created at `index`, with a clear failure if the bed is absent. */
-  const bed = (index: number): FakeAudio => {
-    const el = FakeAudio.created[index]
-    if (!el) throw new Error(`no music element created at index ${index}`)
-    return el
-  }
-
-  test("mute toggle and scene change mid-duck restore the exact user volume", () => {
+  test("mute toggle and scene change mid-duck restore exact user volume and duckBus gain", () => {
+    const ctx = new FakeAudioContext()
+    const mixer = new WebAudioMixer({ createContext: () => ctx })
+    const manual = makeManualTimers()
     const envelope = new DuckEnvelope()
-    const beds = new MusicBeds()
+    const beds = new MusicBeds({ mixer, timers: manual.timers })
     beds.setDuck(envelope)
     beds.setVolume(0.8)
     beds.setScene("ranch")
+    beds.resume()
 
-    // Settle the bed at the exact unducked user level.
-    drive(16)
-    const ranch = bed(0)
-    const userLevel = ranch.volume
-    expect(userLevel).toBeGreaterThan(0)
+    const musicBus = mixer.getMusicBus() as FakeGain
+    const duckBus = mixer.getDuckBus() as FakeGain
+    expect(musicBus.gain.value).toBeCloseTo(MUSIC_BASE_GAIN * 0.8)
+    expect(duckBus.gain.value).toBe(1)
 
-    // A priority cue ducks; one tick notices and the short ramp settles.
+    // Priority cue ducks via duckBus.
     envelope.duck(clock)
-    drive(1)
-    drive(4)
-    const duckedLevel = ranch.volume
-    expect(duckedLevel).toBeLessThan(userLevel)
-    expect(duckedLevel).toBe(userLevel * DUCK_FACTOR)
+    beds.syncDuck()
+    expect(duckBus.gain.value).toBe(DUCK_FACTOR)
 
-    // Mute mid-duck: fades to silence and pauses.
+    // Mute mid-duck silences bus; unmute mid-duck keeps duck active.
     beds.setMuted(true)
-    drive(16)
-    expect(ranch.volume).toBe(0)
-    expect(ranch.paused).toBe(true)
-
-    // Unmute mid-duck: returns to the DUCKED level, never jumps to full.
+    expect(musicBus.gain.value).toBe(0)
     beds.setMuted(false)
-    drive(16)
-    expect(ranch.volume).toBe(duckedLevel)
+    expect(musicBus.gain.value).toBeCloseTo(MUSIC_BASE_GAIN * 0.8)
+    expect(duckBus.gain.value).toBe(DUCK_FACTOR)
 
-    // Scene change mid-duck: the new bed carries the duck, the old fades out.
+    // Scene change mid-duck carries duck cleanly.
     beds.setScene("arena")
-    drive(16)
-    const arena = bed(1)
-    expect(ranch.volume).toBe(0)
-    expect(ranch.paused).toBe(true)
-    expect(arena.volume).toBe(duckedLevel)
+    expect(duckBus.gain.value).toBe(DUCK_FACTOR)
 
-    // Window ends past every gate change — the exact user level comes back.
+    // Window ends -> exact 1.0 restored.
     clock += DUCK_MS + 100
-    drive(1)
-    drive(4)
-    expect(arena.volume).toBe(userLevel)
-    expect(ranch.volume).toBe(0)
+    manual.runPending()
+    expect(duckBus.gain.value).toBe(1)
+    expect(musicBus.gain.value).toBeCloseTo(MUSIC_BASE_GAIN * 0.8)
+    beds.dispose()
   })
 
-  test("a fresh bed started mid-duck is ducked, then restores exactly", () => {
+  test("a fresh bed started mid-duck stays ducked, then restores exactly", () => {
+    const ctx = new FakeAudioContext()
+    const mixer = new WebAudioMixer({ createContext: () => ctx })
+    const manual = makeManualTimers()
     const envelope = new DuckEnvelope()
-    const beds = new MusicBeds()
+    const beds = new MusicBeds({ mixer, timers: manual.timers })
     beds.setDuck(envelope)
     beds.setVolume(0.6)
     beds.setScene("ranch")
-    drive(16)
-    const userLevel = bed(0).volume
+    beds.resume()
 
+    const musicBus = mixer.getMusicBus() as FakeGain
+    const duckBus = mixer.getDuckBus() as FakeGain
     envelope.duck(clock)
-    drive(5)
+    beds.syncDuck()
+    expect(duckBus.gain.value).toBe(DUCK_FACTOR)
+
     beds.setVolume(0.9)
     beds.setScene("cup")
-    drive(16)
-    const changedUserLevel = bed(1).volume
-    expect(changedUserLevel).toBeLessThan(userLevel)
+    expect(duckBus.gain.value).toBe(DUCK_FACTOR)
+    expect(musicBus.gain.value).toBeCloseTo(MUSIC_BASE_GAIN * 0.9)
 
     clock += DUCK_MS + 100
-    drive(5)
-    expect(bed(1).volume).toBe(0.35 * 0.9)
+    beds.syncDuck()
+    expect(duckBus.gain.value).toBe(1)
+    expect(musicBus.gain.value).toBeCloseTo(MUSIC_BASE_GAIN * 0.9)
+    beds.dispose()
   })
 })
