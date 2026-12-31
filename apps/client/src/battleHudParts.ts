@@ -12,6 +12,7 @@ import {
   type RuleId,
   STREAM_FIELD,
   STREAM_FIELDS,
+  type TelemetryFrame,
 } from "@apex/sim"
 
 /** The rangefinder's two states: bodies touching, or holding at range. */
@@ -80,6 +81,28 @@ export function shouldAnnounceLine(
 export function hpFraction(hp: number, max: number): number {
   if (max <= 0) return 0
   return Math.min(1, Math.max(0, hp / max))
+}
+
+/** Meter fill 0..1; safe against max <= 0, NaN, and negative values. */
+export function meterFraction(value: number, max: number): number {
+  if (!Number.isFinite(value) || !Number.isFinite(max) || max <= 0) return 0
+  return Math.min(1, Math.max(0, value / max))
+}
+
+/** Normalized poise and stamina micro-bar state for one fighter frame. */
+export interface SubBarState {
+  readonly poisePct: number
+  readonly staminaPct: number
+  readonly broken: boolean
+}
+
+/** Derive poise/stamina bar fractions and broken state from a telemetry frame. */
+export function subBarState(frame: TelemetryFrame): SubBarState {
+  return {
+    poisePct: meterFraction(frame.poise, frame.poiseMax),
+    staminaPct: meterFraction(frame.stamina, frame.staminaMax),
+    broken: Number.isFinite(frame.poiseBreakMs) && frame.poiseBreakMs > 0,
+  }
 }
 
 /** Damage at or above this mark kicks the whole placard, not just the plate. */

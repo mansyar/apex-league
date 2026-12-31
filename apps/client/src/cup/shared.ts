@@ -16,6 +16,7 @@ import type {
 } from "@apex/sim"
 import type { PresentationCueEvent } from "../audio/cues"
 import type { createBattleSession, PlaybackFight } from "../battle-session"
+import type { WorldProjector } from "../battle-telemetry-parts"
 import type { createBattleHud } from "../battleHud"
 import type { BracketMatch } from "../bracket-model"
 import type {
@@ -35,6 +36,8 @@ export interface CupHandlers {
   onStep: (step: PlaybackStep, instant: boolean) => void
   /** Every dense stream step drives the arena staging (FR-13). */
   onFrame: (stream: FightStream, step: number) => void
+  /** Projects 3D world coordinates to NDC for floating combat telemetry. */
+  projectWorld?: WorldProjector
   /** The arena scales action animations to the playback pace. */
   onPace: (msPerStep: number) => void
   /** The arena match ended; the bracket takes over again. */

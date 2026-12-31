@@ -11,6 +11,7 @@ import type {
   makeExhibition,
   PlaybackStep,
 } from "@apex/sim"
+import type { WorldProjector } from "../battle-telemetry-parts"
 import type { ChoiceButton } from "../battleUI"
 import type { FightCasting } from "../staging"
 
@@ -32,6 +33,8 @@ export interface SparHandlers {
    * resolved in this session carries a trace; the rest never call this.
    */
   onFrame?: (stream: FightStream, step: number) => void
+  /** Projects 3D world coordinates to NDC for floating combat telemetry. */
+  projectWorld?: WorldProjector
   /** The sparring panel closes: the scene swaps back to the ranch. */
   onClose?: () => void
   /**
