@@ -1,4 +1,4 @@
-import type * as THREE from "three"
+import { type Group, Vector3 } from "three"
 import { AtmosphereController } from "./atmosphere/controller"
 import { disposeGrass, isGrassVisibleForBlend } from "./atmosphere/grass"
 import {
@@ -79,7 +79,7 @@ export function createScene(
    */
   let reducedMotion = resolveMotionPref(motionReduced)
 
-  const disposeGroup = (group: THREE.Group): void => {
+  const disposeGroup = (group: Group): void => {
     disposeObject3D(group)
     scene.remove(group)
   }
@@ -89,7 +89,7 @@ export function createScene(
   // (normalized to unit holder scale), then scaled by the live holder
   // scale each frame — evolution growth tracks with no per-frame Box3.
   let ranchBlendValue = 1
-  let blobSource: THREE.Group | null = null
+  let blobSource: Group | null = null
   let blobBaseFootprint = 0
   // Single preallocated placement scratch: updateGroundingBlob runs
   // per frame and must allocate zero objects.
@@ -178,6 +178,9 @@ export function createScene(
     onGraphics: hooks.onGraphics,
   })
 
+  // Single preallocated vector for world-to-NDC telemetry projection.
+  const projectScratch = new Vector3()
+
   const handle: SceneHandle = {
     sceneRoot: scene,
     attachArena(arena) {
@@ -185,6 +188,17 @@ export function createScene(
     },
     setCameraMode: (mode) => cameraRig.setMode(mode),
     cameraPosition: () => camera.position,
+    projectWorld(point) {
+      if (
+        !Number.isFinite(point.x) ||
+        !Number.isFinite(point.y) ||
+        !Number.isFinite(point.z)
+      ) {
+        return null
+      }
+      projectScratch.set(point.x, point.y, point.z).project(camera)
+      return { x: projectScratch.x, y: projectScratch.y, z: projectScratch.z }
+    },
     shake: (strength) => cameraRig.shake(strength),
     /** Choose the arena camera style (FR6). */
     setArenaCameraStyle(style: ArenaStyle) {

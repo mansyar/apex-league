@@ -114,3 +114,4 @@
 - [x] **Track: Redesign Draft Day starter screen as an in-world 3D clearing ceremony** — [20261230-draft-day-ceremony](./archive/20261230-draft-day-ceremony/index.md) — feature — high
 - [x] **Track: Unify dense-battle hit-stop, elemental melee bursts, felt camera kicks, and spectator framing** — [20261230-dense-battle-hitstop-camera](./archive/20261230-dense-battle-hitstop-camera/index.md) — feature — high
 - [x] **Track: Replace mismatched SFX and music with a Web Audio API mixer, cohesive elemental sound families, ambient beds, and milestone stingers** — [20261230-webaudio-mixer-soundscape](./archive/20261230-webaudio-mixer-soundscape/index.md) — feature — high
+- [x] **Track: Add battle readability telemetry: projected floating damage/effectiveness numbers, move cut-in banners, and poise/stamina bars** — [20261230-battle-readability-telemetry](./archive/20261230-battle-readability-telemetry/index.md) — feature — high

@@ -75,6 +75,18 @@ export {
   stepIndexAt,
   streamOf,
 } from "./continuous/stream"
+export {
+  type EffectivenessTier,
+  type FightTelemetry,
+  hitsInRange,
+  readTelemetryFrame,
+  rememberTelemetry,
+  TELEMETRY_FIELD,
+  TELEMETRY_FIELDS,
+  type TelemetryFrame,
+  type TelemetryHit,
+  telemetryOf,
+} from "./continuous/telemetry"
 export { strikeDamage } from "./damage"
 export { makeExhibition, type SparSetup } from "./exhibition"
 export { getFrameData } from "./frames"

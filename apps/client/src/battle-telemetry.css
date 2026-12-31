@@ -1,0 +1,244 @@
+/* Battle telemetry overlay: projected floating damage popups and special
+   move cut-in banners. Tokens come from ui/tokens.css; element hues come from
+   elementHue() via --hue. Every font-size stays >= 11px. */
+
+.battle-telemetry-layer {
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  z-index: 0;
+}
+
+/* ---- Floating damage popups -------------------------------------------- */
+
+.bt-popup {
+  align-items: center;
+  animation: bt-popup-rise 0.9s var(--espresso-ease) forwards;
+  display: inline-flex;
+  flex-direction: column;
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  gap: 2px;
+  line-height: 1;
+  position: absolute;
+  transform: translate(calc(-50% + var(--bt-jitter-x, 0%)), -50%);
+  user-select: none;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+
+.bt-popup-value {
+  letter-spacing: 0.02em;
+  text-shadow:
+    0 2px 0 var(--espresso-deep),
+    0 0 10px color-mix(in srgb, var(--espresso-deep) 88%, transparent);
+}
+
+.bt-popup-normal {
+  color: var(--espresso-ivory);
+  font-size: 16px;
+}
+
+.bt-popup-resist {
+  color: var(--espresso-muted);
+  font-size: 14px;
+}
+
+.bt-popup-super {
+  animation-duration: 1s;
+  color: var(--espresso-gold-bright);
+  font-size: 21px;
+}
+
+.bt-popup-counter {
+  animation-duration: 1s;
+  color: var(--espresso-ember);
+  font-size: 23px;
+}
+
+.bt-popup-break {
+  animation-duration: 1.05s;
+  color: var(--espresso-gold-bright);
+  filter: drop-shadow(
+    0 0 10px color-mix(in srgb, var(--espresso-ember) 72%, transparent)
+  );
+  font-size: 25px;
+}
+
+.bt-popup-tag,
+.bt-popup-subtag {
+  background: color-mix(in srgb, var(--espresso-surface) 88%, transparent);
+  border: 1px solid var(--espresso-line);
+  border-radius: var(--radius-pill);
+  color: var(--espresso-ivory);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  padding: 2px 7px;
+  text-transform: uppercase;
+}
+
+.bt-popup-super .bt-popup-tag {
+  border-color: color-mix(in srgb, var(--espresso-gold) 70%, transparent);
+  color: var(--espresso-gold-bright);
+}
+
+.bt-popup-resist .bt-popup-tag {
+  border-color: var(--espresso-line-soft);
+  color: var(--espresso-muted);
+}
+
+.bt-popup-counter .bt-popup-tag {
+  border-color: color-mix(in srgb, var(--espresso-ember) 75%, transparent);
+  color: var(--espresso-ember);
+}
+
+.bt-popup-break .bt-popup-tag {
+  background: color-mix(
+    in srgb,
+    var(--espresso-ember) 28%,
+    var(--espresso-surface)
+  );
+  border-color: var(--espresso-ember);
+  box-shadow: 0 0 12px
+    color-mix(in srgb, var(--espresso-ember) 52%, transparent);
+  color: var(--espresso-gold-bright);
+}
+
+.bt-popup-subtag {
+  color: var(--espresso-gold);
+  font-weight: 700;
+  padding: 1px 6px;
+}
+
+/* ---- Move cut-in banners ----------------------------------------------- */
+
+.bt-cutin {
+  animation: bt-cutin-pop 1.25s var(--espresso-ease) forwards;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, hsl(var(--hue) 70% 55%) 24%, transparent),
+    color-mix(in srgb, var(--espresso-surface) 92%, transparent)
+  );
+  border: 1px solid hsl(var(--hue) 70% 58%);
+  border-radius: var(--radius-pill);
+  box-shadow:
+    0 6px 18px color-mix(in srgb, var(--espresso-deep) 60%, transparent),
+    0 0 12px color-mix(in srgb, hsl(var(--hue) 70% 55%) 28%, transparent);
+  color: var(--espresso-ivory);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1.1;
+  padding: 4px 12px;
+  position: absolute;
+  text-shadow: 0 1px 2px var(--espresso-deep);
+  text-transform: uppercase;
+  transform: translate(-50%, -50%);
+  user-select: none;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+
+.bt-cutin-side-0 {
+  border-left-width: 3px;
+}
+
+.bt-cutin-side-1 {
+  border-right-width: 3px;
+}
+
+/* ---- Motion ------------------------------------------------------------ */
+
+@keyframes bt-popup-rise {
+  0% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--bt-jitter-x, 0%)), -36%) scale(0.84);
+  }
+
+  16% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--bt-jitter-x, 0%)), -62%) scale(1.06);
+  }
+
+  32% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--bt-jitter-x, 0%)), -72%) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--bt-jitter-x, 0%)), -118%) scale(0.96);
+  }
+}
+
+@keyframes bt-cutin-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -38%) scale(0.92);
+  }
+
+  14% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.03);
+  }
+
+  28% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -52%) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -58%) scale(0.98);
+  }
+}
+
+@keyframes bt-static-fade {
+  0% {
+    opacity: 0;
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bt-popup {
+    animation-name: bt-static-fade;
+    transform: translate(calc(-50% + var(--bt-jitter-x, 0%)), -50%);
+  }
+
+  .bt-cutin {
+    animation-name: bt-static-fade;
+    transform: translate(-50%, -50%);
+  }
+}
+
+body.is-reduced .bt-popup {
+  animation-name: bt-static-fade;
+  transform: translate(calc(-50% + var(--bt-jitter-x, 0%)), -50%);
+}
+
+body.is-reduced .bt-cutin {
+  animation-name: bt-static-fade;
+  transform: translate(-50%, -50%);
+}
