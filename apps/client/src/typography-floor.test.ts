@@ -287,7 +287,7 @@ describe("mobile ranch touch targets and popover heights", () => {
     }
   })
 
-  test("no stylesheet uses cramped calc(100dvh - 540px) popover caps", () => {
+  test("mobile popovers use clamped safe height clear of .cup-button and never bare calc(100dvh - 540px)", () => {
     for (const file of IN_SCOPE_STYLESHEETS) {
       const css = readFileSync(join(SRC_DIR, file), "utf8")
       expect(css, `${file} must not use calc(100dvh - 540px)`).not.toContain(
@@ -298,11 +298,21 @@ describe("mobile ranch touch targets and popover heights", () => {
     const phone = extractMediaBlock(ranch, "@media (max-width: 767.98px)")
     for (const selector of [".pet-folio", ".picker", ".train-picker"]) {
       const decls = declarationsForSelector(phone, selector).join("\n")
-      expect(decls, `missing phone ${selector} max-height`).toMatch(
-        /max-height\s*:\s*calc\(\s*100dvh\s*-\s*(\d+)px/,
+      const clamped = decls.match(
+        /max-height\s*:\s*clamp\(\s*(\d+)px\s*,\s*calc\(\s*100dvh\s*-\s*(\d+)px/,
       )
-      const cap = decls.match(/max-height\s*:\s*calc\(\s*100dvh\s*-\s*(\d+)px/)
-      expect(Number.parseInt(cap?.[1] ?? "999", 10)).toBeLessThanOrEqual(400)
+      expect(
+        clamped,
+        `missing clamped phone ${selector} max-height`,
+      ).not.toBeNull()
+      // Floor keeps short phones (>= 180px) usable instead of collapsing to 127px.
+      expect(Number.parseInt(clamped?.[1] ?? "0", 10)).toBeGreaterThanOrEqual(
+        180,
+      )
+      // Clearance keeps open popovers below .cup-button/.spar-button on 393x852.
+      expect(Number.parseInt(clamped?.[2] ?? "0", 10)).toBeGreaterThanOrEqual(
+        550,
+      )
       expect(decls).toContain("var(--kit-safe-top)")
       expect(decls).toContain("var(--kit-safe-bottom)")
       expect(decls).toMatch(/overflow-y\s*:\s*auto/)

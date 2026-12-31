@@ -594,11 +594,10 @@ body .cup-button {
     bottom: calc(100% + 12px);
     left: 0;
     width: auto;
-    max-height: calc(
-      100dvh -
-      380px -
-      var(--kit-safe-top) -
-      var(--kit-safe-bottom)
+    max-height: clamp(
+      180px,
+      calc(100dvh - 555px - var(--kit-safe-top) - var(--kit-safe-bottom)),
+      340px
     );
     padding: 14px 15px 12px;
     overflow-y: auto;
@@ -613,11 +612,10 @@ body .cup-button {
     bottom: calc(100% + 12px);
     left: 0;
     width: auto;
-    max-height: calc(
-      100dvh -
-      380px -
-      var(--kit-safe-top) -
-      var(--kit-safe-bottom)
+    max-height: clamp(
+      180px,
+      calc(100dvh - 555px - var(--kit-safe-top) - var(--kit-safe-bottom)),
+      340px
     );
     padding: 11px;
     overflow-y: auto;

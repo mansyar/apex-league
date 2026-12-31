@@ -149,7 +149,7 @@
     top: 0;
     right: calc(100% + 8px);
     left: auto;
-    width: min(170px, calc(100vw - 219px));
+    width: min(156px, calc(100vw - 242px));
     max-height: calc(100dvh - 380px);
     overflow-y: auto;
   }
