@@ -9,13 +9,19 @@ import {
 } from "@apex/sim"
 import { REJECTION_COPY } from "./copy"
 import {
+  careButtonAriaLabel,
   TRAIN_CONTROL_ACTION,
   TRAINING_UNASSIGNED,
   trainButtonAriaLabel,
   trainButtonLabel,
 } from "./copy-care"
-import { buildCommandDock, careButtonLine, trainButtonState } from "./dock"
-import { paintTrainControl } from "./update"
+import {
+  AP_COST_LINE,
+  buildCommandDock,
+  guardBlockedTap,
+  trainButtonState,
+} from "./dock"
+import { paintCareControl, paintTrainControl } from "./update"
 
 const fresh = createCreature("fire_drake", 42)
 
@@ -27,11 +33,9 @@ function assigned(program: TrainingProgram | null): Creature {
   return { ...fresh, trainingProgram: program }
 }
 
-describe("care buttons' inline state", () => {
-  test("a ready action shows its state and AP cost without a reason", () => {
-    expect(careButtonLine({ ok: true, state: createInitialState() })).toBe(
-      "Ready · 1 AP",
-    )
+describe("care buttons' accessible state and rejection copy", () => {
+  test("a ready action names the label and compact AP cost without a reason", () => {
+    expect(careButtonAriaLabel("Feed", AP_COST_LINE)).toBe("Feed — 1 AP")
   })
 
   const reasons: CareRejection[] = [
@@ -42,18 +46,17 @@ describe("care buttons' inline state", () => {
     "too-tired",
   ]
   for (const reason of reasons) {
-    test(`${reason} shows cost and reason in the button's own text`, () => {
-      expect(careButtonLine({ ok: false, reason })).toBe(
-        `Unavailable · 1 AP · ${REJECTION_COPY[reason]}`,
+    test(`${reason} keeps visible label first and exact rejection copy`, () => {
+      const label = careButtonAriaLabel(
+        "Treat",
+        AP_COST_LINE,
+        REJECTION_COPY[reason],
       )
+      expect(label).toStartWith("Treat")
+      expect(label).toContain(AP_COST_LINE)
+      expect(label).toContain(REJECTION_COPY[reason])
     })
   }
-
-  test("pins the no-AP wording used by every gated care button", () => {
-    expect(careButtonLine({ ok: false, reason: "no-ap" })).toBe(
-      "Unavailable · 1 AP · No AP left today.",
-    )
-  })
 })
 
 describe("the train control", () => {
@@ -64,7 +67,6 @@ describe("the train control", () => {
       label: "No program assigned",
       cost: "1 AP",
       focus: false,
-      line: "Ready · 1 AP",
     })
   })
 
@@ -84,18 +86,16 @@ describe("the train control", () => {
       label: "Training: Power Lifting",
       cost: null,
       focus: true,
-      line: "Ready · Free re-point",
     })
   })
 
-  test("closes at 0 AP only when nothing is assigned", () => {
+  test("closes at 0 AP only when nothing is assigned and keeps the 1 AP pill", () => {
     expect(trainButtonState(fresh, 0)).toEqual({
       disabled: true,
       reason: REJECTION_COPY["no-ap"],
       label: "No program assigned",
-      cost: null,
+      cost: "1 AP",
       focus: false,
-      line: "Unavailable · 1 AP · No AP left today.",
     })
   })
 
@@ -112,7 +112,6 @@ describe("the train control", () => {
       label: "No program assigned",
       cost: null,
       focus: false,
-      line: "Unavailable · 1 AP · Nothing left to train for now.",
     })
   })
 
@@ -134,13 +133,19 @@ describe("the train control", () => {
     expect(name).toContain(TRAIN_CONTROL_ACTION)
   })
 
-  test("the accessible name contains the assigned program and the action", () => {
+  test("the accessible name contains the assigned program, action, and blocked reason", () => {
     const label = trainButtonLabel("power")
     const name = trainButtonAriaLabel(label)
     // WCAG 2.5.3: the visible label is contained in the accessible name.
     expect(name).toContain("Training: Power Lifting")
     expect(name).toContain(label)
     expect(name).toContain(TRAIN_CONTROL_ACTION)
+    const blocked = trainButtonAriaLabel(
+      TRAINING_UNASSIGNED,
+      REJECTION_COPY["no-ap"],
+    )
+    expect(blocked).toStartWith(TRAINING_UNASSIGNED)
+    expect(blocked).toContain(REJECTION_COPY["no-ap"])
   })
 })
 
@@ -163,6 +168,10 @@ class FakeElement {
     add: (...names: string[]) => {
       for (const name of names) this.classSet.add(name)
     },
+    remove: (...names: string[]) => {
+      for (const name of names) this.classSet.delete(name)
+    },
+    contains: (name: string) => this.classSet.has(name),
     toggle: (name: string, force?: boolean) => {
       const on = force ?? !this.classSet.has(name)
       if (on) this.classSet.add(name)
@@ -183,8 +192,16 @@ class FakeElement {
     this.classSet = new Set(value.split(" ").filter(Boolean))
   }
 
+  getAttribute(name: string): string | null {
+    return this.attributes[name] ?? null
+  }
+
   setAttribute(name: string, value: string): void {
     this.attributes[name] = value
+  }
+
+  removeAttribute(name: string): void {
+    delete this.attributes[name]
   }
 
   append(...nodes: FakeElement[]): void {
@@ -211,14 +228,7 @@ class FakeElement {
   }
 }
 
-/** The cost segment of a dock state line: `Ready · 1 AP` → `1 AP`. */
-function costOf(line: string): string {
-  const cost = line.split(" · ")[1]
-  if (!cost) throw new Error("state line has no cost segment")
-  return cost
-}
-
-describe("the dock's AP badges", () => {
+describe("the dock's AP badges and decluttered markup", () => {
   const realDocument = globalThis.document
 
   beforeAll(() => {
@@ -231,7 +241,7 @@ describe("the dock's AP badges", () => {
     globalThis.document = realDocument
   })
 
-  test("care and train badges match the cost of the inline state line", () => {
+  test("care and train buttons show compact 1 AP pills without inline state lines", () => {
     const refs = buildCommandDock({
       onCare: () => {},
       onTrain: () => {},
@@ -239,15 +249,16 @@ describe("the dock's AP badges", () => {
       onAdvanceDay: () => {},
       onGraduate: () => {},
     })
-    const cost = costOf(
-      careButtonLine({ ok: true, state: createInitialState() }),
-    )
     for (const { button: btn } of refs.actionButtons) {
-      expect(btn.querySelector(".kit-button-cost")?.textContent).toBe(cost)
+      expect(btn.querySelector(".kit-button-cost")?.textContent).toBe(
+        AP_COST_LINE,
+      )
+      expect(btn.querySelector(".kit-button-state")).toBeNull()
     }
     expect(
       refs.trainButton.querySelector(".kit-button-cost")?.textContent,
-    ).toBe(cost)
+    ).toBe(AP_COST_LINE)
+    expect(refs.trainButton.querySelector(".kit-button-state")).toBeNull()
   })
 
   test("the dock leaves the accessible name to the update pass", () => {
@@ -265,6 +276,103 @@ describe("the dock's AP badges", () => {
     expect(train.querySelector(".kit-button-name")?.textContent).toBe(
       TRAINING_UNASSIGNED,
     )
+  })
+})
+
+describe("blocked care and train whisper guards (FR-5, AC-5)", () => {
+  const realDocument = globalThis.document
+
+  beforeAll(() => {
+    globalThis.document = {
+      createElement: (tag: string) => new FakeElement(tag),
+    } as unknown as Document
+  })
+
+  afterAll(() => {
+    globalThis.document = realDocument
+  })
+
+  test("blocked care buttons stay aria-disabled, keep reason + label, and whisper on tap", () => {
+    const refs = buildCommandDock({
+      onCare: () => {},
+      onTrain: () => {},
+      onClosePicker: () => {},
+      onAdvanceDay: () => {},
+      onGraduate: () => {},
+    })
+    const treat = refs.actionButtons.find((item) => item.action === "treat")
+    if (!treat) throw new Error("test setup: missing treat button")
+    const heard: string[] = []
+    paintCareControl(treat, { ok: false, reason: "not-sick" })
+    const btn = treat.button as unknown as FakeElement
+    expect(btn.disabled).toBe(false)
+    expect(btn.getAttribute("aria-disabled")).toBe("true")
+    expect(btn.classList.contains("is-disabled")).toBe(true)
+    expect(btn.dataset.reason).toBe(REJECTION_COPY["not-sick"])
+    expect(btn.getAttribute("aria-label")).toStartWith("Treat")
+    expect(btn.getAttribute("aria-label")).toContain(REJECTION_COPY["not-sick"])
+
+    expect(guardBlockedTap(btn, (msg) => heard.push(msg))).toBe(true)
+    expect(heard).toEqual([REJECTION_COPY["not-sick"]])
+
+    paintCareControl(treat, { ok: true, state: createInitialState() })
+    expect(btn.getAttribute("aria-disabled")).toBeNull()
+    expect(btn.classList.contains("is-disabled")).toBe(false)
+    expect(btn.dataset.reason).toBeUndefined()
+    expect(guardBlockedTap(btn, (msg) => heard.push(msg))).toBe(false)
+    expect(heard).toHaveLength(1)
+  })
+
+  test("blocked train button whispers exact reason and hides cost when free or capped", () => {
+    const refs = buildCommandDock({
+      onCare: () => {},
+      onTrain: () => {},
+      onClosePicker: () => {},
+      onAdvanceDay: () => {},
+      onGraduate: () => {},
+    })
+    const train = refs.trainButton as unknown as FakeElement
+    const heard: string[] = []
+
+    paintTrainControl(refs, trainButtonState(fresh, 0))
+    expect(train.disabled).toBe(false)
+    expect(train.getAttribute("aria-disabled")).toBe("true")
+    expect(train.dataset.reason).toBe(REJECTION_COPY["no-ap"])
+    expect(train.getAttribute("aria-label")).toContain(REJECTION_COPY["no-ap"])
+    expect(refs.trainCost?.style.display).toBe("")
+    expect(guardBlockedTap(train, (msg) => heard.push(msg))).toBe(true)
+    expect(heard).toEqual([REJECTION_COPY["no-ap"]])
+
+    // Free re-point hides the AP pill and clears the blocked guard.
+    paintTrainControl(refs, trainButtonState(assigned("power"), 0))
+    expect(train.getAttribute("aria-disabled")).toBeNull()
+    expect(train.dataset.reason).toBeUndefined()
+    expect(refs.trainCost?.style.display).toBe("none")
+    expect(guardBlockedTap(train, (msg) => heard.push(msg))).toBe(false)
+
+    // All primaries capped hides the pill and whispers why.
+    const capped = trained({
+      hp: TRAINING_CAP,
+      atk: TRAINING_CAP,
+      def: TRAINING_CAP,
+      spd: TRAINING_CAP,
+    })
+    paintTrainControl(refs, trainButtonState(capped, 3))
+    expect(train.getAttribute("aria-disabled")).toBe("true")
+    expect(refs.trainCost?.style.display).toBe("none")
+    expect(guardBlockedTap(train, (msg) => heard.push(msg))).toBe(true)
+    expect(heard).toEqual([
+      REJECTION_COPY["no-ap"],
+      "Nothing left to train for now.",
+    ])
+  })
+
+  test("aria-disabled without a reason still blocks dispatch silently", () => {
+    const btn = new FakeElement("button")
+    btn.setAttribute("aria-disabled", "true")
+    const heard: string[] = []
+    expect(guardBlockedTap(btn, (msg) => heard.push(msg))).toBe(true)
+    expect(heard).toEqual([])
   })
 })
 

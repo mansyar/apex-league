@@ -75,13 +75,14 @@ const ranchState = (): GameState => {
   }
 }
 
-describe("the eve-of-advance summary (FR-3, AC-3)", () => {
-  test("lists assigned training, unspent AP and the dawn reset", () => {
+describe("the eve-of-advance summary (FR-3, AC-3, FR-6, AC-6)", () => {
+  test("lists concise training, AP reset, ration and growth segments", () => {
     const line = advanceSummaryLine(ranchState())
-    expect(line).toContain("Power Lifting assigned for tonight")
-    expect(line).toContain("3 AP unspent — resets at dawn")
-    expect(line).toContain("Ration not served tonight")
-    expect(line).toMatch(/Growth \d+ of \d+ conditions met/)
+    expect(line).toContain("Power Lifting")
+    expect(line).toContain("3 AP resets")
+    expect(line).toContain("Unfed")
+    expect(line).toMatch(/Growth \d+\/\d+/)
+    expect(line.length).toBeLessThan(80)
   })
 
   test("reports ration readiness and unassigned training without invention", () => {
@@ -95,15 +96,15 @@ describe("the eve-of-advance summary (FR-3, AC-3)", () => {
     }
     const line = advanceSummaryLine(fed)
     expect(line).toContain("No program assigned")
-    expect(line).toContain("0 AP unspent — resets at dawn")
-    expect(line).toContain("Ration served tonight — resets at dawn")
+    expect(line).toContain("0 AP resets")
+    expect(line).toContain("Fed")
     expect(line).not.toContain("will evolve")
   })
 
   test("before a partner exists it still states the real reset", () => {
     const line = advanceSummaryLine(createInitialState())
     expect(line).toContain("No program assigned")
-    expect(line).toContain("AP unspent — resets at dawn")
+    expect(line).toContain("AP resets")
     expect(line).not.toContain("Growth")
   })
 
@@ -125,7 +126,66 @@ describe("the eve-of-advance summary (FR-3, AC-3)", () => {
     try {
       withAdvanceSummary(hud).update(ranchState())
       expect(routineRan).toBe(true)
-      expect(target.textContent).toContain("Power Lifting assigned for tonight")
+      expect(target.textContent).toContain("Power Lifting")
+    } finally {
+      if (original === undefined) delete sandbox.document
+      else sandbox.document = original
+    }
+  })
+
+  test("renders styled segment chips and skips unchanged live-region writes", () => {
+    const state = ranchState()
+    const attrs: Record<string, string> = {}
+    let children: Array<{
+      className: string
+      textContent: string
+      dataset: Record<string, string>
+    }> = []
+    let writes = 0
+    const target = {
+      textContent: "",
+      dataset: {} as Record<string, string>,
+      setAttribute: (name: string, value: string) => {
+        attrs[name] = value
+      },
+      replaceChildren: (
+        ...nodes: Array<{
+          className: string
+          textContent: string
+          dataset: Record<string, string>
+        }>
+      ) => {
+        writes += 1
+        children = nodes
+      },
+    }
+    const sandbox = globalThis as unknown as { document?: unknown }
+    const original = sandbox.document
+    sandbox.document = {
+      querySelector: (selector: string) =>
+        selector === ".advance-summary" ? target : null,
+      createElement: () => ({
+        className: "",
+        textContent: "",
+        dataset: {} as Record<string, string>,
+      }),
+    }
+    try {
+      const hud = withAdvanceSummary(hudDouble([]))
+      hud.update(state)
+      expect(writes).toBe(1)
+      expect(children.length).toBeGreaterThanOrEqual(3)
+      expect(children[0]?.className).toBe("advance-summary-chip")
+      expect(children[0]?.textContent).toBe("Power Lifting")
+      expect(children[0]?.dataset.tone).toBe("ok")
+      expect(children[2]?.textContent).toBe("Unfed")
+      expect(children[2]?.dataset.tone).toBe("warn")
+      expect(attrs["aria-label"]).toBe(advanceSummaryLine(state))
+
+      hud.update(state)
+      expect(writes).toBe(1) // unchanged summary: no re-announcement
+      hud.update({ ...state, actionPoints: state.actionPoints + 1 })
+      expect(writes).toBe(2) // a real change repaints once
     } finally {
       if (original === undefined) delete sandbox.document
       else sandbox.document = original

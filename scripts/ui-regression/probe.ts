@@ -80,15 +80,17 @@ export async function probePage(page: PageLike): Promise<UiProbe> {
           rect.left + rect.width / 2,
           rect.top + rect.height / 2,
         )
-        const stateNode = button.querySelector(".kit-button-state")
-        const state = stateNode ? (stateNode.textContent ?? "").trim() : ""
+        const disabled =
+          button.disabled || button.getAttribute("aria-disabled") === "true"
+        const state =
+          button.dataset.reason ?? button.getAttribute("aria-label") ?? ""
         return {
           name: (
             button.querySelector(".kit-button-name")?.textContent ?? ""
           ).trim(),
           state,
-          ready: state.startsWith("Ready"),
-          disabled: button.disabled,
+          ready: !disabled,
+          disabled,
           visible: rect.width > 0 && rect.height > 0,
           hitTestable: Boolean(top && (top === button || button.contains(top))),
           width: Math.round(rect.width),

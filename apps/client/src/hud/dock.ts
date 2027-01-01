@@ -1,7 +1,6 @@
 import {
   CARE_AP_COST,
   type CareAction,
-  type CareResult,
   type GameState,
   type TrainingProgram,
 } from "@apex/sim"
@@ -24,36 +23,39 @@ const ACTIONS: Array<{ action: CareAction; label: string; glyph: string }> = [
   { action: "play", label: "Play", glyph: icons.play },
 ]
 
-/** The AP cost line shared by care and training, so the badge and the inline
- * read can never disagree. */
-const AP_COST_LINE = `${CARE_AP_COST} AP`
+/** The AP cost line shared by care and training, so the badge and accessible
+ * label can never disagree. */
+export const AP_COST_LINE = `${CARE_AP_COST} AP`
 
 /**
- * A care button's visible read from its sim dry-run (FR-1): its state, cost,
- * and — when blocked — the reason, all in one line of text. The reason is the
- * same coach copy the tooltip uses; the line makes it readable on touch.
+ * Guard a tap on an `aria-disabled` ribbon control: whisper its sim-derived
+ * rejection reason and return `true` when blocked so the caller skips the sim
+ * mutation or picker toggle.
  */
-export function careButtonLine(result: CareResult): string {
-  if (result.ok) return `Ready · ${AP_COST_LINE}`
-  return `Unavailable · ${AP_COST_LINE} · ${REJECTION_COPY[result.reason]}`
+export function guardBlockedTap(
+  control: Pick<HTMLButtonElement, "getAttribute" | "dataset">,
+  say: (message: string) => void,
+): boolean {
+  if (control.getAttribute("aria-disabled") !== "true") return false
+  const reason = control.dataset.reason
+  if (reason) say(reason)
+  return true
 }
 
 /** Why the train control is available or closed, as pure data. */
 export interface TrainButtonState {
   disabled: boolean
-  /** Tooltip reason when disabled (kit tooltip), null when enabled. */
+  /** Tooltip and whisper reason when blocked, null when enabled. */
   reason: string | null
   /** The button's own label: it names the assigned program. */
   label: string
-  /** The AP badge, or null once a program is set — a re-point is free. */
+  /** The AP badge, or null once a program is set (free re-point) or capped. */
   cost: string | null
   focus: boolean
-  /** The same state, cost and reason as visible inline text (FR-2). */
-  line: string
 }
 
 /**
- * Train-button availability: disabled only when nothing is possible. An
+ * Train-button availability: blocked only when nothing is possible. An
  * assigned program keeps it enabled at 0 AP, because a same-day swap is free,
  * and the AP badge drops away in the same breath so the button never implies
  * a second cost.
@@ -72,7 +74,6 @@ export function trainButtonState(
       label,
       cost: null,
       focus,
-      line: `Unavailable · ${AP_COST_LINE} · Nothing left to train for now.`,
     }
   }
   if (actionPoints === 0 && !program) {
@@ -80,9 +81,8 @@ export function trainButtonState(
       disabled: true,
       reason: REJECTION_COPY["no-ap"],
       label,
-      cost: null,
+      cost: AP_COST_LINE,
       focus,
-      line: `Unavailable · ${AP_COST_LINE} · ${REJECTION_COPY["no-ap"]}`,
     }
   }
   return {
@@ -91,8 +91,6 @@ export function trainButtonState(
     label,
     cost: program === null ? AP_COST_LINE : null,
     focus,
-    line:
-      program === null ? `Ready · ${AP_COST_LINE}` : "Ready · Free re-point",
   }
 }
 
@@ -109,16 +107,13 @@ export interface CommandDockRefs {
   actionButtons: Array<{
     button: HTMLButtonElement
     action: CareAction
-    /** The visible state/cost/reason line under the label. */
-    state: HTMLElement
+    label: string
   }>
   /** The train control (the element hidden before a partner exists). */
   dockTrain: HTMLElement
   trainButton: HTMLButtonElement
   trainName: HTMLElement | null
   trainCost: HTMLElement | null
-  /** The train button's visible state/cost/reason line. */
-  trainState: HTMLElement
   /** Screen-reader program meta (kept for the dock's existing contract). */
   dockHeadMeta: HTMLElement
   picker: HTMLElement
@@ -128,13 +123,6 @@ export interface CommandDockRefs {
   /** Graduation send-off container + chip (shown only when eligible). */
   dockGraduate: HTMLElement
   graduateChip: HTMLButtonElement
-}
-
-/** The always-visible second line a care button uses for its state and cost. */
-function buttonStateLine(): HTMLElement {
-  const line = document.createElement("span")
-  line.className = "kit-button-state"
-  return line
 }
 
 /**
@@ -194,14 +182,12 @@ export function buildCommandDock(handlers: {
       onClick: () => handlers.onCare(action),
     })
     btn.classList.add("care-btn")
-    const state = buttonStateLine()
-    btn.append(state)
     dockRow.append(btn)
-    return { button: btn, action, state }
+    return { button: btn, action, label }
   })
 
-  // The train control: kicker, program name, state/cost/reason line and the
-  // inline picker popover. Opening the picker spends nothing.
+  // The train control: kicker, program name, compact AP pill and the inline
+  // picker popover. Opening the picker spends nothing.
   const trainButton = document.createElement("button")
   trainButton.type = "button"
   trainButton.className = "train-btn ribbon-train kit-button"
@@ -221,10 +207,8 @@ export function buildCommandDock(handlers: {
   const trainCost = document.createElement("span")
   trainCost.className = "kit-button-cost"
   trainCost.textContent = AP_COST_LINE
-  const trainState = buttonStateLine()
-  trainState.classList.add("train-state")
-  trainCopy.append(trainKicker, trainName, trainCost, trainState)
-  trainButton.append(trainMark, trainCopy)
+  trainCopy.append(trainKicker, trainName)
+  trainButton.append(trainMark, trainCopy, trainCost)
 
   const dockHeadMeta = document.createElement("span")
   dockHeadMeta.className = "dock-head-meta kit-sr-only"
@@ -285,7 +269,6 @@ export function buildCommandDock(handlers: {
     trainButton,
     trainName,
     trainCost,
-    trainState,
     dockHeadMeta,
     picker,
     pickerRows,

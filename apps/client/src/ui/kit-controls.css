@@ -42,13 +42,15 @@
     background 0.15s ease;
 }
 
-.kit-button:hover:not(:disabled) {
+.kit-button:hover:not(:disabled):not(.is-disabled):not([aria-disabled="true"]) {
   transform: translateY(-1px);
   border-color: var(--espresso-gold);
   background: var(--espresso-wash-strong);
 }
 
-.kit-button:active:not(:disabled) {
+.kit-button:active:not(:disabled):not(.is-disabled):not(
+  [aria-disabled="true"]
+) {
   transform: translateY(1px) scale(0.98);
 }
 

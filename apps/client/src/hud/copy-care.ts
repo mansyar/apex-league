@@ -133,11 +133,29 @@ export function trainButtonLabel(program: TrainingProgram | null): string {
 }
 
 /**
- * The train control's accessible name: the visible label first, then the
- * action, so the name always contains what the button says (WCAG 2.5.3).
+ * A care button's accessible name: the visible label first (WCAG 2.5.3), the
+ * AP cost, and — when blocked — the exact coach-voice rejection reason.
  */
-export function trainButtonAriaLabel(label: string): string {
-  return `${label} — ${TRAIN_CONTROL_ACTION}`
+export function careButtonAriaLabel(
+  label: string,
+  cost: string,
+  reason: string | null = null,
+): string {
+  if (reason === null) return `${label} — ${cost}`
+  return `${label} — Unavailable · ${cost} · ${reason}`
+}
+
+/**
+ * The train control's accessible name: the visible label first, then the
+ * action, so the name always contains what the button says (WCAG 2.5.3), plus
+ * the rejection reason when blocked.
+ */
+export function trainButtonAriaLabel(
+  label: string,
+  reason: string | null = null,
+): string {
+  const base = `${label} — ${TRAIN_CONTROL_ACTION}`
+  return reason === null ? base : `${base} — ${reason}`
 }
 
 /** The collapsed dock head's one-fact training read. */

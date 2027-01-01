@@ -1,4 +1,5 @@
 import {
+  type CareResult,
   canGraduate,
   careAction,
   type GameState,
@@ -11,10 +12,10 @@ import {
   REJECTION_COPY,
   stageLabel,
 } from "./copy"
-import { trainButtonAriaLabel } from "./copy-care"
+import { careButtonAriaLabel, trainButtonAriaLabel } from "./copy-care"
 import {
+  AP_COST_LINE,
   type CommandDockRefs,
-  careButtonLine,
   type TrainButtonState,
   trainButtonState,
 } from "./dock"
@@ -31,20 +32,53 @@ import { capturePrefChips } from "./settings"
 import type { HudHints, HudShell } from "./types"
 
 /**
+ * Paint one care button's availability from the sim's dry-run `careAction`
+ * result. Uses `aria-disabled="true"` (not native `disabled`) so touch, mouse,
+ * and keyboard activations reach the whisper guard while preserving the
+ * tooltip `dataset.reason` and WCAG 2.5.3 accessible label.
+ */
+export function paintCareControl(
+  entry: Pick<CommandDockRefs["actionButtons"][number], "button" | "label">,
+  result: CareResult,
+): void {
+  entry.button.disabled = false
+  if (result.ok) {
+    entry.button.removeAttribute("aria-disabled")
+    entry.button.classList.remove("is-disabled")
+    delete entry.button.dataset.reason
+    entry.button.setAttribute(
+      "aria-label",
+      careButtonAriaLabel(entry.label, AP_COST_LINE),
+    )
+    return
+  }
+  const reason = REJECTION_COPY[result.reason]
+  entry.button.setAttribute("aria-disabled", "true")
+  entry.button.classList.add("is-disabled")
+  entry.button.dataset.reason = reason
+  entry.button.setAttribute(
+    "aria-label",
+    careButtonAriaLabel(entry.label, AP_COST_LINE, reason),
+  )
+}
+
+/**
  * Paint one train-button state into the ribbon: the visible label, its
- * accessible name, the AP badge, the inline line, and availability. The
- * update pass and the dock test drive this same paint, so the rendered name
- * is what is asserted.
+ * accessible name, the AP badge, and `aria-disabled` availability. The update
+ * pass and the dock test drive this same paint, so the rendered name is what
+ * is asserted.
  */
 export function paintTrainControl(
-  refs: Pick<
-    CommandDockRefs,
-    "trainButton" | "trainName" | "trainCost" | "trainState"
-  >,
+  refs: Pick<CommandDockRefs, "trainButton" | "trainName" | "trainCost">,
   train: TrainButtonState,
 ): void {
-  refs.trainButton.disabled = train.disabled
+  refs.trainButton.disabled = false
   refs.trainButton.classList.toggle("is-disabled", train.disabled)
+  if (train.disabled) {
+    refs.trainButton.setAttribute("aria-disabled", "true")
+  } else {
+    refs.trainButton.removeAttribute("aria-disabled")
+  }
   if (train.reason === null) {
     delete refs.trainButton.dataset.reason
   } else {
@@ -58,12 +92,14 @@ export function paintTrainControl(
   if (refs.trainName) refs.trainName.textContent = visible
   // The accessible name is written with the visible label, so it always
   // contains what the button says (WCAG 2.5.3) and still names the action.
-  refs.trainButton.setAttribute("aria-label", trainButtonAriaLabel(train.label))
+  refs.trainButton.setAttribute(
+    "aria-label",
+    trainButtonAriaLabel(train.label, train.reason),
+  )
   if (refs.trainCost) {
     refs.trainCost.textContent = train.cost ?? ""
     refs.trainCost.style.display = train.cost === null ? "none" : ""
   }
-  refs.trainState.textContent = train.line
   refs.trainButton.classList.toggle("is-focus", train.focus)
 }
 
@@ -256,20 +292,10 @@ export function createHudUpdate(
     statusTicker.say(line)
 
     // Disabled states come from the sim itself — a dry-run careAction is
-    // the single source of truth for why an action can't happen. FR-1: the
-    // same reason is written inline too, so touch users never need a hover.
+    // the single source of truth for why an action can't happen. Blocked
+    // buttons stay aria-disabled so taps whisper the rejection reason.
     for (const entry of actionButtons) {
-      const result = careAction(state, entry.action)
-      entry.state.textContent = careButtonLine(result)
-      if (result.ok) {
-        entry.button.disabled = false
-        entry.button.classList.remove("is-disabled")
-        delete entry.button.dataset.reason
-      } else {
-        entry.button.disabled = true
-        entry.button.classList.add("is-disabled")
-        entry.button.dataset.reason = REJECTION_COPY[result.reason]
-      }
+      paintCareControl(entry, careAction(state, entry.action))
     }
 
     // Remember the program across Advance Day so the morning result can

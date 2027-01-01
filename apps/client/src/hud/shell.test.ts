@@ -9,6 +9,10 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
 const style = readFileSync(join(import.meta.dir, "..", "ranch.css"), "utf8")
+const responsiveStyle = readFileSync(
+  join(import.meta.dir, "..", "ranch-responsive.css"),
+  "utf8",
+)
 const dock = readFileSync(join(import.meta.dir, "dock.ts"), "utf8")
 const shell = readFileSync(join(import.meta.dir, "shell.ts"), "utf8")
 const rescue = readFileSync(join(import.meta.dir, "focus-rescue.ts"), "utf8")
@@ -35,20 +39,43 @@ describe("Compass Ribbon hierarchy — grouping with frozen order (FR-2)", () =>
       /\.compass-ribbon \.advance-btn \{[^}]*background: var\(--espresso-gold-gradient\)/,
     )
     expect(style).toMatch(
-      /\.compass-ribbon \.care-btn \.kit-button-state \{[^}]*color:/,
+      /\.compass-ribbon \.care-btn \.kit-button-cost,[\s\S]*?\.compass-ribbon \.ribbon-train \.kit-button-cost \{[^}]*background: var\(--espresso-wash\)/,
     )
     expect(style).not.toMatch(
       /\.compass-ribbon \.care-btn \{[^}]*background: var\(--espresso-gold/,
     )
+    expect(style).not.toMatch(
+      /\.compass-ribbon \.ribbon-train \{[^}]*background: var\(--espresso-gold/,
+    )
   })
 
-  test("the summary sits beside the ribbon with a live status role", () => {
+  test("care and train omit wrapped state lines and keep touch cues across tiers", () => {
+    expect(dock).not.toContain("kit-button-state")
+    expect(style).not.toContain(".kit-button-state")
+    expect(responsiveStyle).not.toContain(".kit-button-state")
+    expect(style).toMatch(
+      /\.compass-ribbon \.care-btn:hover:not\(\.is-disabled\):not\(\[aria-disabled="true"\]\)/,
+    )
+    expect(style).toMatch(
+      /\.compass-ribbon\s+\.ribbon-train:hover:not\(\.is-disabled\):not\(\[aria-disabled="true"\]\)/,
+    )
+    expect(shell).toContain("guardBlockedTap(")
+    expect(shell).toContain("whisper.say(message)")
+  })
+
+  test("the summary sits beside the ribbon as a styled live status plate", () => {
     expect(shell).toContain("cluster.append(advanceSummary)")
     expect(shell).toContain('className = "advance-summary"')
     expect(shell).toContain('setAttribute("role", "status")')
     expect(style).toMatch(
       /\.compass-ribbon \.advance-summary \{[^}]*position: absolute/,
     )
+    expect(style).toMatch(
+      /\.compass-ribbon \.advance-summary \{[^}]*border: 1px solid var\(--espresso-line-soft\)/,
+    )
+    expect(style).toContain(".advance-summary-chip")
+    expect(style).toContain('.advance-summary-chip[data-tone="ok"]')
+    expect(style).toContain('.advance-summary-chip[data-tone="warn"]')
   })
 })
 

@@ -363,9 +363,28 @@ export async function playCup(page: PageLike): Promise<ActionOutcome> {
         if (state === "true" || state === null) break
         try {
           await speed.first().click({ timeout: 5000 })
+          continue
         } catch {
-          // Recheck parity on the next turn instead of giving up.
+          // Under a loaded software-WebGL runner Playwright's actionability
+          // wait can time out before dispatching at all. Check parity first —
+          // a tap that landed before the error is already settled — then tap
+          // the pill through the DOM when the hit point really is the pill.
         }
+        const after = await pressed()
+        if (after === "true" || after === null) break
+        await speed
+          .first()
+          .evaluate((el) => {
+            const box = el.getBoundingClientRect()
+            const hit = document.elementFromPoint(
+              box.x + box.width / 2,
+              box.y + box.height / 2,
+            )
+            if (!hit || !(hit === el || el.contains(hit))) return false
+            ;(el as HTMLElement).click()
+            return true
+          })
+          .catch(() => false)
       }
       if ((await pressed()) !== "true") speedMissed = true
     }

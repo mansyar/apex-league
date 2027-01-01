@@ -1,0 +1,31 @@
+{
+  "id": "20261230-ranch-type-touch-declutter",
+  "title": "Enforce 11px+ typography, 44px mobile touch targets, and declutter ranch Compass Ribbon and button-state copy",
+  "type": "refactor",
+  "status": "complete",
+  "priority": "high",
+  "depends_on": [],
+  "created_at": "2026-12-30T11:15:00Z",
+  "updated_at": "2026-12-30T12:06:00Z",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "refactor/20261230-ranch-type-touch-declutter",
+  "base_branch": "main",
+  "base_sha": "fb36d69719ec32467495fe6072e266be986bcfa9",
+  "progress": {
+    "phases_total": 2,
+    "phases_verified": 2,
+    "tasks_total": 16,
+    "tasks_done": 16
+  },
+  "last_checkpoint": "2f919ab9",
+  "review_verdict": "PASS WITH FINDINGS",
+  "review_rounds": 2,
+  "doc_sync": "none",
+  "pr_url": "https://github.com/mansyar/apex-league/pull/144",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-30T12:06:00Z",
+  "archive_path": "conductor/archive/20261230-ranch-type-touch-declutter"
+}
